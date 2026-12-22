@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id),screenCanvas=$('view'),c=screenCanvas.getContext('2d',{alpha:false});
 let width,height,pixel,zoom=1,atlas=false,marks=[],goal=null;
-const key='pirate-world.v1',start={x:6460,y:1708},player={...start},held=new Set();
+const key='pirate-world.v1',start={x:6466,y:1708},player={...start},held=new Set();
 try{const s=JSON.parse(localStorage.getItem(key));if(s&&Number.isFinite(s.x)&&Number.isFinite(s.y)&&s.x>=0&&s.y>=0&&s.x<=W&&s.y<=H)Object.assign(player,{x:s.x,y:s.y})}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(player))}catch{}}
 const ocean=document.createElement('canvas');ocean.width=ocean.height=512;
@@ -42,15 +42,50 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));
 const down=(a,b)=>Number(held.has(a)||held.has(b));
+let yaw=0,pitch=.33,eyes=false,vista=null,drag=null;
+const canvas=$('vista');
+setTimeout(()=>{$('tip').hidden=true},6500);
+function fallback(){
+ vista=null;canvas.hidden=true;$('look').hidden=true;document.body.classList.remove('vista');
+ $('tip').textContent='2D mode · Drag the joystick to walk or sail';yaw=0;dirty=true
+}
+try{
+ if(!new URLSearchParams(location.search).has('flat')){
+  vista=window.makeVista(canvas);canvas.hidden=false;$('look').hidden=false;document.body.classList.add('vista');
+  $('tip').textContent='Joystick to move · Drag the view to look around';
+ }
+}catch(err){console.warn('Using overhead view',err);fallback()}
+canvas.addEventListener('webglcontextlost',fallback);
+function changeView(){
+ if(!vista||atlas)return;eyes=!eyes;$('look').setAttribute('aria-pressed',String(eyes));
+ $('look').title=eyes?'Third person (V)':'First person (V)'
+}
+$('look').onclick=changeView;
+addEventListener('keydown',e=>{if(!e.repeat&&e.key.toLowerCase()==='v')changeView()});
+canvas.addEventListener("contextmenu",e=>e.preventDefault());
+canvas.onpointerdown=e=>{if(!drag){canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY}}};
+canvas.onpointermove=e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ yaw+=(e.clientX-drag.x)*.006;pitch=clamp(pitch+(e.clientY-drag.y)*.005,-.58,1.39);
+ drag.x=e.clientX;drag.y=e.clientY;$('tip').hidden=true
+};
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null};
+canvas.onwheel=e=>{e.preventDefault();changeZoom(e.deltaY<0?1.12:1/1.12)};
 function step(dt,time){
  if(atlas)return;
  let x=dx+down('d','arrowright')-down('a','arrowleft'),y=dy+down('s','arrowdown')-down('w','arrowup');
+ if(vista){
+  yaw+=dt*1.85*(down('e','e')-down('q','q'));
+  [x,y]=[x*Math.cos(yaw)-y*Math.sin(yaw),x*Math.sin(yaw)+y*Math.cos(yaw)]
+ }
  const length=Math.hypot(x,y);
  if(!length){if(walking){walking=false;save();dirty=true}return}
  if(!touched){touched=true;$('tip').hidden=true}
  walking=true;dir=Math.atan2(y,x);gait+=dt*14;dirty=true;
- const v=dt*(islandAt(player.x,player.y)?105:330)/Math.max(1,length);
- player.x=clamp(player.x+x*v,0,W);player.y=clamp(player.y+y*v,0,H);
+ const v=dt*(islandAt(player.x,player.y)?(vista?43:105):(vista?160:330))/Math.max(1,length);
+ const X=clamp(player.x+x*v,0,W),Y=clamp(player.y+y*v,0,H);
+ if(!vista||!vista.blocked(X,player.y))player.x=X;
+ if(!vista||!vista.blocked(player.x,Y))player.y=Y;
  if(time>saveAt){save();saveAt=time+2000}
 }
 function stroke(color,w,...pts){c.beginPath();for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.strokeStyle=color;c.lineWidth=w;c.stroke()}
@@ -93,12 +128,18 @@ function scene(){
  c.restore();
  for(const b of visible)if(b!==land&&b.type!=='ridge'&&Math.abs((b.x-x)*z)<width/2-58)label(b.name,(b.x-left)*z,(b.y-top-b.h*1.14)*z-9,16);
  avatar(land);
- $('place').textContent=land?land.name:'Open water';$('region').textContent=regionAt(x,y)+' · '+(land?'On foot':'Sailing');
+ hud(x,y,land)
+}
+function hud(x,y,land){
+ const name=land?land.name:'Open water',region=regionAt(x,y)+' · '+(land?'On foot':'Sailing');
+ if($('place').textContent!==name)$('place').textContent=name;
+ if($('region').textContent!==region)$('region').textContent=region;
+ if(vista)$('compass').style.transform='rotate('+(-yaw)+'rad)';
  if(land===goal)goal=null;
  $('target').hidden=!goal;
  if(goal){
-  const angle=Math.atan2(goal.y-y,goal.x-x);
-  $('target').textContent='↗→↘↓↙←↖↑'.charAt((Math.round(angle*4/PI)+9)%8)+'  '+goal.name+' · '+Math.round(Math.hypot(goal.x-x,goal.y-y))+'   ×'
+  const angle=Math.atan2(goal.y-y,goal.x-x)-yaw;
+  $('target').textContent='↗→↘↓↙←↖↑'.charAt(((Math.round(angle*4/PI)+9)%8+8)%8)+'  '+goal.name+' · '+Math.round(Math.hypot(goal.x-x,goal.y-y))+'   ×'
  }
 }
 function chart(){
@@ -170,7 +211,11 @@ screenCanvas.onpointerdown=e=>{
 };
 function frame(time){
  step(Math.min(.05,(time-last)/1000),time);last=time;
- if(dirty){dirty=false;c.setTransform(pixel,0,0,pixel,0,0);if(atlas)chart();else scene()}
+ if(vista&&!atlas){
+  const land=islandAt(player.x,player.y);
+  try{vista(time,land,yaw,pitch,eyes);hud(player.x,player.y,land)}
+  catch(err){console.error(err);fallback()}
+ }else if(dirty){dirty=false;c.setTransform(pixel,0,0,pixel,0,0);if(atlas)chart();else scene()}
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);

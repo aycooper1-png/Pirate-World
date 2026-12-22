@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox']});
 try{for(const [width,height] of [[1280,780],[390,844],[844,390]]){
 const p=await browser.newPage({viewport:{width,height},hasTouch:true});
-const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:8765/');await p.waitForTimeout(180);
+const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:8765/?flat=1');await p.waitForTimeout(180);
 const snap=s=>p.screenshot({path:'/tmp/pw'+width+s+'.png'});await snap('');await p.click('#chart');await snap('c');await p.click('#chart');
 console.log(width,errors,await p.locator('#place').innerText());
 assert.deepEqual(errors,[]);assert.equal(await p.locator('#place').innerText(),'Coconut Cay');
