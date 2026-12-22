@@ -20,13 +20,14 @@ export function encounters(scene,Batch,elevation){
  }
  const pod=[swimmer(false),swimmer(false),swimmer(true)];
  pod[2].scale.setScalar(1.96);
+ // Stagger the launches and rotate each fish along its ballistic arc.
  const shoal=new Batch();
- for(let i=0;i<9;i++){
-  const x=sin(i*17)*5,z=cos(i)*4,y=.42*sin(i);
-  shoal.part('ball','#52cbd7',x,y,z,.21,.3,.87);
-  for(const s of [-1,1])shoal.tri([x,y,z+.45],[x+s*1.25,y+.32,z-.7],[x,y,z-.4],'#99f3fc')
+ shoal.part('ball','#48d9ed',0,0,0,.26,.36,.94);
+ for(const s of [-1,1]){
+  shoal.tri([0,0,.45],[s*1.05,.32,-.7],[0,0,-.4],'#b6fffa');
+  shoal.tri([0,0,-.55],[0,s*.43,-1.41],[0,0,-1.19],'#ffb548')
  }
- const fish=shoal.finish();
+ const fish=shoal.finish(),school=Array.from({length:8},()=>fish.clone());
  const crab=new Batch();
  crab.part('ball','#ff5631',0,.42,0,.81,.41,.59);
  for(const s of [-1,1]){
@@ -48,7 +49,7 @@ export function encounters(scene,Batch,elevation){
   return group
  }
  const air=[flier(0),flier(1),flier(2)];
- const actors=[...pod,fish,sand,...air];
+ const actors=[...pod,...school,sand,...air];
  for(const o of actors){scene.add(o);o.visible=false}
  let ax,az,land,heading,started;
  return (t,b,x,z,night,dir,offshore)=>{
@@ -65,11 +66,20 @@ export function encounters(scene,Batch,elevation){
    // naturally outruns surfacing animals.
    const submerge=7*Math.max(0,1-(t-started)*2,((distance||0)-96)/60);
    const orca=cos(ax*.0008+az*.0004)>.32;
-   for(let i=0;i<4;i++){
+   for(const [i,f] of school.entries()){
+    const leap=((t+ax*.003+az*.005+100)%8.3)-i*.107;
+    if(leap>1.28||leap<0)continue;
+    const u=23+9*leap+i*.8,v=9+6*sin(i*2.3);
+    const h=9.6*leap*(1.28-leap)-.37-submerge;
+    f.visible=h>-.64;
+    f.position.set(ax+u*cos(heading)-v*sin(heading),h,az+u*sin(heading)+v*cos(heading));
+    f.rotation.set(-Math.atan2(9.6*(1.28-2*leap),9),PI/2-heading,0,'YXZ')
+   }
+   for(let i=0;i<3;i++){
     if(i===2?!orca:i<2&&orca)continue;
-    const o=i===3?fish:pod[i],a=t*(i===2?.64:i===3?1.96:1.34)+i*.49;
+    const o=pod[i],a=t*(i===2?.64:1.34)+i*.49;
     const u=34+25*sin(a*.51)+i*5,v=18*cos(a*.51)-i*7;
-    const h=sin(a)*(i===2?2.7:i===3?1.94:3.64)-submerge;
+    const h=sin(a)*(i===2?2.7:3.64)-submerge;
     if(h<-.95)continue;
     o.position.set(ax+u*cos(heading)-v*sin(heading),h,az+u*sin(heading)+v*cos(heading));
     o.rotation.set(-.55*cos(a),PI/2-heading+Math.atan2(18*sin(a*.51),25*cos(a*.51)),0,'YXZ');

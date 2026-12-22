@@ -1,4 +1,4 @@
-import {market} from './waterfront.js';
+import {market,population} from './waterfront.js';
 import {building,colors} from './heritage.js';
 
 // Preserve the surveyed approach and the through streets. The outer plots
@@ -27,18 +27,19 @@ export function settlement(B,b,x,z,ground,r,detail){
   B.blocks.push([X,Z,k*10.6+.6])
  }
  if(!detail)return;
+ const lift=population(b)==='giant'?6:0;
  if(site)market(B,b,x,z,ground,camp);
  for(const side of [-1,1]){
   const Z=z+side*35,Y=ground(x,Z);
   for(const j of [-1,1]){
    const X=x+13*j,y=ground(X,Z);
-   B.part('cylinder',wood,X,y+7,Z,.45,16,.45);
-   B.part('ball',edge,X,y+15,Z,.9,1.41,.9);
-   B.part('roof',tile,X,y+16.5,Z,1.72,1.5,1.72);
+   B.part('cylinder',wood,X,y+7+lift/2,Z,.45,16+lift,.45);
+   B.part('ball',edge,X,y+15+lift,Z,.9,1.41,.9);
+   B.part('roof',tile,X,y+16.5+lift,Z,1.72,1.5,1.72);
    B.blocks.push([X,Z,1.25])
   }
   if(camp)continue;
-  const point=(t,h=0)=>[x-13+t*26,Y+14-7*t*(1-t)-h,Z+.18*h];
+  const point=(t,h=0)=>[x-13+t*26,Y+14+lift-7*t*(1-t)-h,Z+.18*h];
   for(let j=0;j<10;j++){
    B.bar(wood,point(j/10),point((j+1)/10),.1);
    B.tri(point((j+.1)/10),point((j+.9)/10),point((j+.5)/10,2.7),[accent,wall,edge][j%3])

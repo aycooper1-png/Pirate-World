@@ -1,3 +1,5 @@
+import {bestiary,legend} from './bestiary.js';
+import {peopleName} from './waterfront.js';
 import {berth,streetLife} from './waterfront.js';
 import {realm,routeNames,wild} from './realms.js';
 import {encounters} from './encounters.js';
@@ -1384,6 +1386,7 @@ window.makeVista=function(canvas){
   flock.push(gull);scene.add(gull)
  }
  const {nearby,stream}=districtCache(scene);
+ const legends=bestiary(scene,Batch,elevation,worlds,climateAt);
  const residents=streetLife(scene,Batch,elevation);
  const roam=encounters(scene,Batch,elevation);
  const fauna=regionalWildlife(Batch,scene,elevation,nearby);
@@ -1438,6 +1441,7 @@ window.makeVista=function(canvas){
   rainFX(t,wet);
   stream(x,z);
   residents(t,land,x,z);
+  legends(t,land,x,y,z);
   for(const entry of nearby.values())entry.fleet.forEach((ship,i)=>ship.position.y=.26*sin(t*1.6+i*2));
   fauna(t,land,x,z,mood);
   roam(t,land,x,z,n,dir,offshore);
@@ -1523,6 +1527,8 @@ window.makeVista=function(canvas){
   }
   return false
  };
+ render.legend=legend;render.sightings=legends.sites;
+ render.population=b=>[peopleName(b),legend(b)].filter(Boolean).join(' · ');
  render.realm=realm;render.routeNames=routeNames;
  return render
 }

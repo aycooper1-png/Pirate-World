@@ -393,15 +393,37 @@ function chart(){
   c.fillRect((width-w)/2,height-80,w,25);c.fillStyle='#ffedbb';
   c.fillText(label,width/2,height-63,w-14)
  }
- c.textAlign='left';c.fillStyle='#ffe2a0';c.font='bold 20px Georgia';c.fillText(local?.name||'The Four Seas',14,27,width-134);
+ c.textAlign='left';c.fillStyle='#ffe2a0';c.font='bold 20px Georgia';const folk=local&&vista?vista.population(local):'';
+ c.fillText(local?local.name+(folk?' · '+folk:''):'The Four Seas',14,27,width-134);
  c.font='12px Arial';c.fillStyle='#ffebcb';c.fillText(local?local.tradition+' · '+local.ecology+' · '+local.road:'Tap to travel · Zoom and drag to explore',14,47,width-126);
 }
 if(visit){
- const site=viewLink.get('site')==='town'?townView(visit):visit.sites.find(s=>s.name===viewLink.get('site'));
+ const stop=viewLink.get('site');
+ const site=['town','people','legend'].includes(stop)?townView(visit):visit.sites.find(s=>s.name===viewLink.get('site'));
  if(site?.kind==='port'&&site.sign===-1)yaw=Math.PI;
  player.x=visit.x+(site?.x||0);
  player.y=site&&site.kind!=='center'?visit.y+site.z+approach(site):landing(visit);
  if(islandAt(player.x,player.y)!==visit){player.x=visit.x;player.y=landing(visit)}
+ if(vista&&site?.kind==='town'&&(stop==='people'||stop==='legend')){
+  const flying=stop==='legend'&&vista.legend(visit)!=='unicorn';
+  const approachZ=visit.y+site.z+(flying?76:stop==='people'?54:45);
+  if(islandAt(visit.x+site.x,approachZ)===visit){
+   player.x=visit.x+site.x;player.y=approachZ;
+   pitch=flying?-.21:vista.population(visit).includes('Giants')?.24:.43;
+   if(stop==='people'&&vista.population(visit).includes('Centaurs')){player.x+=6;yaw=-.53}
+   if(stop==='legend'&&!flying){player.x-=6;yaw=.37;pitch=.27}
+   if(!flying)changeView()
+  }
+ }
+ if(viewLink.get('site')==='waters'&&vista){
+  const habitat=vista.sightings.find(o=>o.id===visit.id);
+  if(habitat){
+   const maiden=habitat.kind==='mermaid',near=habitat.kind==='shark';
+   player.x=habitat.x+(maiden?16:near?42:51);
+   player.y=habitat.z+(maiden?18:near?46:93);
+   yaw=maiden?-.13:near?-.26:-.16;dir=yaw-Math.PI/2;pitch=maiden?.31:.17
+  }
+ }
  if(viewLink.get('site')==='anchorage'&&visit.port){
   const {shore,sign}=visit.port;
   const x=visit.x+51,y=visit.y+shore+sign*167;

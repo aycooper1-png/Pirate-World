@@ -97,59 +97,129 @@ export function berth(B,b,s,dir){
  return true
 }
 
-function resident(Batch,i){
+// Population, skin palette and local architecture are independent.
+const populations={
+ centaur:[8,28,31,51,108,111],reef:[5,20,68,69,70,71,97,102,103,116,118],
+ giant:[26,40,60,90],dwarf:[33,37,42,43,55,63,101],
+ broad:[6,14,35,56,75,95],slender:[2,23,48,53,74,110],
+ stride:[9,21,34,65,72,113],reach:[4,17,29,49,64,91,105]
+};
+const names={centaur:'Centaurs',reef:'Reef folk',giant:'Giants',dwarf:'Dwarves',broad:'Broadfolk',slender:'Willowfolk',stride:'Longstriders',reach:'Longreach folk'};
+export function population(b){
+ return Object.keys(populations).find(k=>populations[k].includes(b.id))||'human'
+}
+export function peopleName(b){return names[population(b)]||''}
+const palettes=[
+ ['#b56f48','#78452e','#f4bc85','#d69060','#62342a','#ffdbb5'],
+ ['#462325','#6c3d30','#8e513d','#552c21','#744133','#43211b'],
+ ['#ffe1c4','#fad2b8','#f0bba1','#ffe1ce','#efc3a7','#efb494'],
+ ['#9993ff','#bd9ae7','#8371cf','#ffadc8','#aa93d3','#c3baff'],
+ ['#6dd9be','#53b3ce','#238d99','#aba4e9','#6cd3e8','#459aab']
+];
+function resident(Batch,i,b,kind){
  const group=new Group(),B=new Batch();
- const coat=cloth[i%5],skin=['#b56f48','#87492c','#f4bc85','#d69060'][i%4],hair=['#543325','#232339','#853d30'][i%3];
- B.part('cliff',coat,0,2.71,0,.9,2.37,.65);
- B.part('cylinder',timber,0,2.45,0,.86,.28,.71);
- B.part('ball',brass,0,2.46,.72,.24,.19,.1);
- B.part('round',skin,0,4.57,0,.91,.97,.88);
- B.part('ball',hair,0,5.12,-.15,1.08,.72,1.03);
- B.part('cylinder',cream,0,3.87,0,.83,.25,.75);
- if(i%2){
-  B.part('cylinder','#d49c4e',0,5.26,0,1.53,.16,1.53);
-  B.part('cone','#fabf63',0,5.75,0,1.18,1,1.18)
- }
- for(const s of [-1,1])B.part('ball',ink,s*.31,4.56,.8,.092,.16,.086);
- // Each resident uses one mesh. The four limbs rotate at fixed joints
- // in the shader so that a crowd does not need separate arm and leg draws.
- const parts=Array(B.p.length/3).fill(0);
+ const horse=kind==='centaur',fish=kind==='reef',small=kind==='dwarf',big=kind==='giant';
+ const palette=fish?4:[32,45,73,79,96,99,114].includes(b.id)?3:
+  [3,18,24,30,36,47,67,78,106].includes(b.id)?2:[1,10,15,22,38,50,54,66,94,98,117].includes(b.id)?1:0;
+ const skin=palettes[palette][(i+b.id)%6],hair=['#543325','#232339','#853d30','#dfb770'][i%4];
+ const coat=cloth[(i+b.id)%5],hoof=['#713321','#b36b32','#e4c5a7'][i%3];
+ const girth=kind==='broad'?1.62:kind==='slender'?.68:small?1.25:1;
+ const legs=kind==='stride'?4.9:small?1.29:horse?2.65:1.8;
+ const shift=legs-1.8+(horse?.65:0),arm=kind==='reach'?2.98:1.4;
+ const put=(form,c,x,y,z,...dims)=>B.part(form,c,x,y+shift,z,...dims);
+ put('cliff',coat,0,2.71,0,.93*girth,2.37,.72*girth);
+ if(kind==='broad')put('round',coat,0,2.81,0,1.59,1.23,1.34);
+ put('cylinder',timber,0,2.32,0,.98*girth,.28,.81*girth);
+ put('ball',brass,0,2.32,.84*girth,.24,.19,.1);
+ put('round',skin,0,4.57,0,.91,.97,.88);
+ put('ball',fish?'#126c79':hair,0,5.12,-.15,1.08,.72,1.03);
+ put('cylinder',cream,0,3.87,0,.83,.25,.75);
  for(const s of [-1,1]){
-  B.bar(ink,[s*.36,1.8,0],[s*.36,.29,0],.29);
-  B.part('ball',timber,s*.36,.24,.11,.36,.3,.52);
-  while(parts.length<B.p.length/3)parts.push(s);
-  B.bar(coat,[-s*.72,3.57,0],[-s*1.07,2.3,0],.34);
-  B.part('ball',skin,-s*1.07,2.1,0,.3,.35,.32);
-  while(parts.length<B.p.length/3)parts.push(2*s)
+  put('ball',ink,s*.31,4.56,.8,.092,.16,.086);
+  put('ball',cream,s*.29,4.61,.872,.042,.054,.032);
+  if(fish){
+   for(let j=0;j<3;j++){
+    const h=4.23+shift+j*.26;
+    B.tri([s*.69,h,.17],[s*1.64,h+.29+j*.21,-.36],[s*.71,h+.39,0],'#ff945b');
+    put('ball',cream,s*.57,4.36+j*.12,.64,.057,.042,.047)
+   }
+   put('ball',brass,s*.84,4.09,0,.13,.23,.13);
+   B.tri([0,2+shift,-2.1],[s*1.05,2.4+shift,-3.18],[0,2.06+shift,-2.93],skin)
+  }
+  if(big||small||horse)put('ball',brass,s*.89,3.55,0,.42,.29,.51)
+ }
+ if(fish){
+  put('cone','#ed6345',0,5.65,0,.43,1.37,.65);
+  put('ball',skin,0,2.16,-1.38,.49,.51,1.37)
+ }else if(big||small){
+  put('ball',hair,0,4.08,.68,.78,.75,.41);
+  put('ball',skin,0,4.38,.91,.29,.22,.22);
+  put('cliff',small?'#344e6c':'#743957',0,5.39,0,1.08,.66,1.01);
+  put('cylinder',brass,0,5.17,0,1.12,.15,1.08);
+  if(big)for(const s of [-1,1])put('cone',cream,s*.85,5.83,0,.24,1.26,.24);
+  else put('ball','#ffdd59',0,5.49,1,.28,.27,.16)
+ }else if(i%2){
+  put('cylinder','#d49c4e',0,5.26,0,1.53,.16,1.53);
+  put('cone','#fabf63',0,5.75,0,1.18,1,1.18)
+ }
+ if(horse){
+  B.part('round',hoof,0,2.78,-1.46,1.06,1.08,2.43);
+  B.part('ball',hoof,0,2.79,-3,1.04,1.14,1.2);
+  B.part('cliff',coat,0,3.25,-1.58,1.16,1,1.18);
+  B.part('cylinder',brass,0,3.49,-1.58,1.17,.12,1.18);
+  B.bar(hair,[0,3.06,-3.66],[0,1.23,-4.78],.38)
+ }
+ // One mesh, with a signed phase and a local pivot for each limb.
+ const parts=Array(B.p.length).fill(0);
+ function mark(sign,y,z){while(parts.length<B.p.length)parts.push(sign,y,z)}
+ for(const s of [-1,1]){
+  for(const z of horse?[0,-3]:[0]){
+   const x=s*(horse?.64:.4*girth),c=horse?hoof:ink;
+   B.bar(c,[x,legs,z],[x,.31,z],.28);
+   B.part('ball',horse?ink:timber,x,.24,z+.1,.36,.28,.52);
+   if(horse)B.part('ball',cream,x,.68,z,.3,.32,.32);
+   mark(z?-s:s,legs,z)
+  }
+  const x=-s*girth,y=3.57+shift;
+  B.bar(coat,[x*.74,y,0],[x*1.13,y-arm*.72,0],.34);
+  B.bar(skin,[x*1.13,y-arm*.72,0],[x*1.15,y-arm,.2],.235);
+  B.part('ball',skin,x*1.15,y-arm,.2,.32,.34,.32);
+  mark(s,y,0)
  }
  const mesh=B.finish(),mat=mesh.material.clone(),angle={value:0};
- mesh.geometry.setAttribute('hinge',new Float32BufferAttribute(parts,1));
+ mesh.geometry.setAttribute('hinge',new Float32BufferAttribute(parts,3));
  mat.onBeforeCompile=shader=>{
   shader.uniforms.stride=angle;
-  shader.vertexShader='attribute float hinge; uniform float stride;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.vertexShader='attribute vec3 hinge; uniform float stride;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
-   float a=sign(hinge)*stride;
-   float joint=abs(hinge)>1.5?3.57:1.8;
-   transformed.yz=mat2(cos(a),sin(a),-sin(a),cos(a))*vec2(position.y-joint,position.z)+vec2(joint,0.);
+   float a=hinge.x*stride;
+   transformed.yz=mat2(cos(a),sin(a),-sin(a),cos(a))*(position.yz-hinge.yz)+hinge.yz;
   `)
  };
  mesh.material=mat;mesh.castShadow=false;group.add(mesh);group.userData.stride=angle;
- group.scale.setScalar(.85+.055*(i%4));return group
+ group.scale.setScalar((.88+.048*(i%4))*(big?2.13:small?.69:horse?1.18:1));return group
 }
 export function streetLife(scene,Batch,at){
- const people=Array.from({length:6},(_,i)=>resident(Batch,i));
- for(const g of people)scene.add(g);
+ let people=[],home,wide;
  return (t,b,X,Z)=>{
   const s=b?.sites.find(o=>['town','port','capital'].includes(o.kind)&&hypot(X-b.x-o.x,Z-b.y-o.z)<174);
-  const quiet=s&&['ger','arctic','shelter','ranch','longhouse'].includes(b.culture);
+  if(s&&home!==b){
+   for(const g of people){
+    scene.remove(g);g.children[0].geometry.dispose();g.children[0].material.dispose()
+   }
+   home=b;wide=population(b)==='giant';
+   const kind=population(b),quiet=['ger','arctic','shelter','ranch','longhouse'].includes(b.culture);
+   people=Array.from({length:kind==='giant'?3:quiet?4:6},(_,i)=>resident(Batch,i,b,kind));
+   for(const g of people)scene.add(g)
+  }
   for(const [i,g] of people.entries()){
-   g.visible=!!s&&i<(quiet?3:6);
-   if(!g.visible)continue;
-   const L=s.kind==='capital'?62:45,a=t*4.1/L+i*2.4;
-   const u=3.9*cos(a),v=L*sin(a);
+   g.visible=!!s;
+   if(!s)continue;
+   const L=s.kind==='capital'?62:45,a=t*4.1/L+i*2.4+1.02;
+   const u=(wide?3.4:4.35)*cos(a),v=L*sin(a);
    const cross=i%2&&s.kind!=='capital';
    const x=s.x+(cross?v:u),z=s.z+(cross?u:v);
-   const stride=sin(5.2*t+i)*(.11+.37*Math.abs(cos(a)));
+   const stride=sin(5.2*t/g.scale.x+i)*(.11+.37*Math.abs(cos(a)));
    g.position.set(b.x+x,at(b,x,z)+.14,b.y+z);
    g.rotation.y=cross?Math.atan2(L*cos(a),-3.9*sin(a)):Math.atan2(-3.9*sin(a),L*cos(a));
    g.children[0].position.y=.075*Math.abs(stride);

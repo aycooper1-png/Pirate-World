@@ -50,6 +50,16 @@ The references included [sky voyages](https://www.viz.com/manga-books/manga/one-
 
 The [anime art team interview](https://www.onepiecepodcast.com/oda/4eagt9h3f7k6gkqogmnrq5w3e5ofuw) and [water city episode](https://one-piece.com/anime/229/index.html) informed the expansion’s palettes and skylines. The game uses original, procedurally constructed assets.
 
+## Field guide
+
+In 3D, check the local chart for hints about the inhabitants and legendary animals. Visit a market or dock to see the residents. The creatures are peaceful and you can pass through them.
+
+- Brasshorn is home to centaurs, Greenhook to reef folk, Giantfoot to giants and Lockheart to dwarves. Visit Sugarcap, Nacre Key, Crane Palace and Sage Hollow to see how proportions and walking styles vary.
+- Look for unicorns in Petalwind, watch for dragons over Firebell and follow the griffins circling Aerie.
+- There are 31 permanent offshore habitats, including just two mermaid locations. Sharks, whales, sea serpents, krakens and grove-carrying turtles can also turn up on longer crossings. Watch for leaping fish and passing flocks.
+
+Try `?island=Brasshorn&site=people`, `?island=Petalwind&site=legend` or `?island=Tanglewood&site=waters` for a closer look. See bestiary.js for habitat assignments and waterfront.js for residents.
+
 ## Development
 
 Serve this directory on port 8765. The checked-in world.js is ready to play. Game Trial opens this site separately without loading the renderer into its own page.

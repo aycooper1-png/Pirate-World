@@ -132,3 +132,19 @@ for(const b of islands){
 }
 assert.equal(all.size,9);assert.ok(maxStep<.012);
 console.log('Regions verified',all.size,'types, maximum transition step',maxStep);
+
+// All sighting viewpoints should be afloat and separated from land.
+const {population}=require('./waterfront.js');
+const {legend,habitats}=require('./bestiary.js');
+const climate=new Function('Path2D',fs.readFileSync(__dirname+'/seas.js','utf8')+';return climateAt')(Path2D);
+const sightings=habitats(islands,climate);
+assert.equal(sightings.length,31);
+assert.equal(sightings.filter(p=>p.kind==='mermaid').length,2);
+for(const {kind,x,z} of sightings){
+ const mer=kind==='mermaid',shark=kind==='shark';
+ assert.ok(!islandAt(x+(mer?16:shark?42:51),z+(mer?18:shark?46:93)));
+ for(let i=0;i<32;i++)assert.ok(!islandAt(x+95*Math.sin(i),z+95*Math.cos(i)))
+}
+assert.equal(new Set(islands.map(population)).size,9);
+assert.equal(new Set(islands.map(legend).filter(Boolean)).size,3);
+console.log('Populations, legendary animals and',sightings.length,'water viewpoints verified');

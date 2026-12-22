@@ -1,0 +1,277 @@
+import {Group} from 'three';
+const {sin,cos,PI,hypot,atan2}=Math;
+const gold='#ffbd35',milk='#fff5cb',ink='#132039',surf='#83ffed',wine='#a52e46';
+const wingsOf={dragon:[3,16,36,40,41,42,44,45,62,66,100,107],griffin:[8,9,10,18,34,35,52,72,73,98,113],unicorn:[0,15,17,31,32,39,75,77,92,95,110,114]};
+export function legend(b){
+ return Object.keys(wingsOf).find(k=>wingsOf[k].includes(b.id))
+}
+export const waters={mermaid:[22,68],whale:[7,19,24,26,32,61,70,99,114],shark:[4,13,49,56,84,104,107],serpent:[2,27,43,66,102],kraken:[16,36,78,97],isleback:[10,48,90,118]};
+// Permanent habitats. An open-water buffer protects the longest tail
+// and allows a boat to approach from either side.
+export function habitats(islands,climate){
+ const out=[];
+ for(const [kind,ids] of Object.entries(waters))for(const id of ids){
+  const b=islands[id];
+  for(let i=0;i<100;i++){
+   const a=(25+i*37)%100,[u,v]=b.points[a],r=hypot(u,v);
+   const d=kind==='mermaid'?195:390;
+   const x=b.x+u*(1+d/r),z=b.y+v*(1+d/r);
+   if(climate(x,z).offshore<d*.81||out.some(p=>hypot(p.x-x,p.z-z)<900))continue;
+   out.push({id,x,z,kind,size:kind==='mermaid'?1:.85+(id%6)*.095});break
+  }
+ }
+ return out
+}
+function mesh(parent,B){
+ const m=B.finish();m.castShadow=false;parent.add(m);return m
+}
+function oceanAnimal(Batch,kind,variant){
+ const g=new Group(),B=new Batch(),ball=(c,...p)=>B.part('round',c,...p);
+ const motion=[];
+ if(kind==='mermaid'){
+  const hair=variant===22?'#aa3860':'#342558',skin=variant===22?'#ecab85':'#88472e';
+  const scales=variant===22?'#147f90':'#6357db';
+  ball('#475875',0,-.45,0,4.2,2.8,3.3);
+  ball(hair,0,5.44,-.62,1.49,1.96,1.14);
+  for(let j=0;j<5;j++)ball(hair,1.12+j*.33,5.28-j*.66,-.53,.66,.94,.69);
+  B.part('cliff',scales,0,3.67,0,1.05,3.4,.86);
+  ball(skin,0,5.96,.21,1.19,1.26,1.09);
+  ball(hair,0,6.8,.01,1.34,.82,1.18);
+  B.part('cylinder',gold,0,6.63,0,1.28,.22,1.2);
+  for(const s of [-1,1]){
+   ball(ink,s*.44,5.97,1.21,.16,.232,.093);
+   ball(milk,s*.42,6.07,1.28,.061,.061,.05);
+   B.part('cone',gold,s*.73,7.2,.57,.21,1.13,.23);
+   B.bar(scales,[s*.78,4.7,0],[s*1.43,3.42,.21],.31);
+   B.bar(skin,[s*1.43,3.42,.21],[s*1.56,2,.74],.24);
+   ball(surf,s*.99,5.54,.9,.13,.3,.13)
+  }
+  for(let j=-2;j<=2;j++)ball(gold,j*.35,4.21+.11*Math.abs(j),.84,.14,.14,.14);
+  B.part('ball',surf,0,7.34,.84,.35,.79,.26);
+  for(let j=0;j<7;j++)ball(j%2?scales:'#36bfc7',-.32*j,2.26-.22*j,.64+j*.68,1.21-j*.12,.81-j*.06,1.04);
+  const fin=new Batch();
+  for(const s of [-1,1])fin.tri([-.46,0,0],[s*2.21,1,2.25],[.53,0,.33],surf);
+  const tail=mesh(g,fin);tail.position.set(-1.94,1,4.6);
+  motion.push(t=>tail.rotation.x=sin(t*1.73)*.32);
+  g.scale.setScalar(1.32)
+ }else if(kind==='kraken'){
+  ball('#78345c',0,3,0,11,15,10);
+  for(const s of [-1,1]){
+   ball(gold,s*4,7.7,8.64,2.35,2.57,1.33);
+   ball(ink,s*4,7.7,9.81,.63,1.93,.61);
+   B.part('cone',wine,s*5,16,0,3,11,3)
+  }
+  for(let i=0;i<8;i++){
+   const arm=new Batch(),a=i*PI/4;
+   let p=[0,-4,0];
+   for(let j=1;j<=10;j++){
+    const q=[0,-4+j*2.6,10*sin(j*.33)];
+    arm.bar(j%2?wine:'#882957',p,q,3.4-.3*j);
+    arm.part('ball','#fa926c',0,q[1],q[2]-3.4+.3*j,1.45-.103*j,1.3-.08*j,.55);
+    p=q
+   }
+   const m=mesh(g,arm);m.position.set(sin(a)*12,-2,cos(a)*12);
+   motion.push(t=>m.rotation.set(.23*sin(.71*t+i),a,.32*cos(.88*t+i),'YXZ'))
+  }
+ }else if(kind==='serpent'){
+  for(let i=0;i<20;i++){
+   const segment=new Batch(),size=5.2-i*.19;
+   segment.part('round','#186875',0,0,0,size,size,4.2);
+   segment.part('ball',surf,0,.45,0,size*1.03,size*.8,1.13);
+   segment.part('cone',gold,0,size+.9,0,size*.4,4,size*.35);
+   const m=mesh(g,segment);
+   motion.push(t=>m.position.set(4*sin(t+i*.5),13*Math.exp(-i*.3)+4.5*sin(t*1.4+i*.61),17-i*3.55))
+  }
+  ball('#146873',0,0,0,6.3,6.4,7.4);ball('#309994',0,-1,5,5.2,3.45,6);
+  for(const s of [-1,1]){
+   B.bar(milk,[s*3,3,-1],[s*6,11,-7],1.12);
+   ball(gold,s*4.1,2.24,4.48,1.7,1.4,1.2);ball(ink,s*4.2,2.2,5.47,.56,1,.53);
+   B.bar(gold,[s*3,-1,9],[s*12,-3,14],.39);
+   for(let j=0;j<4;j++)B.part('cone',milk,s*4,-3,j*2,.81,3,.78)
+  }
+  motion.push(t=>g.children.at(-1).position.copy(g.children[0].position))
+ }else if(kind==='isleback'){
+  ball('#377268',0,0,0,25,10,32);
+  ball('#326148',0,4,0,24,12,28);
+  ball('#9abb49',0,11,0,18,6,21);
+  ball('#478773',0,2,29,8,6,10);
+  for(const s of [-1,1]){
+   ball(ink,6*s,4,34,1.46,1.52,1.2);
+   for(let j=0;j<2;j++)ball('#52856c',s*23,0,16-34*j,15,2.34,7,s*.48)
+  }
+  for(let i=0;i<5;i++){
+   const x=sin(i*3)*11,z=cos(i*1.4)*11,h=22+sin(i)*4;
+   B.bar('#815034',[x,12,z],[x+2,h,z],.83);
+   for(let j=0;j<8;j++)B.tri([x+2,h,z],[x+2+7*cos(j*.79),h-1,z+7*sin(j*.79)],[x+2+3*cos(j*.79+.5),h+2,z+3*sin(j*.79+.5)],j%2?'#5fba48':'#b2d946')
+  }
+ }else{
+  const whale=kind==='whale',c=whale?'#315581':'#486780';
+  ball(c,0,0,0,3.3,3,9.75);
+  ball('#c5e1e3',0,-1.53,1.46,2.92,1.84,8.37);
+  B.part('ball',c,0,0,-8,1.82,1.8,5.33);
+  B.tri([0,2.28,1],[0,whale?3.24:7,-3],[0,1.62,-6],c);
+  const fin=new Batch(),spray=new Batch();
+  for(const s of [-1,1]){
+   B.tri([s*2,0,3],[s*(whale?9:6),-.95,-4],[s*2,-1,-3],c);
+   ball(ink,2.27*s,.23,6.39,.41,.45,.46);
+   fin.tri([0,0,1],whale?[s*6,0,-3]:[0,s*5,-3],[0,0,-2],c);
+   if(!whale)for(let j=0;j<3;j++)B.bar(ink,[s*3.09,.77,j*.6+1],[s*3,-.76,j*.6+1.3],.095);
+   if(whale)for(let j=0;j<11;j++)spray.part('ball','#c1faff',s*.025*j*j,1.3*j-.087*j*j,sin(j)*.49,.19+j*.026,.53,.22+j*.04)
+  }
+  const tail=mesh(g,fin);tail.position.z=-12;
+  motion.push(t=>{if(whale)tail.rotation.x=.5*sin(t);else tail.rotation.y=.74*sin(t*2.53)});
+  if(whale){
+   const jet=mesh(g,spray);jet.position.set(0,2.55,3);
+   motion.push(t=>jet.scale.setScalar(Math.max(.001,1.74*sin(t*.79)-.72)));
+   g.scale.setScalar(2.17)
+  }
+ }
+ mesh(g,B);g.userData.tick=t=>{for(const step of motion)step(t)};
+ return g
+}
+function mount(Batch,kind){
+ const g=new Group(),B=new Batch(),dragon=kind==='dragon',lion=kind==='griffin',pony=kind==='unicorn';
+ const coat=dragon?'#a53243':lion?'#cb712e':'#fff6dd',mane=pony?'#ab76e1':dragon?gold:milk;
+ const ball=(c,...p)=>B.part('round',c,...p);
+ ball(coat,0,0,0,1.38,1.58,3.29);
+ B.bar(coat,[0,0,1.4],[0,2.61,3],1);
+ ball(mane,0,1.53,1.83,1.13,2.08,.84);
+ ball(lion?milk:coat,0,2.85,3.15,1.14,1.26,1.57);
+ if(lion){
+  B.part('ball',gold,0,2.57,4.61,.89,.7,1.17);
+  B.part('cone',gold,0,2.19,5.21,.38,1.22,.43)
+ }else ball(pony?'#f5cfcf':coat,0,2.33,4.41,.87,.78,1.14);
+ if(pony)B.part('cone',gold,0,5.12,3.8,.34,3,.37);
+ const joints=[];
+ for(let s of [-1,1]){
+  ball(ink,s*.92,3.12,3.79,.19,.23,.21);
+  ball(milk,s*.98,3.19,3.92,.07,.08,.07);
+  B.part('cone',dragon?milk:coat,s*.67,4,2.64,.41,1.79,.52);
+  for(let j=0;j<2;j++){
+   const L=new Batch();
+   L.bar(coat,[0,0,0],[0,-1.7,j?-.34:.31],.41);
+   L.bar(coat,[0,-1.7,j?-.34:.31],[0,-3.05,0],.27);
+   L.part('ball',dragon?ink:gold,0,-3.12,.19,.42,.33,.54);
+   const leg=mesh(g,L);leg.position.set(s*.84,-.4,j?1.94:-1.96);
+   joints.push(t=>leg.rotation.x=pony?s*(j?1:-1)*.36*sin(t*3):.91+.12*sin(t*2+j))
+  }
+  if(!pony){
+   const wing=new Batch();
+   for(let i=0;i<9;i++){
+    const tip=j=>[s*(4+7*sin(j*.26)),1.52*sin(j*.48),3-j*.95];
+    const root=j=>[0,0,1.6-.42*j];
+    const a=tip(i),b=tip(i+1);
+    wing.tri(root(i),a,root(i+1),coat);
+    wing.tri(root(i+1),a,b,dragon?'#da5242':'#90432c');
+    wing.tri(a,[a[0]+s*1.22,a[1]-.15,a[2]-1.17],b,lion?milk:gold);
+    if(i%2===0)wing.bar(dragon?ink:gold,root(i),a,.094)
+   }
+   const w=mesh(g,wing);w.position.y=.84;
+   joints.push(t=>w.rotation.z=s*(.22+.6*sin(t*(dragon?1.8:2.7))))
+  }
+ }
+ const tail=new Batch();
+ for(let j=0;j<(dragon?12:6);j++){
+  const w=.85-j*(dragon?.052:.09);
+  tail.part('ball',pony?['#9f6eff','#44b9ed','#f692bb'][j%3]:coat,0,pony?-j*.51:.19*j,-j*(pony?.27:.78),w,w,.98);
+  if(dragon)tail.part('cone',gold,0,.19*j+w,-j*.78,.47,1.42,.47)
+ }
+ const flowing=mesh(g,tail);flowing.position.z=-2.46;
+ mesh(g,B);
+ g.userData.tick=t=>{flowing.rotation.y=.36*sin(t*1.86);for(const move of joints)move(t)};
+ return g
+}
+
+// One crossing flock changes size and direction between flyovers.
+function flyover(scene,Batch){
+ const birds=[];
+ for(let i=0;i<14;i++){
+  const g=new Group();
+  for(const s of [-1,1]){
+   const wing=new Batch();
+   wing.tri([0,0,.41],[s*1.39,.16,.22],[0,0,-.63],i%3?ink:milk);
+   wing.tri([0,0,-.63],[s*1.39,.16,.22],[s*2.2,0,-.6],ink);
+   mesh(g,wing)
+  }
+  scene.add(g);birds.push(g)
+ }
+ const seed=Math.random()*113;
+ return (t,x,y,z)=>{
+  const cycle=(t+seed)/34,k=Math.floor(cycle),phase=cycle-k;
+  const heading=sin(k*517+seed)*PI,dx=cos(heading),dz=sin(heading);
+  const count=7+Math.floor(8*(.5+.499*sin(k*183+seed)));
+  for(const [i,g] of birds.entries()){
+   g.visible=i<count&&phase<.39;
+   if(!g.visible)continue;
+   const u=(phase-.19)*1570-6*i,v=(i%2?1:-1)*(3+i*3)+sin(k+seed)*60;
+   g.position.set(x+dx*u-dz*v,y+36+sin(i*4.2)*6+1.37*sin(t+i),z+dz*u+dx*v);
+   g.rotation.y=atan2(dx,dz);
+   g.children[0].rotation.z=.66*sin(t*10+i);g.children[1].rotation.z=-g.children[0].rotation.z
+  }
+ }
+}
+export function bestiary(scene,Batch,elevation,islands,climate){
+ const fixed=habitats(islands,climate),fly=flyover(scene,Batch);
+ const models=new Map();
+ function show(kind,variant=0){
+  const key=kind==='mermaid'?kind+variant:kind;
+  if(!models.has(key)){
+   const g=kind in wingsOf?mount(Batch,kind):oceanAnimal(Batch,kind,variant);
+   scene.add(g);models.set(key,g)
+  }
+  const g=models.get(key);g.visible=true;return g
+ }
+ let cell,visitor;
+ function nearby(x,z){
+  const i=Math.floor(x/1500),j=Math.floor(z/1500),h=Math.imul(i,73856093)^Math.imul(j,19349663);
+  if(h!==cell){
+   cell=h;visitor=null;
+   const roll=Math.abs(Math.sin(h*.0001)*12345)%1;
+   const X=i*1500+750,Z=j*1500+750;
+   if(roll<.36&&climate(X,Z).offshore>480&&!fixed.some(o=>hypot(X-o.x,Z-o.z)<1100)){
+    const kind=roll<.16?'shark':roll<.26?'whale':roll<.3?'kraken':roll<.34?'serpent':'isleback';
+    visitor={kind,x:X,z:Z,size:.72+(Math.abs(h)%10)*.074}
+   }
+  }
+  return fixed.find(o=>hypot(o.x-x,o.z-z)<580)||visitor
+ }
+ function update(t,b,x,y,z){
+  fly(t,x,y,z);
+  for(const g of models.values())g.visible=false;
+  if(b?.culture){
+   const kind=legend(b);
+   if(!kind)return;
+   const s=b.sites.find(p=>p.kind==='town'&&hypot(p.x+b.x-x,p.z+b.y-z)<252);
+   if(!s)return;
+   const g=show(kind),pony=kind==='unicorn',dragon=kind==='dragon';
+   const a=t*(pony?.39:dragon?.18:.26)+(pony?-.71:b.id*.07);
+   const rx=pony?3.2:dragon?64:52,rz=pony?9:38;
+   const X=s.x+rx*sin(a),Z=s.z+(pony?20:-22)+rz*cos(a);
+   const k=pony?1.04:dragon?2.37:1.74;
+   g.scale.setScalar(k);
+   g.position.set(b.x+X,elevation(b,X,Z)+(pony?3.87:dragon?58+6*sin(a*2):49+4*sin(a*2)),b.y+Z);
+   g.rotation.set(0,atan2(rx*cos(a),-rz*sin(a)),pony?0:-.2,'YXZ');
+   g.userData.tick(t);return
+  }
+  if(b)return;
+  const o=nearby(x,z);
+  if(!o)return;
+  const d=hypot(o.x-x,o.z-z);
+  if(d>560)return;
+  const {kind,size}=o,g=show(kind,o.id);
+  const a=t*(kind==='shark'?.34:.13);
+  if(kind==='mermaid'){
+   g.position.set(o.x,.19*sin(t*1.72),o.z);
+   g.rotation.y=.25*sin(t*.71)
+  }else{
+   const travel=kind==='shark'||kind==='whale'||kind==='serpent';
+   g.scale.setScalar(size*(kind==='whale'?2.17:1));
+   const u=travel?31*sin(a):0,v=travel?12*cos(a):0;
+   g.position.set(o.x+u,(kind==='shark'?-1.45:0)+size*.92*sin(t*1.14)-Math.max(0,d-410)*.35,o.z+v);
+   g.rotation.y=travel?atan2(31*cos(a),-12*sin(a)):.29*sin(t*.44)
+  }
+  g.userData.tick(t)
+ }
+ update.sites=fixed;
+ return update
+}
