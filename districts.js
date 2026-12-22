@@ -18,10 +18,10 @@ export function buildDistrict(B,b,s,at,r,detail,settlement,plaza){
   settlement(B,b,x,z,at,r,detail);
   if(detail)plaza(B,x,z,at,b);
   const V=s.shore-z,D=s.sign;
-  box(oak,1.85,V+26*D,14,1,100);
+  box(oak,0,1.85,V+26*D,14,1,100);
   for(let j=-24;j<76;j+=2){
    const v=V+D*j;
-   if(detail)box(j%4?'#ba814c':'#cf9359',2.39,v+1*D,14,.12,1.92);
+   if(detail)box(j%4?'#ba814c':'#cf9359',0,2.39,v+1*D,14,.12,1.92);
    if(j%12===0)for(const side of [-1,1]){
     post(oak,6.8*side,0,v,.73,8);
     if(detail)post('#f7d392',6.8*side,3.4,v,.81,.72)

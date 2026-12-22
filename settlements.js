@@ -1,3 +1,4 @@
+import {market} from './waterfront.js';
 import {building,colors} from './heritage.js';
 
 // Preserve the surveyed approach and the through streets. The outer plots
@@ -26,6 +27,7 @@ export function settlement(B,b,x,z,ground,r,detail){
   B.blocks.push([X,Z,k*10.6+.6])
  }
  if(!detail)return;
+ if(site)market(B,b,x,z,ground,camp);
  for(const side of [-1,1]){
   const Z=z+side*35,Y=ground(x,Z);
   for(const j of [-1,1]){

@@ -1,3 +1,4 @@
+import {berth,streetLife} from './waterfront.js';
 import {realm,routeNames,wild} from './realms.js';
 import {encounters} from './encounters.js';
 import {regionalWildlife} from './fauna.js';
@@ -119,8 +120,14 @@ ground.onBeforeCompile=function(shader){
   dirt*=.82+.18*smoothstep(0.,.065,grout);
   diffuseColor.rgb=mix(diffuseColor.rgb,dirt,road);
   diffuseColor.rgb*=.94+.1*fleck+.09*cloud+.03*strands;
- }else if(shore.x<9.){
-  diffuseColor.rgb=mix(vec3(1.,1.,.98),diffuseColor.rgb,smoothstep(1.,5.+cloud+1.7*sin(clock*1.7+p.x*.16),shore.x));
+ }else{
+  float edge=shore.x+2.7*(soilMap.b-.5)+.85*(grit.a-.5);
+  float tide=6.+2.45*sin(clock*1.24+cloud)+1.3*sin(clock*.72+p.y*.063);
+  float lace=abs(edge-tide);
+  float froth=1.-smoothstep(.12,1.38,lace);
+  float retreat=(1.-smoothstep(.0,tide,edge))*(.56+.42*grit.g);
+  diffuseColor.rgb*=.67+.33*smoothstep(6.,16.,edge);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.91,.98,1.),max(froth,retreat));
  }
  `);
 };
@@ -879,6 +886,15 @@ function district(b,s,i,detail){
  }
  else wonderSite(B,b,s.x,s.z,at,r,detail,s.kind);
  const m=B.finish(scenery);m.userData.blocks=B.blocks;
+ if(s.kind==='port'){
+  m.userData.fleet=[];
+  for(const dir of [-1,1]){
+   const hull=new Batch();
+   if(!berth(hull,b,s,dir))continue;
+   const boat=hull.finish(scenery);
+   boat.castShadow=detail;m.add(boat);m.userData.fleet.push(boat)
+  }
+ }
  if(B.rotor){
   const rotor=B.rotor.finish(scenery);
   rotor.position.set(s.x,at(s.x,s.z)+62,s.z+24);
@@ -886,6 +902,46 @@ function district(b,s,i,detail){
   m.userData.rotor=rotor
  }
  m.castShadow=m.receiveShadow=detail;return m
+}
+// Only build beach detail in nearby cells. Sand, shingle and ice collect
+// in irregular patches, leaving a clear landing corridor along every pier.
+function littoral(b,I,J){
+ const B=new Batch(),r=rand(Math.imul(I,32179)+Math.imul(J,91081)+b.id*359381);
+ const ice=b.cold,lava=b.type==='volcano'||b.type==='ridge';
+ const rock=ice?'#7498b9':lava?'#4f3b4a':b.dry?'#bc7052':'#757983';
+ for(let j=0;j<96;j++){
+  const X=(I+r())*144,Z=(J+r())*144,d=coastDistance(b,X,Z);
+  if(d<1||d>68||abs(X)<26&&b.port&&abs(Z-b.port.shore)<130||roadDistance(b,X,Z)<14)continue;
+  const h=elevation(b,X,Z),zone=realm(b,X,Z),field=sin(X*.044+b.id)+cos(Z*.059);
+  if(field>.73||ice&&r()<.37){
+   const k=.45+r()*1.34;
+   for(let i=0;i<5;i++){
+    const x=X+sin(i*2.4)*i*k,z=Z+cos(i*2.4)*i*k,y=elevation(b,x,z),w=(2.1-.39*i)*k;
+    B.part('ball',i%2?'#807976':rock,x,y-.16,z,w,.58*w,.74*w,i);
+    if(ice)B.part('ball','#e5faff',x,y+.19*w,z,w*.95,.46*w,.72*w,i)
+   }
+  }else if(d>27&&!ice&&!lava){
+   if(d>42&&r()<.15&&['palm','coral'].includes(b.biome))palm(B,X,h,Z,.72,r);
+   const reeds=b.wet?'#468951':b.dry?'#c9943d':'#99ab54';
+   for(let i=0;i<22;i++){
+    const a=i*2.4,x=X+2.8*sin(a)*r(),z=Z+2.8*cos(a)*r(),y=h+1+r()*2.2;
+    B.tri([x-.26,h-.52,z],[x+.21,h-.5,z+.15],[x+2*sin(a),y,z+cos(a)],i%4?reeds:'#ead88b')
+   }
+   if(zone.magic>.38)for(let i=0;i<3;i++)B.part('ball',zone.glow,X+sin(i*3)*2,h+2.16,Z+cos(i*3)*2,.46,.44,.42)
+  }else if(d>10&&!ice&&r()<.16){
+   B.bar('#9a7550',[X-3,h+.04,Z-1],[X+3,h+.19,Z+1],.43);
+   B.bar('#bb9465',[X,h+.21,Z],[X-1,h+.54,Z+2],.25)
+  }else if(d<26&&!ice){
+   const c=r()<.5?'#ff8958':'#ffd8bd';
+   for(let j=0;j<5;j++){
+    const a=j*tau/5;
+    B.tri([X-.19*cos(a),h+.1,Z+.19*sin(a)],[X+.19*cos(a),h+.12,Z-.19*sin(a)],[X+sin(a)*.85,h+.11,Z+cos(a)*.85],c)
+   }
+   B.part('ball',c,X,h+.09,Z,.33,.18,.33)
+  }
+ }
+ if(!B.p.length)return null;
+ const m=B.finish(scenery);m.castShadow=false;return m
 }
 function districtCache(scene){
  const nearby=new Map();
@@ -909,7 +965,7 @@ function districtCache(scene){
    }
    planRoads(b);
    const state=old||{parts:new Map(),blocks:[]},parts=state.parts,used=new Set();
-   state.rotors=[];
+   state.rotors=[];state.fleet=[];
    state.blocks=[];nearby.set(b,state);
    function use(key,f){
     if(!parts.has(key)){
@@ -926,6 +982,7 @@ function districtCache(scene){
     const near=d<(s.kind==='capital'?525:390);
     const m=use('s'+i+':'+near,()=>district(b,s,i,near));
     if(near)state.blocks.push(...m.userData.blocks);
+    if(m.userData.fleet)state.fleet.push(...m.userData.fleet);
     if(m.userData.rotor)state.rotors.push(m.userData.rotor)
    }
    function tiles(size,range,fn){
@@ -938,6 +995,7 @@ function districtCache(scene){
    }
    tiles(tileSize,2620,(i,j,d)=>{const fine=d<645;use('g'+i+':'+j+':'+fine,()=>terrainTile(b,i,j,fine))});
    tiles(144,870,(i,j,d)=>{const level=d<160?2:0;use('t'+i+':'+j+':'+level,()=>grove(b,i,j,level))});
+   if(abs(coastDistance(b,X,Z))<510)tiles(144,335,(i,j)=>use('beach'+i+':'+j,()=>littoral(b,i,j)));
    tiles(48,113,(i,j)=>use('f'+i+':'+j,()=>grove(b,i,j,3)));
    for(const [key,o] of parts)if(!used.has(key)){discard(o);parts.delete(key)}
   }
@@ -1014,9 +1072,10 @@ function wildlife(scene){
   }
   // Keep the ray's circuit fixed in world space as the boat passes it.
   if(hypot(x-ax,z-az)>330){ax=x;az=z;seaLevel=!b}
-  const a=t*.19,X=ax+sin(a)*84,Z=az-34-cos(a)*56;
+  const a=t*.19,X=ax+sin(a)*84,Z=az-(seaLevel?142:34)-cos(a)*56;
   const ground=islandAt(X,Z);
-  const h=seaLevel?4+8*sin(2*a):y+55+13*sin(a);
+  const clearance=1-smooth((hypot(X-x,Z-z)-58)/48);
+  const h=seaLevel?4+8*sin(2*a)+clearance*(y+52):y+55+13*sin(a);
   ray.position.set(X,max(h,ground?elevation(ground,X-ground.x,Z-ground.y)+35:0),Z);
   ray.rotation.set(.09*cos(2*a),-PI/2-a,.17*sin(a),'YXZ');
   wings[0].rotation.z=sin(t*2)*.39;wings[1].rotation.z=-wings[0].rotation.z;
@@ -1037,7 +1096,7 @@ function wildlife(scene){
 }
 const horizon=`
 uniform float t,dusk,night,storm,curtain,bow,veil,fogfall,gloom,spell,ember,joy;
-uniform vec3 realmSky;
+uniform vec3 realmSky,solar,luna;
 uniform vec3 horizonTint,zenith;
 float hash21(vec2 p){
  vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
@@ -1055,16 +1114,49 @@ varying vec3 world;
 void main(){
  vec3 rd=normalize(world-cameraPosition);
  float h=max(.0,rd.y);
- vec3 disk=normalize(vec3(.55,.37-.245*dusk,-.78));
+ vec3 disk=solar;
  float sun=max(dot(rd,disk),0.);
  vec3 blue=mix(vec3(.12,.68,.97),vec3(.035,.27,.68),smoothstep(.18,.88,h));
  vec3 pink=mix(vec3(.98,.40,.42),vec3(.20,.16,.52),smoothstep(.07,.52,h));
  vec3 sky=mix(mix(blue,pink,dusk),vec3(.028,.048,.16),night);
  vec3 col=mix(horizonTint,mix(sky,zenith,veil),smoothstep(-.05,.38,h));
+ // Broad twilight belt and a warmer strip below the clouds.
+ float facing=max(0.,dot(normalize(rd.xz+vec2(.00001)),normalize(solar.xz)));
+ float belt=exp(-6.2*abs(rd.y-.055));
+ vec3 twilight=mix(vec3(.89,.37,.54),vec3(1.,.73,.29),pow(facing,6.));
+ col=mix(col,twilight,belt*dusk*.89*(1.-storm));
+ vec2 dome=rd.xz/(1.+h);
  if(night>.005){
-  vec2 uv=rd.xz/(h+1.)*163.;
-  float f=hash21(floor(uv));
-  col+=night*(1.-veil)*smoothstep(.035,.26,h)*step(.976,f)*(1.-smoothstep(.02,.19,length(fract(uv)-.5)))*(.8+.2*sin(1000.*f+t*2.));
+  // The dust lane drifts with the star field, behind the cloud deck.
+  float a=t*.0016;
+  vec2 st=mat2(cos(a),sin(a),-sin(a),cos(a))*dome;
+  vec4 dust=texture2D(grain,st*.87);
+  float band=st.x+.38*st.y-.11+.092*(dust.x-.5);
+  float nebula=exp(-18.*abs(band))*(.18+dust.y*.53+dust.z*.26);
+  vec2 uv=st*168.;
+  vec2 id=floor(uv);
+  float f=hash21(id);
+  vec2 star=fract(uv)-.2-.6*vec2(hash21(id+2.),hash21(id+8.));
+  float dotLight=step(.981-.16*nebula,f)*(1.-smoothstep(.0,.155,length(star)));
+  float sparkle=step(.9986,f)*exp(-31.*(min(abs(star.x),abs(star.y))+dot(star,star)*.41));
+  vec3 glow=mix(vec3(.41,.79,1.),vec3(1.,.81,.54),hash21(id+20.));
+  vec3 field=glow*(dotLight+.85*sparkle)*(.82+.18*sin(f*500.+t*2.));
+  field+=nebula*mix(vec3(.13,.26,.51),vec3(.45,.16,.42),dust.x);
+  float flight=mod(t,17.)*.85;
+  vec2 trail=st-vec2(.35-hash21(vec2(floor(t/17.),4.))*.55,-.49);
+  trail=mat2(.87,.49,-.49,.87)*trail;
+  float along=.29*flight-trail.x;
+  field+=vec3(.71,.92,1.)*(1.-smoothstep(.65,1.,flight))*smoothstep(.0,.19,flight)*
+   step(0.,along)*exp(-max(0.,along)*23.-abs(trail.y)*650.);
+  col+=night*(1.-veil)*smoothstep(.035,.25,h)*field;
+  float lunar=length(rd-luna);
+  vec2 face=(rd.xy-luna.xy)*5.;
+  float maria=dot(texture2D(grain,face),vec4(.48,.3,.17,.05));
+  float lightSide=smoothstep(.046,.052,length(rd-luna+vec3(.047,-.014,0.)));
+  vec3 rock=mix(vec3(.16,.24,.37),vec3(.99,.975,.86),lightSide)*(.78+.41*maria);
+  float moonlight=night*(1.-storm)*(1.-gloom);
+  col+=vec3(.38,.6,.91)*exp(-12.*lunar)*moonlight;
+  col=mix(col,rock,moonlight*(1.-smoothstep(.056,.059,lunar)));
  }
  if(curtain>.005){
   // Folded luminous ribbons in the polar sky.
@@ -1097,9 +1189,18 @@ void main(){
  vapor=mix(vapor,vec3(.27,.37,.51)+.33*(1.-shadow),storm);
  vapor=mix(vapor,vec3(.12,.16,.29)+.12*(1.-shadow),night);
  vapor+=vec3(.22,.15,.08)*pow(sun,6.)*(1.-storm)*(1.-night)*(1.-shadow);
+ vec3 warm=mix(vec3(1.,.94,.74),vec3(1.,.51,.18),dusk);
+ float beam=length(rd-solar);
+ float falloff=(1.-storm)*(1.-night);
+ float silver=smoothstep(.48,.55,density)*(1.-smoothstep(.55,.64,density));
+ vapor+=warm*(.08+.48*dusk)*silver*pow(sun,3.)*falloff;
+ vapor=mix(vapor,vec3(.92,.29,.29)+.24*shadow,dusk*(1.-storm)*.41*(1.-h));
  col=mix(col,vapor,cover*.98);
- vec3 rays=mix(vec3(1.,.71,.34),vec3(.43,.67,1.),night);
- col+=(1.-cover*.95)*(1.-storm)*rays*(.28*pow(sun,12.)+.4*pow(sun,160.)+smoothstep(.997,.998,sun));
+ vec2 shaftUV=(dome-solar.xz/(1.+solar.y))/max(.018,beam);
+ float shafts=dot(texture2D(grain,shaftUV*vec2(.96,.32)+t*.002),vec4(.48,.3,.15,.07));
+ col+=warm*falloff*((.35+.3*dusk)*exp(-beam*4.)+.16*shafts*shafts*pow(sun,3.))*(1.-.88*cover);
+ float diskEdge=1.-smoothstep(.04,.044,beam);
+ col=mix(col,vec3(1.,.98,.81),falloff*diskEdge*(1.-.86*cover));
  if(bow>.001){
   float arc=length(rd-vec3(.05,-.14,-.98));
   vec3 spectrum=.51+.48*cos((arc-.58)*47.+vec3(0.,2.1,4.2));
@@ -1123,6 +1224,18 @@ void main(){
  col+=gloom*mix(vec3(.34,.72,.68),vec3(1.,.28,.07),ember)*(eclipse+.32*exp(-22.*abs(moon-.085)))*(1.-.74*cover);
  gl_FragColor=vec4(col,1.);
 }`;
+// Denser geometry under the hull, long cells out at the horizon.
+const waterVertex=`
+uniform float t,storm;
+varying vec3 world;
+void main(){
+ vec3 p=position;
+ p.xy*=135.+4165.*pow(abs(p.xy),vec2(2.));
+ world=(modelMatrix*vec4(p,1.)).xyz;
+ float waves=sin(dot(world.xz,vec2(.086,.044))+t*1.45)+.57*cos(dot(world.xz,vec2(.14,-.094))-t*1.93);
+ world.y=waves*(.26+.23*storm)*(1.-smoothstep(140.,490.,length(p.xy)));
+ gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+}`;
 const oceanShader=horizon+`
 varying vec3 world;
 void main(){
@@ -1130,7 +1243,7 @@ void main(){
  float dist=length(world-cameraPosition);
  vec3 view=normalize(world-cameraPosition);
  float rim=pow(max(0.,1.+view.y),4.);
- float glare=max(0.,dot(view,normalize(vec3(.55,-.17,-.78))));
+ float glare=max(0.,dot(view,reflect(mix(solar,luna,night),vec3(0.,1.,0.))));
  float swell=sin(.048*p.y+.013*p.x-t*.55)+cos(.08*p.x+.067*p.y+t*.61);
  float v=sin(p.x*.27+sin(p.y*.37+t)*2.+t)+sin(p.y*1.6+.35*p.x+t*1.3)+sin(p.y*.72+p.x*.31-t);
  float band=brush(p*.016+vec2(.028,.053)*t);
@@ -1140,7 +1253,17 @@ void main(){
  col=mix(col,vec3(.014,.11,.27)+.027*v,night);
  col=mix(col,col*vec3(.58,.6,.78),storm);
  col=mix(col,realmSky*(.53+.55*band),min(.82,gloom*.76+spell*.33));
- col+=mix(vec3(1.,.53,.13),vec3(.32,.58,.92),night)*pow(glare,28.)*(.4+.18*v)*(dusk+night*.6)*(1.-storm);
+ // Broken paths of reflected light follow the same sun and moon as the sky.
+ vec2 bearing=normalize(view.xz+vec2(.00001));
+ float alignDay=max(0.,dot(bearing,normalize(solar.xz)));
+ float alignNight=max(0.,dot(bearing,normalize(luna.xz)));
+ float stripe=mix(pow(alignDay,52.),pow(alignNight,68.),night);
+ float chop=smoothstep(.15,1.74,v+.4*swell);
+ vec3 reflection=mix(mix(vec3(1.,.89,.6),vec3(1.,.43,.12),dusk),vec3(.47,.75,1.),night);
+ col=mix(col,horizonTint,.24*rim);
+ col+=reflection*stripe*(.1+.86*chop)*(.41+.54*dusk+.18*night)*(1.-.8*storm)*(1.-.7*gloom);
+ col+=vec3(.11,.25,.24)*max(0.,world.y)*(.9-.68*night);
+
  float crest=sin(.28*p.y+.064*p.x+1.25*swell+t*.89);
  float streak=smoothstep(.978,.998,crest)*smoothstep(.43,.76,band+.18*swell);
  float glitter=smoothstep(2.47-pow(glare,12.)*.95,2.87,v);
@@ -1211,14 +1334,14 @@ window.makeVista=function(canvas){
  const dusk={value:0},night={value:0},animate=wildlife(scene);
  const dayFog=color(0xcde9f4),rose=color(0xffaa7a),indigo=color(0x384f89);
  const sunlight=color(0xffeed0),moonlight=color(0x91cfff),evening=color(0xff9751);
- const rainFX=rainfall(scene),atmosphere={grain,
+ const rainFX=rainfall(scene),atmosphere={grain,solar:{value:vec()},luna:{value:vec()},
   gloom:{value:0},spell:{value:0},ember:{value:0},joy:{value:0},realmSky:{value:color(0xffffff)},
   t:{value:0},dusk,night,horizonTint:{value:color(0xffffff)},zenith:{value:color(0xffffff)},
   veil:{value:0},storm:{value:0},curtain:{value:0},bow:{value:0},fogfall:{value:fronts.clear[4]}
  };
  const sky=new T.Mesh(new T.SphereGeometry(5260,42,24),new T.ShaderMaterial({side:T.BackSide,vertexShader,fragmentShader:skyShader,uniforms:atmosphere,depthWrite:false}));
- const sea=new T.Mesh(new T.PlaneGeometry(8600,8600),new T.ShaderMaterial({vertexShader,fragmentShader:oceanShader,uniforms:atmosphere}));
- sea.rotation.x=-PI/2;scene.add(sky,sea);
+ const sea=new T.Mesh(new T.PlaneGeometry(2,2,96,96),new T.ShaderMaterial({vertexShader:waterVertex,fragmentShader:oceanShader,uniforms:atmosphere}));
+ sea.frustumCulled=false;sea.rotation.x=-PI/2;scene.add(sky,sea);
  const r=rand(905);
  // Streaming foam behind the moving hull.
  const wakeGeo=new T.BufferGeometry(),foam=[];
@@ -1261,6 +1384,7 @@ window.makeVista=function(canvas){
   flock.push(gull);scene.add(gull)
  }
  const {nearby,stream}=districtCache(scene);
+ const residents=streetLife(scene,Batch,elevation);
  const roam=encounters(scene,Batch,elevation);
  const fauna=regionalWildlife(Batch,scene,elevation,nearby);
  let lastAngle=PI,ratio=1,prev=0,frameCount=0,interval=0;
@@ -1278,6 +1402,9 @@ window.makeVista=function(canvas){
   const [haze,zenith,veil,rain,density]=fronts[weather]||fronts.clear;
   const wet=rain*k,polar=weather==='aurora'?k:0;
   const altitude=cos(t*tau/360),n=night.value=smooth((.08-altitude)*2.3),d=dusk.value=smooth(1-abs(altitude-.08)*2.1);
+  const phase=t*tau/360;
+  const sun=atmosphere.solar.value.set(.47-.38*sin(phase),.41*altitude+.044,-.88).normalize();
+  const moon=atmosphere.luna.value.set(-.36+.4*sin(phase),-.42*altitude+.03,-.9).normalize();
   light.intensity=(2.05-n*.94)*(1-wet*.61);
   light.color.copy(sunlight).lerp(evening,d).lerp(moonlight,n);
   ambient.intensity=1.85-.91*n-.35*d;
@@ -1310,6 +1437,8 @@ window.makeVista=function(canvas){
   atmosphere.bow.value=(1-dark)*(weather==='bloom'||weather==='rain'?k:0)*(1-n);
   rainFX(t,wet);
   stream(x,z);
+  residents(t,land,x,z);
+  for(const entry of nearby.values())entry.fleet.forEach((ship,i)=>ship.position.y=.26*sin(t*1.6+i*2));
   fauna(t,land,x,z,mood);
   roam(t,land,x,z,n,dir,offshore);
   for(const entry of nearby.values())for(const rotor of entry.rotors)rotor.rotation.z=t*.44;
@@ -1319,7 +1448,10 @@ window.makeVista=function(canvas){
   lanterns.visible=!!land&&['spore','sakura','town'].includes(land.type);
   if(lanterns.visible)lanterns.position.set(land.x+sin(t*.13)*21,23+sin(t*.31)*7,land.y+cos(t*.11)*19);
   garden.visible=land?.type==='sky'||(weather==='bloom'&&k>.45);
-  light.position.set(x-169,y+195,z+89);light.target.position.set(x,y,z);
+  light.target.position.set(x,y,z);
+  light.position.copy(sun).lerp(moon,n);
+  light.position.y=max(.33,light.position.y);
+  light.position.setLength(250).add(light.target.position);
   for(let i=0;i<flock.length;i++){
    const g=flock[i],a=t*.11+i*.74;
    g.position.set(x+sin(a)*(90+12*i),38+y+sin(i*5)*12,z+cos(a)*131);
@@ -1330,7 +1462,8 @@ window.makeVista=function(canvas){
   hero.group.visible=!!land&&!eyes;boat.visible=!land&&!eyes;
   hero.group.position.set(x,y+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.y=lastAngle;
   for(let j=0;j<2;j++){const f=walking?sin(gait+j*PI):0;hero.legs[j].rotation.x=f*.69;hero.arms[j].rotation.x=-f*.52}
-  boat.position.set(x,.16+sin(t*2)*.16,z);boat.rotation.set(.03*sin(t),lastAngle,.055*sin(1.5*t),'YXZ');
+  const heave=sin(x*.086+z*.044+t*1.45)+.57*cos(x*.14-z*.094-t*1.93);
+  boat.position.set(x,.16+heave*(.26+.23*wet),z);boat.rotation.set(.03*sin(t),lastAngle,.055*sin(1.5*t),'YXZ');
   const dist=(land?25:42)/zoom,dy=land?5.5:9;
   wake.visible=walking&&!land;
   if(wake.visible){

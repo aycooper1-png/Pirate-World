@@ -402,6 +402,15 @@ if(visit){
  player.x=visit.x+(site?.x||0);
  player.y=site&&site.kind!=='center'?visit.y+site.z+approach(site):landing(visit);
  if(islandAt(player.x,player.y)!==visit){player.x=visit.x;player.y=landing(visit)}
+ if(viewLink.get('site')==='anchorage'&&visit.port){
+  const {shore,sign}=visit.port;
+  const x=visit.x+51,y=visit.y+shore+sign*167;
+  if(!islandAt(x,y)){
+   player.x=x;player.y=y;
+   yaw=(sign===1?0:Math.PI)-.31*sign;
+   dir=yaw-Math.PI/2;pitch=.115
+  }
+ }
  $('tip').hidden=true;
 }
 if(vista)vista.landAt(player);

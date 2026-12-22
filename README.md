@@ -26,6 +26,10 @@ Street length and the number of lots vary with island extent, available dry land
 
 Watch for butterflies or dragonflies inland, bats after dark, crabs on warm shores, and flying fish, dolphins or orcas offshore. Six mountain profiles share eroded ridges, textured rock and climate-dependent colors. Layered cloud cover and fine ground details use one generated grain map.
 
+[Petalwind at sunset](https://aycooper1-png.github.io/Pirate-World/?island=Petalwind&site=anchorage&light=sunset) and [the moonlit harbor](https://aycooper1-png.github.io/Pirate-World/?island=Petalwind&site=anchorage&light=night) open offshore without moving your saved voyage. The sun, crescent moon, moving shadows and reflections follow the six-minute cycle. Watch for shooting stars on clear nights.
+
+Look for striped stalls, fruit displays and flower planters in the markets. The walking residents and moored boats are decorative. The new 3D details load with nearby districts and shorelines.
+
 Follow the local chart roads from markets to manors, orchards and landmarks. The 79 harbor towns have walkable piers. Petalwind, Copperlight, Glass Harbor, Gale Abbey and Marigold Court have walled capitals. Buildings are exterior scenery.
 
 ## Scenic visits

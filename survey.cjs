@@ -1,16 +1,21 @@
 // Headless survey of the navigable chart and each district's architecture.
 const fs=require('node:fs'),assert=require('node:assert/strict');
+const {berth}=require('./waterfront.js');
 const {buildDistrict}=require('./districts.js');
 const {settlement}=require('./settlements.js'),{wonderSite}=require('./wonders.js');
 class Path2D{lineTo(){}closePath(){}}
 class Blueprint{
  constructor(){this.blocks=[]}
- bar(){}tri(){}part(){}
+ bar(){}tri(){}
+ part(kind,color,x,y,z,w,h,d){
+  assert.ok([x,y,z,w,h,d].every(Number.isFinite),'invalid '+kind+' dimensions');
+  if(kind==='box'&&w===14&&h===.12&&d===1.92)(this.planks??=[]).push([x,y,z])
+ }
 }
 const {worlds,coastDistance,rand,riverX,islandAt,planRoads,roadDistance,quay}=new Function('Path2D',fs.readFileSync(__dirname+'/seas.js','utf8')+';return {worlds,coastDistance,rand,riverX,islandAt,planRoads,roadDistance,quay}')(Path2D);
 Object.assign(global,{coastDistance,roadDistance});
 const islands=worlds.filter(b=>b.type!=='ridge'),times=[];
-let channels=0,sites=0,homes=0,markets=0;
+let berths=0,piers=0,channels=0,sites=0,homes=0,markets=0;
 assert.equal(new Set(islands.map(b=>b.name)).size,119);
 assert.equal(new Set(islands.map(b=>b.culture)).size,32);
 assert.equal(new Set(islands.filter(b=>b.type!==b.biome).map(b=>b.biome)).size,8);
@@ -34,6 +39,14 @@ for(const b of islands){
   const r=rand(b.id*7919+i*3517+6931),B=new Blueprint();
   if(['port','capital','manor','farm'].includes(s.kind)){
    buildDistrict(B,b,s,()=>0,r,true,settlement,()=>{});
+   if(s.kind==='port'){
+    piers++;
+    assert.equal(B.planks.length,50);
+    B.planks.forEach(([x,y,z],i)=>{
+     assert.ok(x===s.x&&y===2.39&&Math.abs(z-s.shore-(-23+2*i)*s.sign)<1e-6,b.name+' misaligned deck')
+    });
+    for(const side of [-1,1])if(berth(B,b,s,side))berths++
+   }
    if(s.kind==='capital')assert.ok(!B.blocks.some(([x,z,r])=>Math.abs(x-s.x)<r&&z>s.z-60),b.name+' gate obstructed')
   }
   else if(s.kind==='town')settlement(B,b,s.x,s.z,()=>0,r,true);
@@ -64,6 +77,7 @@ for(const b of islands){
   }
  }
 }
+console.log(piers,'piers aligned,',berths,'boats moored');
 console.log(homes,'market buildings in',markets,'towns');
 assert.equal(sites,864);assert.equal(channels,47);
 console.log('Chart verified',islands.length,'islands,',sites,'sites,',channels,'channels. Median east-west span in seconds',times.sort((a,b)=>a-b)[59].toFixed(1));
