@@ -16,6 +16,8 @@ The 246,400 by 176,000 world contains 119 named islands plus the Rust Divide. It
 
 Tallgrass prairie, mangroves, red rock scrub, tundra, bamboo, savanna, cloud forest and cypress groves bring different landforms and vegetation. Walking slows on slopes and difficult ground. Follow roads, planks and stone paving for an easier crossing. Sailing speed is unchanged.
 
+Each of the 32 regional styles has a distinct wildlife trio. Try Copperlight for a raccoon, a cat and a pigeon, Brasshorn for a horse, a yak and an eagle, or Greenhook for a monkey, a monitor lizard and a hornbill. Look near market streets and in clearings. These animals are decorative and never block travel. Only one regional trio is rendered at a time.
+
 Follow the local chart roads from markets to manors, orchards and landmarks. The 79 harbor towns have walkable piers. Petalwind, Copperlight, Glass Harbor, Gale Abbey and Marigold Court have walled capitals. Buildings are exterior scenery.
 
 ## Scenic visits

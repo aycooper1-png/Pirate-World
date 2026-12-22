@@ -59,3 +59,32 @@ for(const b of islands){
 }
 assert.equal(sites,864);assert.equal(channels,47);
 console.log('Chart verified',islands.length,'islands,',sites,'sites,',channels,'channels. Median east-west span in seconds',times.sort((a,b)=>a-b)[59].toFixed(1));
+
+// Verify ground paths against the actual town footprints over a full orbit.
+const {regionalWildlife}=require('./fauna.js'),T=require('three');
+global.coastDistance=coastDistance;
+class AnimalBatch extends Blueprint{
+ finish(){return new T.Mesh()}
+}
+const scene=new T.Scene(),nearby=new Map(),animate=regionalWildlife(AnimalBatch,scene,()=>0,nearby);
+const mixes=new Set();
+for(const b of islands){
+ const s=b.sites.find(site=>site.kind==='town')||b.sites[0],B=new Blueprint();
+ if(s.kind==='town')settlement(B,b,s.x,s.z,()=>0,rand(b.id+1),true);
+ nearby.set(b,B);
+ for(let t=0;t<16;t+=.5){
+  animate(t,b,b.x+s.x,b.y+s.z+59);
+  assert.equal(scene.children.length,3);
+  for(const animal of scene.children.slice(0,2)){
+   if(s.kind==='town')assert.ok(animal.visible,b.name);
+   if(!animal.visible)continue;
+   const {x,z}=animal.position;
+   assert.ok(islandAt(x,z)===b&&B.blocks.every(([u,v,r])=>Math.hypot(x-b.x-u,z-b.y-v)>r+2),b.name)
+  }
+ }
+ mixes.add(scene.children.map(o=>o.name).join(' '));
+}
+assert.equal(mixes.size,32);
+animate(0,null,0,0);
+assert.equal(scene.children.length,0);
+console.log('Regional wildlife verified',mixes.size,'mixes and offshore cleanup');

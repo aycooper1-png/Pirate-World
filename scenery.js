@@ -1,3 +1,4 @@
+import {regionalWildlife} from './fauna.js';
 import {building,colors} from './heritage.js';
 import {buildDistrict} from './districts.js';
 import {character,ship} from './voyager.js';
@@ -1058,6 +1059,7 @@ window.makeVista=function(canvas){
   flock.push(gull);scene.add(gull)
  }
  const {nearby,stream}=districtCache(scene);
+ const fauna=regionalWildlife(Batch,scene,elevation,nearby);
  let lastAngle=PI,ratio=1,prev=0,frameCount=0,interval=0;
  function resize(){
   ratio=Math.min(devicePixelRatio||1,1.55,sqrt(1850000/(innerWidth*innerHeight)));
@@ -1091,6 +1093,7 @@ window.makeVista=function(canvas){
   cloud.material.emissive.setHex(0x899ebb).lerp(rose,d).multiplyScalar((1-n*.94)*(1-.8*wet));
   cloud.material.color.setHex(0xd6eeff).lerp(tint(haze),k*.7).multiplyScalar((1-n*.76)*(1-.76*wet));
   stream(x,z);
+  fauna(t,land,x,z);
   for(const entry of nearby.values())for(const rotor of entry.rotors)rotor.rotation.z=t*.44;
   sea.position.set(x,0,z);
   sky.position.set(x,y,z);
