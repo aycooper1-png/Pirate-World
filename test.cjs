@@ -18,7 +18,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    player.x=b.x;player.y=land-90;dirty=true;
    if(islandAt(player.x,player.y)!==b)throw Error('Shore test must start on land')
   });
-  const x=Math.round(width*.64),y=Math.round(height*.45);
+  const x=Math.round(width*.64),y=Math.round(height*.62);
   const client=await p.context().newCDPSession(p);
   const touch=(type,yy)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:yy?[{x,y:yy}]:[]});
   await touch('touchStart',y);await p.waitForSelector('#pad');

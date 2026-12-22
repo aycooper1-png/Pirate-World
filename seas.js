@@ -262,8 +262,138 @@ function coastDistance(b,x,z){
  if(b.channels)for(const r of b.channels)d=Math.min(d,riverDistance(b,r,x,z));
  return d
 }
+// Streets are laid out after the rivers, so a quay can share a real
+// shoreline with its village. Positions stay in island-local coordinates.
+const seats=new Map([['Petalwind','Vermilion Court'],['Copperlight','Admiralty Hill'],['Glass Harbor','Tide Palace'],['Marigold Court','Saffron Citadel'],['Gale Abbey','Stormhold']]);
+for(const b of worlds){
+ b.roads=[];
+ if(b.sites.length<2)continue;
+ const towns=b.sites.filter(s=>s.kind==='town');
+ const room=(s,r)=>Array.from({length:32},(_,i)=>coastDistance(b,s.x+r*Math.sin(i*TAU/32),s.z+r*Math.cos(i*TAU/32))).every(d=>d>95);
+ const seat=towns.find(s=>room(s,325));
+ if(seat&&(seats.has(b.name)||Math.min(b.w,b.h)>2400)){
+  seat.kind=seats.has(b.name)?'capital':'manor';
+  seat.name=seats.get(b.name)||(['Hill House','Cedar Hall','Orchard Manor','Watch House','The Grange'][b.style])
+ }
+ // One agricultural district supplies the bigger towns.
+ if(towns.length>=3){
+  const farm=towns.at(-1);farm.kind='farm';
+  farm.name=['desert','cactus'].includes(b.type)?'Date Groves':['pine','snow','crystal'].includes(b.type)?'Timber Yard':'Orchard Farm'
+ }
+ // Face the pier out to sea, leaving the opposite street for overland traffic.
+ if(Math.min(b.w,b.h)>920)for(const sign of [1,-1]){
+  const shore=b.points[sign===1?25:75][1],z=shore-sign*147;
+  if(Math.abs(z)<490||b.sites.some(s=>Math.hypot(s.x,s.z-z)<400))continue;
+  if(![-81,-48,0,48,81].every(x=>[-74,0,74].every(v=>coastDistance(b,x,z+v)>25)))continue;
+  b.port={kind:'port',name:'Harbor Market',x:0,z,shore,sign};
+  b.sites.push(b.port);break
+ }
+}
+function quay(b,x,z){
+ const s=b.port;
+ return !!s&&Math.abs(x)<=7&&(z-s.shore)*s.sign>=-24&&(z-s.shore)*s.sign<=76
+}
+function roadDistance(b,x,z){
+ let best=Infinity;
+ for(const line of b.roads){
+  for(let i=1;i<line.length;i++){
+   const [a,c]=line[i-1],[u,v]=line[i];
+   if(x<Math.min(a,u)-best||x>Math.max(a,u)+best||z<Math.min(c,v)-best||z>Math.max(c,v)+best)continue;
+   const dx=u-a,dz=v-c,t=Math.max(0,Math.min(1,((x-a)*dx+(z-c)*dz)/(dx*dx+dz*dz||1)));
+   best=Math.min(best,Math.hypot(x-a-t*dx,z-c-t*dz))
+  }
+ }
+ return best
+}
+function districtRadius(s){
+ return s.radius|| (s.kind==='capital'?201:s.kind==='center'?100:s.kind==='manor'?94:76)
+}
+// Connect approaches using the nearest existing junction. When a direct
+// route crosses a cove or another building, search the dry ground around it.
+function planRoads(b){
+ if(b.planned)return;
+ b.planned=true;
+ if(b.sites.length<2)return;
+ const junctions=[];
+ for(const s of b.sites){
+  const dir=s.kind==='port'?-s.sign:1;
+  if(b.name==='Pearl Bank'&&s.kind==='center'){junctions.push([120,0]);b.roads.push([[57,0],[120,0]]);continue}
+  const offset=s.kind==='capital'?237:s.kind==='center'?(b.h<900&&b.type!=='town'?135:219):s.kind==='manor'?127:107;
+  const z=s.z+dir*offset;
+  const start=s.kind==='port'?s.shore-s.sign*18:s.kind==='town'?s.z:s.kind==='center'?s.z+68:s.kind==='capital'?s.z-66:s.kind==='manor'?s.z+25:s.kind==='farm'?s.z:s.z+74;
+  const end=coastDistance(b,s.x,z)>12?z:s.z+dir*81;
+  junctions.push([s.x,end]);
+  if(s.kind==='capital')for(const v of [-24,104])b.roads.push([[s.x-98,s.z+v],[s.x+98,s.z+v]]);
+  b.roads.push([[s.x,start],[s.x,end]]);
+  if(s.kind==='center'&&['town','canal','sakura','desert'].includes(b.type)){
+   const w=b.type==='canal'?111:87;
+   s.radius=184;
+   for(const side of [-1,1]){
+    const u=w*side;
+    for(const v of [-119,0,...(b.type==='sakura'?[]:[119])]){
+     if(coastDistance(b,u,v)<134)continue;
+     b.roads.push(v===119?[[0,119],[u,119]]:[[0,119],[u,119],[u,v]])
+    }
+   }
+  }
+ }
+ const dist=(a,c)=>Math.hypot(a[0]-c[0],a[1]-c[1]);
+ function pass(x,z){
+  return coastDistance(b,x,z)>10&&!b.sites.some(s=>Math.abs(x-s.x)<districtRadius(s)&&Math.abs(z-s.z)<districtRadius(s))
+ }
+ function clear(a,c){
+  const n=Math.ceil(dist(a,c)/18);
+  for(let i=1;i<n;i++)if(!pass(a[0]+(c[0]-a[0])*i/n,a[1]+(c[1]-a[1])*i/n))return false;
+  return true
+ }
+ function route(a,c){
+  if(clear(a,c))return [a,c];
+  for(const size of [104,44,18]){
+   const open=[[a,null,0]],visited=new Set();
+   for(let count=0;open.length&&count<12000;count++){
+    const node=open.pop(),p=node[0];
+    if(dist(p,c)<size*2&&clear(p,c)){
+     const points=[c];for(let n=node;n;n=n[1])points.push(n[0]);
+     const path=[a];
+     for(let i=points.length-1;i>0;){
+      let j=0;while(j<i-1&&!clear(points[i],points[j]))j++;
+      path.push(points[j]);i=j
+     }
+     return path
+    }
+    for(const [dx,dz] of [[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]]){
+     const q=[p[0]+dx*size,p[1]+dz*size],key=Math.round(q[0])*100000+Math.round(q[1]);
+     if(visited.has(key)||!pass(...q)||!clear(p,q))continue;
+     visited.add(key);
+     const score=dist(q,c);let i=0,hi=open.length;
+     while(i<hi){const mid=(i+hi)>>1;if(open[mid][2]<score)hi=mid;else i=mid+1}
+     open.splice(i,0,[q,node,score])
+    }
+   }
+  }
+  return null
+ }
+ const connected=[junctions.shift()];
+ while(junctions.length){
+  let best=Infinity,start,index;
+  for(const point of connected)junctions.forEach((q,i)=>{const d=dist(point,q);if(d<best){best=d;index=i;start=point}});
+  const next=junctions.splice(index,1)[0],line=route(start,next);
+  if(line)b.roads.push(line);
+  else b.disconnected=true;
+  connected.push(next)
+ }
+}
+function drawRoutes(c,b){
+ planRoads(b);c.beginPath();
+ for(const line of b.roads){
+  c.moveTo(...line[0]);
+  for(let i=1;i<line.length;i++)c.lineTo(...line[i])
+ }
+ c.lineJoin='round';c.lineCap='round';c.stroke()
+}
+
 function islandAt(x,y){
- return worlds.find(b=>Math.abs(x-b.x)<1.25*b.w&&Math.abs(y-b.y)<1.25*b.h&&coastDistance(b,x-b.x,y-b.y)>=0)
+ return worlds.find(b=>Math.abs(x-b.x)<1.25*b.w&&Math.abs(y-b.y)<1.25*b.h&&(coastDistance(b,x-b.x,y-b.y)>=0||quay(b,x-b.x,y-b.y)))
 }
 function climateAt(x,z){
  let nearest=-1260,weather='clear';
@@ -297,12 +427,7 @@ function paint(b){
  const rim=Math.min(1,w/190);
  if(!rock){edge(ice?'#8fbed1':dry?'#ebb15c':'#55933a',66*rim);edge(ice?'#d8f4f4':'#d59547',53*rim);edge(ice?'#e6faff':'#ffdb86',48*rim);edge(ice?'white':'#ffecaf',28*rim)}
  for(let n=0;n<Math.min(9500,w*h/54);n++){let x=(r()-.5)*w*2.3,y=(r()-.5)*h*2.3;dot(x,y,r()*3+.5,r()+.6,r()<.5?'#fff9b650':'#754b2527')}
- if(city||type==='palm'){
-  for(let n=0;n<3;n++){let a=n*2.1+.55;for(let t of [14,10]){c.strokeStyle=t===14?'#98712e69':'#f4cd80';c.lineWidth=t;c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(w*.37*Math.cos(a+.8),h*.47*Math.sin(a+.8),w*.92*Math.cos(a),h*.92*Math.sin(a));c.stroke()}}
- }
- if(type==='canal'||type==='desert'){
-  for(let j of (dry?[0]:[-1,1]))for(let t of [24,18,11]){c.strokeStyle=t===24?'#fff0ba':t===18?'#368eaa':'#46cfd5';c.lineWidth=t;c.beginPath();c.moveTo(w*j*.42,-h*.78);c.bezierCurveTo(w*(.46*j-.45),-h*.12,w*(.39*j+.35),h*.2,w*.41*j,h*.78);c.stroke()}
- }
+ c.strokeStyle='#f4cd80';c.lineWidth=13;drawRoutes(c,b);
  c.restore();
  const shadow=()=>dot(5,1,15,6,'#30221643');
  function palm(){
@@ -349,9 +474,12 @@ function paint(b){
  for(let i=0;i<Math.min(425,w*h/(rock?1150:430));i++){
   const x=(r()-.5)*w*2,y=(r()-.5)*h*2;
   if((type==='canal'&&Math.hypot(x,y)<77)||!c.isPointInPath(p,img.width/2+x*scale*1.23,img.height/2+y*scale*1.23)||!spread(x,y)||(!b.id&&Math.hypot(x,y-58)<51))continue;
-  let draw=rock?peak:city&&r()<.57?house:type==='palm'||type==='desert'?(r()<.22?house:palm):ice&&r()<.23?peak:tree;
+  let draw=rock?peak:type==='palm'||type==='desert'?palm:ice&&r()<.23?peak:tree;
   if(type==='desert'&&r()<.7)continue;
   objects.push({x,y,k:(.62+r()*.59)*(rock?1.35:1),draw});
+ }
+ for(const s of b.sites)if(['town','capital','manor','farm','port'].includes(s.kind)){
+  for(const u of [-26,26])for(const v of [-25,25])objects.push({x:s.x+u,y:s.z+v,k:1,draw:house})
  }
  for(const o of objects.sort((a,b)=>a.y-b.y)){c.save();c.translate(o.x,o.y);c.scale(o.k,o.k);o.draw();c.restore()}
  paintChannels(c,b,'#239fc2');

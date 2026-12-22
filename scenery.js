@@ -1,3 +1,4 @@
+import {buildDistrict} from './districts.js';
 import {character,ship} from './voyager.js';
 import {settlement} from './settlements.js';
 import {wonderSite} from './wonders.js';
@@ -38,10 +39,13 @@ scenery.onBeforeCompile=shader=>{
  if(t<1. && edge<3.5 && fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))>smoothstep(2.,3.5,edge))discard;
  `);
 };
-ground.onBeforeCompile=shader=>{
+const blankRoad=new T.DataTexture(new Uint8Array(4),1,1);blankRoad.needsUpdate=true;
+ground.onBeforeCompile=function(shader){
+ shader.uniforms.routes={value:this.userData.routes||blankRoad};
+ shader.uniforms.cell={value:this.userData.cell||new T.Vector2()};
  shader.uniforms.clock=wind;
  shader.vertexShader='varying vec3 localPos; varying vec2 shore;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n localPos=position; shore=uv;');
- shader.fragmentShader='uniform float clock; varying vec3 localPos; varying vec2 shore;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader='uniform sampler2D routes; uniform vec2 cell; uniform float clock; varying vec3 localPos; varying vec2 shore;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec2 p=localPos.xz;
  float fleck=fract(sin(dot(floor(p*vec2(1.2,2.)),vec2(34.9,18.3)))*149.37);
@@ -51,15 +55,13 @@ ground.onBeforeCompile=shader=>{
  diffuseColor.rgb*=1.+.075*dappling+.12*wash;
  float strands=sin(p.x*.81+sin(p.y*.67)+p.y*.25);
  if(shore.x>22.){
-  float road=min(abs(p.x-8.*sin(.04*p.y)),abs(p.y-7.*sin(.032*p.x)));
-  float loop=abs(shore.y);
-  float path=min(road,loop)+.39*fleck+.35*strands;
-  vec3 dirt=mix(vec3(.61,.32,.13),vec3(.98,.69,.34),smoothstep(0.,2.6,path));
+  float road=texture2D(routes,(p-cell)/384.).a;
+  vec3 dirt=vec3(.87,.56,.27);
   if(vColor.b>.64)dirt=vec3(.47,.66,.76);
   vec2 stone=vec2(p.x*.84+step(.5,fract(p.y*.7))*.5,p.y*1.4);
   float grout=min(abs(fract(stone.x)-.5),abs(fract(stone.y)-.5));
   dirt*=.82+.18*smoothstep(0.,.065,grout);
-  diffuseColor.rgb=mix(dirt,diffuseColor.rgb,smoothstep(4.7,5.6,path));
+  diffuseColor.rgb=mix(diffuseColor.rgb,dirt,road);
   diffuseColor.rgb*=.94+.1*fleck+.09*cloud+.03*strands;
  }else if(shore.x<9.){
   diffuseColor.rgb=mix(vec3(1.,1.,.98),diffuseColor.rgb,smoothstep(1.,5.+cloud+1.7*sin(clock*1.7+p.x*.16),shore.x));
@@ -118,10 +120,11 @@ function terrain(b,x,z,d){
  let height=hill(b,x,z);
  for(const s of b.sites){
   if(abs(s.x-x)>324||abs(s.z-z)>324)continue;
-  const distance=hypot(s.x-x,s.z-z);
+  const distance=s.kind==='capital'?max(abs(s.x-x),abs(s.z-z)):hypot(s.x-x,s.z-z);
+  if(s.kind==='port')return min(5,d*.10)+height*smooth((distance-130)/194)*smooth((d-42)/305);
   if(distance>=324)continue;
   if(s.level===undefined)s.level=hill(b,s.x,s.z);
-  height+=(s.level-height)*smooth((324-distance)/155)
+  height+=(s.level-height)*smooth((324-distance)/(s.kind==='capital'?110:155))
  }
  return min(5,d*.126)+height*smooth((d-42)/min(b.type==='sky'?535:305,min(b.w,b.h)*.59))
 }
@@ -136,6 +139,7 @@ function elevation(b,x,z){
 // The visible surface is the upper envelope of those triangles.
 function groundAt(b,x,z){
  if(!b)return 0;
+ if(quay(b,x-b.x,z-b.y))return 2.45;
  let h=elevation(b,x-b.x,z-b.y);
  if(b.type==='ridge')for(const other of divides){
   if(other!==b&&abs(x-other.x)<1.25*other.w&&abs(z-other.y)<1.25*other.h&&coastDistance(other,x-other.x,z-other.y)>=0)
@@ -184,7 +188,16 @@ function terrainTile(b,I,J,fine){
  const g=new T.BufferGeometry();
  for(const [name,data,size] of [['position',pos,3],['color',col,3],['uv',uv,2]])g.setAttribute(name,new T.Float32BufferAttribute(data,size));
  g.setIndex(idx);g.computeVertexNormals();
- const m=new T.Mesh(g,ground);m.receiveShadow=fine;return m
+ let mat=ground;
+ if(b.roads.length&&roadDistance(b,x0+192,z0+192)<281){
+  const sheet=document.createElement('canvas');sheet.width=sheet.height=fine?384:96;
+  const c=sheet.getContext('2d');c.scale(sheet.width/384,sheet.width/384);c.translate(-x0,-z0);
+  c.lineWidth=11;c.strokeStyle='white';drawRoutes(c,b);
+  mat=ground.clone();mat.onBeforeCompile=ground.onBeforeCompile;
+  const routes=new T.CanvasTexture(sheet);routes.flipY=false;
+  mat.userData={routes,cell:new T.Vector2(x0,z0)}
+ }
+ const m=new T.Mesh(g,mat);m.receiveShadow=fine;return m
 }
 function palm(B,x,y,z,k,r){
  const u=x+2*k,v=y+14*k;
@@ -546,11 +559,13 @@ function grove(b,I,J,level){
   const field=sin(x*.015+b.id)*cos(z*.012)+.41*sin(z*.027+x*.023);
   if(field<-.53||coastDistance(b,x,z)<(grassOnly?46:64))continue;
   if(grassOnly&&['town','desert','sakura','canal'].includes(b.type)&&abs(x)>26&&abs(x)<171&&abs(z)<181)continue;
-  const path=min(abs(x-8*sin(.04*z)),abs(z-7*sin(.032*x)),abs(hypot(x/b.rx,z/b.rz)-1)*min(b.rx,b.rz));
+  const path=roadDistance(b,x,z);
   if(path<(grassOnly?5.5:15))continue;
   if(b.sites.some(s=>{
    const u=x-s.x,v=z-s.z;
    if(!grassOnly&&s.kind==='center'&&['town','desert','sakura','canal'].includes(b.type)&&abs(x)<183&&abs(z)<189)return true;
+   if(s.kind==='capital')return (abs(u)<212&&abs(v)<212)||(abs(u)<46&&v>0&&v<320);
+   if(['port','manor','farm'].includes(s.kind))return abs(u)<94&&abs(v)<106;
    if(grassOnly)return s.kind==='town'&&abs(u)<69&&abs(v)<69;
    return u*u+v*v<(s.kind==='town'?100:120)**2||(abs(u)<34&&v>0&&v<211)
   }))continue;
@@ -581,7 +596,7 @@ function pinnacles(b){
   let X=cos(a)*b.w*R,Z=sin(a)*b.h*R;
   if(!i){X=-min(451,b.w*.23);Z=-min(874,b.h*.31)}
   const d=coastDistance(b,X,Z);
-  if(d<270||b.sites.some(s=>hypot(X-s.x,Z-s.z)<450)||abs(X)<302||abs(Z)<302||abs(hypot(X/b.rx,Z/b.rz)-1)*min(b.rx,b.rz)<309)continue;
+  if(d<270||b.sites.some(s=>hypot(X-s.x,Z-s.z)<450)||roadDistance(b,X,Z)<360)continue;
   const h=min(d*.95,(i?185+r()*416:526)*(b.relief==='dunes'?.48:1));
   const steep=b.relief==='karst'||b.relief==='table';
   const y=elevation(b,X,Z)-70;
@@ -647,6 +662,8 @@ function district(b,s,i,detail){
     }
    }
   }
+ }else if(['port','capital','manor','farm'].includes(s.kind)){
+  buildDistrict(B,b,s,at,r,detail,settlement,plaza)
  }else if(s.kind==='town'){
   settlement(B,b,s.x,s.z,at,r,detail);
   if(detail)plaza(B,s.x,s.z,at,b)
@@ -667,7 +684,10 @@ function districtCache(scene){
  function discard(o){
   if(!o)return;
   scene.remove(o);
-  if(o.isInstancedMesh)o.dispose();else o.traverse(m=>m.geometry.dispose())
+  if(o.isInstancedMesh)o.dispose();else o.traverse(m=>{
+   if(m.material.userData.routes){m.material.userData.routes.dispose();m.material.dispose()}
+   m.geometry.dispose()
+  })
  }
  function stream(x,z,force=false){
   if(!force&&hypot(lx-x,lz-z)<20)return;
@@ -678,6 +698,7 @@ function districtCache(scene){
     if(old){for(const o of old.parts.values())discard(o);nearby.delete(b)}
     continue
    }
+   planRoads(b);
    const state=old||{parts:new Map(),blocks:[]},parts=state.parts,used=new Set();
    state.rotors=[];
    state.blocks=[];nearby.set(b,state);
@@ -693,7 +714,7 @@ function districtCache(scene){
    for(let i=0;i<b.sites.length;i++){
     const s=b.sites[i],d=hypot(X-s.x,Z-s.z);
     if(d>2300)continue;
-    const near=d<390;
+    const near=d<(s.kind==='capital'?525:390);
     const m=use('s'+i+':'+near,()=>district(b,s,i,near));
     if(near)state.blocks.push(...m.userData.blocks);
     if(m.userData.rotor)state.rotors.push(m.userData.rotor)

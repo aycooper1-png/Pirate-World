@@ -4,18 +4,22 @@
 
 ## Exploring the Four Seas
 
-- Press anywhere on the scenery and drag to move. Release to hide the joystick. Hold a second finger to keep the camera steady or drag it to look around. As you travel, the camera eases back behind you after you let go.
+- On touchscreens, start a drag in the bottom half to move or the top half to look around. Each finger keeps its role until lifted. Release to hide the joystick. Hold a second finger to keep the camera steady or drag it to look around. As you travel, the camera eases back behind you after you let go.
 - On a computer, drag with the left mouse button or use WASD or the arrows. Right-drag to look around. Q and E turn the view. Use V or the eye button for first person.
 - Walk onto water to board the boat and sail ashore to disembark. Choose **Fast sail** or press F to sail up to five times faster offshore. The boat slows near shore and disembarking resets the toggle.
 - Open Chart or press M. Tap land or water to travel immediately. A solid landmark can shift your landing to the nearest clear ground. Zoom and drag the chart for precision or choose a name in Find an island. Choose **Local** for an island map. Tap a district or landmark dot for a view on approach, then explore on foot. **Fit** restores the world view. In portrait, north points right.
 - New voyages start at Petalwind. The game translates your previous v2 position to the expanded chart. Saves use pirate-world.v3. The previous save stays intact.
 
-The 246,400 by 176,000 world contains 119 named islands plus the Rust Divide. Its 785 marked locations include repeated types of towns and landmarks. There are 47 tidal channels. The larger islands mix settlements, natural formations and monuments while the ten Ring islands are small stops on the water. Find long-necked grazers at Sugarcap, climb Halcyon Rise for a high view, or watch the sea from Frostglass at sunset. A day lasts six minutes. Wildlife and distant floating gardens are scenery.
+The 246,400 by 176,000 world contains 119 named islands plus the Rust Divide. Its 864 marked locations include repeated types of towns and landmarks. There are 47 tidal channels. The larger islands mix settlements, natural formations and monuments while the ten Ring islands are small stops on the water. Find long-necked grazers at Sugarcap, climb Halcyon Rise for a high view, or watch the sea from Frostglass at sunset. A day lasts six minutes. Wildlife and distant floating gardens are scenery.
+
+Follow the local chart roads from markets to manors, orchards and landmarks. The 79 harbor towns have walkable piers. Petalwind, Copperlight, Glass Harbor, Gale Abbey and Marigold Court have walled capitals. Buildings are exterior scenery.
 
 ## Scenic visits
 
 These links start separate, playable visits. Visits do not save over the regular voyage.
 
+- [Vermilion Court on Petalwind](./?island=Petalwind&site=Vermilion%20Court)
+- [Petalwind harbor](./?island=Petalwind&site=Harbor%20Market)
 - [Ribbon Falls on Petalwind](./?island=Petalwind&site=Ribbon%20Falls)
 - [Copperlight at sunset](./?island=Copperlight&light=sunset)
 - [The aurora over Frost Arch](./?island=Frostglass&site=Frost%20Arch&light=night)

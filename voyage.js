@@ -74,12 +74,12 @@ const canvas=$('vista');
 setTimeout(()=>{$('tip').hidden=true},6500);
 function fallback(){
  vista=null;canvas.hidden=true;$('look').hidden=true;document.body.classList.remove('vista');
- $('tip').textContent='2D mode · Press and drag anywhere to move';yaw=0;dirty=true
+ $('tip').textContent='2D mode · Drag below to move';yaw=0;dirty=true
 }
 try{
  if(!new URLSearchParams(location.search).has('flat')){
   vista=window.makeVista(canvas);canvas.hidden=false;$('look').hidden=false;document.body.classList.add('vista');
-  $('tip').textContent='Press and drag to move · Second finger or right drag to look';
+  $('tip').textContent='Drag below to move · Drag above to look · Right drag with a mouse';
  }
 }catch(err){console.warn('Using overhead view',err);fallback()}
 canvas.addEventListener('webglcontextlost',fallback);
@@ -93,7 +93,8 @@ canvas.addEventListener("contextmenu",e=>e.preventDefault());
 for(const surface of [canvas,screenCanvas]){
  surface.onpointerdown=e=>{
   if(atlas){startMap(e);return}
-  const look=e.button===2||e.button===1||pointer!==null||
+  // Assign each contact once. Crossing the midpoint never changes its role.
+  const look=(e.pointerType==='touch'&&e.clientY<height/2)||e.button===2||e.button===1||pointer!==null||
     (e.pointerType==='mouse'&&(e.shiftKey||held.size>0));
   if(look&&(!vista||drag))return;
   surface.setPointerCapture(e.pointerId);$('tip').hidden=true;
@@ -201,7 +202,7 @@ function scene(){
 function hud(x,y,land){
  $('sail').hidden=!!land;
  if(land&&sailFast)sail(false);
- const sight=land?.sites.find(s=>Math.hypot(x-land.x-s.x,y-land.y-s.z)<158);
+ const sight=land?.sites.find(s=>Math.hypot(x-land.x-s.x,y-land.y-s.z)<(s.kind==='capital'?290:s.kind==='port'?225:158));
  const name=land?land.name:'Open water',region=(sight?sight.name:regionAt(x,y))+' · '+(land?'On foot':'Sailing');
  if($('place').textContent!==name)$('place').textContent=name;
  if($('region').textContent!==region)$('region').textContent=region;
@@ -228,14 +229,14 @@ function arrive(x,y){
  player.x=x;player.y=y;
  if(vista)vista.landAt(player);
  const b=islandAt(player.x,player.y);
- yaw=0;pitch=.185;hold=0;dir=-Math.PI/2;
+ yaw=b?.port?.sign===-1&&Math.abs(y-b.y-b.port.z)<150?Math.PI:0;pitch=.185;hold=0;dir=-Math.PI/2;
  toggle();
  const post=$('postcard');post.replaceChildren();
  const line=document.createElement('small');line.textContent=regionAt(x,y);
  post.append(line,b?b.name:'Open water');post.classList.remove('arrive');void post.offsetWidth;post.classList.add('arrive');
  $('tip').hidden=true
 }
-function approach(s){return s.kind==='town'?59:132}
+function approach(s){return s.kind==='town'?59:s.kind==='capital'?266:s.kind==='port'?s.sign*108:132}
 function landing(b){
  return b.y+Math.min(.36*b.h,b.type==='sakura'?68:155)
 
@@ -358,13 +359,11 @@ function chart(){
   if(Math.min(b.w,b.h)*z<58||b.type==='ridge'||u<-ew||v<-eh||u>width+ew||v>height+eh)continue;
   c.save();c.translate(u,v);if(rotate)c.rotate(PI/2);c.scale(z,z);c.clip(b.path);
   if(b.sites.length>1){
-  c.beginPath();c.ellipse(0,0,b.rx,b.rz,0,0,TAU);
-  c.moveTo(-b.w*1.3,0);c.lineTo(b.w*1.3,0);c.moveTo(0,-b.h*1.3);c.lineTo(0,b.h*1.3);
-  c.lineWidth=2/z;c.setLineDash([3/z,2/z]);c.strokeStyle='#ffedb9';c.stroke()}paintChannels(c,b,'#edd19b');c.restore();
+  c.lineWidth=2/z;c.strokeStyle='#ffedb9';drawRoutes(c,b)}paintChannels(c,b,'#edd19b');c.restore();
   for(const site of b.sites){
    const [X,Y]=pos(b.x+site.x,b.y+site.z);
    if(X<0||X>width||Y<59||Y>height-48)continue;
-   oval(X,Y,6,6,'#fff4d5');oval(X,Y,4.7,4.7,site.kind==='town'?'#008480':'#942f32');
+   oval(X,Y,6,6,'#fff4d5');oval(X,Y,4.7,4.7,site.kind==='port'?'#005fa6':site.kind==='capital'?'#702875':site.kind==='town'?'#008480':'#942f32');
    textAt(site.name,X,Y-9,'bold 12px Georgia',12,true)
   }
  }
@@ -376,6 +375,7 @@ function chart(){
 }
 if(visit){
  const site=visit.sites.find(s=>s.name===viewLink.get('site'));
+ if(site?.kind==='port'&&site.sign===-1)yaw=Math.PI;
  player.x=visit.x+(site?.x||0);
  player.y=site&&site.kind!=='center'?visit.y+site.z+approach(site):landing(visit);
  if(islandAt(player.x,player.y)!==visit){player.x=visit.x;player.y=landing(visit)}
