@@ -31,15 +31,30 @@ let dx=0,dy=0,pointer=null,dir=0,gait=0,walking=false,last=0,dirty=true,saveAt=0
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),pad=$('pad');
 function resize(){width=innerWidth;height=innerHeight;pixel=Math.min(2,devicePixelRatio||1);screenCanvas.width=width*pixel;screenCanvas.height=height*pixel;dirty=true}
 resize();addEventListener('resize',resize);
-let baseX=0,baseY=0,heading=0,priorInput=null,hold=0;
+let baseX=0,baseY=0,stickRadius=0,heading=0,priorInput=null,hold=0;
+const angleDelta=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function releaseStick(){pointer=null;dx=dy=0;pad.hidden=true;priorInput=null;$('knob').style.transform=''}
 function stop(){held.clear();releaseStick();drag=null;walking=false;chartDrag=null;save();dirty=true}
 addEventListener('blur',stop);addEventListener('pagehide',stop);document.addEventListener('visibilitychange',stop);
 function steer(e){
- const x=e.clientX-baseX,y=e.clientY-baseY,r=pad.offsetWidth*.31,l=Math.hypot(x,y),f=Math.max(r,l);
- dx=x/f;dy=y/f;if(l<4)dx=dy=0;
- $('knob').style.transform='translate('+dx*r+'px,'+dy*r+'px)'
+ const x=e.clientX-baseX,y=e.clientY-baseY,r=stickRadius,l=Math.hypot(x,y);
+ const dead=e.pointerType==='mouse'?3:7;
+ // Follow an overextended thumb. Reversing never needs a trip back
+ // to the original touch point, even after a long swipe.
+ if(l>r){
+  baseX=e.clientX-x*r/l;baseY=e.clientY-y*r/l;
+  pad.style.left=baseX+'px';pad.style.top=baseY+'px'
+ }
+ if(l<=dead){dx=dy=0;priorInput=null}
+ else{
+  const effort=Math.min(1,(l-dead)/(r-dead));
+  const speed=effort*(.62+.38*effort);
+  dx=x/l*speed;dy=y/l*speed
+ }
+ const scale=l>dead?Math.min(1,r/l):0;
+ $('knob').style.transform='translate('+x*scale+'px,'+y*scale+'px)'
 }
+addEventListener('resize',stop);
 function changeZoom(f){zoom=clamp(zoom*f,.5,2);dirty=true}
 $('plus').onclick=()=>changeZoom(1.25);$('minus').onclick=()=>changeZoom(.8);
 function toggle(){stop();atlas=!atlas;project=null;resetMap();document.body.classList.toggle('atlas',atlas);$('chartlabel').textContent=atlas?'Close':'Chart';dirty=true}
@@ -84,7 +99,7 @@ for(const surface of [canvas,screenCanvas]){
   surface.setPointerCapture(e.pointerId);$('tip').hidden=true;
   if(look){drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}
   pointer=e.pointerId;baseX=e.clientX;baseY=e.clientY;
-  pad.style.left=baseX+'px';pad.style.top=baseY+'px';pad.hidden=false;steer(e)
+  pad.style.left=baseX+'px';pad.style.top=baseY+'px';pad.hidden=false;stickRadius=pad.offsetWidth*.31;priorInput=null;steer(e)
  };
  surface.onpointermove=e=>{
   if(atlas){moveMap(e);return}
@@ -95,7 +110,7 @@ for(const surface of [canvas,screenCanvas]){
  };
  surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=e=>{
   if(atlas){endMap(e);return}
-  if(e.pointerId===pointer){releaseStick();save();dirty=true}
+  if(e.pointerId===pointer){releaseStick();dirty=true}
   if(e.pointerId===drag?.id){drag=null;hold=.45}
  };
 }
@@ -115,20 +130,24 @@ function step(dt,time){
  if(vista&&turn){yaw+=dt*1.85*turn;hold=.45}
  if(!length){priorInput=null;if(walking){walking=false;save();dirty=true}return}
  if(vista){
-  // Anchor each gesture to its initial camera bearing. Otherwise auto-follow
-  // feeds a held sideways stick back into itself and makes an endless turn.
+  // Reorient on intentional direction changes. A steady thumb keeps
+  // its world bearing while the camera catches up, even with touch noise.
   const input=Math.atan2(y,x);
-  if(priorInput===null)heading=yaw;
-  if(pointer===null&&(turn||drag||input!==priorInput))heading=yaw;
-  priorInput=input;
+  const joystick=pointer!==null;
+  const change=priorInput===null?0:Math.abs(angleDelta(input-priorInput));
+  if(priorInput===null||change>(joystick?.24:0)||(!joystick&&(turn||drag))){
+   heading=yaw;priorInput=input;
+   if(joystick&&change>.24)hold=Math.max(hold,.16)
+  }
   [x,y]=[x*Math.cos(heading)-y*Math.sin(heading),x*Math.sin(heading)+y*Math.cos(heading)];
   if(!drag&&!hold&&!turn){
-   const delta=Math.atan2(x,-y)-yaw;
-   yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-1.65*dt))
+   const delta=angleDelta(Math.atan2(x,-y)-yaw);
+   const cap=dt*2.25*Math.min(1,length*2);
+   yaw+=clamp(delta*(1-Math.exp(-1.85*dt)),-cap,cap)
   }
  }
  if(!touched){touched=true;$('tip').hidden=true}
- walking=true;dir=Math.atan2(y,x);gait+=dt*14;dirty=true;
+ walking=true;dir=Math.atan2(y,x);gait+=dt*14*Math.min(1,length);dirty=true;
  const foot=islandAt(player.x,player.y);
  const boost=sailFast&&!foot?clamp((climateAt(player.x,player.y).offshore-180)/680,0,1):0;
  const v=dt*(foot?(vista?43:105):(vista?202:330)*(1+boost*4))/Math.max(1,length);

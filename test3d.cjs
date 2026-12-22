@@ -53,6 +53,26 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await p.evaluate(()=>{toggle();arrive(1000*11,1400*11)});
  assert.deepEqual(await advance(),[true,'Open water']);
  assert.ok(await p.isVisible('#sail'));
+ // Test the stick over open water without obstacles or edge clamping.
+ await p.evaluate(()=>{
+  const capture=canvas.setPointerCapture;canvas.setPointerCapture=()=>{};
+  const send=(type,x,y)=>canvas.dispatchEvent(new PointerEvent(type,{pointerType:'touch',pointerId:11,clientX:x,clientY:y}));
+  send('pointerdown',75,150);send('pointermove',79,152);
+  if(dx||dy)throw Error('Resting thumb drift');
+  send('pointermove',92,150);
+  if(!(dx>0&&dx<.35))throw Error('Missing fine speed control');
+  send('pointermove',320,150);
+  if(dx<.99||Math.abs(320-baseX-stickRadius)>1)throw Error('Base did not follow swipe');
+  for(let i=0;i<80;i++)step(.05,5000+i*50);
+  if(Math.abs(yaw-Math.PI/2)>.01||Math.abs(dir)>.01)throw Error('Held sideways input turned continuously');
+  send('pointermove',baseX,80);step(.05,9100);
+  if(Math.abs(dir)>.02)throw Error('Forward did not follow new camera bearing');
+  send('pointermove',baseX,170);
+  if(dy<.99)throw Error('Long swipe reversal failed');
+  send('pointercancel',0,0);step(.05,9200);
+  if(walking||dx||dy||!pad.hidden)throw Error('Cancelled touch kept moving');
+  canvas.setPointerCapture=capture;
+ });
  const speeds=await p.evaluate(()=>{
   held.add('w');
   function speed(){

@@ -18,9 +18,9 @@ nav{position:absolute;right:var(--edge);top:var(--top);display:flex;gap:9px}
 #chart{padding:0 16px}
 svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.7}
 #compass{width:42px;height:42px;stroke-width:1}
-#pad{position:absolute;left:calc(var(--edge) + 10px);bottom:calc(var(--bottom) + 10px);width:clamp(112px,19vmin,152px);aspect-ratio:1;border-radius:50%;background:#05263466;border:2px solid #ffebaece;box-shadow:0 0 0 5px #072c3880,inset 0 0 0 5px #072c3870;display:grid;place-items:center;touch-action:none}
+#pad{position:absolute;left:calc(var(--edge) + 10px);bottom:calc(var(--bottom) + 10px);width:clamp(136px,21vmin,168px);aspect-ratio:1;border-radius:50%;background:#05263466;border:2px solid #ffebaece;box-shadow:0 0 0 5px #072c3880,inset 0 0 0 5px #072c3870;display:grid;place-items:center;touch-action:none}
 #pad svg{width:94%;height:94%;position:absolute;opacity:.86}
-#knob{width:39%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 24%,#fff3bc,#e7a845 65%,#965621);border:2px solid #fff1c0;box-shadow:0 3px 0 1px #5d371c,0 6px 10px #042330aa;pointer-events:none}
+#knob{width:36%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 24%,#fff3bc,#e7a845 65%,#965621);border:2px solid #fff1c0;box-shadow:0 3px 0 1px #5d371c,0 6px 10px #042330aa;pointer-events:none}
 #tools{position:absolute;bottom:var(--bottom);right:var(--edge);display:grid;gap:10px}
 #tools button{font:26px Georgia}
 #tip{position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);border-radius:30px;background:#052734e8;padding:10px 20px;font: bold 13px Arial;white-space:nowrap;pointer-events:none}
@@ -69,5 +69,5 @@ svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke
 <div id="chartTools"><select aria-label="Travel to island" id="voyages"><option value="">Find an island…</option></select><button id="local" title="Center on your island or boat">Local</button><button id="less" aria-label="Zoom chart out">−</button><button id="fit">Fit</button><button id="more" aria-label="Zoom chart in">+</button></div>
 <script src="seas.js?v=5"></script>
 <script src="world.js?v=5"></script>
-<script src="voyage.js?v=5"></script>
+<script src="voyage.js?v=6"></script>
 </html>
