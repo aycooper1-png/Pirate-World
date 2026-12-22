@@ -13,6 +13,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   (islandAt(b.x,b.y)!==b||islandAt(b.x,landing(b))!==b)).map(b=>b.name)),[]);
  assert.equal(await p.evaluate(()=>$('voyages').options.length),120);
  await p.evaluate(()=>{
+  const b=worlds[0];let land=b.y,sea=b.y+b.h*1.4;
+  for(let i=0;i<25;i++){
+   const mid=(land+sea)/2;
+   if(islandAt(b.x,mid)===b)land=mid;else sea=mid
+  }
+  // Leave enough room to test camera hold and follow before boarding.
+  player.x=b.x;player.y=land-215
+ });
+ assert.deepEqual(await advance(),[true,'Petalwind']);
+ await p.evaluate(()=>{
   const send=(type,id,x,y)=>canvas.dispatchEvent(new PointerEvent(type,{pointerId:id,clientX:x,clientY:y,pointerType:'touch'}));
   const capture=canvas.setPointerCapture;canvas.setPointerCapture=()=>{};
   send('pointerdown',1,90,110);send('pointermove',1,90,190);step(.05,0);
@@ -40,6 +50,23 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  const pos=await p.evaluate(()=>{const {u,v}=marks[0];return [u,v]});
  await p.mouse.click(...pos);assert.deepEqual(await advance(),[true,'Petalwind']);
  assert.ok(await p.evaluate(()=>!atlas));
+ await p.evaluate(()=>{toggle();arrive(1000*11,1400*11)});
+ assert.deepEqual(await advance(),[true,'Open water']);
+ assert.ok(await p.isVisible('#sail'));
+ const speeds=await p.evaluate(()=>{
+  held.add('w');
+  function speed(){
+   // Allow one second for acceleration before measuring a simulation step.
+   for(let i=0;i<20;i++)step(.05,performance.now());
+   const start={...player};step(.05,performance.now());
+   if(islandAt(player.x,player.y))throw Error('Speed test left open water');
+   return Math.hypot(start.x-player.x,start.y-player.y)/.05
+  }
+  const normal=speed();$('sail').click();const fast=speed();
+  $('sail').click();const restored=speed();held.clear();
+  return {normal,fast,restored}
+ });
+ assert.ok(speeds.normal>0&&speeds.fast>speeds.normal&&speeds.restored<speeds.fast,JSON.stringify(speeds));
  const types=await p.evaluate(()=>[...new Set(worlds.map(b=>b.type))]);
  for(const type of types){
   await p.evaluate(type=>{
@@ -49,6 +76,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    if(!vista||islandAt(player.x,player.y)!==b)throw Error(type)
   },type)
  }
- assert.deepEqual(errors,[]);console.log('WebGL, walk, sail, land, first person, mouse, camera hold, auto-pan, chart and',types.length,'terrain types passed')
+ assert.deepEqual(errors,[]);console.log('WebGL, walk, sail, fast sail, land, first person, mouse, camera hold, auto-pan, chart and',types.length,'terrain types passed')
  }finally{await browser.close()}
 })()

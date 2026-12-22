@@ -1,5 +1,5 @@
 // Survey coordinates on a 7:5 sheet. Walkable coasts, chart and collision use one outline.
-const unit=16,W=1400*unit,H=1000*unit,PI=Math.PI,TAU=2*PI;
+const unit=176,W=1400*unit,H=1000*unit,PI=Math.PI,TAU=2*PI;
 const rand=seed=>()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
 const islands=[];
 function sea(type,rows){for(const [name,x,y,w,h,shape] of rows)islands.push([name,x*unit,y*unit,w*unit,h*unit,type,shape])}
@@ -49,19 +49,231 @@ for(const s of [[685,45,99,119],[656,197,62,126],[696,317,80,100],[649,411,53,49
  sea('ridge',[['The Rust Divide',...s]])
 }
 const regionAt=(x,y)=>Math.abs(y/unit-520)<88?'The Gilded Run':Math.abs(y/unit-520)<110?'Stillwater Belt':(y<520*unit?(x<W/2?'Boreal Sea':'Dawn Sea'):(x<W/2?'Dusk Sea':'Marigold Sea'));
+// Each survey sets a different relief, prevailing sky and signature sights.
+// A site's position is shared by the local chart, roads and renderer.
+const surveys={
+ 'Petalwind':'terrace bloom lotus falls kites windmill',
+ 'Orchid House':'karst mist orchid harp moth',
+ 'Red Lantern':'crater clear kites forge lotus',
+ 'Springtide':'valley rain falls windmill orchid',
+ 'Coconut Cay':'lagoon clear nautilus windmill fossil',
+ Greenhook:'karst squall ruins fossil falls',
+ Sweetwater:'terrace rain falls lotus nautilus',
+ 'Little Pearl':'lagoon clear nautilus',
+ 'Halcyon Rise':'table clear orrery harp kites',
+ 'Wind Harp':'karst bloom harp windmill orrery',
+ Aerie:'valley squall kites ruins harp',
+ Copperlight:'valley clear windmill orrery forge falls',
+ 'Lark Quay':'lagoon bloom kites',
+ 'Smugglers Bell':'crater mist ruins forge fossil',
+ 'Low Lantern':'table rain windmill harp',
+ 'Green Cathedral':'karst mist falls orchid ruins moth',
+ Tanglewood:'valley rain moth ruins fossil',
+ 'Sage Hollow':'crater bloom lotus moth falls',
+ 'Glass Harbor':'terrace clear falls orrery nautilus',
+ Bellwater:'valley rain harp windmill falls',
+ Spindrift:'lagoon squall nautilus kites',
+ Rainsong:'karst rain harp lotus',
+ Moondrop:'crater mist orrery nautilus',
+ 'Nacre Key':'lagoon clear nautilus',
+ Wolfsnow:'alpine snow icegate fossil ruins harp',
+ Hailstone:'table squall fossil icegate forge',
+ 'The White Choir':'karst aurora harp icegate orrery falls',
+ 'Cold Lantern':'crater snow forge orrery',
+ Brasshorn:'alpine clear harp windmill fossil falls',
+ Rainwick:'valley rain windmill falls lotus',
+ 'Hush Cove':'lagoon mist ruins harp orchid',
+ 'Stag Hill':'terrace bloom windmill orchid ruins',
+ Frostglass:'karst aurora icegate orrery lotus',
+ 'Lunar Shale':'crater mist orrery ruins',
+ 'Aurora Needle':'alpine aurora harp icegate falls',
+ 'Beacon Spire':'table clear orrery kites windmill',
+ 'Gale Abbey':'karst squall harp ruins windmill',
+ Lockheart:'crater clear orrery forge',
+ 'Winter Post':'alpine snow icegate windmill',
+ 'Pale Orchard':'valley aurora orchid lotus',
+ Thundercap:'table squall forge kites',
+ Firebell:'crater ember forge hourglass fossil',
+ 'Black Kettle':'karst squall ruins forge falls',
+ 'Cinder Lock':'table ember hourglass ruins',
+ 'Ember Gate':'alpine ember fossil forge',
+ Basilisk:'karst mist fossil ruins moth',
+ Oldgrowth:'table rain orchid falls fossil',
+ Banyon:'terrace clear lotus orchid',
+ 'Verdant Teeth':'alpine squall ruins falls moth',
+ Ravenport:'karst rain forge ruins kites',
+ 'Gold Coin':'lagoon clear hourglass',
+ Bosun:'valley clear kites windmill',
+ Sundial:'terrace bloom orrery hourglass',
+ Farwatch:'table mist harp',
+ Sunspill:'dunes clear hourglass ruins falls fossil',
+ 'Salt Vault':'crater dust ruins hourglass',
+ Sandbar:'lagoon clear nautilus fossil',
+ 'Needle Bay':'karst dust fossil forge',
+ 'Prickly Key':'table clear orchid',
+ 'Needle Eye':'crater clear hourglass fossil',
+ 'Crown of Ice':'alpine aurora orrery icegate harp',
+ 'Blue Drift':'lagoon snow icegate',
+ Siltwater:'valley mist ruins falls windmill',
+ 'Iron Locks':'table squall forge windmill ruins',
+ 'Old Wharf':'terrace rain nautilus',
+ 'Crane Palace':'karst clear kites lotus falls',
+ 'Torii Reach':'table mist ruins harp orchid',
+ 'Flower Drum':'terrace bloom orchid moth',
+ 'The Singing Reef':'lagoon clear harp nautilus lotus',
+ Bellshell:'terrace rain harp',
+ 'Spiral Reef':'crater squall nautilus ruins',
+ 'Lantern Shell':'karst bloom lotus moth nautilus',
+ 'High Veil':'alpine mist falls',
+ 'Nimbus Hall':'terrace clear orrery kites',
+ Cloudbell:'table bloom harp',
+ Sugarcap:'valley bloom moth orchid lotus',
+ 'Pepper Pot':'crater clear windmill forge',
+ 'Velvet Glen':'karst mist lotus moth falls',
+ 'Night Beacon':'table aurora orrery',
+ Evensong:'alpine bloom harp',
+ Giantfoot:'alpine rain fossil falls ruins moth',
+ 'Fern Hollow':'crater mist moth fossil orchid',
+ 'Lost Orchard':'terrace bloom windmill ruins lotus',
+ 'Silk Lantern':'karst bloom moth kites lotus harp',
+ Honeycomb:'table clear orchid hourglass windmill',
+ Marzipan:'terrace clear windmill moth lotus',
+ 'Blue Lichen':'valley mist icegate moth falls',
+ 'Dusk Atoll':'lagoon squall nautilus ruins windmill',
+ 'Archive Bay':'table clear ruins orrery harp',
+ Moonmarket:'terrace bloom orrery hourglass kites',
+ 'Torch Hollow':'crater ember forge fossil',
+ Flint:'table dust fossil ruins',
+ 'Sunken Choir':'karst mist harp ruins',
+ 'Hollow Reef':'lagoon clear fossil',
+ Mirage:'dunes dust hourglass fossil ruins orrery',
+ 'Marigold Court':'terrace clear lotus hourglass falls orchid',
+ Saffron:'table bloom ruins kites windmill',
+ Jawbone:'karst clear fossil ruins forge',
+ 'Sand Viper':'dunes dust fossil hourglass windmill',
+ 'Oasis Gate':'valley clear falls orchid',
+ Starlight:'alpine aurora orrery falls icegate',
+ 'Wanderers Rest':'valley mist windmill harp ruins',
+ 'First Light':'terrace clear kites orrery falls',
+ 'Crown of Wind':'karst squall windmill harp',
+ 'Dawn Prism':'valley bloom orrery orchid icegate',
+ Saltglass:'table clear hourglass icegate ruins',
+ 'Pearl Bank':'lagoon clear lotus',
+ 'Azure Gardens':'terrace rain orchid falls',
+ 'Drift Crown':'karst squall nautilus fossil orrery'
+};
+const landmarks={orrery:'Celestial Court',fossil:'Leviathan Bones',falls:'Ribbon Falls',harp:'Windstrings',ruins:'Lost Colonnade',orchid:'Orchid Grove',windmill:'Mill Hill',icegate:'Frost Arch',forge:'Sun Forge',nautilus:'Shell Garden',kites:'Kite Festival',lotus:'Lotus Shrine',hourglass:'Sands of Time',moth:'Moth Sanctuary'};
+const centers={sakura:'Crimson Pagoda',canal:'Grand Cascade',volcano:'Lava Crown',town:'Signal Point',forest:'Elder Tree',cactus:'Oasis',snow:'Sky Keep',pine:'Beacon',palm:'Signal Point',coral:'Pearl Court',crystal:'Prism',sky:'Sun Temple',spore:'Great Cap',desert:'Golden Palace',ridge:'The Divide'};
+const smallKeys=new Set(['Little Pearl','Nacre Key','Prickly Key','Gold Coin','Farwatch','Bellshell','Blue Drift','Cloudbell','Night Beacon','Hollow Reef','Pearl Bank']);
 const worlds=islands.map(([name,x,y,w,h,type],id)=>{
+ const ring=name.endsWith(' Ring'),ridge=type==='ridge';
+ const [relief,weather,...kinds]=(surveys[name]||(ridge?'alpine ember':'lagoon clear')).split(' ');
+ const scale=ring?.24:smallKeys.has(name)?.38:ridge?1:kinds.length<3?.77:1;
+ const size=v=>ridge?v:scale*(Math.min(v,5600)+Math.max(0,v-5600)*.21);
+ w=size(w);h=size(h);
  const r=rand(id*1891+91),points=[],a0=r()*TAU,ph=r()*TAU,fi=r()*TAU;
  for(let i=0;i<100;i++){
   const a=i*TAU/100, c=Math.cos(a-a0);
-  const bay=(id%3===0?.33:.18)*Math.max(0,c)**14;
-  const d=.94-bay+.105*Math.sin((3+id%3)*a+ph)+.08*Math.sin(6*a+fi)+.04*Math.cos(13*a+ph)+r()*.048;
+  const bay=(relief==='lagoon'?.56:relief==='karst'?.29:.18)*Math.max(0,c)**(relief==='lagoon'?5:14);
+  const d=.94-bay+.115*Math.sin((3+id%3)*a+ph)+.08*Math.sin(6*a+fi)+.04*Math.cos(13*a+ph)+r()*.036;
   points.push([w*d*Math.cos(a),h*d*Math.sin(a)])
  }
  const path=new Path2D();points.forEach(p=>path.lineTo(...p));path.closePath();
- return {name,x,y,w,h,type,id,path,points};
+ const style=(id*3+Math.floor(id/5))%5;
+ const b={name,x,y,w,h,type,id,path,points,style,weather,relief,sites:[],rx:w*.49,rz:h*.49};
+ b.sites.push({x:0,z:0,kind:'center',name:centers[type]});
+ if(ring){
+  const kind=['nautilus','harp','orrery','windmill','lotus','ruins','orchid','kites','moth','icegate'][id-80];
+  b.sites[0]={x:0,z:0,kind,name:landmarks[kind]};
+  b.weather=['clear','rain','aurora','clear','bloom','mist','rain','clear','bloom','snow'][id-80]
+ }
+ if(!ring&&!ridge){
+  const ports=['Lantern Row','West Market','Upper Town','East Ward','Quayside'];
+  const quarters={
+   desert:['Spice Bazaar','Silk Alley','Saffron Court','Sun Gate','Copper Steps'],
+   canal:['Waterworks','Lock Market','Old Quay','Boatwrights','Blue Steps'],
+   sky:['Sun Row','Airship Yard','Belfry','Kite Lane','Rain Square'],
+   pine:['Woodcutters','Mill Road','Watch Hill','Hearth Lane','Old Lodge'],
+   snow:['Snowbell','Wool Market','Frost Ward','Hearth Row','Winter Gate'],
+   spore:['Cap Quarter','Berry Market','Honey Lane','Spore Hall','Mossy Yard']
+  };
+  const places=kinds.length===1?[kinds[0],'town']:kinds.length===2?[kinds[0],'town',kinds[1],'town']:
+   [kinds[0],'town',kinds[1],'town',kinds[2],kinds[3]||'town','town','town'];
+  let n=0;
+  places.forEach((kind,j)=>{
+   const a=TAU*j/places.length;
+   let X=Math.sin(a)*b.rx,Z=Math.cos(a)*b.rz;
+   // Follow irregular inlets inland and leave room for the whole district.
+   function dry(){
+    if(coastDistance(b,X,Z)<Math.min(205,Math.min(w,h)*.25))return false;
+    for(let k=0;k<24;k++)if(coastDistance(b,X+100*Math.cos(k*TAU/24),Z+100*Math.sin(k*TAU/24))<0)return false;
+    return true
+   }
+   for(let step=0;step<20&&!dry();step++){X*=.92;Z*=.92}
+   const label=kind==='town'?(quarters[type]||ports)[n++]:landmarks[kind];
+   b.sites.push({x:X,z:Z,kind,name:label})
+  })
+ }
+ // Tidal channels feed broad inland lagoons. Choose a route which
+ // avoids the settlements, the start, and the island's ceremonial axis.
+ b.channels=[];
+ if(!ring&&!ridge&&Math.min(w,h)>1150&&
+    (['canal','palm','coral','desert','cactus'].includes(type)||['lagoon','valley'].includes(relief)||name==='Petalwind')){
+  const count=type==='canal'?2:1;
+  for(const side of [id%2?1:-1,id%2?-1:1]){
+   const river={side,sign:id%3?1:-1,width:Math.min(174,w*.049),phase:id*.83};
+   river.z=h*(id%4===0?.21:-.16)*river.sign;
+   river.x=riverX(b,river,river.z);
+   river.radius=Math.min(w,h)*.105;
+   if(b.sites.some(s=>riverDistance(b,river,s.x,s.z)<205))continue;
+   b.channels.push(river);
+   if(b.channels.length===count)break
+  }
+ }
+ return b
 });
-const hit=document.createElement('canvas').getContext('2d');
-function islandAt(x,y){return worlds.find(b=>Math.abs(x-b.x)<1.25*b.w&&Math.abs(y-b.y)<1.25*b.h&&hit.isPointInPath(b.path,x-b.x,y-b.y))}
+function riverX(b,r,z){
+ return r.side*b.w*(.199+.033*Math.sin(z/b.h*9+r.phase)+.021*Math.cos(z/b.h*14))
+}
+function riverDistance(b,r,x,z){
+ const lake=Math.hypot(x-r.x,z-r.z)-r.radius;
+ const channel=Math.max(Math.abs(x-riverX(b,r,z))-r.width,(r.z-z)*r.sign);
+ return Math.min(lake,channel)
+}
+function paintChannels(c,b,color){
+ if(!b.channels.length)return;
+ c.save();c.clip(b.path);c.fillStyle=color;
+ for(const r of b.channels){
+  const border=new Path2D();
+  for(const sign of [-1,1])for(let i=0;i<=96;i++){
+   const z=r.z+r.sign*b.h*1.55*(sign===1?96-i:i)/96;
+   border.lineTo(riverX(b,r,z)+sign*r.width,z)
+  }
+  c.fill(border);c.beginPath();c.arc(r.x,r.z,r.radius,0,TAU);c.fill()
+ }
+ c.restore()
+}
+// Signed distance along a radial line to the shared 100-segment coastline.
+function coastDistance(b,x,z){
+ const i=Math.floor(((Math.atan2(z/b.h,x/b.w)/TAU+1)%1)*100)%100;
+ const [u,v]=b.points[i],[m,n]=b.points[(i+1)%100];
+ const f=(x*(n-v)-z*(m-u))/(u*n-v*m);
+ let d=f>.00001?Math.hypot(x,z)*(1/f-1):Math.min(b.w,b.h);
+ if(b.channels)for(const r of b.channels)d=Math.min(d,riverDistance(b,r,x,z));
+ return d
+}
+function islandAt(x,y){
+ return worlds.find(b=>Math.abs(x-b.x)<1.25*b.w&&Math.abs(y-b.y)<1.25*b.h&&coastDistance(b,x-b.x,y-b.y)>=0)
+}
+function climateAt(x,z){
+ let nearest=-1260,weather='clear';
+ for(const b of worlds){
+  if(Math.abs(x-b.x)>b.w*1.25+1500||Math.abs(z-b.y)>b.h*1.25+1500)continue;
+  const d=coastDistance(b,x-b.x,z-b.y);
+  if(d>nearest){nearest=d;weather=b.weather}
+ }
+ return {weather,strength:Math.min(1,1+nearest/1260),offshore:Math.max(0,-nearest)}
+}
 // Paint visible islands once, retaining only a small neighbourhood.
 const cache=new Map();
 function paint(b){
@@ -142,6 +354,7 @@ function paint(b){
   objects.push({x,y,k:(.62+r()*.59)*(rock?1.35:1),draw});
  }
  for(const o of objects.sort((a,b)=>a.y-b.y)){c.save();c.translate(o.x,o.y);c.scale(o.k,o.k);o.draw();c.restore()}
+ paintChannels(c,b,'#239fc2');
  const tile={img,w:img.width/scale,h:img.height/scale};
  if(cache.size>=14)cache.delete(cache.keys().next().value);
  cache.set(b,tile);return tile;

@@ -6,11 +6,19 @@
 
 - Press anywhere on the scenery and drag to move. Release to hide the joystick. Hold a second finger to keep the camera steady or drag it to look around. As you travel, the camera eases back behind you after you let go.
 - On a computer, drag with the left mouse button or use WASD or the arrows. Right-drag to look around. Q and E turn the view. Use V or the eye button for first person.
-- Walk onto water to board the boat and sail ashore to disembark.
-- Open Chart or press M. Tap land or water to travel immediately. A solid landmark can shift your landing to the nearest clear ground. Zoom and drag the chart for precision or choose a name in Find an island. In portrait, north points right.
-- The new chart starts at Petalwind. Its position is saved locally under pirate-world.v2. The previous chart's save is left intact.
+- Walk onto water to board the boat and sail ashore to disembark. Choose **Fast sail** or press F to sail up to five times faster offshore. The boat slows near shore and disembarking resets the toggle.
+- Open Chart or press M. Tap land or water to travel immediately. A solid landmark can shift your landing to the nearest clear ground. Zoom and drag the chart for precision or choose a name in Find an island. Choose **Local** for an island map. Tap a district or landmark dot for a view on approach, then explore on foot. **Fit** restores the world view. In portrait, north points right.
+- New voyages start at Petalwind. The game translates your previous v2 position to the expanded chart. Saves use pirate-world.v3. The previous save stays intact.
 
-The 22,400 by 16,000 world contains 119 named islands plus the Rust Divide. Find long-necked grazers at Sugarcap, climb Halcyon Rise for a high view, or watch the sea from Frostglass at sunset. A day lasts six minutes. Wildlife and distant floating gardens are scenery.
+The 246,400 by 176,000 world contains 119 named islands plus the Rust Divide. Its 785 marked locations include repeated types of towns and landmarks. There are 47 tidal channels. The larger islands mix settlements, natural formations and monuments while the ten Ring islands are small stops on the water. Find long-necked grazers at Sugarcap, climb Halcyon Rise for a high view, or watch the sea from Frostglass at sunset. A day lasts six minutes. Wildlife and distant floating gardens are scenery.
+
+## Scenic visits
+
+These links start separate, playable visits. Visits do not save over the regular voyage.
+
+- [Ribbon Falls on Petalwind](./?island=Petalwind&site=Ribbon%20Falls)
+- [Copperlight at sunset](./?island=Copperlight&light=sunset)
+- [The aurora over Frost Arch](./?island=Frostglass&site=Frost%20Arch&light=night)
 
 ## Design
 
@@ -18,11 +26,13 @@ The player-supplied chart and [Artur’s map](https://thelibraryofohara.com/one-
 
 The references included [sky voyages](https://www.viz.com/manga-books/manga/one-piece-volume-25-0/product/2002/digital), [exaggerated proportions](https://one-piece.com/anime/207/index.html), [prehistoric wildlife](https://one-piece.com/character/Bronte_Zaurus/index.html), [island ecology](https://one-piece.com/anime/420/index.html) and [designing views from above](https://www.nintendo.com/us/whatsnew/ask-the-developer-vol-9-the-legend-of-zelda-tears-of-the-kingdom-part-3/).
 
+The [anime art team interview](https://www.onepiecepodcast.com/oda/4eagt9h3f7k6gkqogmnrq5w3e5ofuw) and [water city episode](https://one-piece.com/anime/229/index.html) informed the expansion’s palettes and skylines. The game uses original, procedurally constructed assets.
+
 ## Development
 
 Serve this directory on port 8765. The checked-in world.js is ready to play. Game Trial opens this site separately without loading the renderer into its own page.
 
 - seas.js defines the geography and overhead scenery. voyage.js handles input, the chart, travel and saves.
-- scenery.js uses Three.js (MIT, see THREE-LICENSE.txt). Install the pinned dependencies listed in build.sh and run `sh build.sh` after editing the renderer. Commit world.js and update the script version in index.html.
+- scenery.js streams nearby terrain and vegetation. settlements.js, wonders.js and voyager.js supply the models. The renderer uses Three.js (MIT, see THREE-LICENSE.txt). Install the pinned dependencies listed in build.sh and run `sh build.sh` after editing the renderer. Commit world.js and update the script version in index.html.
 - WebGL 2 enables 3D. Use `?flat=1` for the fallback overhead view. Both views share the chart, coastlines and save.
-- With the server running, install Playwright and Chromium and run `node test.cjs` and `node test3d.cjs`. Set CHROME for a custom browser executable.
+- Run `node survey.cjs` with Node 24 to check sites and channels. With the server running, install Playwright and Chromium and run `node test.cjs` and `node test3d.cjs`. Set CHROME for a custom browser executable.

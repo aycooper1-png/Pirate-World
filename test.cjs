@@ -8,6 +8,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const place=name=>p.waitForFunction(name=>$('place').textContent===name,name,{timeout:6000});
   await place('Petalwind');
   assert.equal(await p.isVisible('#pad'),false);
+  // Start a short walk inland from the new coastline, whatever its scale.
+  await p.evaluate(()=>{
+   const b=worlds[0];let land=b.y,sea=b.y+b.h*1.4;
+   for(let i=0;i<25;i++){
+    const mid=(land+sea)/2;
+    if(islandAt(b.x,mid)===b)land=mid;else sea=mid
+   }
+   player.x=b.x;player.y=land-90;dirty=true;
+   if(islandAt(player.x,player.y)!==b)throw Error('Shore test must start on land')
+  });
   const x=Math.round(width*.64),y=Math.round(height*.45);
   const client=await p.context().newCDPSession(p);
   const touch=(type,yy)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:yy?[{x,y:yy}]:[]});
@@ -26,12 +36,33 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const loc=await p.evaluate(()=>{const {u,v}=marks.find(m=>m.b.name==='Copperlight');return [u,v]});
   await p.touchscreen.tap(...loc);await place('Copperlight');
   await chart();
-  const water=await p.evaluate(()=>{const {cx,cy,z,rotate}=project;return rotate?[cx-(1400-H/2)*z,cy+(1000-W/2)*z]:[cx+(1000-W/2)*z,cy+(1400-H/2)*z]});
-  await p.touchscreen.tap(...water);await place('Open water');
-  assert.ok(await p.evaluate(()=>Math.hypot(player.x-1000,player.y-1400)<100));
+  const projectPoint=({x,y})=>{
+   const {cx,cy,z,rotate}=project,u=(x-W/2)*z,v=(y-H/2)*z;
+   return {x,y,z,screen:rotate?[cx-v,cy+u]:[cx+u,cy+v]}
+  };
+  const travel=async(point,name)=>{
+   await p.touchscreen.tap(...point.screen);
+   await p.waitForFunction(()=>!atlas);await place(name);
+   const error=await p.evaluate(({x,y,z})=>Math.hypot(player.x-x,player.y-y)*z,point);
+   assert.ok(error<1.5,'Travel error '+error+' pixels')
+  };
+  await travel(await p.evaluate(projectPoint,{x:1000*11,y:1400*11}),'Open water');
   await p.reload();await place('Open water');await chart();
   await p.selectOption('#voyages','0');await place('Petalwind');
+  await chart();
+  const scale=await p.evaluate(()=>project.z);
+  await p.click('#local');await p.waitForFunction(()=>mapZoom>1&&!dirty);
+  const site=await p.evaluate(()=>{
+   const b=worlds[0],{u,v}=marks.find(m=>m.b===b);
+   if(marks.length!==worlds.length||Math.hypot(u-width/2,v-height/2)>32)throw Error('Island not centered');
+   const s=b.sites.find(s=>s.kind&&s.name&&islandAt(b.x+s.x,b.y+s.z)===b);
+   if(!s)throw Error('No named site on Petalwind');
+   return {x:b.x+s.x,y:b.y+s.z}
+  });
+  const target=await p.evaluate(projectPoint,site);
+  assert.ok(target.z>scale);
+  await travel(target,'Petalwind');
   await p.click('nav a');await p.click('footer a');await place('Petalwind');
-  assert.deepEqual(errors,[]);await p.close();console.log(width,height,'steering, coastline, chart, tap travel, reload and title passed')
+  assert.deepEqual(errors,[]);await p.close();console.log(width,height,'steering, coastline, local and world charts, tap travel, reload and title passed')
  }}finally{await browser.close()}
 })()
