@@ -123,6 +123,15 @@ function sail(flag){
 }
 $('sail').onclick=()=>sail(!sailFast);
 addEventListener('keydown',e=>{if(!atlas&&!e.repeat&&e.key.toLowerCase()==='f'&&!$('sail').hidden)sail(!sailFast)});
+function travelFactor(b,x,y,dx,dy){
+ planRoads(b);
+ const u=x-b.x,v=y-b.y;
+ const path=quay(b,u,v)||roadDistance(b,u,v)<=6||b.sites.some(s=>Math.hypot(u-s.x,v-s.z)<45&&s.kind!=='center');
+ const slope=vista?Math.min(1,vista.grade(b,x,y,dx,dy)):0;
+ if(path)return 1.04+.02*b.paving-.09*slope;
+ const drag=b.biome==='marsh'?.23:b.cold?.17:b.dry?.14:b.wet?.12:b.biome==='bamboo'?.09:0;
+ return Math.max(.55,1-drag-.35*slope)
+}
 function step(dt,time){
  if(atlas)return;
  let x=dx+down('d','arrowright')-down('a','arrowleft'),y=dy+down('s','arrowdown')-down('w','arrowup');
@@ -151,7 +160,7 @@ function step(dt,time){
  walking=true;dir=Math.atan2(y,x);gait+=dt*14*Math.min(1,length);dirty=true;
  const foot=islandAt(player.x,player.y);
  const boost=sailFast&&!foot?clamp((climateAt(player.x,player.y).offshore-180)/680,0,1):0;
- const v=dt*(foot?(vista?43:105):(vista?202:330)*(1+boost*4))/Math.max(1,length);
+ const v=dt*(foot?(vista?43:105)*travelFactor(foot,player.x,player.y,x/length,y/length):(vista?202:330)*(1+boost*4))/Math.max(1,length);
  const X=clamp(player.x+x*v,0,W),Y=clamp(player.y+y*v,0,H);
  if(!vista||!vista.blocked(X,player.y))player.x=X;
  if(!vista||!vista.blocked(player.x,Y))player.y=Y;
@@ -232,21 +241,24 @@ function arrive(x,y){
  yaw=b?.port?.sign===-1&&Math.abs(y-b.y-b.port.z)<150?Math.PI:0;pitch=.185;hold=0;dir=-Math.PI/2;
  toggle();
  const post=$('postcard');post.replaceChildren();
- const line=document.createElement('small');line.textContent=regionAt(x,y);
+ const line=document.createElement('small');line.textContent=b?.culture?b.tradition+" · "+b.ecology:regionAt(x,y);
  post.append(line,b?b.name:'Open water');post.classList.remove('arrive');void post.offsetWidth;post.classList.add('arrive');
  $('tip').hidden=true
 }
 function approach(s){return s.kind==='town'?59:s.kind==='capital'?266:s.kind==='port'?s.sign*108:132}
+function townView(b){return b.sites.find(s=>s.kind==='town')||b.port||b.sites.find(s=>s.kind==='capital'||s.kind==='manor')}
 function landing(b){
  return b.y+Math.min(.36*b.h,b.type==='sakura'?68:155)
 
 }
 for(const b of worlds.filter(b=>b.type!=='ridge').sort((a,b)=>a.name.localeCompare(b.name))){
- $('voyages').add(new Option(b.name,b.id))
+ $('voyages').add(new Option(b.name+' · '+b.tradition,b.id))
 }
 $('voyages').onchange=e=>{
  if(!e.target.value)return;const b=worlds[+e.target.value];e.target.value='';
- arrive(b.x,landing(b))
+ const s=townView(b);
+ if(s&&islandAt(b.x+s.x,b.y+s.z+approach(s))===b)arrive(b.x+s.x,b.y+s.z+approach(s));
+ else arrive(b.x,landing(b))
 };
 function startMap(e){
  if(chartDrag||!project||e.clientY<59||e.clientY>height-49)return;
@@ -371,10 +383,10 @@ function chart(){
  c.restore();
  const local=mapZoom>4&&islandAt(W/2+(rotate?-panY:-panX)/z,H/2+(rotate?panX:-panY)/z);
  c.textAlign='left';c.fillStyle='#ffe2a0';c.font='bold 20px Georgia';c.fillText(local?.name||'The Four Seas',14,27,width-134);
- c.font='12px Arial';c.fillStyle='#ffebcb';c.fillText(local?'Tap a landmark for a view · Fit for world map':'Tap to travel · Zoom and drag to explore',14,47,width-126);
+ c.font='12px Arial';c.fillStyle='#ffebcb';c.fillText(local?local.tradition+' · '+local.ecology+' · '+local.road:'Tap to travel · Zoom and drag to explore',14,47,width-126);
 }
 if(visit){
- const site=visit.sites.find(s=>s.name===viewLink.get('site'));
+ const site=viewLink.get('site')==='town'?townView(visit):visit.sites.find(s=>s.name===viewLink.get('site'));
  if(site?.kind==='port'&&site.sign===-1)yaw=Math.PI;
  player.x=visit.x+(site?.x||0);
  player.y=site&&site.kind!=='center'?visit.y+site.z+approach(site):landing(visit);

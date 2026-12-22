@@ -92,10 +92,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   return {normal,fast,restored}
  });
  assert.ok(speeds.normal>0&&speeds.fast>speeds.normal&&speeds.restored<speeds.fast,JSON.stringify(speeds));
- const types=await p.evaluate(()=>[...new Set(worlds.map(b=>b.type))]);
+ assert.ok(await p.evaluate(()=>{
+  const b=worlds.find(o=>o.biome==='marsh'&&o.sites.some(s=>s.kind==='town')),s=townView(b);
+  const speed=u=>travelFactor(b,b.x+s.x+u,b.y+s.z,0,1);
+  return speed(0)>speed(128)&&speed(128)>=.55
+ }));
+ const types=await p.evaluate(()=>[...new Set(worlds.map(b=>b.biome))]);
  for(const type of types){
   await p.evaluate(type=>{
-   const b=worlds.find(o=>o.type===type);
+   const b=worlds.find(o=>o.biome===type);
    toggle();arrive(b.x,landing(b));eyes=false;
    next(80000);next(180000);
    if(!vista||islandAt(player.x,player.y)!==b)throw Error(type)

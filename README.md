@@ -12,6 +12,10 @@
 
 The 246,400 by 176,000 world contains 119 named islands plus the Rust Divide. Its 864 marked locations include repeated types of towns and landmarks. There are 47 tidal channels. The larger islands mix settlements, natural formations and monuments while the ten Ring islands are small stops on the water. Find long-necked grazers at Sugarcap, climb Halcyon Rise for a high view, or watch the sea from Frostglass at sunset. A day lasts six minutes. Wildlife and distant floating gardens are scenery.
 
+**Find an island** lists each architectural influence and takes you to a settlement where available. Append `?island=Copperlight&site=town` to open a street view. The 32 styles are fictional interpretations, including speculative Sea Peoples designs. Multiple islands can share a tradition.
+
+Tallgrass prairie, mangroves, red rock scrub, tundra, bamboo, savanna, cloud forest and cypress groves bring different landforms and vegetation. Walking slows on slopes and difficult ground. Follow roads, planks and stone paving for an easier crossing. Sailing speed is unchanged.
+
 Follow the local chart roads from markets to manors, orchards and landmarks. The 79 harbor towns have walkable piers. Petalwind, Copperlight, Glass Harbor, Gale Abbey and Marigold Court have walled capitals. Buildings are exterior scenery.
 
 ## Scenic visits

@@ -11,7 +11,10 @@ const {worlds,coastDistance,rand,riverX,islandAt,planRoads,roadDistance,quay}=ne
 const islands=worlds.filter(b=>b.type!=='ridge'),times=[];
 let channels=0,sites=0;
 assert.equal(new Set(islands.map(b=>b.name)).size,119);
+assert.equal(new Set(islands.map(b=>b.culture)).size,32);
+assert.equal(new Set(islands.filter(b=>b.type!==b.biome).map(b=>b.biome)).size,8);
 for(const b of islands){
+ assert.ok(b.culture&&b.ecology&&b.road&&Number.isFinite(b.paving),b.name);
  const onLand=(x,z)=>islandAt(b.x+x,b.y+z)===b;
  assert.ok(onLand(0,0),b.name);
  planRoads(b);assert.ok(!b.disconnected,b.name+' road broken');

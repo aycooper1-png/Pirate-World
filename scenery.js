@@ -1,3 +1,4 @@
+import {building,colors} from './heritage.js';
 import {buildDistrict} from './districts.js';
 import {character,ship} from './voyager.js';
 import {settlement} from './settlements.js';
@@ -57,6 +58,9 @@ ground.onBeforeCompile=function(shader){
  if(shore.x>22.){
   float road=texture2D(routes,(p-cell)/384.).a;
   vec3 dirt=vec3(.87,.56,.27);
+  if(shore.y>2.5)dirt=mix(vec3(.51,.25,.09),vec3(.76,.52,.26),step(.09,fract((p.x+p.y)*.66)));
+  else if(shore.y>1.5)dirt=vec3(.54,.51,.45);
+  else if(shore.y>.5)dirt=vec3(.82,.63,.39);
   if(vColor.b>.64)dirt=vec3(.47,.66,.76);
   vec2 stone=vec2(p.x*.84+step(.5,fract(p.y*.7))*.5,p.y*1.4);
   float grout=min(abs(fract(stone.x)-.5),abs(fract(stone.y)-.5));
@@ -104,6 +108,14 @@ function hill(b,x,z){
  const valley=smooth((hypot(x,z)-120)/410);
  let relief;
  switch(b.relief){
+  case 'grassland':relief=27+20*sin(X*.69)+14*cos(Z*.98)+9*fold;break;
+  case 'estuary':relief=8+11*ridge+4*wave;break;
+  case 'badlands':relief=164*smooth((roll-.3)*2.2)+57*smooth((roll-1.1)*3)+34*fold;break;
+  case 'glacier':relief=64*ridge+93*smooth((abs(sin(X*.54+Z*.26))-.5)*3);break;
+  case 'ravine':relief=142*smooth(abs(sin(.55*X+.25*sin(Z)))*1.5)+26*fold;break;
+  case 'kopjes':relief=21*ridge+144*smooth((roll-1.32)*2.7);break;
+  case 'cordillera':relief=64*ridge+45*(smooth(roll+1.2)+smooth(roll+.2)+smooth(roll-.8))+86*abs(wave);break;
+  case 'limestone':relief=90*ridge+40*smooth((wave-.4)*1.7);break;
   case 'alpine':relief=(b.type==='ridge'?640:360)*ridge*ridge+68*abs(wave);break;
   case 'karst':relief=240*smooth((roll-.94)*1.9)+60*ridge+46*fold;break;
   case 'table':relief=125*smooth((roll+.58)*2.1)+98*smooth((roll-1.12)*1.6);break;
@@ -124,7 +136,9 @@ function terrain(b,x,z,d){
   if(s.kind==='port')return min(5,d*.10)+height*smooth((distance-130)/194)*smooth((d-42)/305);
   if(distance>=324)continue;
   if(s.level===undefined)s.level=hill(b,s.x,s.z);
-  height+=(s.level-height)*smooth((324-distance)/(s.kind==='capital'?110:155))
+  const shelf=s.kind==='town'&&['andean','khmer','pueblo'].includes(b.culture)
+   ?3*(smooth((z-s.z-32)/10)-smooth((s.z-z-32)/10)):0;
+  height+=(s.level+shelf-height)*smooth((324-distance)/(s.kind==='capital'?110:155))
  }
  return min(5,d*.126)+height*smooth((d-42)/min(b.type==='sky'?535:305,min(b.w,b.h)*.59))
 }
@@ -149,6 +163,10 @@ function groundAt(b,x,z){
 }
 const divides=worlds.filter(b=>b.type==='ridge');
 const terrainInks={
+ prairie:['#8c9e38','#eace6e','#9c7054'],savanna:['#b5863e','#ffda6c','#944c41'],
+ marsh:['#299283','#6ca156','#395f62'],bamboo:['#39894e','#b4cf47','#486863'],
+ tundra:['#91b4c8','#f1f3fc','#587599'],mesa:['#cf5535','#eea953','#852e35'],
+ cloudwood:['#21795d','#87aa41','#425063'],cypress:['#8caa58','#d3ca87','#b3957c'],
  sakura:['#78bb61','#afcf56','#745475'],palm:['#44b569','#92d447','#6e6756'],
  sky:['#84d6c4','#ebda83','#7490b9'],town:['#649f48','#aed449','#79635f'],
  forest:['#247c55','#78ba3e','#564566'],canal:['#4ca489','#9dca63','#836253'],
@@ -162,7 +180,7 @@ function terrainTile(b,I,J,fine){
  const N=fine?32:8,stride=N+1,step=tileSize/N;
  const x0=I*tileSize,z0=J*tileSize;
  const pos=[],col=[],uv=[],idx=[];
- const [shade,sun,rock]=terrainInks[b.type].map(tint);
+ const [shade,sun,rock]=terrainInks[b.biome].map(tint);
  const coast=tint(b.type==='snow'?'#e1fcff':b.type==='volcano'||b.type==='ridge'?'#933831':'#ffdb8b');
  const c=new T.Color();
  let highest=-10;
@@ -173,7 +191,7 @@ function terrainTile(b,I,J,fine){
   c.copy(shade).lerp(sun,f).lerp(rock,smooth((y-(b.type==='sky'?415:105))/116)*.94);
   if(b.relief==='alpine'&&b.type!=='ridge')c.lerp(tint('#e8faff'),smooth((y-322)/84));
   c.lerp(coast,1-smooth((d-32)/41));
-  pos.push(x,y,z);col.push(c.r,c.g,c.b);uv.push(d,(hypot(x/b.rx,z/b.rz)-1)*min(b.rx,b.rz));
+  pos.push(x,y,z);col.push(c.r,c.g,c.b);uv.push(d,b.paving);
   if(i&&j){const k=i+j*stride;idx.push(k-stride-1,k-1,k,k,k-stride,k-stride-1)}
  }
  if(highest<=0)return null;
@@ -211,35 +229,20 @@ function palm(B,x,y,z,k,r){
  }
  for(let i=0;i<3;i++)B.part('ball','#904027',u+cos(i*2)*k,v-k,z+sin(i*2)*k,k,k,k)
 }
-function house(B,x,y,z,k,r,desert){
- B.blocks.push([x,z,7*k+1]);
- const roof=desert?'#079d9f':['#cd4331','#197791','#e36232','#a93226'][Math.floor(r()*4)];
- const put=(form,s,u,v,w,a,b,c)=>B.part(form,s,x+u*k,y+v*k,z+w*k,a*k,b*k,c*k);
- put('box',r()>.5?'#ffe4ab':'#fff1d0',0,4,0,14,13,11);
- put('box','#904126',0,10,0,15.6,.9,12.6);
- if(desert)put('round',roof,0,11,0,6,5,5);
- else{put('roof',roof,0,13,0,12.6,6,10.6);put('box','#ebb179',4,14,-1,2,7,2)}
- put('box','#633333',0,2.9,5.6,3.1,6,.35);
- for(const i of [-1,1]){
-  put('box','#4f3429',i*4.6,5,5.6,3.1,4,.4);put('box','#56c2d1',i*4.6,5,5.9,2.4,3,.3);
-  put('box','#ffe7a3',i*4.6,5,6.13,.3,3,.15);put('box','#4d342c',i*7.1,5,0,.3,3.5,4);
-  put('box','#87d5d8',i*7.3,5,0,.25,3,3.6)
- }
- for(let i=-2;i<=2;i++)put('box',i%2?'#ffefba':roof,i*1.18,7,6.8,1.18,.6,3)
-}
-function lighthouse(B,x,y,z,k){
+function lighthouse(B,b,x,y,z,k){
+ const [masonry,,tile,accent]=colors(b);
  B.blocks.push([x,z,7*k+1]);
  const put=(form,s,u,v,w,a,b,d)=>B.part(form,s,x+u*k,y+v*k,z+w*k,a*k,b*k,d*k);
- for(let j=0;j<5;j++)put('cylinder',j%2?'#da3e2f':'#fff6cf',0,3+j*7,0,7-j*.6,7.1,7-j*.6);
+ for(let j=0;j<5;j++)put('cylinder',j%2?accent:masonry,0,3+j*7,0,7-j*.6,7.1,7-j*.6);
  put('cylinder','#253847',0,35,0,7,2,7);put('cylinder','#ffe37a',0,39,0,4.2,7,4.2);
  for(let a=0;a<tau;a+=PI/4)put('cylinder','#283549',4*cos(a),39,4*sin(a),.28,7,.28);
- put('cone','#ae3026',0,46,0,6.7,7,6.7);put('cylinder','#614027',0,51,0,.23,8,.23);
+ put('cone',tile,0,46,0,6.7,7,6.7);put('cylinder','#614027',0,51,0,.23,8,.23);
  B.tri([x,y+55*k,z],[x+11*k,y+53*k,z],[x,y+50*k,z],'#f43822');
  for(let i=0;i<3;i++)put('box','#244055',0,3+i*14,6.9-i*1.18,2,4,1);
 }
 function monument(B,b,x,y,z,r){
  switch(b.type){
- case 'town':case 'palm':lighthouse(B,x,y,z,b.id===0?1.28:1);break;
+ case 'town':case 'palm':lighthouse(B,b,x,y,z,b.id===0?1.28:1);break;
  case 'canal':
   B.blocks.push([x,z,49]);
   for(let j=0;j<4;j++){
@@ -262,7 +265,7 @@ function monument(B,b,x,y,z,r){
    B.part('cone','#208ca1',X,y+20,Z,6,10,6);
    B.part('ball','#ffcd49',X,y+25,Z,1,1,1)
   }
-  lighthouse(B,x,y+47,z,.74);break;
+  lighthouse(B,b,x,y+47,z,.74);break;
  case 'volcano':{
   B.blocks.push([x,z,63]);
   B.part('cliff','#533344',x,y+5,z,59,71,61);
@@ -278,7 +281,7 @@ function monument(B,b,x,y,z,r){
   break
  }
  case 'pine':
-  lighthouse(B,x,y,z,1.18);break;
+  lighthouse(B,b,x,y,z,1.18);break;
  case 'snow':case 'ridge':{
   const ice=b.type==='snow';
   for(let i=0;i<6;i++){
@@ -286,7 +289,7 @@ function monument(B,b,x,y,z,r){
    B.blocks.push([X,Z,24]);
    B.part('cliff',ice?'#7694ae':'#954438',X,y+h*.42-12,Z,23,h+27,23,i);
    B.part('cliff',ice?'#e2ffff':'#dc7741',X,y+h*.92,Z,19,9,19,i);
-   if(!i&&ice){house(B,X,y+h*.92+5,Z,1.2,r);lighthouse(B,X-11,y+h*.92+2,Z,1)}
+   if(!i&&ice)building(B,b,X,y+h*.92+5,Z,0,1.5,true,true)
   }break}
  case 'forest':
   B.blocks.push([x,z,11]);
@@ -298,25 +301,10 @@ function monument(B,b,x,y,z,r){
   }
   B.part('cliff','#78402c',x,y+26,z,10,62,10);B.part('round','#65ae37',x,y+87,z,36,21,34);break;
  default:
-  for(let i=-2;i<=2;i++){
-   const X=x+i*20,h=27-abs(i)*6;
-   B.blocks.push([X,z,11]);
-   B.part('box','#edb163',X,y+h/2,z,19,h,20);B.part('round','#109ba5',X,y+h,z,9,10,9);
-   B.part('cone','#fac45a',X,y+h+10,z,1.6,9,1.6);
-   B.part('box','#fff0bd',X,y+h-1,z,20,2,21);
-   for(let j=-1;j<=1;j++){
-    const Y=y+h*.37;
-    B.part('box','#653535',X+j*5,Y,z+10.15,3,h*.55,.5);
-    B.part('round','#653535',X+j*5,Y+h*.27,z+10.13,1.5,1.6,.4)
-   }
-   for(const side of [-1,1]){
-    B.part('cylinder','#ffda86',X+side*9,y+h/2,z+10,1,h+3,1);
-    B.part('cone','#119993',X+side*9,y+h+2,z+10,1.8,4,1.8)
-   }
-  }
+  building(B,b,x,y,z,0,3.4,true,true);
+  B.blocks.push([x,z,36])
  }
 }
-// Regional landmarks. Each local model is baked into the island batch.
 function blossom(B,x,y,z,k,r,full){
  const bark='#633342',tilt=(r()-.5)*7*k;
  if(full)B.bar(bark,[x,y-2,z],[x+tilt,y+11*k,z],.92*k);
@@ -389,8 +377,10 @@ function fungus(B,x,y,z,k,r){
 function wonder(B,b,x,y,z,r,detail){
  const type=b.type;
  if(type==='sakura'){
-  tower(B,x,y,z,1.2+b.style*.17,5);
-  for(const [X,Z] of [[8,31],[-6,-6],[0,-41]])arch(B,X,elevation(b,X,Z),Z,1);
+  if(b.culture==='han'){
+   building(B,b,x,y,z,0,2.45,detail,true);B.blocks.push([x,z,26])
+  }else tower(B,x,y,z,1.2+b.style*.17,5);
+  if(b.culture==='edo')for(const [X,Z] of [[8,31],[-6,-6],[0,-41]])arch(B,X,elevation(b,X,Z),Z,1);
   if(detail){
    for(const s of [-1,1]){
     for(let i=0;i<8;i++){
@@ -403,6 +393,7 @@ function wonder(B,b,x,y,z,r,detail){
    }
   }
  }else if(type==='sky'){
+  building(B,b,x,y,z,0,1.55,detail,true);B.blocks.push([x,z,17]);
   for(let j=0;j<16;j++){
    const a=j*tau/16,X=x+cos(a)*29,Z=z+sin(a)*29,h=j%4?24:37;
    B.part('cylinder','#fff1cb',X,y+h/2-4,Z,2.6,h+8,2.6);
@@ -412,7 +403,7 @@ function wonder(B,b,x,y,z,r,detail){
   for(let i=0;i<50;i++){
    const [X,Z]=b.points[i*2];B.part('round','#fff7ed',X*.74,279,Z*.74,45,19,41)
   }
-  B.part('round','#ffc452',x,y+48,z,15,15,15)
+  B.part('round','#ffc452',x,y+92,z,15,15,15)
  }else if(type==='spore'){
   fungus(B,x,y,z,5,r);B.blocks.push([x,z,11]);
   for(let i=0;i<6;i++)fungus(B,x+cos(i)*40,y,z+sin(i)*40,1.7+r(),r)
@@ -460,7 +451,46 @@ const orchard=new Map();
 function flora(type,style,r,detail){
  const B=new Batch(),ice=type==='snow',sakura=type==='sakura',spore=type==='spore';
  const needles=ice||type==='pine',rock=type==='volcano'||type==='ridge';
- if(rock){
+ if(type==='bamboo'){
+  for(let i=0;i<(detail?6:3);i++){
+   const x=sin(i*2.4)*3,z=cos(i*2.4)*3,h=16+8*r();
+   B.part('cliff',i%2?'#447832':'#6a9d48',x,h/2-1,z,.49,h+2,.49);
+   if(detail)for(let j=2;j<h;j+=4)B.part('cylinder','#b5c360',x,j,z,.54,.23,.54);
+   for(let j=0;j<9;j++){
+    const a=j*2.4,H=h-j*.88;
+    B.tri([x,H,z],[x+5*cos(a),H+1.8,z+5*sin(a)],[x+1.9*cos(a)-sin(a),H+1.9,z+1.9*sin(a)+cos(a)],j%2?'#87b736':'#268259')
+   }
+  }
+ }else if(type==='tundra'||type==='mesa'){
+  const ice=type==='tundra';
+  for(let i=0;i<4;i++){
+   const h=(ice?4:18)*(1-i*.19);
+   B.part('cliff',ice?'#71b4db':'#b74629',i*2,h*.39,sin(i)*3,3,h,3,i);
+   B.part('cliff',ice?'#effbff':'#f78d51',i*2,h*.89,sin(i)*3,2.56,h*.18,2.6,i)
+  }
+ }else if(type==='cypress'){
+  B.part('cliff','#643b26',0,2,0,.85,7,.85);
+  B.part('round','#10594e',0,13,0,3.4,12,3.2);
+  B.part('cone','#268149',0,22,0,2.7,11,2.7)
+ }else if(type==='prairie'){
+  for(let i=0;i<9;i++){
+   const x=cos(i*2.4)*2,z=sin(i*2.4)*2,h=1+r()*3;
+   B.tri([x-.25,-1,z],[x+.25,-1,z+.3],[x+1,h,z],'#bb8c29');
+   B.part('ball','#ffda78',x+1,h,z,.25,.96,.29)
+  }
+ }else if(['savanna','marsh','cloudwood'].includes(type)){
+  const wet=type==='marsh',mist=type==='cloudwood',h=wet?9:mist?25:16;
+  B.bar('#683f36',[0,wet?3:-3,0],[2,h*.72,0],1.8);
+  for(let i=0;i<(detail?7:4);i++){
+   const a=i*2.4,x=cos(a)*7,z=sin(a)*7;
+   B.bar('#744732',[2,h*.6,0],[x,h,z],.73);
+   if(wet)B.bar('#6f4529',[0,6,0],[x,-2,z],.68);
+   B.part('ball',wet?'#197758':mist?'#216858':'#76812a',x,h,z,7,mist?9:2.7,7);
+   B.part('ball',wet?'#55b262':mist?'#459458':'#bcaf31',x,h+2,z,6.8,mist?8:2,7);
+   if(detail&&mist)B.bar('#497236',[x,h,z],[x+1,h-r()*18,z+2],.35)
+  }
+ }else if(rock){
+
   const shade=type==='volcano'?'#47324b':'#9c392d';
   B.part('cliff',shade,0,3,0,6,14,5,.6);
   B.part('cliff','#e16142',0,10,0,4.85,1.3,4,.6);
@@ -529,7 +559,7 @@ function flora(type,style,r,detail){
  return B.finish(leaves).geometry
 }
 function grass(b,r){
- const B=new Batch(),bloom=b.type==='sakura',snow=b.type==='snow',arid=['cactus','desert','ridge','volcano'].includes(b.type);
+ const B=new Batch(),bloom=b.type==='sakura',snow=b.cold,arid=b.dry||b.biome==='prairie'||['cactus','desert','ridge','volcano'].includes(b.type);
  const dark=snow?'#78bcd5':arid?'#af5d30':b.type==='crystal'?'#7956a9':'#367f41',tip=snow?'#f3ffff':arid?'#ffdf86':b.type==='crystal'?'#99edff':'#c9dd5f';
  for(let i=0;i<30;i++){
   const x=r()*6-3,z=r()*6-3,h=.42+r()*1.33;
@@ -552,12 +582,12 @@ function grass(b,r){
 function grove(b,I,J,level){
  const grassOnly=level===3,side=grassOnly?48:144;
  const r=rand(31201*b.id+Math.imul(196613,I)+72577*J+2026),list=[];
- const sparse=['cactus','desert','volcano','ridge','coral','crystal'].includes(b.type);
+ const sparse=['tundra','mesa','savanna'].includes(b.biome)||['cactus','desert','volcano','ridge','coral','crystal'].includes(b.type);
  const count=grassOnly?(sparse||b.type==='snow'?33:115):sparse?7:b.type==='forest'?30:16;
  for(let p=0;p<count;p++){
   const x=(I+r())*side,z=(J+r())*side,k=(.65+r()*.86),a=r()*tau;
   const field=sin(x*.015+b.id)*cos(z*.012)+.41*sin(z*.027+x*.023);
-  if(field<-.53||coastDistance(b,x,z)<(grassOnly?46:64))continue;
+  if(field<-.53||coastDistance(b,x,z)<(grassOnly?46:b.biome==='marsh'?-5:64))continue;
   if(grassOnly&&['town','desert','sakura','canal'].includes(b.type)&&abs(x)>26&&abs(x)<171&&abs(z)<181)continue;
   const path=roadDistance(b,x,z);
   if(path<(grassOnly?5.5:15))continue;
@@ -576,8 +606,8 @@ function grove(b,I,J,level){
   tmp.updateMatrix();list.push(...tmp.matrix.elements)
  }
  if(!list.length)return null;
- const key=b.type+':'+b.style+':'+level;
- if(!orchard.has(key))orchard.set(key,grassOnly?grass(b,rand(571)):flora(b.type,b.style,rand(159+b.style),level===2));
+ const key=b.biome+':'+b.style+':'+level;
+ if(!orchard.has(key))orchard.set(key,grassOnly?grass(b,rand(571)):flora(b.biome,b.style,rand(159+b.style),level===2));
  const m=new T.InstancedMesh(orchard.get(key),leaves,list.length/16);m.instanceMatrix.array.set(list);
  m.castShadow=level===2;m.receiveShadow=level>=2;return m
 }
@@ -615,18 +645,25 @@ function pinnacles(b){
 // Small paved streets connect doorways, with parallel stone gutters and
 // painted paving blocks. Sample the ground along both axes on hillsides.
 function plaza(B,x,z,at,b){
- const cobble=b.type==='snow'||b.type==='crystal'?'#a6b2c8':b.type==='volcano'?'#965959':'#dfb885';
+ const [cobble,light,trim]=[
+  b.cold?['#a6b2c8','#c9d6de','#676f87']:['#be905f','#c39664','#ad8056'],
+  ['#e3b568','#efc882','#b6783c'],
+  b.culture==='loft'?['#706776','#988a85','#423f4b']:['#aba79d','#d4cec2','#787069'],
+  ['#af6735','#cf9256','#693f30']
+ ][b.paving];
+ const planks=b.paving===3,rows=planks?52:26,span=130/rows,cols=planks?2:b.paving===0?1:6,w=12/cols;
  for(let turn=0;turn<2;turn++){
   const pt=(u,v)=>{
    const a=x+(turn?u:v),c=z+(turn?v:u);return [a,at(a,c)+.105,c]
   };
-  for(let j=-13;j<13;j++){
-   const u=j*5;
-   if(turn&&abs(u+2.5)<5)continue;
-   for(let k=-3;k<3;k++){
-    const a=k*2,d=k===-3||k===2?'#a78365':(k+j)%3?cobble:'#eccfa5';
-    const p=pt(u,a),q=pt(u+4.9,a),v=pt(u+4.9,a+1.95),w=pt(u,a+1.95);
-    B.tri(p,q,v,d);B.tri(v,w,p,d)
+  for(let j=-rows/2;j<rows/2;j++){
+   const u=j*span;
+   if(turn&&abs(u+span/2)<5)continue;
+   for(let k=0;k<cols;k++){
+    const a=k*w-6,d=cols>2&&(k===0||k===cols-1)?trim:(k+j)%3?cobble:light;
+    const end=u+span-(planks?.15:.04);
+    const p=pt(u,a),q=pt(end,a),v=pt(end,a+w-.04),last=pt(u,a+w-.04);
+    B.tri(p,q,v,d);B.tri(v,last,p,d)
    }
   }
  }
@@ -637,6 +674,10 @@ function district(b,s,i,detail){
  if(s.kind==='center'){
   const x=b.id?0:-24,z=b.id?0:-74,y=at(x,z);
   if(!wonder(B,b,x,y,z,r,detail))monument(B,b,x,y,z,r);
+  if(b.culture&&b.sites.length===1&&coastDistance(b,60,32)>24){
+   building(B,b,60,at(60,32),32,0,.86,detail);
+   B.blocks.push([60,32,10])
+  }
   // The big ports are built around a processional avenue. Radiating
   // streets leave long views toward the beacon or the central cascade.
   if(['town','canal','desert','sakura'].includes(b.type)){
@@ -1097,6 +1138,7 @@ window.makeVista=function(canvas){
   }}
  }
  // Keep exact chart coordinates unless they would land inside solid scenery.
+ render.grade=(b,x,z,u,v)=>Math.abs(groundAt(b,x+u*10,z+v*10)-groundAt(b,x,z))*.1;
  render.landAt=p=>{
   const b=islandAt(p.x,p.y);if(!b)return;
   stream(p.x,p.y,true);

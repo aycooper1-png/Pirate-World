@@ -1,13 +1,10 @@
+import {building,colors} from './heritage.js';
 // Port streets meet a working pier. Inland estates, fields and fortifications
 // share a regional palette with the nearby market.
 export function buildDistrict(B,b,s,at,r,detail,settlement,plaza){
  const {x,z}=s,cap=s.kind==='capital',timber=['forest','pine','snow','crystal'].includes(b.type);
- const desert=['desert','cactus'].includes(b.type),east=b.type==='sakura',dome=desert||b.type==='canal';
- const [wall,roof,trim]=east?['#ffe4ba','#165065','#bc2a24']:
-  dome?[desert?'#df9f5b':'#ffdfa9','#087985','#923d34']:
-  timber?['#ac6741','#294460','#f3dfb5']:
-  b.name==='Gale Abbey'||b.type==='volcano'?['#676580','#362641','#c5a38b']:
-  ['#ebce9e','#ad4433','#643434'];
+ const east=['han','edo'].includes(b.culture),dome=['chola','stone','swahili','roma','wind','rus'].includes(b.culture);
+ const [wall,trim,roof,accent,edge]=colors(b);
  const gold='#ffbd40',oak='#774434',slate='#384157';
  const ground=(u,v)=>at(x+u,z+v);
  const box=(c,u,h,v,w,k,l)=>B.part('box',c,x+u,h,z+v,w,k,l);
@@ -33,9 +30,7 @@ export function buildDistrict(B,b,s,at,r,detail,settlement,plaza){
   // Warehouses and cargo flank the public landing.
   for(const side of [-1,1]){
    const u=side*24,v=D*86,y=ground(u,v);
-   box(oak,u,y+4,v,20,14,18);block(u,v,12);
-   B.part('roof',roof,x+u,y+14,z+v,17,10,17);
-   box(slate,u-side*10,y+3,v,1,7,9);
+   building(B,b,x+u,y,z+v,-side*Math.PI/2,1.08,detail,false,'shed');block(u,v,12);
    for(let j=0;j<4;j++){
     const U=side*(12+5*(j%2)),Z=(101+5*Math.floor(j/2))*D;
     box('#ce8842',U,ground(U,Z)+1.8,Z,4,4,4);
@@ -47,9 +42,7 @@ export function buildDistrict(B,b,s,at,r,detail,settlement,plaza){
  }
  if(s.kind==='farm'){
   const y=ground(0,-45);
-  box(wall,0,y+6,-45,32,17,19);block(0,-45,17);
-  B.part('roof',roof,x,y+18,z-45,26,14,19);
-  box(oak,0,y+5,-35,10,11,1);
+  building(B,b,x,y,z-45,0,1.36,detail,false,'shed');block(0,-45,17);
   for(const side of [-1,1]){
    for(let j=0;j<5;j++){
     const u=side*(17+j*13);
@@ -57,7 +50,7 @@ export function buildDistrict(B,b,s,at,r,detail,settlement,plaza){
     for(let l=0;l<7;l++){
      const v=l*14-20,Y=ground(u,v);
      post(oak,u,Y+3,v,.85,8);
-     B.part(timber?'cone':'ball',timber?'#235b49':desert?'#71973a':'#5f9c31',x+u,Y+8,z+v,5,timber?17:5,5);
+     B.part(timber?'cone':'ball',timber?'#235b49':b.dry?'#71973a':'#5f9c31',x+u,Y+8,z+v,5,timber?17:5,5);
      if(detail&&!timber)for(let k=-1;k<=1;k++)B.part('ball','#ff7531',x+u+k*2,Y+7,z+v+4,.88,.88,.88)
     }
    }
@@ -78,23 +71,12 @@ export function buildDistrict(B,b,s,at,r,detail,settlement,plaza){
   }
   flag(u,h+height+R*(dome?1.18:1.88),v)
  }
- const back=cap?-104:-30,H=cap?52:25,L=cap?48:30;
- box(wall,0,base+H/2-2,back,L*2,H+5,42);
- for(let u=-L+8;u<L;u+=14)for(let d=-12;d<=12;d+=12)block(u,back+d,11);
- for(let h=0;h<H;h+=11){
-  box(trim,0,base+h,back,2*L+2,1.4,43);
-  for(let j=-4;j<=4;j++){
-   if(!h&&!j)continue;
-   const u=j*L*.2;
-   box(trim,u,base+h+5,back+21,4,7,1);
-   box(gold,u,base+h+5,back+21.5,2.6,5,.5)
-  }
- }
- box(oak,0,base+7,back+21,10,15,1.5);
- for(const side of [-1,1])turret(side*L,back+16,H+9,cap?12:8);
- B.part(dome?'round':'roof',roof,x,base+H+6,z+back,L*1.36,22,32);
+ const back=cap?-104:-30;
+ const size=cap?2.5:1.82;
+ building(B,b,x,ground(0,back),z+back,0,size,detail,true);
+ block(0,back,size*10.5);
  if(cap){
-  turret(0,back-6,91,18);
+  for(const side of [-1,1])turret(side*43,back,46,11);
   for(const side of [-1,1]){
    for(const v of [-24,104]){
     const u=side*98;
@@ -114,7 +96,7 @@ export function buildDistrict(B,b,s,at,r,detail,settlement,plaza){
    for(const v of [-187,187])turret(side*187,v,42,13);
    turret(side*22,187,39,12)
   }
-  box(trim,0,base+24,187,33,14,10);
+  box(accent,0,base+24,187,33,14,10);
   box(gold,0,base+25,192,6,7,1)
  }else{
   for(const side of [-1,1])for(let j=0;j<6;j++){

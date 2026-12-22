@@ -262,6 +262,52 @@ function coastDistance(b,x,z){
  if(b.channels)for(const r of b.channels)d=Math.min(d,riverDistance(b,r,x,z));
  return d
 }
+// Architectural influences are references for fictional societies. Individual
+// islands share construction traditions but vary in trim, plant life and sites.
+const traditions={
+ nile:'Ancient Egypt',sumer:'Mesopotamia',hellas:'Ancient Greece',roma:'Roman',pueblo:'Pueblo',longhouse:'Haudenosaunee',
+ paraty:'Brazilian coast',loft:'Industrial New York',ranch:'Rural Texas',sahel:'Sahelian',swahili:'Swahili coast',
+ ger:'Mongolian steppe',han:'Chinese courtyard',edo:'Japanese timber',rus:'Russian timber',
+ stone:'Jerusalem limestone',white:'Tel Aviv modernism',hale:'Hawaiian hale',babel:'Babylonian',chola:'South Indian',
+ guild:'Medieval European',salon:'Enlightenment European',colonial:'Colonial era',shelter:'Prehistoric rock shelters',
+ fjord:'Viking',andean:'Inca',arctic:'Inuit',oar:'Sea Peoples fantasy',wind:'Persian wind towers',khmer:'Khmer',
+ malay:'Malay stilt villages',tudor:'Tudor'
+};
+const islandsByStyle={
+ edo:[0,3,66,87],han:[1,2,65,67,86],hale:[4,7,70,80],malay:[5,16,69,97],paraty:[6,12,64,117],
+ hellas:[8,23,52,112],chola:[9,47,105,106],khmer:[10,15,93,77],loft:[11,43,63],tudor:[13,29,37,75],
+ colonial:[14,51,95],longhouse:[17,46,92],roma:[18,35,98],white:[19,50,114],oar:[20,71,81,102,85,103],
+ swahili:[21,68,84,116,118],stone:[22,74,115],rus:[24,38,60,96,88],arctic:[25,27,61,89],fjord:[26,30,41,49],
+ ger:[28,31,39,111],wind:[32,78,104,83,113],shelter:[33,44,45,101,82,91],guild:[34,36,40,76],salon:[53,79,99,110],
+ andean:[42,48,72,90],nile:[54,56],sumer:[55,109],pueblo:[57,59,107],ranch:[58,108],babel:[62,73],sahel:[94,100],
+};
+const regions={
+ prairie:['Tallgrass prairie','grassland',[28,31,39,51,58,92,108,111]],
+ marsh:['Mangrove wetlands','estuary',[5,16,19,21,47,62,64,69,97,117]],
+ mesa:['Red rock scrub','badlands',[44,55,57,59,100,101,107]],
+ tundra:['Polar tundra','glacier',[24,25,26,27,34,60,61,89]],
+ bamboo:['Bamboo forest','ravine',[1,2,3,65,66,67,86]],
+ savanna:['Acacia savanna','kopjes',[54,56,94,109]],
+ cloudwood:['Cloud forest','cordillera',[10,15,42,48,72,90,91,93]],
+ cypress:['Cypress groves','limestone',[8,18,22,23,35,52,74,98,112,115]]
+};
+
+const naturalNames={sakura:'Blossom hills',palm:'Palm coast',forest:'Deep woods',pine:'Evergreen forest',town:'Meadowlands',coral:'Coral gardens',spore:'Fungal forest',sky:'Sky plateau',snow:'Snowfields',canal:'River country',desert:'Sand sea',cactus:'Dry scrub',volcano:'Volcanic slopes',crystal:'Crystal fields',ridge:'The Divide'};
+for(const b of worlds){
+ b.biome=b.type;b.ecology=naturalNames[b.type];
+ for(const [key,[label,relief,ids]] of Object.entries(regions))if(ids.includes(b.id)){
+  b.biome=key;b.ecology=label;b.relief=relief
+ }
+ b.culture=Object.keys(islandsByStyle).find(k=>islandsByStyle[k].includes(b.id));
+ b.tradition=traditions[b.culture]||'Unsettled';
+ b.cold=b.biome==='tundra'||b.weather==='snow';
+ b.wet=b.biome==='marsh'||b.weather==='rain'||b.weather==='squall';
+ b.dry=['desert','cactus'].includes(b.type)||['mesa','savanna'].includes(b.biome);
+ b.paving=b.wet?3:['roma','andean','hellas','stone','loft','white','salon','khmer'].includes(b.culture)?2:b.dry?1:0;
+ b.road=['Footpath','Packed earth','Stone paving','Timber walk'][b.paving];
+ b.engineering=b.cold?'Insulated walls':b.wet?'Raised floors':b.dry?'Shaded courts':b.relief==='cordillera'?'Stepped stonework':'Local foundations'
+}
+
 // Streets are laid out after the rivers, so a quay can share a real
 // shoreline with its village. Positions stay in island-local coordinates.
 const seats=new Map([['Petalwind','Vermilion Court'],['Copperlight','Admiralty Hill'],['Glass Harbor','Tide Palace'],['Marigold Court','Saffron Citadel'],['Gale Abbey','Stormhold']]);
