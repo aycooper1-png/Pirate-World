@@ -106,6 +106,26 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    if(!vista||islandAt(player.x,player.y)!==b)throw Error(type)
   },type)
  }
+ // Traverse a horror, haunted and creepy gradient in one uninterrupted scene.
+ const crossing=await p.evaluate(()=>{
+  const b=worlds.find(o=>o.name==='Tanglewood'),names=new Set();
+  // Bend toward East Ward to avoid the southern tidal channel.
+  for(let i=10;i>=-10;i--){
+   const end=b.sites.find(s=>s.name===(i>0?'West Market':'East Ward'));
+   player.x=b.x+end.x*Math.abs(i)/10;
+   player.y=b.y+end.z*Math.abs(i)/10;
+   if(islandAt(player.x,player.y)!==b)throw Error('Lost island during crossing');
+   next(181000+(10-i)*100);
+   names.add(vista.realm(b,player.x-b.x,player.y-b.y).name)
+  }
+  const labels=[],draw=c.fillText;
+  c.fillText=function(...args){labels.push(args[0]);return draw.apply(this,args)};
+  toggle();showLocal();next(184000);toggle();next(184100);
+  c.fillText=draw;
+  if(!labels.some(s=>s.includes('Here · Creepy')))throw Error('Local chart region missing');
+  return [...names]
+ });
+ assert.deepEqual(crossing,['Horror','Haunted','Creepy']);
  assert.deepEqual(errors,[]);console.log('WebGL, walk, sail, fast sail, land, first person, mouse, camera hold, auto-pan, chart and',types.length,'terrain types passed')
  }finally{await browser.close()}
 })()

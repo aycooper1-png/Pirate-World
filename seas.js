@@ -442,13 +442,13 @@ function islandAt(x,y){
  return worlds.find(b=>Math.abs(x-b.x)<1.25*b.w&&Math.abs(y-b.y)<1.25*b.h&&(coastDistance(b,x-b.x,y-b.y)>=0||quay(b,x-b.x,y-b.y)))
 }
 function climateAt(x,z){
- let nearest=-1260,weather='clear';
+ let nearest=-1260,weather='clear',coast=null;
  for(const b of worlds){
   if(Math.abs(x-b.x)>b.w*1.25+1500||Math.abs(z-b.y)>b.h*1.25+1500)continue;
   const d=coastDistance(b,x-b.x,z-b.y);
-  if(d>nearest){nearest=d;weather=b.weather}
+  if(d>nearest){nearest=d;weather=b.weather;coast=b}
  }
- return {weather,strength:Math.min(1,1+nearest/1260),offshore:Math.max(0,-nearest)}
+ return {coast,weather,strength:Math.min(1,1+nearest/1260),offshore:Math.max(0,-nearest)}
 }
 // Paint visible islands once, retaining only a small neighbourhood.
 const cache=new Map();

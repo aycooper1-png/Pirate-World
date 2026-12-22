@@ -1,3 +1,5 @@
+import {realm} from './realms.js';
+import {Color} from 'three';
 // Island building kit. The same local coordinate frame serves harbor sheds,
 // houses and civic halls. The facade faces positive local Z.
 const inks={
@@ -29,7 +31,13 @@ export function colors(b){
  return b.paint
 }
 export function building(B,b,X,Y,Z,yaw,k,detail,civic=false,role='house'){
- const id=b.culture,[wall,beam,roof,accent,edge]=colors(b),dark='#28253a',sun='#ffb752';
+ const id=b.culture,mood=realm(b,X,Z);
+ const [wall,beam,roof,accent,edge]=colors(b).map((ink,i)=>{
+  const base=new Color(ink);
+  return i===4?base.lerp(mood.glow,mood.power*.88):
+   base.lerp(mood.stone,mood.power*(i===1?.14:.42)).multiplyScalar(1-mood.dark*.68)
+ });
+ const dark='#28253a',sun=new Color('#ffb752').lerp(mood.glow,mood.power).multiplyScalar(1+mood.power*.65);
  const is=(...list)=>list.includes(id);
  const {sin,cos,PI}=Math,co=cos(yaw),si=sin(yaw);
  const raised=b.wet||is('malay'),round=is('arctic','ger'),lift=raised?2.35:b.cold?.75:.28;
@@ -52,6 +60,34 @@ export function building(B,b,X,Y,Z,yaw,k,detail,civic=false,role='house'){
   }
   box(beam,0,h+rise,0,.75,.75,len*2+.4)
  };
+ // Silhouettes grow from the existing facade. The foundations and
+ // entrances stay fixed, including in round and open-sided buildings.
+ const crooked=mood.dark,gleam=mood.magic,play=mood.play;
+ const variation=.5+.5*sin(X*31+Z*.37);
+ if(detail&&crooked>.08){
+  for(const s of [-1,1]){
+   const a=6.6*s,h=Math.min(13,H),v=is('longhouse','arctic','hale')?10.2:8.1;
+   const rise=crooked*(4+variation*7);
+   bar(beam,[a,0,v],[a+s*crooked,h*.64,v+.35],.36);
+   bar(beam,[a+s*crooked,h*.64,v+.35],[a-.9*s,h,v],.32);
+   bar(beam,[a-.9*s,h,v],[a+2*s*crooked,h+rise,v+.6],.26);
+   tri(beam,[a,h+rise*.4,v],[a+s*crooked,h+rise*.62,v],[a-s*3*crooked,h+rise*1.13,v]);
+   if(crooked>.35){
+    bar(beam,[a,h,v],[a-s*1.8,h-2,v+.43],.12);
+    part('ball',sun,a-s*1.8,h-2.5,v+.43,.52*crooked,1.14*crooked,.52*crooked)
+   }
+  }
+ }
+ if(detail&&gleam>.07){
+  const v=is('longhouse','arctic','hale')?10.45:8.35;
+  for(const s of [-1,1]){
+   const h=6.4+gleam*(2+variation*4);
+   bar(edge,[s*3.5,.2,v],[s*3.5,6.4,v],.18);
+   bar(edge,[s*3.5,6.4,v],[0,h,v],.19);
+   if(play>.18)part('ball',s===1?sun:accent,s*3.5,7,v,1.16*play,1.48*play,1.16*play)
+  }
+  part('ball',sun,0,6.4+gleam*(2+variation*4),v,.85*gleam,1.65*gleam,.85*gleam)
+ }
  if(raised){
   box(beam,0,-.32,0,16,.72,15);
   for(const u of [-6,0,6])for(const v of [-6,6])box(beam,u,-3,v,1,6,1);
@@ -106,7 +142,7 @@ export function building(B,b,X,Y,Z,yaw,k,detail,civic=false,role='house'){
    for(const s of [-1,1]){
     const w=is('loft','white')?4.35:is('sahel','pueblo','nile','andean','sumer','babel')?1.5:3.1;
     box(beam,s*4.65,h,7.11,w+.6,4.45,.33);
-    box(b.dry?dark:(j+b.id)%2?sun:'#6fb5cf',s*4.65,h,7.34,w,3.9,.19);
+    box(mood.power>.35?sun:b.dry?dark:(j+b.id)%2?sun:'#6fb5cf',s*4.65,h,7.34,w,3.9,.19);
     box(beam,s*7.6,h,0,.4,4.5,w+.5);box(dark,s*7.85,h,0,.2,3.9,w);
     box(beam,s*4,h,-7.15,w,4,.45);
     if(w>2)box(beam,s*4.65,h,7.5,.25,4,.2);

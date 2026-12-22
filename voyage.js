@@ -376,12 +376,23 @@ function chart(){
    const [X,Y]=pos(b.x+site.x,b.y+site.z);
    if(X<0||X>width||Y<59||Y>height-48)continue;
    oval(X,Y,6,6,'#fff4d5');oval(X,Y,4.7,4.7,site.kind==='port'?'#005fa6':site.kind==='capital'?'#702875':site.kind==='town'?'#008480':'#942f32');
-   textAt(site.name,X,Y-9,'bold 12px Georgia',12,true)
+   textAt(site.name,X,Y-9,'bold 12px Georgia',12,true);
+   if(vista&&Math.min(b.w,b.h)*z>90)textAt(vista.realm(b,site.x,site.z).name,X,Y+17,'italic 11px Georgia',11,true)
   }
  }
  const [px,py]=pos(player.x,player.y);oval(px,py,8,8,'#fff9db');oval(px,py,5,5,'#cc3226');
  c.restore();
  const local=mapZoom>4&&islandAt(W/2+(rotate?-panY:-panX)/z,H/2+(rotate?panX:-panY)/z);
+ if(local?.culture&&vista){
+  const b=islandAt(player.x,player.y);
+  const here=b===local?vista.realm(b,player.x-b.x,player.y-b.y).name:'';
+  const others=vista.routeNames(local).split(' · ').filter(name=>name!==here);
+  const label=(here?'Here · '+here+'     /     Elsewhere · ':'')+others.join(' · ');
+  c.font='bold 13px Georgia';c.textAlign='center';c.fillStyle='#09293ad9';
+  const w=Math.min(width-16,c.measureText(label).width+24);
+  c.fillRect((width-w)/2,height-80,w,25);c.fillStyle='#ffedbb';
+  c.fillText(label,width/2,height-63,w-14)
+ }
  c.textAlign='left';c.fillStyle='#ffe2a0';c.font='bold 20px Georgia';c.fillText(local?.name||'The Four Seas',14,27,width-134);
  c.font='12px Arial';c.fillStyle='#ffebcb';c.fillText(local?local.tradition+' · '+local.ecology+' · '+local.road:'Tap to travel · Zoom and drag to explore',14,47,width-126);
 }

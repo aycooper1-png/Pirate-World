@@ -4,6 +4,10 @@
 
 ## Exploring the Four Seas
 
+In 3D, each island has three regions. Open **Chart → Local** for the current region, its neighbors and labels near landmarks. Travel from West Market to the Elder Tree in central Tanglewood and then to East Ward to pass from Horror through Haunted to Creepy. Petalwind blends Whimsical into Fantasy and High fantasy. Other islands include Dark fantasy, Celestial and the natural Wilds.
+
+The gradients in realms.js use island coordinates. Their widths scale with island size. They affect sunlight, haze, the sky, plants, relief, architecture and wildlife. The update preserves the movement controls and saved locations.
+
 - On touchscreens, start a drag in the bottom half to move or the top half to look around. Each finger keeps its role until lifted. Release to hide the joystick. Hold a second finger to keep the camera steady or drag it to look around. As you travel, the camera eases back behind you after you let go.
 - On a computer, drag with the left mouse button or use WASD or the arrows. Right-drag to look around. Q and E turn the view. Use V or the eye button for first person.
 - Walk onto water to board the boat and sail ashore to disembark. Choose **Fast sail** or press F to sail up to five times faster offshore. The boat slows near shore and disembarking resets the toggle.

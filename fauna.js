@@ -1,3 +1,4 @@
+import {wild} from './realms.js';
 import {Group} from 'three';
 // Two ground residents and an airborne visitor per region. Coats use
 // independent colors for fur, markings and flight feathers.
@@ -115,6 +116,14 @@ function model(Batch,entry,air){
   }
  }
  group.add(body.finish(),pair[0].finish(),pair[1].finish());
+ const coatMat=group.children[0].material.clone();
+ for(const part of group.children)part.material=coatMat;
+ const crest=new Batch();
+ if(!air)for(let j=-1;j<=1;j++)crest.part('cone','#ffdf99',j*.46,.52,0,.18,1.2-.25*Math.abs(j),.17);
+ else for(const sign of [-1,1])crest.tri([0,0,0],[sign*.5,.13,-1.2],[sign*.32,0,-3.2],'#a9ffff');
+ const trim=crest.finish();
+ trim.material=trim.material.clone();trim.position.y=air?0:is('monitor','tortoise','gecko')?.81:is('llama','alpaca','camel','horse','donkey','deer','elk','gazelle')?2.55:1.97;
+ group.add(trim);group.userData.base=group.scale.x;
  return group
 }
 
@@ -123,7 +132,7 @@ export function regionalWildlife(Batch,scene,elevation,nearby){
  let current,cast=[],key,paths=[],lastX,lastZ;
  function populate(b){
   for(const a of cast){
-   scene.remove(a);
+   scene.remove(a);a.children[0].material.dispose();a.children[3].material.dispose();
    for(const part of a.children)part.geometry.dispose()
   }
   current=b;key=null;paths=[];
@@ -155,7 +164,11 @@ export function regionalWildlife(Batch,scene,elevation,nearby){
   }
   paths[2]=[ax,az,street]
  }
- return (t,land,X,Z)=>{
+ let phase=0,previous;
+ return (time,land,X,Z,m=wild)=>{
+  phase+=Math.min(.25,Math.max(0,time-(previous??time)))*m.speed;
+  previous=time;
+  const t=phase;
   const b=land?.culture?land:null;
   if(b!==current)populate(b);
   if(!b)return;
@@ -165,7 +178,16 @@ export function regionalWildlife(Batch,scene,elevation,nearby){
    const actor=cast[i],path=paths[i];
    actor.visible=!!path;
    if(!path)continue;
-   const [u,v]=path,[body,left,right]=actor.children;
+   const [u,v]=path,[body,left,right,crest]=actor.children;
+   const {dark,magic,play,power}=m;
+   const pulse=.5+.5*sin(2*t+i);
+   const mat=body.material;
+   mat.color.setRGB(1,1,1).lerp(m.stone,power*.61);
+   if(mat.emissive)mat.emissive.copy(m.glow).multiplyScalar((.018+.058*pulse)*power);
+   crest.visible=power>.07;
+   crest.scale.setScalar(power*(.86+.17*pulse));
+   if(crest.material.emissive)crest.material.emissive.copy(m.glow).multiplyScalar(.46+.54*pulse);
+   actor.scale.set(1+play*.21,1+dark*.41+play*.12*sin(t*6),1+play*.21).multiplyScalar(actor.userData.base);
    if(i===2){
     const a=t*.38+b.id,r=path[2]?6:22,px=u+r*sin(a),pz=v+22*cos(a);
     actor.position.set(b.x+px,elevation(b,px,pz)+(path[2]?10:32)+2*sin(2*a),b.y+pz);
@@ -176,6 +198,7 @@ export function regionalWildlife(Batch,scene,elevation,nearby){
     const stride=sin(t*(i?6:5)+i);
     actor.position.set(b.x+px,elevation(b,px,pz),b.y+pz);
     actor.rotation.y=Math.atan2(2.53*sin(a),1.84*cos(a));
+    actor.position.y+=magic*(.46+.42*sin(t*3+i))+play*Math.abs(stride)*.74;
     body.position.y=.056*stride*stride;
     body.rotation.z=.047*sin(2*a);
     left.position.x=.18*stride;right.position.x=-left.position.x;

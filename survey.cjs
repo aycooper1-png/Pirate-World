@@ -96,3 +96,25 @@ assert.equal(mixes.size,32);
 animate(0,null,0,0);
 assert.equal(scene.children.length,0);
 console.log('Regional wildlife verified',mixes.size,'mixes and offshore cleanup');
+const {realm,routeNames}=require('./realms.js');
+const all=new Set();
+let maxStep=0;
+for(const b of islands){
+ const names=routeNames(b).split(' · ');
+ assert.equal(new Set(names).size,3,b.name);
+ const {u,v}=b.zones;
+ const reached=new Set();
+ for(let j=-700;j<=700;j++){
+  const x=j*.001*b.w*u,z=j*.001*b.h*v;
+  const m=realm(b,x,z);
+  if(coastDistance(b,x,z)>0){reached.add(m.name);all.add(m.name)}
+  for(const key of ['dark','magic','power','red','play','mist','speed'])assert.ok(Number.isFinite(m[key]));
+  if(j<700){
+   const q=realm(b,x+.001*b.w*u,z+.001*b.h*v);
+   for(const key of ['dark','magic','red','play','speed'])maxStep=Math.max(maxStep,Math.abs(m[key]-q[key]))
+  }
+ }
+ assert.equal(reached.size,3,b.name);
+}
+assert.equal(all.size,9);assert.ok(maxStep<.012);
+console.log('Regions verified',all.size,'types, maximum transition step',maxStep);

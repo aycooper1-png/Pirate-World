@@ -1,3 +1,4 @@
+import {realm,routeNames,wild} from './realms.js';
 import {encounters} from './encounters.js';
 import {regionalWildlife} from './fauna.js';
 import {building,colors} from './heritage.js';
@@ -36,6 +37,7 @@ scenery.onBeforeCompile=shader=>{
   float line=sin(surface.y*.76+clock*7.+sin(surface.x*2.1)*3.);
   diffuseColor.rgb+=.16*smoothstep(.8,1.,line);
  }
+ if(max(max(pigment.r,pigment.g),pigment.b)>1.08)totalEmissiveRadiance+=pigment*(.55+.18*sin(clock*1.6+surface.x));
  if(pigment.r>.86&&pigment.g>.23&&pigment.g<.74&&pigment.b<.15){
   totalEmissiveRadiance+=pigment*.58;
  }
@@ -175,6 +177,9 @@ function hill(b,x,z){
   case 'dunes':relief=31*(1+sin(Z*2.8+sin(2*X)))+86*ridge;break;
   default:relief=130*ridge+42*fold;
  }
+ const mood=realm(b,x,z);
+ const cut=abs(sin(X*1.63+fold+.4*wave));
+ relief+=mood.dark*(58*cut*cut-17+14*veins)+mood.red*92*pow(cut,6)+mood.magic*(32+29*fold+18*wave);
  return 21+max(0,relief+12)*valley+5*veins+(b.type==='sky'?305:0)
 }
 function terrain(b,x,z,d){
@@ -240,6 +245,9 @@ function terrainTile(b,I,J,fine){
   const f=.5+.27*sin(x*.013+b.id)*cos(z*.011)+.19*sin(x*.024-z*.018);
   c.copy(shade).lerp(sun,f).lerp(rock,smooth((y-(b.type==='sky'?415:105))/116)*.94);
   if(b.relief==='alpine'&&b.type!=='ridge')c.lerp(tint('#e8faff'),smooth((y-322)/84));
+  const m=realm(b,x,z);
+  c.lerp(m.stone,m.power*(.24+.23*f)).multiplyScalar(1-.67*m.dark);
+  if(m.red>.01)c.lerp(m.glow,.3*m.red*smooth((sin(x*.031+sin(.019*z)+z*.023)-.88)*9));
   c.lerp(coast,1-smooth((d-32)/41));
   pos.push(x,y,z);col.push(c.r,c.g,c.b);uv.push(d,b.paving);
   if(i&&j){const k=i+j*stride;idx.push(k-stride-1,k-1,k,k,k-stride,k-stride-1)}
@@ -491,9 +499,20 @@ leaves.onBeforeCompile=shader=>{
   #include <begin_vertex>
   vec3 origin=instanceMatrix[3].xyz;
   float gust=sin(breeze*1.9+origin.z*.127+origin.x*.18+position.y*.15);
-  transformed.x+=gust*min(.84,position.y*.045);
+  float bark=max(0.,position.y);
+  transformed.x+=gust*min(.84,position.y*.045)*(1.+instanceColor.g);
+  transformed.x+=instanceColor.r*min(4.,bark*.16)*sin(bark*.32+origin.x);
+  transformed.y+=instanceColor.b*sin(breeze*2.2+origin.z)*min(1.4,bark*.065);
+  transformed.xz*=1.-.24*instanceColor.r;
   transformed.z+=sin(1.4*breeze+origin.x*.11)*position.y*.018;
   foliage=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+ `);
+ shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',`
+  vColor.xyz=color.xyz;
+  float canopy=smoothstep(0.,8.,position.y);
+  vColor.xyz=mix(vColor.xyz,vec3(.15,.63,.75),instanceColor.g*.25*canopy);
+  vColor.xyz=mix(vColor.xyz,vec3(.9,.29,.47),instanceColor.b*.29*canopy);
+  vColor.xyz*=vec3(1.)-instanceColor.r*vec3(.68,.82,.73);
  `);
  shader.fragmentShader='varying vec3 foliage; uniform vec3 focus;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
@@ -650,9 +669,37 @@ function grass(b,r){
  return B.finish(leaves).geometry
 }
 // The same seed supplies all levels, so trees stay planted as detail changes.
+// A second canopy silhouette appears in scattered stands rather than
+// switching a whole forest to one model at a region boundary.
+function strangeTree(kind,detail){
+ const B=new Batch(),thorn=kind==='thorn',candy=kind==='candy';
+ const bark=thorn?'#352136':candy?'#975349':'#384478';
+ const trunk=[[0,-2,0],[-1,6,1],[2,10,-1],[1,15,0],[-2,20,1]];
+ for(let i=1;i<5;i++)B.bar(bark,trunk[i-1],trunk[i],2.1-i*.36);
+ for(let j=0;j<7;j++){
+  const a=j*2.4,h=11+j*1.82;
+  const p=trunk[1+Math.floor(j/2)],q=[cos(a)*6,h-3,sin(a)*6],v=[cos(a)*8,h,sin(a)*8];
+  B.bar(bark,p,q,.78);B.bar(bark,q,v,.44);
+  if(thorn){
+   B.bar(bark,q,[q[0]*1.56,h-2,q[2]*1.56],.27);
+   B.part('cone',bark,v[0],h+2,v[2],.52,5,.52);
+   if(detail){
+    B.bar('#443842',v,[v[0],h-4,v[2]],.08);
+    B.part('ball','#ffb879',v[0],h-4,v[2],.46,.94,.46)
+   }
+  }else{
+   B.part(candy?'round':'ball',candy?['#ff86bf','#ffe29a','#77edcd'][j%3]:j%2?'#5cd3df':'#897cec',v[0],h,v[2],5.6,candy?5:2.75,5.6);
+   if(detail)for(let n=0;n<3;n++){
+    const x=v[0]+n-1,z=v[2]+2*sin(n),y=h-3-n;
+    B.bar('#9fdfdf',[x,h,z],[x,y,z],.095);B.part('ball','#fff4a4',x,y,z,.42,.83,.42)
+   }
+  }
+ }
+ return B.finish(leaves).geometry
+}
 function grove(b,I,J,level){
  const grassOnly=level===3,side=grassOnly?48:144;
- const r=rand(31201*b.id+Math.imul(196613,I)+72577*J+2026),list=[];
+ const r=rand(31201*b.id+Math.imul(196613,I)+72577*J+2026),list=[],tones=[];
  const sparse=['tundra','mesa','savanna'].includes(b.biome)||['cactus','desert','volcano','ridge','coral','crystal'].includes(b.type);
  const count=grassOnly?(sparse||b.type==='snow'?33:115):sparse?7:b.type==='forest'?30:16;
  for(let p=0;p<count;p++){
@@ -678,12 +725,19 @@ function grove(b,I,J,level){
   tmp.position.set(x,h,z);tmp.rotation.set(0,a,0);
   const size=k*(grassOnly?.91:1.02+.42*field);
   tmp.scale.set(size,size*(grassOnly?1:1.1+.25*sin(x)),size);
+  const m=realm(b,x,z);
+  tones.push(m.dark,m.magic,m.play);
+  tmp.scale.y*=1+.32*m.magic+.29*m.dark;
   tmp.updateMatrix();list.push(...tmp.matrix.elements)
  }
  if(!list.length)return null;
- const key=b.biome+':'+b.style+':'+level;
- if(!orchard.has(key))orchard.set(key,grassOnly?grass(b,rand(571)):flora(b.biome,b.style,rand(159+b.style),level===2));
+ const zone=realm(b,(I+.5)*side,(J+.5)*side);
+ const alt=!grassOnly&&rand(Math.imul(I,187169)+Math.imul(J,281947)+b.id*7919+89611)()<zone.power*.78;
+ const kind=zone.play>.48?'candy':zone.dark>.39?'thorn':'gem';
+ const key=alt?kind+level:b.biome+':'+b.style+':'+level;
+ if(!orchard.has(key))orchard.set(key,alt?strangeTree(kind,level===2):grassOnly?grass(b,rand(571)):flora(b.biome,b.style,rand(159+b.style),level===2));
  const m=new T.InstancedMesh(orchard.get(key),leaves,list.length/16);m.instanceMatrix.array.set(list);
+ m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(tones),3);
  m.castShadow=level===2;m.receiveShadow=level>=2;return m
 }
 // Distinctive skylines above the tree line. Small, rocky islands have fewer spires.
@@ -929,6 +983,8 @@ function wildlife(scene){
   neck.bar('#ffc86c',[-5,17,s],[-3,20,3*s],.63)
  }
  const head=neck.finish();head.position.set(-4,8,0);grazer.add(body.finish(),head);scene.add(grazer);
+ const animalPaint=solid.clone();
+ for(const group of [grazer,ray])group.traverse(o=>{if(o.isMesh)o.material=animalPaint});
  const seeds=rand(4841),count=430,flakes=new T.BufferGeometry(),coords=new T.BufferAttribute(new Float32Array(3*count),3);
  const motes=Array.from({length:count},()=>[seeds()*86,seeds()*48,seeds()*86]);
  flakes.setAttribute('position',coords);
@@ -945,7 +1001,10 @@ function wildlife(scene){
  const palette={snow:0xffffff,crystal:0xbdffff,sakura:0xffb5cd,volcano:0xff8125,spore:0xffec88,forest:0xfffb8b,coral:0xb3ffff,sky:0xfffabf};
  const wrap=(n,d)=>n-d*Math.floor(n/d)-d*.5;
  let ax=-9999,az=0,seaLevel=false;
- return (t,b,x,y,z)=>{
+ return (t,b,x,y,z,m,influence)=>{
+  const power=m.power*influence;
+  animalPaint.color.setRGB(1,1,1).lerp(m.stone,.73*power);
+  animalPaint.emissive.copy(m.glow).multiplyScalar(.057*power);
   const type=b?.type;
   grazer.visible=['pine','forest','spore','cactus'].includes(type);
   if(grazer.visible){
@@ -961,18 +1020,24 @@ function wildlife(scene){
   ray.position.set(X,max(h,ground?elevation(ground,X-ground.x,Z-ground.y)+35:0),Z);
   ray.rotation.set(.09*cos(2*a),-PI/2-a,.17*sin(a),'YXZ');
   wings[0].rotation.z=sin(t*2)*.39;wings[1].rotation.z=-wings[0].rotation.z;
-  dust.visible=!!palette[type];if(!dust.visible)return;
-  dust.material.color.setHex(palette[type]);
+  dust.visible=!!palette[type]||power>.015;if(!dust.visible)return;
+  dust.material.opacity=palette[type]?.84:power*.83;
+  dust.material.size=.33+.24*m.magic*influence;
+  dust.material.color.setHex(palette[type]||0xffedac).lerp(m.glow,power);
   const fall=['snow','sakura','sky','crystal'].includes(type);
   for(let i=0;i<count;i++){
    const [a,c,d]=motes[i];
-   coords.setXYZ(i,x+wrap(a-x+sin(t+i)*1.2+t*2,86),y+14+wrap(c-y+t*(fall?-3:2),48),z+wrap(d-z+cos(t+i),86))
+   const spin=1.2+power*3.4;
+   coords.setXYZ(i,x+wrap(a-x+sin(t+i)*spin+t*2,86),
+    y+14+wrap(c-y+t*(fall?-3:2)+power*sin(t*.81+i)*3,48),
+    z+wrap(d-z+cos(t+i)*spin,86))
   }
   coords.needsUpdate=true
  }
 }
 const horizon=`
-uniform float t,dusk,night,storm,curtain,bow,veil,fogfall;
+uniform float t,dusk,night,storm,curtain,bow,veil,fogfall,gloom,spell,ember,joy;
+uniform vec3 realmSky;
 uniform vec3 horizonTint,zenith;
 float hash21(vec2 p){
  vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
@@ -1040,6 +1105,22 @@ void main(){
   vec3 spectrum=.51+.48*cos((arc-.58)*47.+vec3(0.,2.1,4.2));
   col+=bow*.28*spectrum*(1.-smoothstep(.03,.061,abs(arc-.54)))*smoothstep(-.1,.12,h);
  }
+ float aura=clamp(gloom*.88+spell*.54,0.,.95);
+ vec3 shaded=mix(horizonTint,realmSky,smoothstep(.0,.58,h));
+ col=mix(col,shaded*(.79+.31*shadow+.25*cover),aura);
+ if(spell>.01){
+  vec2 stars=rd.xz/(h+1.)*92.;
+  float sparkle=hash21(floor(stars));
+  vec2 p=abs(fract(stars)-.5);
+  float star=1.-smoothstep(.0,.024,p.x*p.y+.065*length(p));
+  col+=spell*smoothstep(.1,.39,h)*step(.967,sparkle)*star*(.65+.35*sin(t*1.4+sparkle*400.));
+  float wave=h-.39-.08*sin(rd.x*6.+t*.14)-.12*rd.z;
+  col+=spell*exp(-abs(wave)*17.)*mix(vec3(.05,.36,.26),vec3(.4,.12,.31),joy);
+ }
+ float moon=length(rd-normalize(vec3(-.42,.38,-.83)));
+ float eclipse=smoothstep(.078,.083,moon)*(1.-smoothstep(.084,.09,moon));
+ col=mix(col,vec3(.105,.04,.086),gloom*(1.-smoothstep(.076,.083,moon)));
+ col+=gloom*mix(vec3(.34,.72,.68),vec3(1.,.28,.07),ember)*(eclipse+.32*exp(-22.*abs(moon-.085)))*(1.-.74*cover);
  gl_FragColor=vec4(col,1.);
 }`;
 const oceanShader=horizon+`
@@ -1058,6 +1139,7 @@ void main(){
  col=mix(col,vec3(.38,.28,.54)+.04*v,dusk*.8);
  col=mix(col,vec3(.014,.11,.27)+.027*v,night);
  col=mix(col,col*vec3(.58,.6,.78),storm);
+ col=mix(col,realmSky*(.53+.55*band),min(.82,gloom*.76+spell*.33));
  col+=mix(vec3(1.,.53,.13),vec3(.32,.58,.92),night)*pow(glare,28.)*(.4+.18*v)*(dusk+night*.6)*(1.-storm);
  float crest=sin(.28*p.y+.064*p.x+1.25*swell+t*.89);
  float streak=smoothstep(.978,.998,crest)*smoothstep(.43,.76,band+.18*swell);
@@ -1123,11 +1205,14 @@ window.makeVista=function(canvas){
  Object.assign(light.shadow.camera,{left:-94,right:94,top:94,bottom:-94,near:1,far:520});
  light.shadow.normalBias=.14;light.shadow.bias=-.00025;
  const ambient=new T.HemisphereLight(0xfffdff,0x9bb9ca,1.85);
- scene.add(light,light.target,ambient);
+ // A short, shadowless pool of warm light keeps paths legible at night.
+ const lantern=new T.PointLight(0xffc681,0,47,1.5);
+ scene.add(light,light.target,ambient,lantern);
  const dusk={value:0},night={value:0},animate=wildlife(scene);
  const dayFog=color(0xcde9f4),rose=color(0xffaa7a),indigo=color(0x384f89);
  const sunlight=color(0xffeed0),moonlight=color(0x91cfff),evening=color(0xff9751);
  const rainFX=rainfall(scene),atmosphere={grain,
+  gloom:{value:0},spell:{value:0},ember:{value:0},joy:{value:0},realmSky:{value:color(0xffffff)},
   t:{value:0},dusk,night,horizonTint:{value:color(0xffffff)},zenith:{value:color(0xffffff)},
   veil:{value:0},storm:{value:0},curtain:{value:0},bow:{value:0},fogfall:{value:fronts.clear[4]}
  };
@@ -1187,9 +1272,9 @@ window.makeVista=function(canvas){
  resize();addEventListener('resize',resize);
  function render(time,land,yaw,pitch,eyes){
   const x=player.x,z=player.y,t=time/1000,y=groundAt(land,x,z);
-  animate(t,land,x,y,z);
+
   // Six-minute solar cycle and a coast-to-offshore blend of the nearest front.
-  const {weather,strength:k,offshore}=land?{weather:land.weather,strength:1}:climateAt(x,z);
+  const {weather,strength:k,offshore,coast}=land?{weather:land.weather,strength:1}:climateAt(x,z);
   const [haze,zenith,veil,rain,density]=fronts[weather]||fronts.clear;
   const wet=rain*k,polar=weather==='aurora'?k:0;
   const altitude=cos(t*tau/360),n=night.value=smooth((.08-altitude)*2.3),d=dusk.value=smooth(1-abs(altitude-.08)*2.1);
@@ -1199,6 +1284,22 @@ window.makeVista=function(canvas){
   ambient.color.setHex(0xfffdff).lerp(moonlight,n).lerp(tint(haze),k*.25);
   scene.fog.color.copy(dayFog).lerp(tint(haze),k).lerp(rose,d*.91).lerp(indigo,n*.94);
   scene.fog.density=fronts.clear[4]+(density-fronts.clear[4])*k;
+  const zone=land||coast;
+  const mood=zone?realm(zone,x-zone.x,z-zone.y):wild;
+  const influence=land?1:1-smooth(offshore/650);
+  const dark=mood.dark*influence,magic=mood.magic*influence,power=mood.power*influence;
+  lantern.position.set(x,y+6,z);
+  lantern.intensity=(3+41*n)*dark;
+  animate(t,land,x,y,z,mood,influence);
+  atmosphere.gloom.value=dark;atmosphere.spell.value=magic;
+  atmosphere.joy.value=mood.play*influence;atmosphere.ember.value=mood.red*influence;
+  atmosphere.realmSky.value.copy(mood.sky).multiplyScalar(1-.83*n).convertLinearToSRGB();
+  scene.fog.color.lerp(mood.fog,power*.89).multiplyScalar(1-power*.66*n);
+  scene.fog.density+=mood.mist*influence;
+  light.intensity*=1-.63*dark+.17*magic;
+  light.color.lerp(mood.glow,power*.31);
+  ambient.color.lerp(mood.fog,power*.48);
+  ambient.intensity*=1-.41*dark+.15*magic;
   atmosphere.horizonTint.value.copy(scene.fog.color).convertLinearToSRGB();
   atmosphere.zenith.value.copy(tint(zenith)).multiplyScalar(1-n*.92).convertLinearToSRGB();
   atmosphere.fogfall.value=scene.fog.density;
@@ -1206,10 +1307,10 @@ window.makeVista=function(canvas){
   atmosphere.storm.value=wet;
   atmosphere.t.value=t;
   atmosphere.curtain.value=polar*(.56+.44*n);
-  atmosphere.bow.value=(weather==='bloom'||weather==='rain'?k:0)*(1-n);
+  atmosphere.bow.value=(1-dark)*(weather==='bloom'||weather==='rain'?k:0)*(1-n);
   rainFX(t,wet);
   stream(x,z);
-  fauna(t,land,x,z);
+  fauna(t,land,x,z,mood);
   roam(t,land,x,z,n,dir,offshore);
   for(const entry of nearby.values())for(const rotor of entry.rotors)rotor.rotation.z=t*.44;
   sea.position.set(x,0,z);
@@ -1289,5 +1390,6 @@ window.makeVista=function(canvas){
   }
   return false
  };
+ render.realm=realm;render.routeNames=routeNames;
  return render
 }
