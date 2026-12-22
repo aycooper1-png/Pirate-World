@@ -35,16 +35,33 @@ svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke
 #look[aria-pressed=true]{background:#85522a}
 #tip{max-width:88vw;text-align:center;white-space:normal;width:max-content}
 @media(max-height:490px){#tools{gap:4px}#tools button{min-height:41px;min-width:41px}#tip{max-width:46vw}}
+#pad{pointer-events:none;bottom:auto;transform:translate(-50%,-50%);z-index:4}
+#pad[hidden]{display:none}
+#tip{bottom:max(20px,env(safe-area-inset-bottom));font-weight:500}
+#location{max-width:calc(100vw - 173px)}
+#location strong{overflow-wrap:anywhere}
+#tools button,#location,nav>*{box-shadow:inset 0 0 0 2px #173744,inset 0 0 0 3px #b7a37177,0 4px 15px #0823343b;background:linear-gradient(125deg,#102f41ed,#0b2332d4);border:1px solid #f9dc94}
+#postcard{position:absolute;top:22%;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;color:white;text-align:center;font:italic clamp(25px,5vw,54px) Georgia;text-shadow:0 2px 8px #112637;pointer-events:none;opacity:0}
+#postcard.arrive{animation:arrival 2.8s ease both}
+#postcard small{letter-spacing:4px;color:#fff1c2;text-shadow:0 1px 3px #16313e;margin-bottom:5px}
+@keyframes arrival{0%,100%{opacity:0}15%,68%{opacity:1}}
+#view{touch-action:none}
+#chartTools{display:none}
+.atlas #chartTools{display:flex;position:absolute;bottom:8px;right:10px;gap:4px}
+#chartTools button{min-width:37px;min-height:37px}
+#voyages{max-width:40vw;font:14px Georgia;color:#ffe9b1;background:#102e3c;border-radius:9px;border:1px solid #c2a76f}
+@media(max-width:520px){.atlas #chartTools{left:10px;justify-content:space-between}#voyages{max-width:48vw}#tip{max-width:62vw}}
 </style>
 <canvas id="vista" hidden aria-label="Drag to look around the 3D world"></canvas>
 <canvas id="view" aria-label="Explore the islands with the joystick, arrow keys or WASD. Press M for the chart."></canvas>
 <div id="location" class="panel"><svg id="compass" viewBox="0 0 44 44"><circle cx="22" cy="22" r="16"/><circle cx="22" cy="22" r="19" stroke-dasharray="1 3"/><path d="M22 1L26 18 43 22 26 26 22 43 18 26 1 22 18 18Z" fill="#ffe493"/><path d="M22 22V1L18 18ZM22 22H43L26 18ZM22 22V43L26 26ZM22 22H1L18 26Z" fill="#c07134"/></svg><div><small id="region"></small><strong id="place"></strong></div></div>
 <nav><button id="chart"><svg viewBox="0 0 24 24"><path d="M2 5L9 2 15 5 22 2V19L15 22 9 19 2 22Z M9 2V19M15 5V22"/></svg><span id="chartlabel">Chart</span></button><a href="title.html" aria-label="Pirate World title screen" title="Title screen"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><path d="M12 8V22M7 10H17M2 14Q4 21 12 22Q20 21 22 14M2 14L1 18M2 14L6 15M22 14L23 18M22 14L18 15"/></svg></a></nav>
-<div id="pad" role="group" aria-label="Drag to walk or sail"><svg viewBox="0 0 100 100" style="fill:#ffe8b6;stroke:none"><path d="M45 12L50 5 55 12ZM45 88L50 95 55 88ZM12 45L5 50 12 55ZM88 45L95 50 88 55Z"/></svg><i id="knob"></i></div>
+<div id="pad" hidden role="group" aria-label="Drag to walk or sail"><svg viewBox="0 0 100 100" style="fill:#ffe8b6;stroke:none"><path d="M45 12L50 5 55 12ZM45 88L50 95 55 88ZM12 45L5 50 12 55ZM88 45L95 50 88 55Z"/></svg><i id="knob"></i></div>
 <div id="tools"><button hidden id="look" title="First person (V)" aria-label="First person" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="4"/></svg></button><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div>
 <div id="tip">Drag the joystick to walk or sail</div>
-<button id="target" hidden></button>
-<script src="seas.js"></script>
-<script src="world.js?v=1"></script>
-<script src="voyage.js?v=2"></script>
+<div id="postcard"></div>
+<div id="chartTools"><select aria-label="Travel to island" id="voyages"><option value="">Find an island…</option></select><button id="less" aria-label="Zoom chart out">−</button><button id="fit">Fit</button><button id="more" aria-label="Zoom chart in">+</button></div>
+<script src="seas.js?v=4"></script>
+<script src="world.js?v=4"></script>
+<script src="voyage.js?v=4"></script>
 </html>

@@ -1,41 +1,61 @@
-// Chart coordinates are independent of screen size. Each entry specifies
-// name, centre, horizontal and vertical radii, and landscape.
-const W=9400,H=6400, islands=[
-['Coconut Cay',6460,1650,279,209,'palm'],['Copperlight',7210,1420,250,208,'town'],
-['Fennel Rock',5930,2080,169,122,'pine'],['Mothwing',5590,1200,298,189,'forest'],
-['Starling',6290,770,197,134,'town'],['Briarhook',7560,580,440,240,'forest'],
-['Goldfin Reef',8480,1000,269,250,'palm'],['Oyster Keys',8040,1730,142,130,'palm'],
-['Bluebell',8700,2140,244,170,'town'],['Bell Buoy',6770,2220,146,111,'palm'],
-['Wolfsnow',770,590,350,220,'snow'],['Whitegate',1940,600,305,170,'snow'],
-['Larch Sound',1270,1400,531,247,'pine'],['Northwatch',2890,1010,307,250,'town'],
-['Cold Lantern',3850,670,155,116,'snow'],['Frostglass',3570,1800,313,232,'snow'],
-['Rosewood',2310,2080,300,258,'forest'],['Foxglove',690,2200,277,156,'pine'],
-['Ashwake',520,2920,169,142,'volcano'],['Fire Opal',1120,3120,184,194,'desert'],
-['The Thimble',1440,2750,98,96,'town'],['Basilisk',1800,3500,219,152,'forest'],
-['Torch Isles',2210,2980,265,200,'volcano'],['Siltwater',2840,3480,187,151,'canal'],
-['Rose Crown',3110,2800,219,140,'town'],['Black Kettle',3650,3320,195,172,'volcano'],
-['Keel Key',5340,3110,125,110,'palm'],['Needle Bay',5760,3490,177,142,'cactus'],
-['Oldgrowth',6050,2850,182,150,'forest'],['Crown of Ice',6440,3540,204,180,'snow'],
-['Sunspill',6940,2960,350,276,'desert'],['Gullstep',7540,3490,159,145,'pine'],
-['Bellwater',7960,2950,221,207,'canal'],['Saltspire',8530,3430,210,171,'town'],
-['Horseshoe',8960,2800,179,153,'cactus'],['Ravenport',1130,4470,431,282,'town'],
-['Sablewood',2170,4780,311,248,'pine'],['Glimmer',3210,4290,170,156,'palm'],
-['Jawbone',3690,5250,323,271,'cactus'],['Fern Hollow',2730,5730,319,210,'forest'],
-['Dusk Atoll',1020,5580,398,316,'volcano'],['Pearl Bank',5540,4530,279,183,'palm'],
-['Plover',6500,4730,300,260,'pine'],['Honeycomb',7470,4400,311,199,'desert'],
-['Kestrel',8450,4630,229,211,'town'],['Windlass',8690,5580,280,322,'forest'],
-['Emberglass',7530,5590,385,238,'volcano'],['Mirage',5990,5670,380,250,'desert']
-];
-const regionAt=(x,y)=>Math.abs(y-3200)<680?'The Gilded Run':(y<3200?(x<4700?'Boreal Sea':'Dawn Sea'):(x<4700?'Dusk Sea':'Marigold Sea'));
-// Breaks in the divide form a set of navigable straits.
-for(const s of [[4530,550,430,820],[4680,1780,375,665],[4300,2700,240,285],[4980,2720,236,267],[4700,3190,155,132],[4230,3700,253,245],[4990,3740,242,234],[4630,4580,353,595],[4750,5860,461,840]])
-  islands.push(['The Rust Divide',...s,'ridge']);
-const PI=Math.PI,TAU=2*PI,rand=seed=>()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+// Survey coordinates on a 7:5 sheet. Walkable coasts, chart and collision use one outline.
+const unit=16,W=1400*unit,H=1000*unit,PI=Math.PI,TAU=2*PI;
+const rand=seed=>()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+const islands=[];
+function sea(type,rows){for(const [name,x,y,w,h,shape] of rows)islands.push([name,x*unit,y*unit,w*unit,h*unit,type,shape])}
+// Daybreak · eastern gulf, tea provinces and the airborne pilgrimage route
+sea('sakura',[['Petalwind',1140,330,30,22],['Orchid House',1230,97,43,18],['Red Lantern',948,282,16,24],['Springtide',1305,205,19,16]]);
+sea('palm',[['Coconut Cay',1240,355,22,17],['Greenhook',825,380,17,19],['Sweetwater',1183,239,27,21],['Little Pearl',1321,322,10,9]]);
+sea('sky',[['Halcyon Rise',1263,411,18,14],['Wind Harp',1006,226,26,18],['Aerie',1100,71,19,15]]);
+sea('town',[['Copperlight',1050,340,37,29],['Lark Quay',1209,391,11,10],['Smugglers Bell',1120,151,25,16],['Low Lantern',882,218,12,19]]);
+sea('forest',[['Green Cathedral',1045,121,45,54],['Tanglewood',1324,126,23,31],['Sage Hollow',839,309,15,28]]);
+sea('canal',[['Glass Harbor',952,172,27,21],['Bellwater',1071,195,15,13],['Spindrift',1264,163,27,12]]);
+sea('coral',[['Rainsong',1161,192,13,10],['Moondrop',1283,298,21,11],['Nacre Key',913,361,12,10]]);
+// North-west · broad snowfields surrounded by steep fjords
+sea('snow',[['Wolfsnow',128,111,58,33],['Hailstone',333,133,48,24],['The White Choir',432,312,55,55],['Cold Lantern',542,231,16,15]]);
+sea('pine',[['Brasshorn',211,210,87,35],['Rainwick',522,103,21,15],['Hush Cove',112,386,40,15],['Stag Hill',291,348,25,20]]);
+sea('crystal',[['Frostglass',461,159,30,29],['Lunar Shale',223,314,22,16],['Aurora Needle',350,272,24,34],['Beacon Spire',536,368,27,18]]);
+sea('town',[['Gale Abbey',408,217,21,21],['Lockheart',138,328,19,18],['Winter Post',261,75,15,14]]);
+sea('sky',[['Pale Orchard',84,254,18,14],['Thundercap',511,293,12,16]]);
+// Broad equatorial currents, two protective bands and three staggered chains.
+sea('volcano',[['Firebell',98,491,17,15],['Black Kettle',318,498,23,17],['Cinder Lock',508,456,13,15],['Ember Gate',51,566,15,10]]);
+sea('forest',[['Basilisk',185,531,15,32],['Oldgrowth',926,508,24,17],['Banyon',1039,565,14,13],['Verdant Teeth',1317,474,23,15]]);
+sea('town',[['Ravenport',370,462,17,16],['Gold Coin',214,585,11,12],['Bosun',1279,531,25,13],['Sundial',1200,554,13,14],['Farwatch',1366,533,13,9]]);
+sea('desert',[['Sunspill',1001,508,34,23],['Salt Vault',220,538,19,19],['Sandbar',1134,574,23,17]]);
+sea('cactus',[['Needle Bay',842,522,17,15],['Prickly Key',151,573,12,10],['Needle Eye',1271,455,18,11]]);
+sea('snow',[['Crown of Ice',939,568,24,25],['Blue Drift',558,506,12,13]]);
+sea('canal',[['Siltwater',1147,509,22,20],['Iron Locks',275,563,24,16],['Old Wharf',812,478,14,14]]);
+sea('sakura',[['Crane Palace',264,465,28,20],['Torii Reach',421,499,26,23],['Flower Drum',1092,467,14,13]]);
+sea('coral',[['The Singing Reef',385,568,22,21],['Bellshell',836,568,11,12],['Spiral Reef',1203,484,21,15],['Lantern Shell',1301,580,20,16]]);
+sea('sky',[['High Veil',333,549,11,12],['Nimbus Hall',951,452,19,12],['Cloudbell',1236,512,11,10]]);
+sea('spore',[['Sugarcap',147,471,12,12],['Pepper Pot',476,535,16,12],['Velvet Glen',1081,527,18,16]]);
+sea('crystal',[['Night Beacon',519,574,13,11],['Evensong',880,480,12,11]]);
+for(let i=0;i<10;i++){const a=i*TAU/10;sea('coral',[[['Wren','Swift','Petrel','Osprey','Tern','Albatross','Heron','Egret','Swan','Loon'][i]+' Ring',1090+39*Math.cos(a),528+32*Math.sin(a),6,5]])}
+// Dusk · drowned ruins and giant groves
+sea('forest',[['Giantfoot',147,813,64,62],['Fern Hollow',492,767,29,39],['Lost Orchard',265,695,46,29]]);
+sea('spore',[['Silk Lantern',396,715,48,38],['Honeycomb',319,876,32,20],['Marzipan',90,703,18,24],['Blue Lichen',501,904,28,17]]);
+sea('town',[['Dusk Atoll',220,907,20,17],['Archive Bay',438,823,26,17],['Moonmarket',530,663,26,19]]);
+sea('volcano',[['Torch Hollow',210,665,15,14],['Flint',353,787,14,19]]);
+sea('coral',[['Sunken Choir',282,782,12,19],['Hollow Reef',199,732,11,11]]);
+// Marigold · desert rivers, temple cities and southern pearls
+sea('desert',[['Mirage',1000,807,67,30],['Marigold Court',1223,714,42,30],['Saffron',1093,854,36,14]]);
+sea('cactus',[['Jawbone',823,917,30,25],['Sand Viper',1170,816,43,35],['Oasis Gate',932,869,20,14]]);
+sea('pine',[['Starlight',856,749,41,28],['Wanderers Rest',1294,817,23,24]]);
+sea('sky',[['First Light',1081,713,25,25],['Crown of Wind',846,663,19,12]]);
+sea('crystal',[['Dawn Prism',1260,890,22,19],['Saltglass',978,687,16,26]]);
+sea('coral',[['Pearl Bank',926,735,13,11],['Azure Gardens',1147,686,17,13],['Drift Crown',1014,919,35,25]]);
+// The broken meridian and the four angled channels through the central pass.
+for(const s of [[685,45,99,119],[656,197,62,126],[696,317,80,100],[649,411,53,49],[762,417,44,50],[611,506,36,54],[790,534,22,41],[695,521,18,18],[631,603,37,44],[748,607,39,38],[688,725,64,93],[693,839,60,101],[670,949,113,76]]){
+ sea('ridge',[['The Rust Divide',...s]])
+}
+const regionAt=(x,y)=>Math.abs(y/unit-520)<88?'The Gilded Run':Math.abs(y/unit-520)<110?'Stillwater Belt':(y<520*unit?(x<W/2?'Boreal Sea':'Dawn Sea'):(x<W/2?'Dusk Sea':'Marigold Sea'));
 const worlds=islands.map(([name,x,y,w,h,type],id)=>{
- const r=rand(id*1891+91), phases=[r()*6,r()*6,r()*6],points=[];
+ const r=rand(id*1891+91),points=[],a0=r()*TAU,ph=r()*TAU,fi=r()*TAU;
  for(let i=0;i<100;i++){
-  const a=i*TAU/100, d=.92+.105*Math.sin(3*a+phases[0])+.07*Math.sin(5*a+phases[1])+.04*Math.cos(11*a+phases[2])+r()*.055;
-  points.push([w*d*Math.cos(a),h*d*Math.sin(a)]);
+  const a=i*TAU/100, c=Math.cos(a-a0);
+  const bay=(id%3===0?.33:.18)*Math.max(0,c)**14;
+  const d=.94-bay+.105*Math.sin((3+id%3)*a+ph)+.08*Math.sin(6*a+fi)+.04*Math.cos(13*a+ph)+r()*.048;
+  points.push([w*d*Math.cos(a),h*d*Math.sin(a)])
  }
  const path=new Path2D();points.forEach(p=>path.lineTo(...p));path.closePath();
  return {name,x,y,w,h,type,id,path,points};
@@ -64,7 +84,7 @@ function paint(b){
  const g=c.createLinearGradient(0,-h,0,h);g.addColorStop(0,colors[1]);g.addColorStop(1,colors[0]);c.fillStyle=g;c.fill(p);
  const rim=Math.min(1,w/190);
  if(!rock){edge(ice?'#8fbed1':dry?'#ebb15c':'#55933a',66*rim);edge(ice?'#d8f4f4':'#d59547',53*rim);edge(ice?'#e6faff':'#ffdb86',48*rim);edge(ice?'white':'#ffecaf',28*rim)}
- for(let n=0;n<w*h/54;n++){let x=(r()-.5)*w*2.3,y=(r()-.5)*h*2.3;dot(x,y,r()*3+.5,r()+.6,r()<.5?'#fff9b650':'#754b2527')}
+ for(let n=0;n<Math.min(9500,w*h/54);n++){let x=(r()-.5)*w*2.3,y=(r()-.5)*h*2.3;dot(x,y,r()*3+.5,r()+.6,r()<.5?'#fff9b650':'#754b2527')}
  if(city||type==='palm'){
   for(let n=0;n<3;n++){let a=n*2.1+.55;for(let t of [14,10]){c.strokeStyle=t===14?'#98712e69':'#f4cd80';c.lineWidth=t;c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(w*.37*Math.cos(a+.8),h*.47*Math.sin(a+.8),w*.92*Math.cos(a),h*.92*Math.sin(a));c.stroke()}}
  }
@@ -114,7 +134,7 @@ function paint(b){
   }
   for(let j=-1;j<=1;j++){line('#bfffff',4,j*12,-40,j*17,-58,j*27,-66,j*35,-58)}
  }
- for(let i=0;i<w*h/(rock?1150:430);i++){
+ for(let i=0;i<Math.min(425,w*h/(rock?1150:430));i++){
   const x=(r()-.5)*w*2,y=(r()-.5)*h*2;
   if((type==='canal'&&Math.hypot(x,y)<77)||!c.isPointInPath(p,img.width/2+x*scale*1.23,img.height/2+y*scale*1.23)||!spread(x,y)||(!b.id&&Math.hypot(x,y-58)<51))continue;
   let draw=rock?peak:city&&r()<.57?house:type==='palm'||type==='desert'?(r()<.22?house:palm):ice&&r()<.23?peak:tree;

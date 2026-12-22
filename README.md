@@ -1,23 +1,28 @@
 # Pirate World
 
-Open [the playable map](https://aycooper1-png.github.io/Pirate-World/) or the [title screen](https://aycooper1-png.github.io/Pirate-World/title.html).
+[Play Pirate World](https://aycooper1-png.github.io/Pirate-World/) or [open the illustrated title screen](https://aycooper1-png.github.io/Pirate-World/title.html).
 
-Drag the joystick or use WASD or the arrow keys. Walk into the sea to board your boat, then steer onto any shore to walk again. The chart button or M opens a map. Tap an island for a heading and distance, or tap the heading to cancel. In portrait the chart rotates clockwise, with the compass pointing north to the right. Your last position is saved in this browser when storage is available.
+## Exploring the Four Seas
 
-This exploration prototype has 48 named islands and the Rust Divide. Landmarks are scenery for now. The layout draws on a player-supplied world map and the broad nautical geography of [Artur’s interactive map](https://thelibraryofohara.com/one-piece-world-map/). The coasts, names, terrain symbols and local landscapes are original.
+- Press anywhere on the scenery and drag to move. Release to hide the joystick. Hold a second finger to keep the camera steady or drag it to look around. As you travel, the camera eases back behind you after you let go.
+- On a computer, drag with the left mouse button or use WASD or the arrows. Right-drag to look around. Q and E turn the view. Use V or the eye button for first person.
+- Walk onto water to board the boat and sail ashore to disembark.
+- Open Chart or press M. Tap land or water to travel immediately. A solid landmark can shift your landing to the nearest clear ground. Zoom and drag the chart for precision or choose a name in Find an island. In portrait, north points right.
+- The new chart starts at Petalwind. Its position is saved locally under pirate-world.v2. The previous chart's save is left intact.
+
+The 22,400 by 16,000 world contains 119 named islands plus the Rust Divide. Find long-necked grazers at Sugarcap, climb Halcyon Rise for a high view, or watch the sea from Frostglass at sunset. A day lasts six minutes. Wildlife and distant floating gardens are scenery.
+
+## Design
+
+The player-supplied chart and [Artur’s map](https://thelibraryofohara.com/one-piece-world-map/) informed the broad geography. The coasts, names, symbols and models are original. The Four Seas surround a busy equatorial passage with calmer belts on either side.
+
+The references included [sky voyages](https://www.viz.com/manga-books/manga/one-piece-volume-25-0/product/2002/digital), [exaggerated proportions](https://one-piece.com/anime/207/index.html), [prehistoric wildlife](https://one-piece.com/character/Bronte_Zaurus/index.html), [island ecology](https://one-piece.com/anime/420/index.html) and [designing views from above](https://www.nintendo.com/us/whatsnew/ask-the-developer-vol-9-the-legend-of-zelda-tears-of-the-kingdom-part-3/).
 
 ## Development
 
-Run a static file server from the repository root on port 8765. No build is needed. The island table, outlines and local scenery are in seas.js. Controls, chart, position saving and rendering are in voyage.js. The original illustrated title is loaded only when opened from the anchor button.
+Serve this directory on port 8765. The checked-in world.js is ready to play. Game Trial opens this site separately without loading the renderer into its own page.
 
-For the browser checks install Playwright and Chromium and run `node test.cjs` with the server running. Set CHROME to a local executable if needed.
-
-## Exploring in 3D
-
-Drag the view to turn and tilt the camera. The joystick follows the camera, so forward takes you where you look. Q and E turn on a keyboard. Use the eye button or V for first-person views and the zoom buttons for the chase camera. The compass and waypoint arrows turn as you look around. The anchor returns to the illustrated title screen.
-
-Pirate World has its own visual direction. Favor detailed island silhouettes, dramatic landscapes and distinctive local architecture. The university in Game Trial opens this site in a separate tab without importing any of these assets.
-
-The 3D renderer in scenery.js uses Three.js (MIT, see THREE-LICENSE.txt). Install the pinned dependencies listed in build.sh and run `sh build.sh` after editing the renderer. Commit the generated world.js and bump its URL in index.html. The initial game and the overhead mode share positions, coastlines and saves. WebGL 2 is needed for 3D. Use `?flat=1` to force the original overhead mode. Run `node test3d.cjs` for camera, traversal and regional rendering checks.
-
-The [location design interviews](https://www.netflix.com/tudum/articles/one-piece-season-2-locations) and [canal city reference](https://onepiecewiki.org/locations/water-7) informed the contrasting climates and use of distant landmarks. All models are built here from geometric primitives.
+- seas.js defines the geography and overhead scenery. voyage.js handles input, the chart, travel and saves.
+- scenery.js uses Three.js (MIT, see THREE-LICENSE.txt). Install the pinned dependencies listed in build.sh and run `sh build.sh` after editing the renderer. Commit world.js and update the script version in index.html.
+- WebGL 2 enables 3D. Use `?flat=1` for the fallback overhead view. Both views share the chart, coastlines and save.
+- With the server running, install Playwright and Chromium and run `node test.cjs` and `node test3d.cjs`. Set CHROME for a custom browser executable.

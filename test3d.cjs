@@ -8,23 +8,47 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await p.addInitScript(()=>{window.requestAnimationFrame=fn=>{window.next=fn}});
  await p.goto('http://127.0.0.1:8765/');
  const advance=()=>p.evaluate(()=>{window.next(performance.now());return [!!vista,$('place').textContent]});
- assert.deepEqual(await advance(),[true,'Coconut Cay']);
+ assert.deepEqual(await advance(),[true,'Petalwind']);
+ assert.deepEqual(await p.evaluate(()=>worlds.filter(b=>b.type!=='ridge'&&
+  (islandAt(b.x,b.y)!==b||islandAt(b.x,landing(b))!==b)).map(b=>b.name)),[]);
+ assert.equal(await p.evaluate(()=>$('voyages').options.length),120);
  await p.evaluate(()=>{
-  const send=(el,type,id,x,y)=>el.dispatchEvent(new PointerEvent(type,{pointerId:id,clientX:x,clientY:y}));
-  let b=pad.getBoundingClientRect();pad.setPointerCapture=canvas.setPointerCapture=()=>{};
-  send(pad,'pointerdown',1,b.left+b.width/2,b.bottom);
-  send(canvas,'pointerdown',2,80,60);send(canvas,'pointermove',2,180,70);
-  if(!yaw||!dy)throw Error('Multitouch input failed');
-  send(canvas,'pointermove',2,80,60);send(canvas,'pointerup',2,80,60);
-  for(let i=0;i<100;i++)step(.05,i*50);stop()
+  const send=(type,id,x,y)=>canvas.dispatchEvent(new PointerEvent(type,{pointerId:id,clientX:x,clientY:y,pointerType:'touch'}));
+  const capture=canvas.setPointerCapture;canvas.setPointerCapture=()=>{};
+  send('pointerdown',1,90,110);send('pointermove',1,90,190);step(.05,0);
+  send('pointerdown',2,180,180);send('pointermove',2,280,190);
+  if(!yaw||!dy||pad.hidden)throw Error('Multitouch input failed');
+  const before=Number(yaw.toFixed(8));
+  for(let i=0;i<22;i++)step(.05,50*i);
+  if(Math.abs(yaw-before)>1e-6)throw Error('Camera moved while held');
+  send('pointerup',2,280,190);
+  for(let i=0;i<13;i++)step(.05,1100+50*i);
+  if(yaw<=before||yaw>2)throw Error('Automatic pan failed '+JSON.stringify({before,yaw,heading,hold,dx,dy,drag}));
+  for(let i=0;i<190&&islandAt(player.x,player.y);i++)step(.05,1750+i*50);
+  send('pointerup',1,90,190);canvas.setPointerCapture=capture;
+  if(!pad.hidden)throw Error('Joystick still visible')
  });
  assert.deepEqual(await advance(),[true,'Open water']);
- await p.evaluate(()=>{held.add('w');for(let i=0;i<100&&!islandAt(player.x,player.y);i++)step(.05,i*50);stop();$('look').click()});
- assert.deepEqual(await advance(),[true,'Coconut Cay']);assert.equal(await p.evaluate(()=>eyes),true);
- for(const i of [10,23,25,28,30,31,48]){
-  await p.evaluate(i=>{let b=worlds[i];player.x=b.x;player.y=b.y+b.h*.7},i);
-  assert.equal((await advance())[0],true)
+ await p.keyboard.down('s');
+ await p.evaluate(()=>{for(let i=0;i<8&&!islandAt(player.x,player.y);i++)step(.05,i*50)});
+ await p.keyboard.up('s');
+ assert.deepEqual(await advance(),[true,'Petalwind']);
+ await p.keyboard.press('v');assert.equal(await p.evaluate(()=>eyes),true);
+ await p.mouse.move(160,170);await p.mouse.down();await p.mouse.move(230,170);
+ assert.ok(await p.evaluate(()=>dx>.9&&!pad.hidden));await p.mouse.up();
+ await p.keyboard.press('m');await advance();
+ const pos=await p.evaluate(()=>{const {u,v}=marks[0];return [u,v]});
+ await p.mouse.click(...pos);assert.deepEqual(await advance(),[true,'Petalwind']);
+ assert.ok(await p.evaluate(()=>!atlas));
+ const types=await p.evaluate(()=>[...new Set(worlds.map(b=>b.type))]);
+ for(const type of types){
+  await p.evaluate(type=>{
+   const b=worlds.find(o=>o.type===type);
+   toggle();arrive(b.x,landing(b));eyes=false;
+   next(80000);next(180000);
+   if(!vista||islandAt(player.x,player.y)!==b)throw Error(type)
+  },type)
  }
- assert.deepEqual(errors,[]);console.log('3D walk, sail, land, first person, multitouch and regional rendering passed')
+ assert.deepEqual(errors,[]);console.log('WebGL, walk, sail, land, first person, mouse, camera hold, auto-pan, chart and',types.length,'terrain types passed')
  }finally{await browser.close()}
 })()
