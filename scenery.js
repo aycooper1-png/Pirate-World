@@ -1,3 +1,4 @@
+import {encounters} from './encounters.js';
 import {regionalWildlife} from './fauna.js';
 import {building,colors} from './heritage.js';
 import {buildDistrict} from './districts.js';
@@ -41,13 +42,49 @@ scenery.onBeforeCompile=shader=>{
  if(t<1. && edge<3.5 && fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))>smoothstep(2.,3.5,edge))discard;
  `);
 };
+// A single repeating, mipmapped grain map shared by the sky and the ground.
+function weatherTexture(){
+ const size=256,data=new Uint8Array(size*size*4),r=rand(854);
+ const sample=Float32Array.from({length:size*size},()=>r());
+ for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+  const k=4*(j*size+i);
+  for(let c=0;c<4;c++){
+   const n=8<<c,u=i*n/size,v=j*n/size,x=Math.floor(u),y=Math.floor(v);
+   const value=(a,b)=>sample[((a+n)%n)+((b+n)%n)*size+c*64];
+   const a=u-x,b=v-y,dx=a*a*(3-2*a),dz=b*b*(3-2*b);
+   data[k+c]=255*((1-dz)*((1-dx)*value(x,y)+dx*value(x+1,y))+dz*((1-dx)*value(x,y+1)+dx*value(x+1,y+1)))
+  }
+ }
+ const texture=new T.DataTexture(data,size,size);
+ texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearMipmapLinearFilter;
+ texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.generateMipmaps=true;texture.needsUpdate=true;
+ return {value:texture}
+}
+const grain=weatherTexture();
+const stoneFace=solid.clone();
+stoneFace.onBeforeCompile=shader=>{
+ scenery.onBeforeCompile(shader);
+ shader.uniforms.grain=grain;
+ shader.fragmentShader='uniform sampler2D grain;\n'+shader.fragmentShader.replace('vec3 pigment=diffuseColor.rgb;',`
+  vec3 pigment=diffuseColor.rgb;
+  vec2 cliffUV=vec2(surface.x+.61*surface.z,surface.y+.13*surface.z);
+  vec4 rock=texture2D(grain,cliffUV*.003);
+  vec4 dust=texture2D(grain,vec2(surface.z-surface.x*.4,surface.y)*.028);
+  float layer=surface.y*.37+.055*surface.x+rock.r*4.+rock.g+rock.b*.4;
+  float seam=smoothstep(.74,.98,cos(layer));
+  float detail=dot(dust-.5,vec4(.21,.2,.13,.11));
+  diffuseColor.rgb*=1.+detail+.41*(rock.b-.5)+.23*(rock.a-.5)-.22*seam;
+  diffuseColor.rgb+=vec3(.046,.033,.02)*smoothstep(.64,.85,rock.g);
+ `)
+};
 const blankRoad=new T.DataTexture(new Uint8Array(4),1,1);blankRoad.needsUpdate=true;
 ground.onBeforeCompile=function(shader){
+ shader.uniforms.grain=grain;
  shader.uniforms.routes={value:this.userData.routes||blankRoad};
  shader.uniforms.cell={value:this.userData.cell||new T.Vector2()};
  shader.uniforms.clock=wind;
  shader.vertexShader='varying vec3 localPos; varying vec2 shore;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n localPos=position; shore=uv;');
- shader.fragmentShader='uniform sampler2D routes; uniform vec2 cell; uniform float clock; varying vec3 localPos; varying vec2 shore;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader='uniform sampler2D grain,routes; uniform vec2 cell; uniform float clock; varying vec3 localPos; varying vec2 shore;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec2 p=localPos.xz;
  float fleck=fract(sin(dot(floor(p*vec2(1.2,2.)),vec2(34.9,18.3)))*149.37);
@@ -56,6 +93,18 @@ ground.onBeforeCompile=function(shader){
  float wash=sin(p.x*.013+cos(.03*p.y)+clock*.12)*cos(p.y*.017+clock*.085);
  diffuseColor.rgb*=1.+.075*dappling+.12*wash;
  float strands=sin(p.x*.81+sin(p.y*.67)+p.y*.25);
+ vec4 grit=texture2D(grain,p*.029);
+ vec4 soilMap=texture2D(grain,p*.0039);
+ float chips=dot(grit-.5,vec4(.13,.24,.27,.21));
+ float soil=dot(soilMap,vec4(.5,.25,.15,.1));
+ float dry=1.-smoothstep(.0,.08,vColor.g-vColor.r);
+ float beach=1.-smoothstep(24.,46.,shore.x);
+ float ridges=sin(p.x*2.1+p.y*1.5+6.*soilMap.g+grit.r);
+ float sediment=sin(localPos.y*1.6+soilMap.r*4.+grit.g*.4);
+ float cliff=1.-smoothstep(.48,.93,abs((vec4(normalize(vNormal),0.)*viewMatrix).y));
+ float turf=smoothstep(.36,.68,soil);
+ diffuseColor.rgb*=1.+chips+.24*(turf-.5)+.09*mix(mix(strands,ridges,max(dry,beach)),sediment,cliff);
+ diffuseColor.rgb+=vec3(.09,.068,.04)*smoothstep(.755,.87,grit.a*.72+grit.b*.28);
  if(shore.x>22.){
   float road=texture2D(routes,(p-cell)/384.).a;
   vec3 dirt=vec3(.87,.56,.27);
@@ -75,7 +124,7 @@ ground.onBeforeCompile=function(shader){
 };
 const tmp=new T.Object3D(),up=vec(0,1,0),point=vec();
 const palette=new Map();
-function tint(hex){if(!palette.has(hex))palette.set(hex,color(hex));return palette.get(hex)}
+function tint(hex){if(hex.isColor)return hex;if(!palette.has(hex))palette.set(hex,color(hex));return palette.get(hex)}
 // Bake static geometry together by island, including vertex tints.
 class Batch{
  constructor(){this.p=[];this.c=[]}
@@ -268,17 +317,27 @@ function monument(B,b,x,y,z,r){
   }
   lighthouse(B,b,x,y+47,z,.74);break;
  case 'volcano':{
-  B.blocks.push([x,z,63]);
-  B.part('cliff','#533344',x,y+5,z,59,71,61);
-  B.part('cone','#613040',x,y+54,z,74,132,74);
-  B.part('cliff','#432533',x,y+67,z,34,43,34);
-  B.part('cylinder','#ff5d17',x,y+89,z,27,4,27);
-  for(let i=0;i<8;i++){
-   const a=i*PI/4,at=(r,h,b)=>[x+sin(a+b)*r,y+h,z+cos(a+b)*r];
-   const flow=[at(25,90,0),at(34,61,.09),at(44,45,-.04),at(56,29,.13),at(75,-11,.03)];
-   for(let j=0;j<4;j++)B.bar(j%2?'#ffe63d':'#ff6a1f',flow[j],flow[j+1],2.5);
-   B.part('ball',i<4?'#665562':'#94858d',x+i*i*.95,y+99+10*i,z+sin(i)*8,12+i*2,14+i,12+i)
+  B.blocks.push([x,z,76]);
+  const rings=[];
+  for(let j=0;j<7;j++){
+   const ring=[];
+   for(let i=0;i<36;i++){
+    const a=i*tau/36+.039*sin(i+j),R=[76,58,41,31,24,15,0][j]*(1+.083*cos(a*7)+.076*sin(a*5+j*.61));
+    ring.push([x+sin(a)*R,y+[-17,18,39,62,81,72,72][j]+(j>4?0:r()*7),z+cos(a)*R])
+   }
+   rings.push(ring)
   }
+  for(let j=1;j<7;j++)for(let i=0;i<36;i++){
+   const l=(i+1)%36,A=rings[j-1][i],C=rings[j-1][l],D=rings[j][l],E=rings[j][i];
+   const c=j===6?'#ffbd35':j===5?'#e44c1c':['#553744','#4a3441','#704243','#623443'][Math.floor(r()*4)];
+   B.tri(A,C,E,c);if(j<6)B.tri(C,D,E,c);
+   if(j<5&&i%9===3){
+    const mid=(u,v,k)=>[u[0]+(v[0]-u[0])*k,u[1]+.85,u[2]+(v[2]-u[2])*k];
+    B.bar('#fc531f',mid(A,C,.5),mid(E,D,.5),.92);
+    B.bar('#ffb938',mid(A,C,.5),mid(E,D,.5),.51)
+   }
+  }
+  for(let i=0;i<11;i++)B.part('round',i<5?'#574252':'#8b7e85',x+i*i*.68,y+87+8*i,z+sin(i)*7,8+i,10+i,9+i)
   break
  }
  case 'pine':
@@ -577,6 +636,17 @@ function grass(b,r){
    B.tri([x-.12,y+.12,z],[x+.17,y+.12,z+.08],[x,y+.37,z+.14],'#ffd749')
   }
  }
+ // Small stones, leaf litter and drift fragments share the tuft instance.
+ for(let i=0;i<5;i++){
+  const x=r()*6-3,z=r()*6-3,a=r()*tau,w=.13+r()*.32;
+  if(i<2||arid||snow){
+   B.part('ball',snow?'#d7f1ff':arid?i%2?'#aa6343':'#ebaf69':i?'#767367':'#b4ab85',x,.04,z,w,w*.61,w*.81,a)
+  }else{
+   const dx=cos(a)*w,dz=sin(a)*w,c=bloom?'#ffaec5':b.wet?'#99be42':'#de9a43';
+   B.tri([x-dx,.06,z-dz],[x+dz*.5,.12,z-dx*.5],[x+dx,.06,z+dz],c);
+   B.tri([x-dx,.06,z-dz],[x-dz*.5,.07,z+dx*.5],[x+dx,.06,z+dz],c)
+  }
+ }
  return B.finish(leaves).geometry
 }
 // The same seed supplies all levels, so trees stay planted as detail changes.
@@ -596,6 +666,10 @@ function grove(b,I,J,level){
    const u=x-s.x,v=z-s.z;
    if(!grassOnly&&s.kind==='center'&&['town','desert','sakura','canal'].includes(b.type)&&abs(x)<183&&abs(z)<189)return true;
    if(s.kind==='capital')return (abs(u)<212&&abs(v)<212)||(abs(u)<46&&v>0&&v<320);
+   if(s.kind==='town'||s.kind==='port'){
+    const limit=s.kind==='town'?148:122;
+    if((abs(u)<limit&&abs(v)<70)||(abs(v)<limit&&abs(u)<70))return true
+   }
    if(['port','manor','farm'].includes(s.kind))return abs(u)<94&&abs(v)<106;
    if(grassOnly)return s.kind==='town'&&abs(u)<69&&abs(v)<69;
    return u*u+v*v<(s.kind==='town'?100:120)**2||(abs(u)<34&&v>0&&v<211)
@@ -629,19 +703,58 @@ function pinnacles(b){
   const d=coastDistance(b,X,Z);
   if(d<270||b.sites.some(s=>hypot(X-s.x,Z-s.z)<450)||roadDistance(b,X,Z)<360)continue;
   const h=min(d*.95,(i?185+r()*416:526)*(b.relief==='dunes'?.48:1));
-  const steep=b.relief==='karst'||b.relief==='table';
-  const y=elevation(b,X,Z)-70;
-  for(let j=0;j<4;j++){
-   const x=X+cos(j*1.58)*j*34,z=Z+sin(j*1.58)*j*34,H=h*(1-.17*j),w=H*(steep?.16:.34);
-   const shape=steep?'cliff':'cone';
-   blocks.push([x,z,w*(steep?1.49:1.15)+2]);
-   B.part(shape,base,x,y+H*.28,z,w*1.6,H*1.5,w*1.38,j);
-   B.part(shape,side,x-4,y+H*.59,z+2,w*(steep?1.19:.95),H*.99,w*(steep?1.11:.85),j+.2);
-   B.part(shape,crown,x-4,y+H*(steep?1.06:.995),z+2,w*(steep?1.01:.39),H*(steep?.075:.4),w*(steep?.96:.37),j+.2)
+  // Sections follow one continuous eroded surface. The displaced summit,
+  // branching spurs and snow line share the same coordinates at every seam.
+  const kind=b.type==='volcano'&&i%3===0?'caldera':
+   ['table','badlands','dunes'].includes(b.relief)?'mesa':
+   ['karst','limestone','ravine'].includes(b.relief)?'tower':
+   ['glacier','alpine','cordillera'].includes(b.relief)?'horn':
+   ['dome','spine','horn','dome','tower'][(i+b.id)%5];
+  const ice=cold||b.biome==='tundra'||(kind==='horn'&&h>470&&b.relief==='cordillera');
+  const W=min(roadDistance(b,X,Z)*.74,d*.72,...b.sites.map(s=>(hypot(X-s.x,Z-s.z)-(s.kind==='capital'?275:165))*.72),h*({caldera:.63,mesa:.52,tower:.32,horn:.59,spine:.62,dome:.57}[kind]));
+  const phase=r()*tau,lean=r()*.44-.22,turn=r()*tau;
+  const top=elevation(b,X,Z)+h*.9;
+  const profile={
+   caldera:[1,.81,.58,.38,.22,.17,.12,0],
+   mesa:[1,.81,.65,.61,.59,.53,.27,0],
+   tower:[1,.74,.6,.53,.48,.39,.25,0],
+   horn:[1,.78,.52,.36,.22,.14,.07,0],
+   spine:[1,.77,.59,.48,.41,.31,.17,0],
+   dome:[1,.93,.8,.7,.54,.41,.24,0]
+  }[kind];
+  const rings=[],N=18;
+  // Follow the eroded footprint instead of blocking an entire bounding circle.
+  blocks.push([X,Z,W*(kind==='spine'?.36:.68)+2]);
+  for(let j=0;j<profile.length;j++){
+   const ring=[],t=[0,.15,.36,.56,.75,.9,.97,1][j];
+   for(let k=0;k<N;k++){
+    const a=k*tau/N,spur=.14*sin(5*a+phase+t)+.095*cos(8*a-2*t)+.11*sin(3*a+phase);
+    const R=profile[j]*(.94+spur+.05*r()),u=W*(R*cos(a)+t*lean),v=W*R*sin(a)*(kind==='spine'?.5:.87);
+    const x=X+u*cos(turn)-v*sin(turn),z=Z+v*cos(turn)+u*sin(turn);
+    let y=top-h*(1-t)*.93;
+    if(!j)y=Math.min(y,elevation(b,x,z))-32;
+    else if(j<7)y+=h*((r()-.5)*.072+.09*spur+.038*sin(4*a+phase));
+    if(kind==='caldera'&&j>5)y-=h*(j===6?.17:.26);
+    ring.push([x,y,z])
+   }
+   if(j===1)for(const [x,,z] of ring){
+    blocks.push([X+.89*(x-X),Z+.89*(z-Z),W*.25+2])
+   }
+   rings.push(ring)
   }
+  for(let j=1;j<rings.length;j++)for(let k=0;k<N;k++){
+   const l=(k+1)%N,A=rings[j-1][k],C=rings[j-1][l],D=rings[j][l],E=rings[j][k];
+   const layer=j/7,face=.5+.5*cos(5*k+phase),tone=tint(base).clone().lerp(tint(side),.24+.46*layer+.25*face);
+   if(kind==='mesa')tone.multiplyScalar(j%2?.97:.71);
+   if(ice)tone.lerp(tint('#f1f9ff'),smooth((layer-.53+.23*cos(3*k+phase)) *3.8));
+   else if(kind==='caldera'&&j>5)tone.lerp(tint('#ff6225'),j===7?.94:.35);
+   else if(kind!=='horn'&&kind!=='spine')tone.lerp(tint(crown),smooth((layer-.72)*3.9)*.84);
+   B.tri(A,E,C,tone);if(j<7)B.tri(C,E,D,tone)
+  }
+
  }
  if(!B.p.length)return null;
- const mesh=B.finish(scenery);mesh.userData.blocks=blocks;mesh.castShadow=false;return mesh
+ const mesh=B.finish(stoneFace);mesh.userData.blocks=blocks;mesh.castShadow=false;return mesh
 }
 // Small paved streets connect doorways, with parallel stone gutters and
 // painted paving blocks. Sample the ground along both axes on hillsides.
@@ -872,6 +985,7 @@ float brush(vec2 p){
 }
 `;
 const skyShader=horizon+`
+uniform sampler2D grain;
 varying vec3 world;
 void main(){
  vec3 rd=normalize(world-cameraPosition);
@@ -895,13 +1009,32 @@ void main(){
   float glow=smoothstep(-.018,.02,b)*exp(-7.*max(.0,b))+.32*smoothstep(.1,.14,b)*exp(-5.*max(.0,b-.14));
   col+=curtain*smoothstep(.045,.2,h)*glow*mix(vec3(.02,.98,.74),vec3(.54,.13,.8),smoothstep(.02,.19,b))*(.48+.47*brush(vec2(56.*w+t,t*.2)));
  }
- // High wind-streaks catch the light above the lower cumulus banks.
- vec2 q=rd.xz*vec2(1.24,4.5)/(h+.12)+t*vec2(.042,.011);
- float wisps=.72*brush(q)+.28*brush(q*2.5+3.);
- float cover=smoothstep(.64-storm*.29,.84-storm*.2,wisps)*smoothstep(.03,.23,h);
- col=mix(col,horizonTint,cover*(.44+.31*storm));
+ // Wind-sheared cirrus above lower sunlit cloud banks. Two displaced
+ // samples shade the leeward edges without a per-pixel volume march.
+ vec2 proj=rd.xz/(h+.17);
+ vec2 high=proj*vec2(.11,.64)+t*vec2(.0027,.001);
+ vec4 silk=texture2D(grain,high);
+ float haze=smoothstep(.49,.78,dot(silk,vec4(.4,.3,.2,.1)))*smoothstep(.05,.43,h);
+ col=mix(col,mix(vec3(1.,.96,.93),horizonTint,night),haze*.53);
+ vec2 q=proj*vec2(.144,.17)+t*vec2(.0011,.00034)+cameraPosition.xz*.000055;
+ vec4 cells=texture2D(grain,q);
+ q+=.029*(cells.gb-.5);
+ vec4 mass=texture2D(grain,q),rim=texture2D(grain,q+vec2(.006,-.008));
+ vec4 weights=vec4(.51,.27,.15,.07);
+ vec4 fine=texture2D(grain,q*5.3+vec2(t*.00051,0.));
+ float lace=dot(fine-.5,vec4(.09,.06,.05,.04));
+ float density=lace+dot(mass,weights)+storm*.31+.08*(1.-h)-.085*h;
+ float cover=smoothstep(.528,.577,density)*smoothstep(.02,.145,h);
+ float shadow=smoothstep(.53,.85,density+dot(rim-mass,weights)*1.42+.5*lace);
+ vec3 white=mix(vec3(1.,.994,.946),vec3(1.,.68,.46),dusk);
+ vec3 grey=mix(vec3(.64,.79,.92),vec3(.54,.36,.58),dusk);
+ vec3 vapor=mix(white,grey,shadow);
+ vapor=mix(vapor,vec3(.27,.37,.51)+.33*(1.-shadow),storm);
+ vapor=mix(vapor,vec3(.12,.16,.29)+.12*(1.-shadow),night);
+ vapor+=vec3(.22,.15,.08)*pow(sun,6.)*(1.-storm)*(1.-night)*(1.-shadow);
+ col=mix(col,vapor,cover*.98);
  vec3 rays=mix(vec3(1.,.71,.34),vec3(.43,.67,1.),night);
- col+=(1.-storm)*rays*(.28*pow(sun,12.)+.4*pow(sun,160.)+smoothstep(.997,.998,sun));
+ col+=(1.-cover*.95)*(1.-storm)*rays*(.28*pow(sun,12.)+.4*pow(sun,160.)+smoothstep(.997,.998,sun));
  if(bow>.001){
   float arc=length(rd-vec3(.05,-.14,-.98));
   vec3 spectrum=.51+.48*cos((arc-.58)*47.+vec3(0.,2.1,4.2));
@@ -994,30 +1127,14 @@ window.makeVista=function(canvas){
  const dusk={value:0},night={value:0},animate=wildlife(scene);
  const dayFog=color(0xcde9f4),rose=color(0xffaa7a),indigo=color(0x384f89);
  const sunlight=color(0xffeed0),moonlight=color(0x91cfff),evening=color(0xff9751);
- const rainFX=rainfall(scene),atmosphere={
+ const rainFX=rainfall(scene),atmosphere={grain,
   t:{value:0},dusk,night,horizonTint:{value:color(0xffffff)},zenith:{value:color(0xffffff)},
   veil:{value:0},storm:{value:0},curtain:{value:0},bow:{value:0},fogfall:{value:fronts.clear[4]}
  };
  const sky=new T.Mesh(new T.SphereGeometry(5260,42,24),new T.ShaderMaterial({side:T.BackSide,vertexShader,fragmentShader:skyShader,uniforms:atmosphere,depthWrite:false}));
  const sea=new T.Mesh(new T.PlaneGeometry(8600,8600),new T.ShaderMaterial({vertexShader,fragmentShader:oceanShader,uniforms:atmosphere}));
  sea.rotation.x=-PI/2;scene.add(sky,sea);
- const clouds=new Batch(),r=rand(905);
- for(let i=0;i<28;i++){
-  let a=i*2.4,d=2430+r()*1310,x=cos(a)*d,z=sin(a)*d,y=271+r()*960;
-  clouds.part('round','#ffffff',x,y,z,358,53,214);
-  for(let j=0;j<9;j++)clouds.part('round','#fff9e4',x+(r()-.5)*568,y+r()*117,z+(r()-.5)*292,81+r()*146,50+r()*135,98+r()*94)
- }
- const cloud=clouds.finish(new T.MeshLambertMaterial({color:0xd6eeff,emissive:0x899ebb,fog:false,flatShading:false}));
- cloud.material.onBeforeCompile=shader=>{
-  shader.vertexShader='varying vec3 bank;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n bank=position;');
-  shader.fragmentShader='varying vec3 bank;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-   #include <color_fragment>
-   float sweep=sin(bank.x*.06+bank.z*.03)*sin(bank.y*.052);
-   float shade=smoothstep(.12,.22,vNormal.y+sweep*.16);
-   diffuseColor.rgb*=mix(vec3(.56,.68,.91),vec3(1.,.99,.95),shade);
-  `)
- };
- scene.add(cloud);
+ const r=rand(905);
  // Streaming foam behind the moving hull.
  const wakeGeo=new T.BufferGeometry(),foam=[];
  for(let i=0;i<120;i++)foam.push((r()<.5?1:-1)*(1+r()*2),r(),r());
@@ -1059,6 +1176,7 @@ window.makeVista=function(canvas){
   flock.push(gull);scene.add(gull)
  }
  const {nearby,stream}=districtCache(scene);
+ const roam=encounters(scene,Batch,elevation);
  const fauna=regionalWildlife(Batch,scene,elevation,nearby);
  let lastAngle=PI,ratio=1,prev=0,frameCount=0,interval=0;
  function resize(){
@@ -1071,7 +1189,7 @@ window.makeVista=function(canvas){
   const x=player.x,z=player.y,t=time/1000,y=groundAt(land,x,z);
   animate(t,land,x,y,z);
   // Six-minute solar cycle and a coast-to-offshore blend of the nearest front.
-  const {weather,strength:k}=land?{weather:land.weather,strength:1}:climateAt(x,z);
+  const {weather,strength:k,offshore}=land?{weather:land.weather,strength:1}:climateAt(x,z);
   const [haze,zenith,veil,rain,density]=fronts[weather]||fronts.clear;
   const wet=rain*k,polar=weather==='aurora'?k:0;
   const altitude=cos(t*tau/360),n=night.value=smooth((.08-altitude)*2.3),d=dusk.value=smooth(1-abs(altitude-.08)*2.1);
@@ -1090,14 +1208,12 @@ window.makeVista=function(canvas){
   atmosphere.curtain.value=polar*(.56+.44*n);
   atmosphere.bow.value=(weather==='bloom'||weather==='rain'?k:0)*(1-n);
   rainFX(t,wet);
-  cloud.material.emissive.setHex(0x899ebb).lerp(rose,d).multiplyScalar((1-n*.94)*(1-.8*wet));
-  cloud.material.color.setHex(0xd6eeff).lerp(tint(haze),k*.7).multiplyScalar((1-n*.76)*(1-.76*wet));
   stream(x,z);
   fauna(t,land,x,z);
+  roam(t,land,x,z,n,dir,offshore);
   for(const entry of nearby.values())for(const rotor of entry.rotors)rotor.rotation.z=t*.44;
   sea.position.set(x,0,z);
   sky.position.set(x,y,z);
-  cloud.position.set(x,y*.4-wet*73,z);cloud.rotation.y=t*.002;
   garden.position.set(x,max(y+40,land?.type==='sky'?525:154)+sin(t*.3)*6,z);
   lanterns.visible=!!land&&['spore','sakura','town'].includes(land.type);
   if(lanterns.visible)lanterns.position.set(land.x+sin(t*.13)*21,23+sin(t*.31)*7,land.y+cos(t*.11)*19);

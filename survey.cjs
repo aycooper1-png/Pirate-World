@@ -8,8 +8,9 @@ class Blueprint{
  bar(){}tri(){}part(){}
 }
 const {worlds,coastDistance,rand,riverX,islandAt,planRoads,roadDistance,quay}=new Function('Path2D',fs.readFileSync(__dirname+'/seas.js','utf8')+';return {worlds,coastDistance,rand,riverX,islandAt,planRoads,roadDistance,quay}')(Path2D);
+Object.assign(global,{coastDistance,roadDistance});
 const islands=worlds.filter(b=>b.type!=='ridge'),times=[];
-let channels=0,sites=0;
+let channels=0,sites=0,homes=0,markets=0;
 assert.equal(new Set(islands.map(b=>b.name)).size,119);
 assert.equal(new Set(islands.map(b=>b.culture)).size,32);
 assert.equal(new Set(islands.filter(b=>b.type!==b.biome).map(b=>b.biome)).size,8);
@@ -43,6 +44,12 @@ for(const b of islands){
     if(coastDistance(b,X,Z)>=134)settlement(B,b,X,Z,()=>0,rand(32191+b.id*179+j*691+sign),true)
    }
   }
+  if(s.kind==='town'){
+   const plots=B.blocks.filter(p=>p[2]>8);
+   homes+=plots.length;markets++;
+   for(const [i,[x,z,k]] of plots.entries())for(const [u,v,r] of plots.slice(i+1))
+    assert.ok(Math.hypot(x-u,z-v)>k+r,b.name+' overlapping lots');
+  }
   for(const [X,Z,k] of B.blocks)assert.ok(roadDistance(b,X,Z)>=k,b.name+" road through "+s.name);
   for(const [x,z,k] of B.blocks)for(let j=0;j<8;j++){
    const a=Math.PI*j/4;
@@ -57,6 +64,7 @@ for(const b of islands){
   }
  }
 }
+console.log(homes,'market buildings in',markets,'towns');
 assert.equal(sites,864);assert.equal(channels,47);
 console.log('Chart verified',islands.length,'islands,',sites,'sites,',channels,'channels. Median east-west span in seconds',times.sort((a,b)=>a-b)[59].toFixed(1));
 

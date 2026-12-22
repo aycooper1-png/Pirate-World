@@ -18,6 +18,10 @@ Tallgrass prairie, mangroves, red rock scrub, tundra, bamboo, savanna, cloud for
 
 Each of the 32 regional styles has a distinct wildlife trio. Try Copperlight for a raccoon, a cat and a pigeon, Brasshorn for a horse, a yak and an eagle, or Greenhook for a monkey, a monitor lizard and a hornbill. Look near market streets and in clearings. These animals are decorative and never block travel. Only one regional trio is rendered at a time.
 
+Street length and the number of lots vary with island extent, available dry land and the local settlement pattern. Commercial centers grow denser than camps and ranches. These are fictional settlement sizes. The survey checks town plots for overlap and keeps roads open.
+
+Watch for butterflies or dragonflies inland, bats after dark, crabs on warm shores, and flying fish, dolphins or orcas offshore. Six mountain profiles share eroded ridges, textured rock and climate-dependent colors. Layered cloud cover and fine ground details use one generated grain map.
+
 Follow the local chart roads from markets to manors, orchards and landmarks. The 79 harbor towns have walkable piers. Petalwind, Copperlight, Glass Harbor, Gale Abbey and Marigold Court have walled capitals. Buildings are exterior scenery.
 
 ## Scenic visits
