@@ -43,6 +43,14 @@ export function buildDistrict(B,b,s,at,r,detail,settlement,plaza){
  if(s.kind==='farm'){
   const y=ground(0,-45);
   building(B,b,x,y,z-45,0,1.36,detail,false,'shed');block(0,-45,17);
+  if(b.alien){
+   // Keep the central viewing lane clear between the two service courts.
+   for(const u of [-39,39])for(const v of [-9,26]){
+    building(B,b,x+u,ground(u,v),z+v,-Math.sign(u)*Math.PI/2,.92,detail,false,'shed');
+    block(u,v,11)
+   }
+   return
+  }
   for(const side of [-1,1]){
    for(let j=0;j<5;j++){
     const u=side*(17+j*13);

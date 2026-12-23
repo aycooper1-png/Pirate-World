@@ -73,6 +73,8 @@ svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke
 #voice{position:absolute;bottom:calc(var(--bottom) + 14px);left:50%;transform:translateX(-50%);max-width:calc(100vw - 154px);width:max-content;border-radius:14px;box-shadow:0 3px 14px #05132a55;background:#0c243de6;padding:10px 16px;pointer-events:none;text-align:center;font:italic 16px/1.3 Georgia;color:#fff6d6}
 .atlas #voice,body:has(#sail:not([hidden])) #voice{display:none}
 @media(max-width:550px){#voice{font-size:14px;padding:7px 10px}}
+#operate{position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);font:600 14px Georgia;padding:9px 15px;max-width:calc(100vw - 136px)}
+.atlas #operate{display:none}
 #guide{display:none;position:absolute;right:var(--edge);top:calc(var(--top) + 56px);font-size:14px;min-height:38px;padding:0 12px}
 .atlas #guide{display:flex}
 #book{background:#102e40;color:#ffeec9;border:2px solid #cc9e61;border-radius:16px;padding:18px;width:min(420px,94vw);max-height:88dvh;touch-action:pan-y;box-shadow:0 10px 60px #001b2e91}
@@ -82,6 +84,7 @@ svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke
 #book p{line-height:1.38;margin:9px 0 15px}
 #book button{font-size:15px;min-height:42px}
 #book select{font:16px Georgia;background:#ffedbf;color:#14304b;border-radius:7px;width:100%;padding:7px}
+#colony button{width:100%;margin-top:6px;padding:5px 9px}#colony p{font-size:15px;color:#cdede6}
 #entries{display:grid;gap:5px}
 #entries button{justify-content:space-between;text-align:left;padding:6px 14px;border-width:1px}
 #entries span{color:#ffc967}
@@ -94,17 +97,19 @@ svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke
 <option value="ultra">Graphics · Ultra</option>
 </select>
 <div hidden id="voice"></div>
+<button id="operate" hidden></button>
 <button id="guide">Field guide</button>
 <dialog id="book" aria-label="Island field guide">
 <header><div><small id="tally"></small><h2 id="chapter"></h2></div><button id="shut" aria-label="Close field guide">✕</button></header>
-<select id="pages" aria-label="Select a field guide island"></select>
-<p id="story"></p><div id="entries"></div>
+<select id="contact" style="margin-bottom:8px" aria-label="Alien civilizations"><option value="">Alien civilizations · 10 islands</option></select>
+<select id="pages"  aria-label="Select a field guide island"></select>
+<div id="colony"></div><p id="story"></p><div id="entries"></div>
 <button id="spot" style="margin-top:10px;width:100%" hidden></button>
 <select id="guests" aria-label="Visit a wanderer" hidden style="margin-top:12px"><option value="">Visit a wanderer…</option></select>
 <footer>Select a stop to travel. Approach each landmark to record it. A star marks the wind spirit.</footer>
 </dialog>
-<script src="seas.js?v=15"></script>
-<script src="discoveries.js?v=15"></script>
-<script src="world.js?v=19"></script>
-<script src="voyage.js?v=19"></script>
+<script src="seas.js?v=20"></script>
+<script src="discoveries.js?v=20"></script>
+<script src="world.js?v=20"></script>
+<script src="voyage.js?v=20"></script>
 </html>

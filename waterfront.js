@@ -1,3 +1,4 @@
+import {alienResident} from './envoys.js';
 import {Group,Float32BufferAttribute} from 'three';
 import {colors} from './heritage.js';
 import {realm} from './realms.js';
@@ -18,6 +19,16 @@ export function market(B,b,x,z,at,camp){
   const pt=(u,y,v)=>[X+side*u,Y+y,Z+v];
   const part=(type,c,u,h,v,...size)=>B.part(type,c,...pt(u,h,v),...size);
   const box=(c,...p)=>part('box',c,...p);
+  if(b.alien){
+   // Exchange benches, vent displays and cargo cells share the local palette.
+   part('cylinder',wood,0,1,0,2.2,2.8,2.2);
+   part('cylinder',accent,0,2.45,0,2.45,.32,2.45);
+   for(let i=-1;i<=1;i++){
+    const h=i?3.4:4.25;
+    part(b.alien==='rem'?'box':b.alien==='myco'?'round':'ball',i?tile:bulb,0,h,i*1.45,.78,i?.7:1.44,.78)
+   }
+   B.blocks.push([X,Z,2.45]);continue
+  }
   const seed=(b.id+3*side+end+8)%5;
   const dye=side===end?accent:cloth[seed];
   if(camp&&side!==end){
@@ -107,9 +118,9 @@ const populations={
 };
 const names={plume:'Cloudwings',grove:'Boughkin',gem:'Prismfolk',moss:'Caplings',centaur:'Centaurs',reef:'Reef folk',giant:'Giants',dwarf:'Dwarves',broad:'Broadfolk',slender:'Willowfolk',stride:'Longstriders',reach:'Longreach folk'};
 export function population(b){
- return Object.keys(populations).find(k=>populations[k].includes(b.id))||'human'
+ return b.alien?b.culture:Object.keys(populations).find(k=>populations[k].includes(b.id))||'human'
 }
-export function peopleName(b){return names[population(b)]||''}
+export function peopleName(b){return b.alien?b.tradition:names[population(b)]||''}
 const palettes=[
  ['#b56f48','#78452e','#f4bc85','#d69060','#62342a','#ffdbb5'],
  ['#462325','#6c3d30','#8e513d','#552c21','#744133','#43211b'],
@@ -560,7 +571,7 @@ export function streetLife(scene,Batch,at,quality='balanced'){
   const full=crowdSize(b,s),day=cos(t*PI/180);
   const count=preset==='lite'?Math.max(3,Math.ceil(full*.64)):full;
   while(people.length<count){
-   const g=resident(Batch,people.length,b,population(b),null,s,preset);
+   const g=b.alien?alienResident(Batch,people.length,b,preset):resident(Batch,people.length,b,population(b),null,s,preset);
    people.push(g);scene.add(g)
   }
   for(let i=0;i<count;i++){
@@ -602,6 +613,7 @@ export function streetLife(scene,Batch,at,quality='balanced'){
    g.rotation.y=facing+pause*Math.atan2(sin(target-facing),cos(target-facing));
    g.children[0].position.y=.075*Math.abs(stride);
    data.stride.value=stride;
+   if(data.clock)data.clock.value=t;
    const meal=pair&&preset!=='lite'&&Math.abs(sin((t+3)*PI/180))<.43;
    data.gesture.value=pause*(meal?.65+1.98*Math.max(0,sin(2*t+i)):pair?.66+.49*sin(4*t+i*3):job==='artisan'?.85+.47*sin(t*7):shopper?1.04+.26*sin(t*3):.44+.16*sin(t*4));
    data.blink.value=Math.max(0,.95-Math.abs((t+i*1.37)%(3.36+.31*(i%5))-2.24)*11);

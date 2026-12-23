@@ -1,5 +1,7 @@
 # Civic review of Pirate World
 
+See [the ten new islands and independent civic and visual grades](ALIEN-REVIEW.md) for the First Contact expansion.
+
 For the later artwork pass see the [street-level art review](ART-CIVIC.md).
 
 ## Findings

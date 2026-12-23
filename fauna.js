@@ -403,7 +403,7 @@ export function regionalWildlife(Batch,scene,elevation,nearby){
    for(const part of a.children)part.geometry.dispose()
   }
   current=b;key=null;paths=[];
-  cast=b?residents[b.culture].split(' ').map((entry,i)=>model(Batch,entry,i===2,quality)):[];
+  cast=b?residents[b.fauna||b.culture].split(' ').map((entry,i)=>model(Batch,entry,i===2,quality)):[];
   if(b){
    const species=b.cold?'snowhare:fff7ea':b.dry?'sunhare:f6c777':
     ['coral','palm','canal'].includes(b.type)?'shellback:57b7af':

@@ -1,3 +1,5 @@
+import {alienMonument} from './alien-cities.js';
+import {technology} from './technology.js';
 import {travelers} from './visitors.js';
 import {painted,spray,uvFor} from './botany.js';
 import {paintFrame,cloudStrip} from './illustration.js';
@@ -216,7 +218,9 @@ function hill(b,x,z){
  const mood=realm(b,x,z);
  const cut=abs(sin(X*1.63+fold+.4*wave));
  relief+=mood.dark*(58*cut*cut-17+14*veins)+mood.red*92*pow(cut,6)+mood.magic*(32+29*fold+18*wave);
- return 21+max(0,relief+12)*valley+5*veins+(b.type==='sky'?305:0)
+ // Keep the alien highlands above the harbor, but grade their approaches.
+ if(b.alien)relief*=b.alien==='stone'||b.alien==='skaari'?.54:.77;
+ return 21+max(0,relief+12)*valley+5*veins+(b.type==='sky'?(b.alien?190:305):0)
 }
 function terrain(b,x,z,d){
  if(d<0)return max(-6,d*.16);
@@ -1016,7 +1020,8 @@ function district(b,s,i,detail){
  B.blocks=[];
  if(s.kind==='center'){
   const x=b.id?0:-24,z=b.id?0:-74,y=at(x,z);
-  if(!wonder(B,b,x,y,z,r,detail))monument(B,b,x,y,z,r);
+  if(b.alien)alienMonument(B,b,x,y,z);
+  else if(!wonder(B,b,x,y,z,r,detail))monument(B,b,x,y,z,r);
   if(b.culture&&b.sites.length===1&&coastDistance(b,60,32)>24){
    building(B,b,60,at(60,32),32,0,.86,detail);
    B.blocks.push([60,32,10])
@@ -1586,6 +1591,7 @@ window.makeVista=function(canvas){
  }
  const settings={mode:'balanced'};
  const {nearby,stream}=districtCache(scene,settings);
+ const exhibit=technology(scene,Batch,elevation);
  const spirits=pageant(scene,Batch,elevation);
  const legends=bestiary(scene,Batch,elevation,worlds,climateAt);
  const visitors=travelers(scene,Batch,elevation,worlds);
@@ -1648,6 +1654,7 @@ window.makeVista=function(canvas){
   render.visitor=visitors.update(t,land,x,z,settings.mode);
   legends(t,land,x,y,z);
   spirits(t,land,x,z);
+  render.action=exhibit(t,land,x,z);
   for(const entry of nearby.values())entry.fleet.forEach((ship,i)=>ship.position.y=.26*sin(t*1.6+i*2));
   fauna(t,land,x,z,mood,settings.mode);
   roam(t,land,x,z,n,dir,offshore);
@@ -1743,6 +1750,7 @@ window.makeVista=function(canvas){
   renderer.shadowMap.enabled=mode!=='lite';
   resize();stream(player.x,player.y,true)
  };
+ render.operate=exhibit.activate;
  render.skySpecies=skySpecies;
  render.visitors=visitors;
  render.population=b=>[peopleName(b),legend(b)].filter(Boolean).join(' · ');

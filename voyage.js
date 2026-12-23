@@ -64,7 +64,34 @@ if(!visit)try{for(const id of JSON.parse(localStorage.getItem(ledger)||'[]'))see
 const entryKey=(b,s)=>b.name+'/'+s.kind;
 const recorded=([b,s])=>seen.has(entryKey(b,s));
 const playable=worlds.filter(b=>b.culture);
-for(const b of playable)$('pages').add(new Option(b.name,b.id));
+for(const b of playable){
+ $('pages').add(new Option(b.name,b.id));
+ if(b.alien)$('contact').add(new Option(b.tradition+' · '+b.name,b.id))
+}
+$('contact').onchange=()=>{
+ if($('contact').value)chapter(worlds[+$('contact').value])
+};
+function visitColony(b,view,travel){
+ const people=view==='people',heart=view==='heart';
+ const s=people?townView(b):b.sites.find(s=>s.kind===(heart?'center':'farm'));
+ const x=b.x+s.x,z=b.y+s.z+(people?54:heart?128:54);
+ if(travel)arrive(x,z);else{player.x=x;player.y=z}
+ yaw=0;pitch=people?.39:heart?.018:.045;dir=-Math.PI/2;eyes=!!vista;
+ $('look').setAttribute('aria-pressed',String(eyes));$('look').title=eyes?'Third person (V)':'First person (V)'
+}
+function colonyPage(b){
+ const area=$('colony');
+ area.replaceChildren();$('contact').value=b.alien?b.id:'';
+ if(!b.alien)return;
+ const note=document.createElement('p');note.textContent=b.account;area.append(note);
+ const farm=b.sites.find(s=>s.kind==='farm');
+ for(const [key,title] of [['people','Meet the '+b.tradition],['heart',b.sites[0].name],['tech',farm.name]]){
+  const button=document.createElement('button');button.textContent=title;
+  button.onclick=()=>{book.close();visitColony(b,key,true)};
+  area.append(button)
+ }
+ const exhibit=document.createElement('p');exhibit.textContent=b.tech;area.append(exhibit)
+}
 function record(b){
  const d=discovery(b);
  if(!d)return;
@@ -89,15 +116,15 @@ function faceWonder(b){
 }
 function chapter(b){
  const d=discovery(b),n=d.route.filter(recorded).length;
- $('pages').value=b.id;
+ $('pages').value=b.id;colonyPage(b);
  const spot=$('spot');
  spot.hidden=!vista;
  if(vista){
   spot.textContent='Look for the '+vista.skySpecies(b);
   spot.onclick=()=>{book.close();findFlyer(b,true)}
  }
- $('tally').textContent=playable.filter(o=>recorded([o,discovery(o).site])).length+' / 119 spirits'+(visit?' · Preview':'');
- $('chapter').textContent=(d.ring?'Ring passage':'Island trail')+' · '+n+'/'+d.route.length;
+ $('tally').textContent=playable.filter(o=>recorded([o,discovery(o).site])).length+' / '+playable.length+' spirits'+(visit?' · Preview':'');
+ $('chapter').textContent=(b.alien?b.name:d.ring?'Ring passage':'Island trail')+' · '+n+'/'+d.route.length;
  $('story').textContent=d.note;
  $('entries').replaceChildren();
  for(const [o,s] of d.route){
@@ -138,7 +165,7 @@ let yaw=0,pitch=.185,eyes=false,vista=null,drag=null;
 const canvas=$('vista');
 setTimeout(()=>{$('tip').hidden=true},6500);
 function fallback(){
- $('guests').hidden=true;$('voice').hidden=true;vista=null;canvas.hidden=true;$('look').hidden=true;document.body.classList.remove('vista');
+ $('operate').hidden=true;$('guests').hidden=true;$('voice').hidden=true;vista=null;canvas.hidden=true;$('look').hidden=true;document.body.classList.remove('vista');
  $('tip').textContent='2D mode · Drag below to move';yaw=0;dirty=true
 }
 try{
@@ -318,12 +345,19 @@ function scene(){
  avatar(land);
  hud(x,y,land)
 }
+$('operate').onclick=()=>{if(vista?.action)vista.operate()};
 function hud(x,y,land){
  $('sail').hidden=!!land;
  if(land&&sailFast)sail(false);
  const sight=land?.sites.find(s=>Math.hypot(x-land.x-s.x,y-land.y-s.z)<(s.kind==='capital'?290:s.kind==='port'?225:158));
  const name=land?land.name:'Open water',region=(!atlas&&vista?.visitor)||(sight?sight.name:regionAt(x,y))+' · '+(land?'On foot':'Sailing');
  if(vista&&!atlas){
+  const button=$('operate');
+  if(button.hidden===!!vista.action)button.hidden=!vista.action;
+  if(vista.action){
+   if(button.textContent!==vista.action)button.textContent=vista.action;
+   $('tip').hidden=true
+  }
   const voice=$('voice'),line=vista.visitor&&vista.visitors.current?.line;
   if(line&&voice.textContent!==line)voice.textContent=line;
   if(voice.hidden===!!line)voice.hidden=!line;
@@ -465,7 +499,9 @@ function chart(){
   if(b.type==='ridge'||Math.min(b.w,b.h)*z>60||u<0||u>width||v<54||v>height-42)continue;
   c.save();c.translate(u,v);
   const k=Math.min(1.55,Math.min(b.w,b.h)*z/18);c.scale(k,k);
-  if(['volcano','snow','desert'].includes(b.type)){
+  if(b.alien){
+   oval(0,0,10,10,'#204658');fill('#ffdc70',0,-10,2,-2,10,0,2,2,0,10,-2,2,-10,0,-2,-2)
+  }else if(['volcano','snow','desert'].includes(b.type)){
    fill('#714627',-11,5,-2,-8,6,5);fill('#b5783f',-4,5,4,-5,12,5);
    if(b.type!=='desert')fill(b.type==='snow'?'white':'#fa7843',-6,-2,-2,-8,2,-2,-2,-4)
   }else if(['town','canal'].includes(b.type)){
@@ -549,6 +585,7 @@ if(visit){
    yaw=Math.atan2(w.dx,-w.dz);dir=yaw-Math.PI/2;pitch=.14
   }
  }
+ if(visit.alien&&['people','heart','tech'].includes(stop))visitColony(visit,stop,false);
  if(stop==='wildlife'&&vista&&visit.culture)findFlyer(visit,false);
  if(stop==='visitor'&&vista){
   const o=vista.visitors.list.find(o=>o.id===visit.id);

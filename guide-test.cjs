@@ -12,7 +12,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const step=()=>p.evaluate(()=>next(1370));
   await step();
   assert.equal(await p.evaluate(()=>!!vista),true);
-  // Check all geography and route identities without rendering 119 worlds.
+  // Check all geography and route identities without rendering 129 worlds.
   const result=await p.evaluate(()=>{
    const pairs=new Set();
    for(const b of playable){
@@ -26,7 +26,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    }
    return [playable.length,pairs.size]
   });
-  assert.deepEqual(result,[119,119]);
+  assert.deepEqual(result,[129,129]);
   await p.evaluate(()=>{$('chart').click();$('guide').click()});
   assert.equal(await p.locator('#book').isVisible(),true);
   await p.locator('#pages').selectOption('80');
@@ -41,6 +41,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await p.evaluate(()=>{$('chart').click();$('guide').click();chapter(worlds[0]);$('entries').lastChild.click()});await step();
   assert.equal(await p.evaluate(()=>seen.size),2);
   assert.deepEqual(errors,[]);
-  console.log('Field guide, 119 encounters, Ring route, reload, preview isolation and 2D fallback passed')
+  console.log('Field guide, 129 encounters, Ring route, reload, preview isolation and 2D fallback passed')
  }finally{await browser.close()}
 })()

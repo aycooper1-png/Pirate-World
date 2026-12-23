@@ -50,7 +50,7 @@ for(const b of worlds.filter(b=>b.culture)){
 }
 if(process.argv.includes('--json'))console.log(JSON.stringify(rows));
 else console.log('Sightlines checked on',rows.length,'islands. Minimum visible samples of 48 in landscape and portrait',Math.min(...rows.map(r=>r.wide)),Math.min(...rows.map(r=>r.phone)));
-assert.equal(rows.length,119);
+assert.equal(rows.length,129);
 for(const r of rows){
  assert.ok(r.wide>=40&&r.phone>=30,r.island+' encounter spends too long outside the frame')
 }

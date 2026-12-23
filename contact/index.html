@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>First Contact · Pirate World</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:4vw;max-width:1150px;background:radial-gradient(ellipse at top right,#175264,#091928 65%);color:#fff2d7;min-height:100vh;font:17px/1.5 Georgia,serif}
+header,small{color:#ffc976;font:700 12px system-ui;letter-spacing:.18em;text-transform:uppercase}
+h1{font-weight:400;font-size:clamp(36px,5vw,70px);margin:0 0 .3em}
+main{display:grid;grid-template-columns:1fr 3fr;gap:3vw}
+nav{display:grid;align-content:start}button,a{font:600 15px system-ui;color:inherit;padding:12px;background:transparent;border:0;border-bottom:1px solid #ffe6b538;cursor:pointer;text-align:left}
+button[aria-pressed=true],a{background:#ffd28a;color:#142638;border-radius:6px}button:hover{box-shadow:inset 0 0 0 2px #ffc976}
+img{display:block;width:100%;height:auto;border-radius:8px;margin:14px 0}
+a{display:inline-block;text-decoration:none}h2{margin:.15em 0}p{margin:0 0 14px;max-width:65ch}
+@media(max-width:700px){main{display:block}nav{grid-template-columns:repeat(3,1fr);margin-bottom:1em}button{font-size:13px;padding:10px 5px}}
+</style>
+<header>Pirate World &nbsp; / &nbsp; Island atlas</header>
+<h1>First Contact</h1>
+<main><nav aria-label="Civilizations"></nav><section>
+<div id="views"></div><img width="850" height="530" alt="">
+<article aria-live="polite"><small></small><h2></h2><p></p><a>Open in Pirate World →</a></article></section></main>
+<script>
+const data=[["velshari","Vel'Shari","Goldwake","Hall of Contracts","Four-legged merchants seal their agreements in blue crystals. Follow the gold arches from the exchange to the contract ring.","Magsail Loft","Watch a magnetic loop tow a cargo skiff. Blue contract crystals record promises between crews."],["lumen","Lumen","Zephyr Crown","Buoyant Gardens","Each floating Lumen is a colony. Warm air rising through this plateau holds their pearl nurseries above the stone.","Light Sail Nursery","Light moves between living cells. A bright lattice lifts a reflector sail from the floating nursery."],["stone","Stoneborn","Crucible Deep","The Furnace Lift","These six-legged miners eat stone. Watch for mineral seams across their armor, then follow the lift cables to the deep shaft.","Mass Driver","The rails accelerate ore capsules out of the mine. A pressure garden beside them grows diamond tools."],["myco","Mycelari","Violet Weald","Root Parliament","The speakers you meet share one mind. A web of living threads carries their thoughts between the luminous caps.","Spore Nursery","A pod opens and a new colony sprouts. The same threads that feed the houses carry thought."],["thal","Thalassi","Iceglass Sound","The Warm Vent","Beneath the ice, hot vents feed the settlement. Eight-armed visitors bring their own little seas to the surface.","Echo Basin","Watch sound waves travel from the vent. The Thalassi map the seabed by listening to their return."],["skaari","Skaari","Talonreach","Banner Eyrie","Bronze feathers rise like hackles before a hunt. Red standards mark the ridge where the packs meet.","Corvette Range","A red-striped corvette makes a practice run. Its spine carries a blue magnetic railgun."],["arb","Arbiters","Meridian Assize","Court of Orbits","The robed judges hear petitions under suspended rings. A pilgrim arriving at the jade court can see the procession below.","Gravity Vault","Six field emitters hold a tiny black hole inside a cage. Its glowing disc turns between the poles."],["rem","Remnant","Cinder Relay","The Replicator","The original builders are gone. Their black repair probes still gather scrap and launch replacements from this relay.","Nano Foundry","Watch the red assembly heads copy a probe from a pattern inherited from a vanished people."],["choir","Choir","Heliochord","The Field Organ","A current from the star reaches this outpost. The glowing vortices are patterns of charged dust held together by magnetic fields.","Flare Array","A pulse travels through a magnetic loop. The outpost repeats a radio song from the star."],["arch","Archive","Mnemonic Key","Memory Shell","A distant civilization lives inside computers. Its light projections tend this shore library of memories and vanished songs.","Foresight Engine","The Archive runs possible futures inside computer shells. A luminous crystal carries a gift of knowledge."]],sites=['people','heart','tech'],q=s=>document.querySelector(s)
+let race=0,view=0
+function menu(parent,items,select){
+ items.forEach((label,i)=>{
+ const b=document.createElement('button')
+ b.textContent=label
+ b.onclick=()=>{select(i);render()}
+ q(parent).append(b)
+ })
+}
+menu('nav',data.map(r=>r[1]),i=>race=i)
+menu('#views',['Residents','Landmark','Technology'],i=>view=i)
+function render(){
+ const [key,name,island,heart,story,yard,tech]=data[race],site=sites[view]
+ for(const [s,n] of [['nav',race],['#views',view]])q(s).querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===n))
+ q('small').textContent=island+' · '+name
+ q('h2').textContent=[name,heart,yard][view]
+ q('p').textContent=view===2?tech:story
+ q('img').alt=q('h2').textContent+' on '+island
+ q('img').src=key+'-'+site+'.jpg'
+ q('a').href='../?'+new URLSearchParams({island,site})
+}
+render()
+</script></html>

@@ -1,5 +1,13 @@
 # Pirate World
 
+## First Contact
+
+[Browse the atlas](https://aycooper1-png.github.io/Pirate-World/contact/) or open Chart → Field guide → Alien civilizations. Each of the ten non-monster entries in the [Game-Trial roster](https://github.com/aycooper1-png/Game-Trial/blob/73c1130d34b350cfcad6f03df936df5498a00daa/aliens/README.md) has a dedicated island. The seven peoples include proposed cultures. The three other intelligences have shore stations. Select the third destination and use its action button for a brief technology demonstration. These exhibits leave combat and progression unchanged.
+
+Run `node contact-test.cjs` with the same Chromium and local server settings as the other browser checks. Add `--capture` to refresh the 30 atlas photos. The game never preloads these images.
+
+See [the ten new islands and independent civic and visual grades](ALIEN-REVIEW.md) for the First Contact expansion.
+
 ## Daily life and graphics
 
 [Play](https://aycooper1-png.github.io/Pirate-World/) · [Field notes with 12 game views](https://aycooper1-png.github.io/Pirate-World/fieldnotes/) · [Independent review](LIFE-REVIEW.md)

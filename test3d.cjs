@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.deepEqual(await advance(),[true,'Petalwind']);
  assert.deepEqual(await p.evaluate(()=>worlds.filter(b=>b.type!=='ridge'&&
   (islandAt(b.x,b.y)!==b||islandAt(b.x,landing(b))!==b)).map(b=>b.name)),[]);
- assert.equal(await p.evaluate(()=>$('voyages').options.length),120);
+ assert.equal(await p.evaluate(()=>$('voyages').options.length),130);
  await p.evaluate(()=>{
   const b=worlds[0];let land=b.y,sea=b.y+b.h*1.4;
   for(let i=0;i<25;i++){

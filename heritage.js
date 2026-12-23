@@ -2,6 +2,7 @@ import {realm} from './realms.js';
 import {Color} from 'three';
 // Island building kit. The same local coordinate frame serves harbor sheds,
 // houses and civic halls. The facade faces positive local Z.
+import {alienColors,alienBuilding} from './alien-cities.js';
 const inks={
  nile:'edbc71 834333 167d89 1e98b0 ffe087',sumer:'dc9b58 823e2c b76232 23698b fff0bc',
  hellas:'fff4d8 846045 ae4126 3069ab ffd77b',roma:'efa475 923824 b03c28 92232c ffe9b2',
@@ -21,6 +22,7 @@ const inks={
  malay:'be6f38 5c2e26 9c3723 25887b ffce66',tudor:'fff1cf 422321 9f3d31 227d7c ffb24c'
 };
 export function colors(b){
+ if(b.alien)return alienColors(b.alien);
  if(!b.paint){
   const p=inks[b.culture].split(' ').map(c=>'#'+c);
   // Slight local variation in fired clay, stone and painted trim.
@@ -31,6 +33,7 @@ export function colors(b){
  return b.paint
 }
 export function building(B,b,X,Y,Z,yaw,k,detail,civic=false,role='house'){
+ if(b.alien)return alienBuilding(B,b,X,Y,Z,yaw,k,detail,civic,role);
  const id=b.culture,mood=realm(b,X,Z);
  const [wall,beam,roof,accent,edge]=colors(b).map((ink,i)=>{
   const base=new Color(ink);

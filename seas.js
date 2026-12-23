@@ -48,6 +48,43 @@ sea('coral',[['Pearl Bank',926,735,13,11],['Azure Gardens',1147,686,17,13],['Dri
 for(const s of [[685,45,99,119],[656,197,62,126],[696,317,80,100],[649,411,53,49],[762,417,44,50],[611,506,36,54],[790,534,22,41],[695,521,18,18],[631,603,37,44],[748,607,39,38],[688,725,64,93],[693,839,60,101],[670,949,113,76]]){
  sea('ridge',[['The Rust Divide',...s]])
 }
+// Append after the Divide so saved indices and seeded coastlines stay stable.
+// The final field chooses local fauna independently of the inhabitants.
+const colonies=[
+ ['velshari',"Vel'Shari",'Goldwake','palm',1254,247,20,13,'terrace clear kites orrery falls','Hall of Contracts','Sailcloth Exchange','hale',
+  "Four-legged merchants seal their agreements in blue crystals. Follow the gold arches from the exchange to the contract ring."],
+ ['lumen','Lumen','Zephyr Crown','sky',942,69,18,12,'karst mist windmill lotus kites','Buoyant Gardens','Updraft Anchorage','hellas',
+  "Each floating Lumen is a colony. Warm air rising through this plateau holds their pearl nurseries above the stone."],
+ ['stone','Stoneborn','Crucible Deep','volcano',459,605,14,11,'crater ember forge fossil hourglass','The Furnace Lift','Ore Weighhouse','pueblo',
+  "These six-legged miners eat stone. Watch for mineral seams across their armor, then follow the lift cables to the deep shaft."],
+ ['myco','Mycelari','Violet Weald','spore',326,744,16,13,'valley rain moth orchid falls','Root Parliament','Spore Crossing','longhouse',
+  "The speakers you meet share one mind. A web of living threads carries their thoughts between the luminous caps."],
+ ['thal','Thalassi','Iceglass Sound','coral',484,261,12,10,'lagoon snow icegate nautilus harp','The Warm Vent','Underice Quay','arctic',
+  "Beneath the ice, hot vents feed the settlement. Eight-armed visitors bring their own little seas to the surface."],
+ ['skaari','Skaari','Talonreach','snow',270,279,16,13,'alpine snow icegate fossil kites','Banner Eyrie','Hunt Council','fjord',
+  "Bronze feathers rise like hackles before a hunt. Red standards mark the ridge where the packs meet."],
+ ['arb','Arbiters','Meridian Assize','crystal',863,148,19,13,'table aurora orrery ruins harp','Court of Orbits','Petition Steps','wind',
+  "The robed judges hear petitions under suspended rings. A pilgrim arriving at the jade court can see the procession below."],
+ ['rem','Remnant','Cinder Relay','cactus',143,635,14,11,'table dust ruins forge hourglass','The Replicator','Salvage Yard','ranch',
+  "The original builders are gone. Their black repair probes still gather scrap and launch replacements from this relay."],
+ ['choir','Choir','Heliochord','sky',1166,934,15,13,'terrace ember harp orrery windmill','The Field Organ','Resonance Walk','ger',
+  "A current from the star reaches this outpost. The glowing vortices are patterns of charged dust held together by magnetic fields."],
+ ['arch','Archive','Mnemonic Key','crystal',407,936,17,12,'karst aurora hourglass lotus ruins','Memory Shell','Witness Gallery','salon',
+  "A distant civilization lives inside computers. Its light projections tend this shore library of memories and vanished songs."]
+];
+for(const [,,name,type,x,y,w,h] of colonies)sea(type,[[name,x,y,w,h]]);
+const industries={
+ velshari:['Magsail Loft','Caravan Docks','Prism Row','Gilded Berth','Watch a magnetic loop tow a cargo skiff. Blue contract crystals record promises between crews.'],
+ lumen:['Light Sail Nursery','Storm Catchers','Membrane Reef','Cloud Mooring','Light moves between living cells. A bright lattice lifts a reflector sail from the floating nursery.'],
+ stone:['Mass Driver','Bore Nine','Diamond Cut','Basalt Landing','The rails accelerate ore capsules out of the mine. A pressure garden beside them grows diamond tools.'],
+ myco:['Spore Nursery','Hypha Grove','Graft Hollow','Pollen Slip','A pod opens and a new colony sprouts. The same threads that feed the houses carry thought.'],
+ thal:['Echo Basin','Tide Locks','Siphon Pools','Brine Gate','Watch sound waves travel from the vent. The Thalassi map the seabed by listening to their return.'],
+ skaari:['Corvette Range','Pack Ledge','Steel Roost','Raider Pier','A red-striped corvette makes a practice run. Its spine carries a blue magnetic railgun.'],
+ arb:['Gravity Vault','Tribunal Steps','Verdict Walk','Embassy Quay','Six field emitters hold a tiny black hole inside a cage. Its glowing disc turns between the poles.'],
+ rem:['Nano Foundry','Repair Matrix','Assembly Loop','Input Terminal','Watch the red assembly heads copy a probe from a pattern inherited from a vanished people.'],
+ choir:['Flare Array','Pulse Arc','Harmonic Ridge','Wave Break','A pulse travels through a magnetic loop. The outpost repeats a radio song from the star.'],
+ arch:['Foresight Engine','Dream Stack','Recall Court','Index Pier','The Archive runs possible futures inside computer shells. A luminous crystal carries a gift of knowledge.']
+};
 const regionAt=(x,y)=>Math.abs(y/unit-520)<88?'The Gilded Run':Math.abs(y/unit-520)<110?'Stillwater Belt':(y<520*unit?(x<W/2?'Boreal Sea':'Dawn Sea'):(x<W/2?'Dusk Sea':'Marigold Sea'));
 // Each survey sets a different relief, prevailing sky and signature sights.
 // A site's position is shared by the local chart, roads and renderer.
@@ -162,6 +199,7 @@ const surveys={
  'Azure Gardens':'terrace rain orchid falls',
  'Drift Crown':'karst squall nautilus fossil orrery'
 };
+for(const row of colonies)surveys[row[2]]=row[8];
 const landmarks={orrery:'Celestial Court',fossil:'Leviathan Bones',falls:'Ribbon Falls',harp:'Windstrings',ruins:'Lost Colonnade',orchid:'Orchid Grove',windmill:'Mill Hill',icegate:'Frost Arch',forge:'Sun Forge',nautilus:'Shell Garden',kites:'Kite Festival',lotus:'Lotus Shrine',hourglass:'Sands of Time',moth:'Moth Sanctuary'};
 const centers={sakura:'Crimson Pagoda',canal:'Grand Cascade',volcano:'Lava Crown',town:'Signal Point',forest:'Elder Tree',cactus:'Oasis',snow:'Sky Keep',pine:'Beacon',palm:'Signal Point',coral:'Pearl Court',crystal:'Prism',sky:'Sun Temple',spore:'Great Cap',desert:'Golden Palace',ridge:'The Divide'};
 const smallKeys=new Set(['Little Pearl','Nacre Key','Prickly Key','Gold Coin','Farwatch','Bellshell','Blue Drift','Cloudbell','Night Beacon','Hollow Reef','Pearl Bank']);
@@ -300,6 +338,12 @@ for(const b of worlds){
  }
  b.culture=Object.keys(islandsByStyle).find(k=>islandsByStyle[k].includes(b.id));
  b.tradition=traditions[b.culture]||'Unsettled';
+ const colony=colonies.find(row=>row[2]===b.name);
+ if(colony){
+  b.alien=colony[0];b.culture='star-'+b.alien;b.tradition=colony[1];
+  b.fauna=colony[11];b.account=colony[12];b.sites[0].name=colony[9];
+  b.sites.find(s=>s.kind==='town').name=colony[10]
+ }
  b.cold=b.biome==='tundra'||b.weather==='snow';
  b.wet=b.biome==='marsh'||b.weather==='rain'||b.weather==='squall';
  b.dry=['desert','cactus'].includes(b.type)||['mesa','savanna'].includes(b.biome);
@@ -317,7 +361,7 @@ for(const b of worlds){
  const towns=b.sites.filter(s=>s.kind==='town');
  const room=(s,r)=>Array.from({length:32},(_,i)=>coastDistance(b,s.x+r*Math.sin(i*TAU/32),s.z+r*Math.cos(i*TAU/32))).every(d=>d>95);
  const seat=towns.find(s=>room(s,325));
- if(seat&&(seats.has(b.name)||Math.min(b.w,b.h)>2400)){
+ if(!b.alien&&seat&&(seats.has(b.name)||Math.min(b.w,b.h)>2400)){
   seat.kind=seats.has(b.name)?'capital':'manor';
   seat.name=seats.get(b.name)||(['Hill House','Cedar Hall','Orchard Manor','Watch House','The Grange'][b.style])
  }
@@ -325,6 +369,12 @@ for(const b of worlds){
  if(towns.length>=3){
   const farm=towns.at(-1);farm.kind='farm';
   farm.name=['desert','cactus'].includes(b.type)?'Date Groves':['pine','snow','crystal'].includes(b.type)?'Timber Yard':'Orchard Farm'
+ }
+ if(b.alien){
+  const [facility,second,third,,tech]=industries[b.alien];
+  const farm=b.sites.find(s=>s.kind==='farm');farm.name=facility;
+  towns[1].name=second;towns[2].name=third;b.tech=tech
+
  }
  // Face the pier out to sea, leaving the opposite street for overland traffic.
  if(Math.min(b.w,b.h)>920)for(const sign of [1,-1]){
@@ -360,6 +410,7 @@ for(const b of worlds){
   }
  }
 }
+for(const b of worlds)if(b.alien&&b.port)b.port.name=industries[b.alien][3];
 function quay(b,x,z){
  const s=b.port;
  return !!s&&Math.abs(x-s.x)<=7&&(z-s.shore)*s.sign>=-24&&(z-s.shore)*s.sign<=76

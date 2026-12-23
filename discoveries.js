@@ -119,11 +119,21 @@ const observations=`
 0 shell spiral Salt bells wind up the column of sand.
 0 carp sway A pearl carp rocks in a cradle of petals.
 0 dragonfly sweep Rain skimmers dip beneath the blossoms.
-0 ray chase Four rays pursue the drifting crown.`.trim().split('\n');
+0 ray chase Four rays pursue the drifting crown.
+0 finch glide A courier glides past the signal kites with a contract under its wing.
+1 bee rise A column of bees rides the updraft over the lotus.
+0 beetle sweep Ore beetles follow sparks from the furnace.
+0 moth coil A lone moth traces the underground spiral in the air.
+1 shell chase Little bells race along the warm current.
+0 wolf rise The sky pack scales the frost arch at dawn.
+0 heron march A procession of herons marks the opening of court.
+1 snake march Clockwork serpents cross the forge in formation.
+0 ray ring The rays sketch a magnetic loop above the sounding strings.
+0 whale sway A single whale carries the last recorded song of a lost sea.`.trim().split('\n');
 function discovery(b){
  if(!b?.culture)return;
  if(b.discovery)return b.discovery;
- const [index,animal,formation,...note]=observations[b.id].split(' ');
+ const [index,animal,formation,...note]=observations[b.alien?b.id-13:b.id].split(' ');
  const stops=b.sites.filter(s=>Object.values(landmarks).includes(s.name));
  const site=stops[+index];
  const ring=b.name.endsWith(' Ring');

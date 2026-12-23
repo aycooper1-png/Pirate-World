@@ -16,8 +16,8 @@ const {worlds,coastDistance,rand,riverX,islandAt,planRoads,roadDistance,quay}=ne
 Object.assign(global,{coastDistance,roadDistance});
 const islands=worlds.filter(b=>b.type!=='ridge'),times=[];
 let berths=0,piers=0,channels=0,sites=0,homes=0,markets=0;
-assert.equal(new Set(islands.map(b=>b.name)).size,119);
-assert.equal(new Set(islands.map(b=>b.culture)).size,32);
+assert.equal(new Set(islands.map(b=>b.name)).size,129);
+assert.equal(new Set(islands.map(b=>b.culture)).size,42);
 assert.equal(new Set(islands.filter(b=>b.type!==b.biome).map(b=>b.biome)).size,8);
 for(const b of islands){
  assert.ok(b.culture&&b.ecology&&b.road&&Number.isFinite(b.paving),b.name);
@@ -79,8 +79,8 @@ for(const b of islands){
 }
 console.log(piers,'piers aligned,',berths,'boats moored');
 console.log(homes,'market buildings in',markets,'towns');
-assert.equal(sites,785+piers);assert.equal(channels,47);
-console.log('Chart verified',islands.length,'islands,',sites,'sites,',channels,'channels. Median east-west span in seconds',times.sort((a,b)=>a-b)[59].toFixed(1));
+assert.equal(sites,875+piers);assert.equal(channels,49);
+console.log('Chart verified',islands.length,'islands,',sites,'sites,',channels,'channels. Median east-west span in seconds',times.sort((a,b)=>a-b)[64].toFixed(1));
 
 // Verify ground paths against the actual town footprints over a full orbit.
 const {regionalWildlife}=require('./fauna.js'),T=require('three');
@@ -109,7 +109,7 @@ for(const b of islands){
  }
  mixes.add(scene.children.slice(0,5).map(o=>o.name).join(' '));
 }
-assert.equal(mixes.size,68);
+assert.equal(mixes.size,70);
 assert.deepEqual([...flyers].sort(),['Cloud ray','Dusk wyvern','Frost owl','Lantern koi','Petal fox','Sun scarab']);
 animate(0,null,0,0);
 assert.equal(scene.children.length,0);
@@ -149,7 +149,7 @@ for(const {kind,x,z} of sightings){
  assert.ok(!islandAt(x+(mer?16:shark?42:51),z+(mer?18:shark?46:93)));
  for(let i=0;i<32;i++)assert.ok(!islandAt(x+95*Math.sin(i),z+95*Math.cos(i)))
 }
-assert.equal(new Set(islands.map(population)).size,13);
+assert.equal(new Set(islands.map(population)).size,23);
 assert.equal(new Set(islands.map(legend).filter(Boolean)).size,3);
 console.log('Populations, legendary animals and',sightings.length,'water viewpoints verified');
 
