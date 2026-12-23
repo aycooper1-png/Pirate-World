@@ -57,9 +57,67 @@ function steer(e){
 addEventListener('resize',stop);
 function changeZoom(f){zoom=clamp(zoom*f,.5,2);dirty=true}
 $('plus').onclick=()=>changeZoom(1.25);$('minus').onclick=()=>changeZoom(.8);
+// A shared Ring itinerary records the ten separate landfalls. Scenic
+// links and private sessions keep their own temporary field notes.
+const ledger='pirate-world.field.v1',seen=new Set(),book=$('book');
+if(!visit)try{for(const id of JSON.parse(localStorage.getItem(ledger)||'[]'))seen.add(id)}catch{}
+const entryKey=(b,s)=>b.name+'/'+s.kind;
+const recorded=([b,s])=>seen.has(entryKey(b,s));
+const playable=worlds.filter(b=>b.culture);
+for(const b of playable)$('pages').add(new Option(b.name,b.id));
+function record(b){
+ const d=discovery(b);
+ if(!d)return;
+ for(const [o,s] of d.route){
+  if(o!==b||Math.hypot(player.x-b.x-s.x,player.y-b.y-s.z)>152)continue;
+  const id=entryKey(b,s);
+  if(seen.has(id))return;
+  seen.add(id);
+  if(!visit)try{localStorage.setItem(ledger,JSON.stringify([...seen]))}catch{}
+  $('guide').textContent='Field guide ✓'
+ }
+}
+function lookout(b,s){
+ for(const dist of [137,125,111,98,85,72]){
+  const x=b.x+s.x,y=b.y+s.z+(b.name==='Heron Ring'?-dist:dist);
+  if(islandAt(x,y)===b)return [x,y]
+ }
+ return [b.x+s.x,b.y+s.z]
+}
+function faceWonder(b){
+ yaw=b.name==='Heron Ring'?Math.PI:0;pitch=-.088;dir=yaw-Math.PI/2
+}
+function chapter(b){
+ const d=discovery(b),n=d.route.filter(recorded).length;
+ $('pages').value=b.id;
+ $('tally').textContent=playable.filter(o=>recorded([o,discovery(o).site])).length+' / 119 spirits'+(visit?' · Preview':'');
+ $('chapter').textContent=(d.ring?'Ring passage':'Island trail')+' · '+n+'/'+d.route.length;
+ $('story').textContent=d.note;
+ $('entries').replaceChildren();
+ for(const [o,s] of d.route){
+  const btn=document.createElement('button'),tag=document.createElement('span');
+  btn.textContent=(d.ring?o.name:s.name)+(s===discovery(o).site?' ★':'');
+  tag.textContent=recorded([o,s])?'✓ Visited':'Travel';
+  if(recorded([o,s]))btn.className='seen';
+  btn.append(tag);$('entries').append(btn);
+  btn.onclick=()=>{
+   book.close();
+   arrive(...lookout(o,s));faceWonder(o);
+   record(o)
+  }
+ }
+}
+$('pages').onchange=()=>chapter(worlds[+$('pages').value]);
+$('shut').onclick=()=>book.close();
+$('guide').onclick=()=>{
+ const b=islandAt(player.x,player.y);
+ chapter(b?.culture?b:worlds[+$('pages').value]);
+ $('guide').textContent='Field guide';book.showModal();book.scrollTop=0
+};
 function toggle(){stop();atlas=!atlas;project=null;resetMap();document.body.classList.toggle('atlas',atlas);$('chartlabel').textContent=atlas?'Close':'Chart';dirty=true}
 $('chart').onclick=toggle;
 addEventListener('keydown',e=>{
+ if(book.open)return;
  const k=e.key.toLowerCase();
  if(atlas&&e.target===$('voyages')&&k!=='escape')return;
  if(k==='m'||(k==='escape'&&atlas)){if(!e.repeat)toggle();return}
@@ -419,6 +477,10 @@ if(visit){
    if(!flying)changeView()
   }
  }
+ if(stop==='spirit'&&visit.culture){
+  [player.x,player.y]=lookout(visit,discovery(visit).site);
+  faceWonder(visit)
+ }
  if(stop==='lane'&&vista){
   planRoads(visit);
   const w=visit.wards[0];
@@ -439,7 +501,7 @@ if(visit){
  }
  if(viewLink.get('site')==='anchorage'&&visit.port){
   const {shore,sign}=visit.port;
-  const x=visit.x+51,y=visit.y+shore+sign*167;
+  const x=visit.x+visit.port.x+51,y=visit.y+shore+sign*167;
   if(!islandAt(x,y)){
    player.x=x;player.y=y;
    yaw=(sign===1?0:Math.PI)-.31*sign;
@@ -451,6 +513,7 @@ if(visit){
 if(vista)vista.landAt(player);
 function frame(time){
  step(Math.min(.05,(time-last)/1000),time);last=time;
+ if(!atlas)record(islandAt(player.x,player.y));
  if(vista&&!atlas){
   const land=islandAt(player.x,player.y);
   try{vista(time+shift,land,yaw,pitch,eyes);hud(player.x,player.y,land)}

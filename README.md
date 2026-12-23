@@ -2,6 +2,14 @@
 
 [Play Pirate World](https://aycooper1-png.github.io/Pirate-World/) or [open the illustrated title screen](https://aycooper1-png.github.io/Pirate-World/title.html).
 
+## Wind spirits
+
+Open **Chart → Field guide**, choose an island and select a landmark to travel there. A star marks the island’s wind spirit. Approach the landmark on foot or by chart to record the stop. The ten Ring islands share one itinerary. The 119 sightings combine 16 spirit designs with different flight patterns. In the overhead fallback the guide records stops without 3D animation.
+
+Try [Wren Ring](https://aycooper1-png.github.io/Pirate-World/?island=Wren%20Ring&site=spirit), [High Veil](https://aycooper1-png.github.io/Pirate-World/?island=High%20Veil&site=spirit) or [Copperlight Harbor](https://aycooper1-png.github.io/Pirate-World/?island=Copperlight&site=anchorage). Shared links run as temporary previews. Use the normal game link to save your discoveries on this device.
+
+See the [baseline assessment](CURATION.md), [building and settlement measurements](CIVIC.md), [architectural review](ARCHITECTURE.md), [independent comparison](VERDICT.md) and [future island review process](AGENTS.md).
+
 ## Exploring the Four Seas
 
 In 3D, each island has three regions. Open **Chart → Local** for the current region, its neighbors and labels near landmarks. Travel from West Market to the Elder Tree in central Tanglewood and then to East Ward to pass from Horror through Haunted to Creepy. Petalwind blends Whimsical into Fantasy and High fantasy. Other islands include Dark fantasy, Celestial and the natural Wilds.
@@ -14,7 +22,7 @@ The gradients in realms.js use island coordinates. Their widths scale with islan
 - Open Chart or press M. Tap land or water to travel immediately. A solid landmark can shift your landing to the nearest clear ground. Zoom and drag the chart for precision or choose a name in Find an island. Choose **Local** for an island map. Tap a district or landmark dot for a view on approach, then explore on foot. **Fit** restores the world view. In portrait, north points right.
 - New voyages start at Petalwind. The game translates your previous v2 position to the expanded chart. Saves use pirate-world.v3. The previous save stays intact.
 
-The 246,400 by 176,000 world contains 119 named islands plus the Rust Divide. Its 864 marked locations include repeated types of towns and landmarks. There are 47 tidal channels. The larger islands mix settlements, natural formations and monuments while the ten Ring islands are small stops on the water. Find long-necked grazers at Sugarcap, climb Halcyon Rise for a high view, or watch the sea from Frostglass at sunset. A day lasts six minutes. Wildlife and distant floating gardens are scenery.
+The 246,400 by 176,000 world contains 119 named islands plus the Rust Divide. Its 883 marked locations include repeated types of towns and landmarks. There are 47 tidal channels. The larger islands mix settlements, natural formations and monuments while the ten Ring islands are small stops on the water. Find long-necked grazers at Sugarcap, climb Halcyon Rise for a high view, or watch the sea from Frostglass at sunset. A day lasts six minutes. Wildlife and distant floating gardens are scenery.
 
 **Find an island** lists each architectural influence and takes you to a settlement where available. Append `?island=Copperlight&site=town` to open a street view. The 32 styles are fictional interpretations, including speculative Sea Peoples designs. Multiple islands can share a tradition.
 
@@ -30,7 +38,7 @@ Watch for butterflies or dragonflies inland, bats after dark, crabs on warm shor
 
 Look for striped stalls, fruit displays and flower planters in the markets. The walking residents and moored boats are decorative. The new 3D details load with nearby districts and shorelines.
 
-Follow the local chart roads from markets to manors, orchards and landmarks. The 79 harbor towns have walkable piers. Petalwind, Copperlight, Glass Harbor, Gale Abbey and Marigold Court have walled capitals. Buildings are exterior scenery.
+Follow the local chart roads from markets to manors, orchards and landmarks. The 98 harbor towns have walkable piers. Petalwind, Copperlight, Glass Harbor, Gale Abbey and Marigold Court have walled capitals. Buildings are exterior scenery.
 
 ## Scenic visits
 

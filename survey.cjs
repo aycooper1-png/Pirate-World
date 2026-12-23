@@ -30,7 +30,7 @@ for(const b of islands){
  }
  if(b.port){
   const {shore,sign}=b.port;
-  assert.ok(onLand(0,shore+65*sign)&&!onLand(0,shore+85*sign),b.name+' dock')
+  assert.ok(onLand(b.port.x,shore+65*sign)&&!onLand(b.port.x,shore+85*sign),b.name+' dock')
  }
  times.push((b.points[0][0]-b.points[50][0])/43);
  for(const [i,s] of b.sites.entries()){
@@ -43,7 +43,7 @@ for(const b of islands){
     piers++;
     assert.equal(B.planks.length,50);
     B.planks.forEach(([x,y,z],i)=>{
-     assert.ok(x===s.x&&y===2.39&&Math.abs(z-s.shore-(-23+2*i)*s.sign)<1e-6,b.name+' misaligned deck')
+     assert.ok(Math.abs(x-s.x)<1e-6&&y===2.39&&Math.abs(z-s.shore-(-23+2*i)*s.sign)<1e-6,b.name+' misaligned deck')
     });
     for(const side of [-1,1])if(berth(B,b,s,side))berths++
    }
@@ -79,7 +79,7 @@ for(const b of islands){
 }
 console.log(piers,'piers aligned,',berths,'boats moored');
 console.log(homes,'market buildings in',markets,'towns');
-assert.equal(sites,864);assert.equal(channels,47);
+assert.equal(sites,785+piers);assert.equal(channels,47);
 console.log('Chart verified',islands.length,'islands,',sites,'sites,',channels,'channels. Median east-west span in seconds',times.sort((a,b)=>a-b)[59].toFixed(1));
 
 // Verify ground paths against the actual town footprints over a full orbit.

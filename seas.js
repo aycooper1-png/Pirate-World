@@ -334,10 +334,35 @@ for(const b of worlds){
   b.port={kind:'port',name:'Harbor Market',x:0,z,shore,sign};
   b.sites.push(b.port);break
  }
+ // A cape or river can obstruct the central berth. Walk the outer
+ // coastline for a sheltered, dry market and a clear seaward approach.
+ if(!b.port&&Math.min(b.w,b.h)>920){
+  const offsets=[.16,.31,.43,.56,.66,.74,.08];
+  // Surveyed gentler approaches to the uplands.
+  if(b.name==="Basilisk")offsets.unshift(.21);
+  if(b.name==="Tanglewood")offsets.unshift(.22);
+  search: for(const f of offsets)for(const side of [-1,1])for(const sign of [1,-1]){
+   const x=b.w*f*side;
+   let t=1.24*b.h;
+   while(t>540&&coastDistance(b,x,sign*t)<0)t-=15;
+   if(t<=540)continue;
+   let a=t,c=t+15;
+   for(let i=0;i<18;i++){
+    const q=(a+c)/2;
+    if(coastDistance(b,x,sign*q)>0)a=q;else c=q
+   }
+   const shore=sign*a,z=shore-sign*147;
+   if(b.sites.some(s=>Math.hypot(s.x-x,s.z-z)<545))continue;
+   if(![-115,-81,-42,0,42,81,115].every(u=>[-86,0,86].every(v=>coastDistance(b,x+u,z+v)>32)))continue;
+   if(![-20,0,20].every(u=>[16,40,74,116].every(d=>coastDistance(b,x+u,shore+d*sign)<-4)))continue;
+   b.port={kind:'port',name:'Harbor Market',x,z,shore,sign};
+   b.sites.push(b.port);break search
+  }
+ }
 }
 function quay(b,x,z){
  const s=b.port;
- return !!s&&Math.abs(x)<=7&&(z-s.shore)*s.sign>=-24&&(z-s.shore)*s.sign<=76
+ return !!s&&Math.abs(x-s.x)<=7&&(z-s.shore)*s.sign>=-24&&(z-s.shore)*s.sign<=76
 }
 function roadDistance(b,x,z){
  let best=Infinity;
@@ -408,7 +433,7 @@ function planRoads(b){
   if(b.name==='Pearl Bank'&&s.kind==='center'){junctions.push([120,0]);b.roads.push([[57,0],[120,0]]);continue}
   const offset=s.kind==='capital'?237:s.kind==='center'?(b.h<900&&b.type!=='town'?135:219):s.kind==='manor'?127:107;
   const z=s.z+dir*offset;
-  const start=s.kind==='port'?s.shore-s.sign*18:s.kind==='town'?s.z:s.kind==='center'?s.z+68:s.kind==='capital'?s.z-66:s.kind==='manor'?s.z+25:s.kind==='farm'?s.z:s.z+74;
+  const start=s.kind==='port'?s.shore-s.sign*18:s.kind==='town'?s.z:s.kind==='center'?s.z+(b.type==='volcano'?87:68):s.kind==='capital'?s.z-66:s.kind==='manor'?s.z+25:s.kind==='farm'?s.z:s.z+74;
   const end=coastDistance(b,s.x,z)>12?z:s.z+dir*81;
   junctions.push([s.x,end]);
   if(s.kind==='capital')for(const v of [-24,104])b.roads.push([[s.x-98,s.z+v],[s.x+98,s.z+v]]);

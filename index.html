@@ -67,7 +67,31 @@ svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke
 <div id="tip">Drag the joystick to walk or sail</div>
 <div id="postcard"></div>
 <div id="chartTools"><select aria-label="Travel to island" id="voyages"><option value="">Find an island…</option></select><button id="local" title="Center on your island or boat">Local</button><button id="less" aria-label="Zoom chart out">−</button><button id="fit">Fit</button><button id="more" aria-label="Zoom chart in">+</button></div>
-<script src="seas.js?v=14"></script>
-<script src="world.js?v=14"></script>
-<script src="voyage.js?v=14"></script>
+<style>
+#guide{display:none;position:absolute;right:var(--edge);top:calc(var(--top) + 56px);font-size:14px;min-height:38px;padding:0 12px}
+.atlas #guide{display:flex}
+#book{background:#102e40;color:#ffeec9;border:2px solid #cc9e61;border-radius:16px;padding:18px;width:min(420px,94vw);max-height:88dvh;touch-action:pan-y;box-shadow:0 10px 60px #001b2e91}
+#book::backdrop{background:#02111e90}
+#book header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#book h2{margin:6px 0;font-size:24px}
+#book p{line-height:1.38;margin:9px 0 15px}
+#book button{font-size:15px;min-height:42px}
+#book select{font:16px Georgia;background:#ffedbf;color:#14304b;border-radius:7px;width:100%;padding:7px}
+#entries{display:grid;gap:5px}
+#entries button{justify-content:space-between;text-align:left;padding:6px 14px;border-width:1px}
+#entries span{color:#ffc967}
+#entries .seen span{color:#91f4cf}
+#book footer{font:13px Arial;color:#abced3;margin-top:10px}
+</style>
+<button id="guide">Field guide</button>
+<dialog id="book" aria-label="Island field guide">
+<header><div><small id="tally"></small><h2 id="chapter"></h2></div><button id="shut" aria-label="Close field guide">✕</button></header>
+<select id="pages" aria-label="Select a field guide island"></select>
+<p id="story"></p><div id="entries"></div>
+<footer>Select a stop to travel. Approach each landmark to record it. A star marks the wind spirit.</footer>
+</dialog>
+<script src="seas.js?v=15"></script>
+<script src="discoveries.js?v=15"></script>
+<script src="world.js?v=15"></script>
+<script src="voyage.js?v=15"></script>
 </html>

@@ -1,3 +1,4 @@
+import {pageant} from './pageant.js';
 import {bestiary,legend} from './bestiary.js';
 import {peopleName} from './waterfront.js';
 import {berth,streetLife} from './waterfront.js';
@@ -193,7 +194,8 @@ function hill(b,x,z){
 }
 function terrain(b,x,z,d){
  if(d<0)return max(-6,d*.16);
- let height=hill(b,x,z);
+ const fade=min(b.type==='sky'?535:305,min(b.w,b.h)*.59);
+ let height=hill(b,x,z),strength=0,target=0;
  for(const s of b.districts){
   if(abs(s.x-x)>324||abs(s.z-z)>324)continue;
   if(s.kind==='ward'){
@@ -201,7 +203,9 @@ function terrain(b,x,z,d){
    const d=Math.max(Math.abs(u*s.dz-v*s.dx),Math.abs(u*s.dx+v*s.dz)-s.end/2);
    if(d<145){
     s.level??=hill(b,s.x,s.z);
-    height+=(s.level-height)*smooth((145-d)/86)
+    const blend=smooth((145-d)/86);
+    strength*=smooth((d-59)/50);
+    height+=(s.level-height)*blend
    }
    continue
   }
@@ -211,9 +215,32 @@ function terrain(b,x,z,d){
   if(s.level===undefined)s.level=hill(b,s.x,s.z);
   const shelf=s.kind==='town'&&['andean','khmer','pueblo'].includes(b.culture)
    ?3*(smooth((z-s.z-32)/10)-smooth((s.z-z-32)/10)):0;
+  // Cut level benches *after* shore attenuation. Otherwise a flat pad on
+  // a coastal slope tilts the whole street, especially on the sky islands.
+  if(s.kind==='town'||s.kind==='farm'||s.kind==='center'&&['town','canal','desert','sakura'].includes(b.type)){
+   const u=abs(x-s.x),v=abs(z-s.z),center=s.kind==='center',compact=min(b.w,b.h)<900;
+   const edge=center?max(u-(b.type==='canal'?185:160),v-191):
+    s.kind==='farm'?max(u,v)-96:max(max(u,v)-(compact?76:150),min(u,v)-73);
+   const blend=smooth(1-edge/(compact?44:87))*smooth((d-8)/62);
+   if(blend>strength){
+    s.bench??=s.level*smooth((coastDistance(b,s.x,s.z)-42)/fade);
+    strength=blend;target=s.bench+shelf
+   }
+  }
+  // Keep the viewing terrace and the harp / kite stage at the
+  // same contour on cliff islands, including the camera behind it.
+  if(b.type==='sky'&&['harp','kites','falls'].includes(s.kind)){
+   const edge=max(abs(x-s.x)-73,abs(z-s.z-54)-127);
+   const blend=smooth(1-edge/92)*smooth((d-8)/94);
+   if(blend>strength){
+    s.bench??=s.level*smooth((coastDistance(b,s.x,s.z)-42)/fade);
+    strength=blend;target=s.bench
+   }
+  }
   height+=(s.level+shelf-height)*smooth((324-distance)/(s.kind==='capital'?110:155))
  }
- return min(5,d*.126)+height*smooth((d-42)/min(b.type==='sky'?535:305,min(b.w,b.h)*.59))
+ const natural=height*smooth((d-42)/fade);
+ return min(5,d*.126)+natural+(target-natural)*strength
 }
 // Sample the actual triangle underfoot, even on steep mountains.
 function elevation(b,x,z){
@@ -925,7 +952,7 @@ function littoral(b,I,J){
  const rock=ice?'#7498b9':lava?'#4f3b4a':b.dry?'#bc7052':'#757983';
  for(let j=0;j<96;j++){
   const X=(I+r())*144,Z=(J+r())*144,d=coastDistance(b,X,Z);
-  if(d<1||d>68||abs(X)<26&&b.port&&abs(Z-b.port.shore)<130||roadDistance(b,X,Z)<14)continue;
+  if(d<1||d>68||b.port&&abs(X-b.port.x)<26&&abs(Z-b.port.shore)<130||roadDistance(b,X,Z)<14)continue;
   const h=elevation(b,X,Z),zone=realm(b,X,Z),field=sin(X*.044+b.id)+cos(Z*.059);
   if(field>.73||ice&&r()<.37){
    const k=.45+r()*1.34;
@@ -1398,6 +1425,7 @@ window.makeVista=function(canvas){
   flock.push(gull);scene.add(gull)
  }
  const {nearby,stream}=districtCache(scene);
+ const spirits=pageant(scene,Batch,elevation);
  const legends=bestiary(scene,Batch,elevation,worlds,climateAt);
  const residents=streetLife(scene,Batch,elevation);
  const roam=encounters(scene,Batch,elevation);
@@ -1454,6 +1482,7 @@ window.makeVista=function(canvas){
   stream(x,z);
   residents(t,land,x,z);
   legends(t,land,x,y,z);
+  spirits(t,land,x,z);
   for(const entry of nearby.values())entry.fleet.forEach((ship,i)=>ship.position.y=.26*sin(t*1.6+i*2));
   fauna(t,land,x,z,mood);
   roam(t,land,x,z,n,dir,offshore);

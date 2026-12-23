@@ -70,7 +70,7 @@ export function market(B,b,x,z,at,camp){
 
 // The fishing fleet is scenery. Test the whole berth against the coastline.
 export function berth(B,b,s,dir){
- const X=dir*14,Z=s.shore+s.sign*(dir===1?49:25);
+ const X=s.x+dir*14,Z=s.shore+s.sign*(dir===1?49:25);
  for(const u of [-5,0,5])for(const v of [-11,0,11])
   if(coastDistance(b,X+u,Z+v)>-4)return false;
  const paint=cloth[(b.id+dir+1)%5],p=(x,y,z)=>[x+X,y,z+Z];
