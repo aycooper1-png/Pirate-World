@@ -1,3 +1,4 @@
+import {townBoot} from './outfitter.js';
 import {illuminate} from './starlight.js';
 import {alienResident} from './envoys.js';
 import {Group,Float32BufferAttribute} from 'three';
@@ -476,7 +477,8 @@ export function resident(Batch,i,b,kind,guest,site,quality='balanced'){
     tube(timber,[x,.20,z],[x,.79,z],.21,.266);
     B.part('ball',ribbon,x,.79,z,.283,.082,.286)
    }
-   B.part('ball',horse?ink:timber,x,.24,z+.1,.36,.28,.52);
+   if(horse)B.part('ball',ink,x,.24,z+.1,.36,.28,.52);
+   else townBoot(B,x,z,ink,timber,ribbon);
    if(horse)B.part('ball',cream,x,.68,z,.3,.32,.32);
    mark(z?-s:s,legs,z)
   }
@@ -489,7 +491,15 @@ export function resident(Batch,i,b,kind,guest,site,quality='balanced'){
   tube(ribbon,[x*1.17,y-span*.65,.012],[x*1.177,y-span*.7,.04],.27,.274);
   tube(b.cold?dye:skin,[x*1.17,y-span*.68,.02],wrist,.206,.128);
   const glove=b.cold?lining:skin;
-  B.part('ball',glove,...wrist,.17,.255,.19);
+  B.part('round',glove,...wrist,.165,.209,.19);
+  if(!plain){
+   const [u,v,w]=wrist;
+   tube(ribbon,[u,v+.19,w-.036],[u,v+.26,w-.061],.17,.18);
+   for(let k=0;k<4;k++){
+    const z=w-.111+.075*k;
+    tube(glove,[u,v-.09,z],[u+s*.068,v-.288+.027*Math.abs(k-1),z+.027],.056,.04)
+   }
+  }
   B.part('ball',glove,wrist[0]+s*.112,wrist[1]-.024,.31,.088,.123,.105);
   if(!plain&&s===1&&!guest){
    const [u,v,w]=wrist;
@@ -520,7 +530,9 @@ export function resident(Batch,i,b,kind,guest,site,quality='balanced'){
  }
  const mesh=B.finish(),mat=mesh.material.clone(),angle={value:0},blink={value:0},gesture={value:0};
  mesh.geometry.setAttribute('hinge',new Float32BufferAttribute(parts,3));
+ const light=mat.onBeforeCompile;
  mat.onBeforeCompile=shader=>{
+  light?.call(mat,shader);
   shader.uniforms.stride=angle;shader.uniforms.blink=blink;shader.uniforms.wave=gesture;
   shader.vertexShader='attribute vec3 hinge; uniform float stride,blink,wave;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>

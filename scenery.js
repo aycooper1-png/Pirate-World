@@ -197,6 +197,46 @@ class Batch{
   }
   g.computeVertexNormals();const mesh=new T.Mesh(g,mat);mesh.castShadow=mesh.receiveShadow=true;return mesh}
 }
+// Smooth adjacent facets on skin, pelts and tailored panels. Keep sharp
+// creases and preserve the original vertex order for hinges and blink rigs.
+// Keep Realistic's film curve and Painted's palette. Use a narrow band of
+// reflected skylight to separate overlapping limbs and backlit silhouettes.
+class CastMaterial extends T.MeshLambertMaterial{
+ onBeforeCompile(shader){
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 eyeDir=normalize(vViewPosition);
+   float grazing=1.-abs(dot(normal,eyeDir));
+   float upLight=.5+.5*dot(normal,mat3(viewMatrix)*vec3(0.,1.,0.));
+   vec3 sheen=mix(vec3(.54,.77,1.),vec3(1.,.87,.59),upLight);
+   outgoingLight+=sheen*grazing*grazing*(.08+.32*upLight)*(reflectedLight.indirectDiffuse+.35*reflectedLight.directDiffuse);
+   #include <opaque_fragment>`)
+ }
+}
+const castMaterial=new CastMaterial({vertexColors:true,side:T.DoubleSide});
+class ActorBatch extends Batch{
+ finish(mat=castMaterial){
+  const mesh=super.finish(mat),g=mesh.geometry;
+  const p=g.attributes.position.array,n=g.attributes.normal.array;
+  const hash=i=>Math.imul(Math.round(p[i]*5000),73856093)^Math.imul(Math.round(p[i+1]*5000),19349663)^Math.imul(Math.round(p[i+2]*5000),83492791);
+  const next=new Int32Array(p.length/3),heads=new Map(),source=n.slice();
+  for(let i=0;i<p.length;i+=3){
+   const key=hash(i);
+   next[i/3]=heads.get(key)??-1;heads.set(key,i)
+  }
+  for(let i=0;i<n.length;i+=3){
+   let x=0,y=0,z=0;
+   for(let j=heads.get(hash(i));j>=0;j=next[j/3]){
+    if(abs(p[i]-p[j])+abs(p[i+1]-p[j+1])+abs(p[i+2]-p[j+2])>.0005)continue;
+    const dot=source[i]*source[j]+source[i+1]*source[j+1]+source[i+2]*source[j+2];
+    if(dot<.54)continue;
+    x+=source[j];y+=source[j+1];z+=source[j+2]
+   }
+   const f=1/(sqrt(x*x+y*y+z*z)||1);
+   n[i]=x*f;n[i+1]=y*f;n[i+2]=z*f
+  }
+  return mesh
+ }
+}
 // High relief changes on a regional scale. Shelter the villages and squares
 // with flat building pads, and bring the whole surface down to sea level.
 const smooth=t=>(t=max(0,min(1,t)),t*t*(3-2*t));
@@ -1249,7 +1289,7 @@ varying vec3 world;
 void main(){vec4 pos=modelMatrix*vec4(position,1.);world=pos.xyz;gl_Position=projectionMatrix*viewMatrix*pos;}`;
 // One moving cast, reused as the player crosses climates.
 function wildlife(scene){
- const ray=new T.Group(),wings=[],back=new Batch();
+ const ray=new T.Group(),wings=[],back=new ActorBatch();
  back.part('round','#167281',0,0,0,4,1.8,8);
  back.part('round','#ffeabb',0,-.76,0,3.9,1.35,7.8);
  back.bar('#184978',[0,0,5],[0,1,20],.28);
@@ -1258,7 +1298,7 @@ function wildlife(scene){
   back.part('round','#10263d',s*2.2,.3,-5.8,.64,.71,.83);
   back.part('ball','#fffacc',s*2.3,.57,-6.5,.26,.25,.22);
   back.bar('#ffae40',[s*2,0,-5],[s*4,2,-10],.57);
-  const wing=new Batch();
+  const wing=new ActorBatch();
   wing.tri([0,0,-6],[17*s,.4,1],[0,0,6],'#25a8b7');
   wing.tri([0,0,-6],[17*s,.4,1],[13*s,.5,-3],'#ffb23e');
   wing.tri([0,0,6],[17*s,.4,1],[7*s,.2,6],'#154771');
@@ -1266,7 +1306,7 @@ function wildlife(scene){
   const m=wing.finish();m.position.x=1.4*s;ray.add(m);wings.push(m)
  }
  ray.add(back.finish());scene.add(ray);
- const grazer=new T.Group(),body=new Batch(),neck=new Batch();
+ const grazer=new T.Group(),body=new ActorBatch(),neck=new ActorBatch();
  body.part('round','#47a085',0,7,0,7.4,5,4.3);
  body.part('round','#f8d58e',0,5.6,0,6.8,3.8,4.4);
  for(const s of [-1,1])for(const j of [-1,1])body.part('cliff','#318579',4*s,3,2.35*j,1.63,8,1.54);
@@ -1283,7 +1323,7 @@ function wildlife(scene){
   neck.bar('#ffc86c',[-5,17,s],[-3,20,3*s],.63)
  }
  const head=neck.finish();head.position.set(-4,8,0);grazer.add(body.finish(),head);scene.add(grazer);
- const animalPaint=solid.clone();
+ const animalPaint=castMaterial.clone();
  for(const group of [grazer,ray])group.traverse(o=>{if(o.isMesh)o.material=animalPaint});
  const seeds=rand(4841),count=430,flakes=new T.BufferGeometry(),coords=new T.BufferAttribute(new Float32Array(3*count),3);
  const motes=Array.from({length:count},()=>[seeds()*86,seeds()*48,seeds()*86]);
@@ -1622,7 +1662,7 @@ window.makeVista=function(canvas){
  wakeGeo.setAttribute('position',new T.Float32BufferAttribute(foam,3));
  const wake=new T.Points(wakeGeo,new T.PointsMaterial({size:.56,color:0xebffff,transparent:true,opacity:.82}));
  wake.frustumCulled=false;scene.add(wake);
- const hero=character(Batch,{Group:T.Group}),boat=ship(Batch,{Group:T.Group});scene.add(hero.group,boat);
+ const hero=character(ActorBatch,{Group:T.Group}),boat=ship(Batch,{Group:T.Group});scene.add(hero.group,boat);
  // Sailcloth and planks for the ship.
  if(REAL)boat.traverse(o=>{if(o.isMesh&&o.geometry.attributes.mat){o.material=solid.clone();o.material.onBeforeCompile=real.built(true);o.material.customProgramCacheKey=()=>'real-boat'}});
  // Distant, non-landable sky gardens catch the light above the cloud bank.
@@ -1661,12 +1701,12 @@ window.makeVista=function(canvas){
  const settings={mode:'balanced'};
  const {nearby,stream}=districtCache(scene,settings);
  const exhibit=technology(scene,Batch,elevation);
- const spirits=pageant(scene,Batch,elevation);
- const legends=bestiary(scene,Batch,elevation,worlds,climateAt);
- const visitors=travelers(scene,Batch,elevation,worlds);
- const residents=streetLife(scene,Batch,elevation);
- const roam=encounters(scene,Batch,elevation);
- const fauna=regionalWildlife(Batch,scene,elevation,nearby);
+ const spirits=pageant(scene,ActorBatch,elevation);
+ const legends=bestiary(scene,ActorBatch,elevation,worlds,climateAt);
+ const visitors=travelers(scene,ActorBatch,elevation,worlds);
+ const residents=streetLife(scene,ActorBatch,elevation);
+ const roam=encounters(scene,ActorBatch,elevation);
+ const fauna=regionalWildlife(ActorBatch,scene,elevation,nearby);
  let lastAngle=PI,ratio=1,prev=0,frameCount=0,interval=0;
  function resize(){
   const lite=settings.mode==='lite',ultra=settings.mode==='ultra';

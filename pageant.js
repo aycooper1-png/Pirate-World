@@ -1,3 +1,4 @@
+import {antlers} from './outfitter.js';
 // Wind spirits travel across the approach to a landmark. One local cast
 // shares geometry, with independent wingbeats and banking for each member.
 import {Group} from 'three';
@@ -55,10 +56,7 @@ function spirit(Batch,id){
   if(fur){
    body.part('cone',color,x,h+1,s*.8,.46,1.75,.5);
    for(const j of [-1,1])bar(legColor(),[j*1.45,-.53,s*.65],[j*2.92,-1.94,s*.68],.32);
-   if(id==='stag'){
-    bar(gold,[x,h+1,z],[x-2.8,h+4.1,z*2],.19);
-    for(let j=1;j<=3;j++)bar(ivory,[x-.7*j,h+1+.8*j,z*(1+.25*j)],[x-.7*j+.3,h+2.9+.72*j,z*(1+.26*j)],.12)
-   }
+   if(id==='stag')antlers(body,s,x,h+.73,2.61,gold,ivory);
   }
   if(id==='frog')ball(color,-1.42,.08,1.71*s,1.2,.95,1.05);
   if(bug)bar(gold,[x,.75,s*.54],[x+1.73,2.33,s*1.55],.09);

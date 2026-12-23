@@ -1,3 +1,4 @@
+import {horns} from './outfitter.js';
 import {pelt} from './fauna.js';
 import {Group} from 'three';
 const {sin,cos,PI,hypot,atan2}=Math;
@@ -199,8 +200,7 @@ function mount(Batch,kind){
    for(let j=0;j<3;j++)B.part('ball',dragon?gold:surf,s*1.097,2.66+.096*j,3.38-.24*j,.073,.087,.105)
   }
   if(dragon){
-   B.bar(milk,[s*.56,3.69,2.64],[s*1.56,4.79,1.39],.29);
-   B.bar(milk,[s*1.56,4.79,1.39],[s*1.88,5.63,.24],.174);
+   horns(B,s,0,0,true,milk,gold);
    for(let i=0;i<4;i++)B.tri([s*.93,3-i*.36,2.94],[s*.83,3.56-i*.36,2.16],[s*2.43,3.94-i*.69,1.48],i%2?gold:'#e55736')
   }
   pelt(B,'y',[[s*.67,3.49,2.64,.4,.45],[s*.72,4,2.68,.39,.29],[s*.88,4.64,2.61,.22,.21],[s*.99,4.98,2.58,.01,.01]],8,dragon?milk:coat);

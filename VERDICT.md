@@ -1,5 +1,22 @@
 # Independent comparison of the island revisions
 
+## Characters and creatures · v25
+
+The design review compared the traveling captain on Wren Ring and Swan Ring, the equine residents of Brasshorn at Mill Road with Halcyon Rise and Stag Hill, and the Petalwind market approach to Ribbon Falls with Orchid House and Springtide. The aim was to keep each local silhouette readable as characters pass each other. The independent civic check against `32fd40b` found no changes to the 129 islands' geography, settlement access, supply routes or five capital gates.
+
+An independent reviewer checked ten paired views with the same camera, seed 398 and time 1180 ms. Seven Realistic and three Painted pairs cover landscape and portrait.
+
+| Location | Grade | Observation |
+| --- | --- | --- |
+| Petalwind | A | Tapered branching antlers, rounder unicorn and better hand and boot silhouettes. [Before](gallery/deer-v24.jpg) · [After](gallery/deer-v25.jpg) |
+| Glass Harbor | B | Distinct soles and grounded footwear on the traveler and residents. [Before](gallery/captain-v24.jpg) · [After](gallery/captain-v25.jpg) |
+| Orchid House | B | Rounder panda body |
+| Greenhook | B | Hands and feet remain legible in rain |
+| Brasshorn | B | Clearer equine chest and flank, retaining the costume and hooves |
+| Springtide | B | Better rear view of boots, smooth shading under the wing |
+
+Other islands inherit B for the represented shared cast families. No new activities or travel changes. The existing overlap of a companion with the unicorn's face remains in one portrait. The distant Springtide view did not support a close assessment of dragon anatomy. These comparisons do not cover each variant, individual gait or phone performance. See [asset provenance](CAST.md).
+
 ## Realistic vegetation · v24
 
 Independent design review compared Coconut Cay and Little Pearl along the approach from Shell Garden toward Signal Point, and Orchid House and Springtide around the falls. Open palm trunks preserve long views to sea. Bamboo leaves now frame the slope where animals cross. Approaching the forest reveals flared roots and different ground plants on the mountain.

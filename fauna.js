@@ -1,3 +1,4 @@
+import {antlers,horns} from './outfitter.js';
 import {wild} from './realms.js';
 import {Group} from 'three';
 // Two ground residents and an airborne visitor per region. Coats use
@@ -301,12 +302,9 @@ function model(Batch,entry,air,quality){
      body.tri([X+.11,H+.52,s*.27],[X+.09,H+.47,s*.54],[X-.098,H+.38+l*.69,s*.515],'#ee927e')
     }else ball(dark,X-.23,H+.48,s*.42,.24,.25,.23)
    }
-   if(is('goat','ibex','gazelle','longhorn','yak','muskox','bison','elk','deer')){
-    const out=is('longhorn','yak','muskox','bison'),tip=[X-.38,H+(out?.62:1.38),s*(out?1.63:.67)];
-    line(cream,[X,H+.26,s*.36],tip,.12);
-    if(out||is('deer','elk'))line(cream,tip,[X-.16,tip[1]+.52,tip[2]+s*.18],.074);
-    if(is('deer','elk'))for(let i=0;i<2;i++)line(cream,[X-.18,H+.81+i*.27,s*.54],[X+.21,H+1.19+i*.31,s*.65],.074)
-   }
+   if(is('deer','elk'))antlers(body,s,X,H+.4,is('elk')?1.3:1,'#92613b',cream);
+   else if(is('longhorn','yak','muskox','bison'))horns(body,s,X,H+.28,false,cream,ink);
+   else if(is('goat','ibex','gazelle'))line(cream,[X,H+.26,s*.36],[X-.38,H+1.38,s*.67],.12);
    if(is('gazelle','deer','longhorn','gecko','monitor','boar'))for(let i=0;i<9;i++){
     const t=i%2?.43:.19;
     ball(cream,i*.205-1.02,h+belly*t,s*width*(.966-.43*t*t),.115,.079,.05)

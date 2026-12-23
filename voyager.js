@@ -1,3 +1,4 @@
+import {seaBoot} from './outfitter.js';
 // The wayfarer's gold compass is repeated on the stern and the sail.
 const {PI,sin,cos}=Math, tau=2*PI;
 const gold='#ffbe3f',sun='#fff2a3',ink='#121733',blue='#1d4265',silk='#f32c23';
@@ -67,12 +68,9 @@ export function character(Batch,T){
   const thigh=new Batch(),boot=new Batch(),arm=new Batch(),glove=new Batch();
   tailor(thigh,[[-1.72,.168,.16,.08,ink],[-1.55,.197,.19,.065,navy],[-1.26,.19,.202,.034,blue],
    [-1.13,.207,.204,.017,navy],[-.64,.263,.294,0,navy],[-.23,.288,.336,0,ink],[.12,.217,.22,0]]);
-  tailor(boot,[[-1.58,.17,.184,0,leather],[-1.41,.16,.194,0,oak],[-1.29,.19,.21,0,ink],
-   [-1.22,.2,.222,0,leather],[-.83,.249,.262,-.047,leather],[-.54,.231,.25,-.041,oak],
-   [-.5,.256,.29,-.028,gold],[-.455,.27,.3,-.029,leather],[-.322,.286,.29,-.015,ink],
+  seaBoot(boot,s,ink,oak,leather,gold);
+  tailor(boot,[[-.64,.218,.22,0,leather],[-.5,.256,.29,-.028,gold],[-.455,.27,.3,-.029,leather],[-.322,.286,.29,-.015,ink],
    [-.29,.199,.185,0,navy],[.084,.185,.175,0]]);
-  boot.part('round',leather,0,-1.525,.146,.222,.215,.455);
-  boot.part('round',ink,0,-1.672,.148,.235,.108,.476);
   boot.part('box',gold,s*.196,-1.251,0,.046,.122,.18);
   for(let n=0;n<4;n++){
    const h=-.62-.139*n;
