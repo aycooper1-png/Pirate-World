@@ -53,6 +53,49 @@ function paint(){
   }
   c.restore()
  }
+ // Two scalloped gouache stamps in the unused bottom of the atlas. Keep
+ // the white corner clear for bark, buildings and other opaque geometry.
+ if(!REAL)for(let pink=0;pink<2;pink++){
+  c.save();c.translate(176+224*pink,384);
+  const dab=(x,y,w,h,angle,ink)=>{
+   c.fillStyle=ink;c.beginPath();c.ellipse(x,y,w,h,angle,0,Math.PI*2);c.fill()
+  };
+  const wash=(v)=>`rgb(${v},${v},${Math.min(255,v+9)})`;
+  dab(0,3,77,60,0,wash(126));
+  const lobes=[];
+  for(let j=0;j<14;j++){
+   const a=j*6.283/14;
+   lobes.push([Math.cos(a)*(58+8*r()),Math.sin(a)*(54+9*r()),23+9*r()])
+  }
+  lobes.push([-34,17,39],[26,12,44],[-6,-25,45],[45,-28,28],[-46,-31,27]);
+  for(const [x,y,w] of lobes){
+   const t=161-y*.68+r()*18;
+   dab(x,y,w,w*.88,0,wash(t-39));
+   for(let j=0;j<10;j++){
+    const a=j*.628,X=x+Math.cos(a)*w*.81,Y=y+Math.sin(a)*w*.71;
+    dab(X,Y,w*.32,w*.27,a,wash(t-30-17*Math.sin(a)))
+   }
+   dab(x-2,y-w*.15,w*.91,w*.68,-.18,wash(t));
+   for(let j=0;j<9;j++){
+    const angle=3+j*.4,dx=Math.cos(angle),dy=Math.sin(angle);
+    dab(x+w*dx*.69,y+w*dy*.58-w*.12,w*.28,w*.28,0,wash(t+15-17*dy))
+   }
+   for(let j=0;j<8;j++){
+    const X=x+(r()-.5)*w*1.52,Y=y+(r()-.66)*w*1.36;
+    if(pink&&j%3===0){
+     for(let i=0;i<5;i++){
+      const a=i*1.257;
+      dab(X+3*Math.cos(a),Y+3*Math.sin(a),3.6,2.6,a,'#fff6f1')
+     }
+     dab(X,Y,1.9,1.9,0,'#ffa879')
+    }else{
+     const tone=wash(j%3?t+52:t-29);
+     dab(X-3,Y,5,2.4,.62,tone);dab(X+3,Y-1,4.6,2.1,-.83,tone)
+    }
+   }
+  }
+  c.restore()
+ }
  return new CanvasTexture(sheet)
 }
 export function painted(mat){
@@ -62,6 +105,29 @@ export function painted(mat){
    mat.onBeforeCompile(shader);
    shader.fragmentShader=shader.fragmentShader.replace("#include <emissivemap_fragment>",'#include <emissivemap_fragment>\n if(vMapUv.y>.49)totalEmissiveRadiance+=diffuseColor.rgb*'+(REAL?'.05':'.23')+';')
   };
+  if(!REAL){
+   const shade=m.onBeforeCompile;
+   m.onBeforeCompile=shader=>{
+    shade(shader);
+    // Orient each individual brush impression towards the viewer. Its
+    // centre stays attached to the branch in 3D, including in the wind.
+    shader.vertexShader='attribute vec4 leafOffset;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+     #include <begin_vertex>
+     if(leafOffset.w!=0.){
+      mat3 frame=mat3(modelViewMatrix);
+      #ifdef USE_INSTANCING
+       frame=frame*mat3(instanceMatrix);
+      #endif
+      vec3 right=normalize(vec3(frame[0].x,frame[1].x,frame[2].x));
+      vec3 high=normalize(vec3(frame[0].y,frame[1].y,frame[2].y));
+      transformed+=right*leafOffset.w+high*leafOffset.y-leafOffset.xyz;
+     }`)
+     .replace('#include <defaultnormal_vertex>',`#include <defaultnormal_vertex>
+      if(leafOffset.w!=0.)transformedNormal=normalize(vec3(0.,.68,1.));`);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+     if(vMapUv.x>.124 && vMapUv.y<.48) totalEmissiveRadiance+=.43*diffuseColor.rgb;`)
+   }
+  }
   m.customProgramCacheKey=()=>mat.customProgramCacheKey()+"-sprays";
   m.map=atlas??=paint();m.alphaTest=.39;cache.set(mat,m)
  }
@@ -75,6 +141,25 @@ export function spray(B,x,y,z,a,w,h,s,flowers=false){
 }
 export function uvFor(B){
  const uv=new Float32Array(2*B.p.length/3);
- for(const [i,x] of B.sprays)uv.set([x,.5,x,1,x+.5,.5,x+.5,.5,x,1,x+.5,1],2*i);
+ for(const [i,x,custom] of B.sprays)uv.set(custom||[x,.5,x,1,x+.5,.5,x+.5,.5,x,1,x+.5,1],2*i);
  return uv
+}
+
+// Keep the original orientations for the canopy shadow. All stamps share
+// the mesh and draw call with the trunk, with zero offsets on the wood.
+export function tuft(B,x,y,z,a,w,h,base,light,pink=false){
+ const u=Math.cos(a),v=Math.sin(a),left=pink?.5625:.125;
+ const start=B.p.length/3,uv=[];
+ for(const [i,j] of [[0,0],[1,0],[0,1],[1,0],[1,1],[0,1]]){
+  const dx=w*(i-.5),dy=h*(j-.5);
+  B.push(x+dx*u,y+dy,z+dx*v,j?light:base);
+  uv.push(left+.4375*i,.03125+.4375*j);
+  (B.offsets??=[]).push(B.p.length/3-1,dx*u,dy,dx*v,dx)
+ }
+ (B.sprays??=[]).push([start,null,uv])
+}
+export function offsetsFor(B){
+ const out=new Float32Array(B.p.length/3*4),o=B.offsets||[];
+ for(let i=0;i<o.length;i+=5)out.set(o.slice(i+1,i+5),o[i]*4);
+ return out
 }

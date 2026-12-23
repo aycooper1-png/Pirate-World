@@ -1,5 +1,22 @@
 # Independent comparison of the island revisions
 
+## Painted trees · v23
+
+Baseline `446c9a5`. The independent design review compared Petalwind with Springtide and Orchid House. Blossom crowns frame the approach to the gates and leave an opening for the carp above the shrine. Glass Harbor keeps a tall cypress skyline over its channels, distinct from Bellwater’s marsh. No planting, routes, collision rules, encounters or island data changed. The independent civic review confirmed matching building counts, lanes and gates. Existing steep-road and supply flags remain.
+
+The independent final reviewer compared seven first-person frames at 1180 ms with the same seeded light, pitch .09 and player coordinates relative to each island. Landscape was 800 × 490 and portrait was 390 × 750.
+
+| Island | Grade | View (x, z, yaw) and result |
+| --- | --- | --- |
+| Petalwind | A | Lane (12, 70, .78), portrait (1, 78, .32) and grove (390, 470, 0). Rounded blooms and visible branch forks and roots. Gates, lanterns and deer remain visible. [Before](gallery/grove-before.jpg) · [After](gallery/grove-pirate.jpg) |
+| Glass Harbor | A | Portrait (370, 400, 0). Uneven cypress tiers and visible trunks on the approach to the coast. [Before](gallery/cypress-before.jpg) · [After](gallery/cypress-pirate.jpg) |
+| Green Cathedral | B | (430, 450, 0). Layered cloudwood crowns frame the glider. A foreground trunk still occupies the left edge. |
+| Coconut Cay | B | (360, 540, .3). Jewel crowns contrast with palm fronds. The existing stippled patch at the right is unchanged. |
+| Rainwick | B | (420, 480, 0). Evergreen tiers and trunks read through the rain. Some inner branch triangles remain. |
+
+The reviewer graded other uses of the shared tree families B by inheritance. These are generator assessments, not individual camera inspections. The survey and sightline checks cover all 129 islands. No added pictures are fetched during play.
+
+
 [Review of the ten redesigned civilizations](ART-REVIEW.md)
 
 See [the ten new islands and independent civic and visual grades](ALIEN-REVIEW.md) for the First Contact expansion.

@@ -4,6 +4,8 @@
 
 Open **Chart → Look** to switch between **Painted** (the default) and **Realistic**. The page reloads and you stay where you were. The choice is remembered on this device when the browser allows it. Add `&look=real` or `&look=painted` to any link to show one look without changing the saved choice.
 
+Painted trees use tapered branches and clusters of painted leaves and blossoms. Compare the [Petalwind grove](gallery/grove-pirate.jpg) and [Glass Harbor cypresses](gallery/cypress-pirate.jpg) with the [previous version](VERDICT.md).
+
 Realistic adds photographed ground, brick, stone and bark, photographed leaves on grown trees, and a natural sky, sea and light. Geography, people, animals, boats and saves are the same in both looks. It costs roughly twice as much per frame as Painted, so choose **Graphics · Lite** if it stutters. Painted loads none of the new pictures. See the [independent review](REALISM-REVIEW.md).
 
 - realism.js holds the switch, the picture layers, the light and the finishing pass. realism-world.js paints the land, buildings, sky and sea. photo-trees.js grows the trees.
