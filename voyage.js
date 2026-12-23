@@ -372,6 +372,10 @@ function chart(){
   c.save();c.translate(u,v);if(rotate)c.rotate(PI/2);c.scale(z,z);c.clip(b.path);
   if(b.sites.length>1){
   c.lineWidth=2/z;c.strokeStyle='#ffedb9';drawRoutes(c,b)}paintChannels(c,b,'#edd19b');c.restore();
+  for(const w of b.wards){
+   const [X,Y]=pos(b.x+w.x,b.y+w.z);
+   oval(X,Y,2.8,2.8,'#fff4d5');oval(X,Y,1.9,1.9,'#805032')
+  }
   for(const site of b.sites){
    const [X,Y]=pos(b.x+site.x,b.y+site.z);
    if(X<0||X>width||Y<59||Y>height-48)continue;
@@ -413,6 +417,15 @@ if(visit){
    if(stop==='people'&&vista.population(visit).includes('Centaurs')){player.x+=6;yaw=-.53}
    if(stop==='legend'&&!flying){player.x-=6;yaw=.37;pitch=.27}
    if(!flying)changeView()
+  }
+ }
+ if(stop==='lane'&&vista){
+  planRoads(visit);
+  const w=visit.wards[0];
+  if(w){
+   const [x,z]=w.point(8);
+   player.x=visit.x+x;player.y=visit.y+z;
+   yaw=Math.atan2(w.dx,-w.dz);dir=yaw-Math.PI/2;pitch=.14
   }
  }
  if(viewLink.get('site')==='waters'&&vista){

@@ -312,7 +312,7 @@ for(const b of worlds){
 // shoreline with its village. Positions stay in island-local coordinates.
 const seats=new Map([['Petalwind','Vermilion Court'],['Copperlight','Admiralty Hill'],['Glass Harbor','Tide Palace'],['Marigold Court','Saffron Citadel'],['Gale Abbey','Stormhold']]);
 for(const b of worlds){
- b.roads=[];
+ b.roads=[];b.wards=[];b.districts=b.sites;
  if(b.sites.length<2)continue;
  const towns=b.sites.filter(s=>s.kind==='town');
  const room=(s,r)=>Array.from({length:32},(_,i)=>coastDistance(b,s.x+r*Math.sin(i*TAU/32),s.z+r*Math.cos(i*TAU/32))).every(d=>d>95);
@@ -356,6 +356,48 @@ function districtRadius(s){
 }
 // Connect approaches using the nearest existing junction. When a direct
 // route crosses a cove or another building, search the dry ground around it.
+// Short side streets grow out of existing inter-district roads. Keep their
+// survey separate from chart destinations so old travel links still work.
+function planWards(b){
+ const compact=['loft','roma','white','babel','han','salon','stone','edo','paraty','chola','sumer','swahili'].includes(b.culture);
+ const open=['arctic','ger','ranch','shelter','longhouse','hale'].includes(b.culture);
+ const reach=Math.sqrt(b.w*b.h),density=compact?1.28:open?.47:.92;
+ const limit=Math.min(11,Math.round(density*(reach/880+(b.port?1:0)+(seats.has(b.name)?2:0))));
+ const rows=Math.min(6,Math.max(2,Math.round(1+density*reach/1220)));
+ const step=open?39:compact?26:30;
+ const candidates=[];
+ for(const line of b.roads)for(let j=1;j<line.length;j++){
+  const [x,z]=line[j-1],dx=line[j][0]-x,dz=line[j][1]-z,len=Math.hypot(dx,dz);
+  for(let d=100;d<len-80;d+=175){
+   const X=x+d*dx/len,Z=z+d*dz/len;
+   let score=Infinity;
+   for(const s of b.sites)if(['capital','port','town','farm','manor'].includes(s.kind))
+    score=Math.min(score,Math.hypot(X-s.x,Z-s.z)*(s.kind==='capital'?.57:s.kind==='port'?.8:1));
+   if(Number.isFinite(score))candidates.push({X,Z,u:-dz/len,v:dx/len,score})
+  }
+ }
+ for(const {X,Z,u,v,score} of candidates.sort((a,c)=>a.score-c.score)){
+  if(b.wards.length>=limit)break;
+  if(score>1700||b.wards.some(w=>Math.hypot(w.x-X,w.z-Z)<370))continue;
+  for(const dir of [1,-1]){
+   const dx=u*dir,dz=v*dir;
+   const point=(d,a=0)=>[X+d*dx+a*dz,Z+d*dz-a*dx];
+   let n=0;
+   for(;n<rows;n++){
+    const [x,z]=point(36+n*step);
+    if(coastDistance(b,x,z)<(b.type==='sky'?649:410)||roadDistance(b,x,z)<33||
+     b.sites.some(s=>Math.hypot(x-s.x,z-s.z)<(s.kind==='capital'?365:s.kind==='center'?310:245))||
+     b.wards.some(w=>Math.hypot(w.x-x,w.z-z)<260))break
+   }
+   if(n<2)continue;
+   const end=36+(n-1)*step, [x,z]=point(end/2);
+   const ward={kind:'ward',x,z,dx,dz,n,step,end,point};
+   b.wards.push(ward);b.roads.push([[X,Z],point(end+7)]);
+   break
+  }
+ }
+ b.districts=b.sites.concat(b.wards)
+}
 function planRoads(b){
  if(b.planned)return;
  b.planned=true;
@@ -428,6 +470,7 @@ function planRoads(b){
   else b.disconnected=true;
   connected.push(next)
  }
+ planWards(b)
 }
 function drawRoutes(c,b){
  planRoads(b);c.beginPath();

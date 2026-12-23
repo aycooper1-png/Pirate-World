@@ -96,7 +96,7 @@ for(const b of islands){
  nearby.set(b,B);
  for(let t=0;t<16;t+=.5){
   animate(t,b,b.x+s.x,b.y+s.z+59);
-  assert.equal(scene.children.length,3);
+  assert.equal(scene.children.length,5);
   for(const animal of scene.children.slice(0,2)){
    if(s.kind==='town')assert.ok(animal.visible,b.name);
    if(!animal.visible)continue;
@@ -106,7 +106,7 @@ for(const b of islands){
  }
  mixes.add(scene.children.map(o=>o.name).join(' '));
 }
-assert.equal(mixes.size,32);
+assert.equal(mixes.size,68);
 animate(0,null,0,0);
 assert.equal(scene.children.length,0);
 console.log('Regional wildlife verified',mixes.size,'mixes and offshore cleanup');
@@ -145,6 +145,37 @@ for(const {kind,x,z} of sightings){
  assert.ok(!islandAt(x+(mer?16:shark?42:51),z+(mer?18:shark?46:93)));
  for(let i=0;i<32;i++)assert.ok(!islandAt(x+95*Math.sin(i),z+95*Math.cos(i)))
 }
-assert.equal(new Set(islands.map(population)).size,9);
+assert.equal(new Set(islands.map(population)).size,13);
 assert.equal(new Set(islands.map(legend).filter(Boolean)).size,3);
 console.log('Populations, legendary animals and',sightings.length,'water viewpoints verified');
+
+const {wardBuildings}=require('./settlements.js');
+// Exercise the same triangle sampler used for walking and foundations.
+const source=fs.readFileSync(__dirname+'/scenery.js','utf8');
+const elevation=new Function('realm','coastDistance',
+ 'const {sin,cos,sqrt,hypot,atan2,pow,abs,max,min,PI}=Math;'+
+ source.slice(source.indexOf('const smooth=t=>'),source.indexOf('// Neighboring sections'))+
+ ';return elevation')(realm,coastDistance);
+let lanes=0,lots=0;
+for(const b of islands){
+ const built=[];
+ for(const w of b.wards){
+  assert.ok(roadDistance({...b,roads:b.roads.slice(0,-b.wards.length)},...w.point(0))<.01,b.name+' lost junction');
+  const B=new Blueprint();
+  wardBuildings(B,b,w,()=>0,true);
+  assert.equal(B.blocks.length,w.n*2);
+  for(const [x,z,r] of B.blocks){
+   assert.ok(coastDistance(b,x,z)>r&&roadDistance(b,x,z)>r+5,b.name+' obstructed side street');
+   assert.ok(built.every(([a,c,k])=>Math.hypot(x-a,z-c)>k+r),b.name+' overlapping side street');
+   const level=elevation(b,x,z);
+   for(const i of [-9,9])for(const j of [-9,9]){
+    const delta=Math.abs(elevation(b,x+i,z+j)-level);
+    assert.ok(delta<.65,b.name+' uneven footing '+delta)
+   }
+   built.push([x,z,r]);lots++
+  }
+  lanes++
+ }
+}
+console.log(lanes,'connected side streets,',lots,'new buildings on',islands.filter(b=>b.wards.length).length,'islands');
+assert.ok(lanes>100);

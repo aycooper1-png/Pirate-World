@@ -20,9 +20,9 @@ The 246,400 by 176,000 world contains 119 named islands plus the Rust Divide. It
 
 Tallgrass prairie, mangroves, red rock scrub, tundra, bamboo, savanna, cloud forest and cypress groves bring different landforms and vegetation. Walking slows on slopes and difficult ground. Follow roads, planks and stone paving for an easier crossing. Sailing speed is unchanged.
 
-Each of the 32 regional styles has a distinct wildlife trio. Try Copperlight for a raccoon, a cat and a pigeon, Brasshorn for a horse, a yak and an eagle, or Greenhook for a monkey, a monitor lizard and a hornbill. Look near market streets and in clearings. These animals are decorative and never block travel. Only one regional trio is rendered at a time.
+Each of the 32 regional styles has a distinct wildlife trio. Try Copperlight for a raccoon, a cat and a pigeon, Brasshorn for a horse, a yak and an eagle, or Greenhook for a monkey, a monitor lizard and a hornbill. Look near market streets and in clearings. These animals are decorative and never block travel. Each trio can now appear alongside a local adult and its young. Look for snow hares in cold regions, sun hares in dry country, red pandas in the woods, shellbacks near tropical shores, glow moths in luminous regions and pangolins elsewhere. The game reuses one group of five nearby animals.
 
-Street length and the number of lots vary with island extent, available dry land and the local settlement pattern. Commercial centers grow denser than camps and ranches. These are fictional settlement sizes. The survey checks town plots for overlap and keeps roads open.
+Street length and the number of lots vary with island extent, available dry land and the local settlement pattern. Commercial centers grow denser than camps and ranches. Look for small brown dots on the local chart. They mark residential lanes branching from existing roads. Each house faces a path and the last pair of buildings marks the end of the lane. Visit [Copperlight](https://aycooper1-png.github.io/Pirate-World/?island=Copperlight&site=lane) and [Petalwind](https://aycooper1-png.github.io/Pirate-World/?island=Petalwind&site=lane) to compare. These are fictional settlement sizes. The survey checks town plots for overlap and keeps roads open.
 
 Watch for butterflies or dragonflies inland, bats after dark, crabs on warm shores, and flying fish, dolphins or orcas offshore. Six mountain profiles share eroded ridges, textured rock and climate-dependent colors. Layered cloud cover and fine ground details use one generated grain map.
 
@@ -54,6 +54,7 @@ The [anime art team interview](https://www.onepiecepodcast.com/oda/4eagt9h3f7k6g
 
 In 3D, check the local chart for hints about the inhabitants and legendary animals. Visit a market or dock to see the residents. The creatures are peaceful and you can pass through them.
 
+- Look for Cloudwings at Aerie, Boughkin at Green Cathedral, Prismfolk at Frostglass and Caplings at Velvet Glen. Pedestrian counts reflect street length, district use, island size and building traditions.
 - Brasshorn is home to centaurs, Greenhook to reef folk, Giantfoot to giants and Lockheart to dwarves. Visit Sugarcap, Nacre Key, Crane Palace and Sage Hollow to see how proportions and walking styles vary.
 - Look for unicorns in Petalwind, watch for dragons over Firebell and follow the griffins circling Aerie.
 - There are 31 permanent offshore habitats, including just two mermaid locations. Sharks, whales, sea serpents, krakens and grove-carrying turtles can also turn up on longer crossings. Watch for leaping fish and passing flocks.

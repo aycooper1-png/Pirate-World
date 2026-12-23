@@ -99,12 +99,13 @@ export function berth(B,b,s,dir){
 
 // Population, skin palette and local architecture are independent.
 const populations={
+ plume:[10,39,73,112],grove:[15,46,47,92],gem:[32,78,79,114,115],moss:[76,77,93,94,96],
  centaur:[8,28,31,51,108,111],reef:[5,20,68,69,70,71,97,102,103,116,118],
  giant:[26,40,60,90],dwarf:[33,37,42,43,55,63,101],
  broad:[6,14,35,56,75,95],slender:[2,23,48,53,74,110],
  stride:[9,21,34,65,72,113],reach:[4,17,29,49,64,91,105]
 };
-const names={centaur:'Centaurs',reef:'Reef folk',giant:'Giants',dwarf:'Dwarves',broad:'Broadfolk',slender:'Willowfolk',stride:'Longstriders',reach:'Longreach folk'};
+const names={plume:'Cloudwings',grove:'Boughkin',gem:'Prismfolk',moss:'Caplings',centaur:'Centaurs',reef:'Reef folk',giant:'Giants',dwarf:'Dwarves',broad:'Broadfolk',slender:'Willowfolk',stride:'Longstriders',reach:'Longreach folk'};
 export function population(b){
  return Object.keys(populations).find(k=>populations[k].includes(b.id))||'human'
 }
@@ -148,7 +149,28 @@ function resident(Batch,i,b,kind){
   }
   if(big||small||horse)put('ball',brass,s*.89,3.55,0,.42,.29,.51)
  }
- if(fish){
+ if(kind==='plume'){
+  for(const s of [-1,1])for(let j=0;j<5;j++){
+   const x=s*(1.4+j*.35),y=4.6-j*.44;
+   B.bar(j%2?cream:'#8acce9',[s*.44,3.21,-.63],[x,y,-1.73],.26);
+   B.tri([s*.44,3.21,-.63],[x,y,-1.73],[x+s*.23,y+.79,-1.98],cream)
+  }
+  put('cylinder',brass,0,5.16,0,1.08,.18,1.09)
+ }else if(kind==='grove'){
+  for(const s of [-1,1]){
+   B.bar(timber,[s*.49,5,0],[s*.91,6.92,-.14],.14);
+   B.bar(timber,[s*.75,6.09,0],[s*1.54,6.45,0],.11);
+   for(const [x,y] of [[.91,6.92],[1.54,6.45],[.48,5.93]])put('round',b.cold?cream:'#80bf53',s*x,y,0,.43,.34,.41);
+   put('ball','#fec451',s*1.43,6.11,.21,.2,.23,.21)
+  }
+ }else if(kind==='gem'){
+  for(let j=-2;j<=2;j++)put('cone',j%2?'#55f1ed':'#c38bff',j*.38,5.86-.17*Math.abs(j),0,.34,2.1-.3*Math.abs(j),.34);
+  for(const s of [-1,1])put('cliff','#6386b6',s*.91,3.61,0,.52,.66,.65)
+ }else if(kind==='moss'){
+  put('round',cream,0,5.38,0,1.77,.31,1.61);
+  put('round',b.id%2?'#d34d60':'#5863c6',0,5.69,0,1.71,.89,1.55);
+  for(let j=0;j<8;j++)put('ball',cream,1.37*sin(j*.785),6.16,1.22*cos(j*.785),.24,.17,.24)
+ }else if(fish){
   put('cone','#ed6345',0,5.65,0,.43,1.37,.65);
   put('ball',skin,0,2.16,-1.38,.49,.51,1.37)
  }else if(big||small){
@@ -199,32 +221,45 @@ function resident(Batch,i,b,kind){
  mesh.material=mat;mesh.castShadow=false;group.add(mesh);group.userData.stride=angle;
  group.scale.setScalar((.88+.048*(i%4))*(big?2.13:small?.69:horse?1.18:1));return group
 }
+export function crowdSize(b,s){
+ const open=['ger','arctic','shelter','ranch','longhouse','hale'].includes(b.culture);
+ const urban=['loft','roma','white','babel','han','salon','stone','edo','paraty','chola','sumer','swahili'].includes(b.culture);
+ const base=s.kind==='ward'?s.n+1:s.kind==='farm'?4:s.kind==='capital'?18:
+   5+Math.min(7,Math.round(Math.sqrt(b.w*b.h)/670))+(s.kind==='port'?2:0);
+ return Math.max(3,Math.round(base*(open?.65:urban?1.19:1)*(population(b)==='giant'?.5:1)))
+}
 export function streetLife(scene,Batch,at){
  let people=[],home,wide;
  return (t,b,X,Z)=>{
-  const s=b?.sites.find(o=>['town','port','capital'].includes(o.kind)&&hypot(X-b.x-o.x,Z-b.y-o.z)<174);
+  const s=b?.districts.find(o=>['town','port','capital','farm','ward'].includes(o.kind)&&hypot(X-b.x-o.x,Z-b.y-o.z)<(o.kind==='capital'?255:174));
   if(s&&home!==b){
    for(const g of people){
     scene.remove(g);g.children[0].geometry.dispose();g.children[0].material.dispose()
    }
-   home=b;wide=population(b)==='giant';
-   const kind=population(b),quiet=['ger','arctic','shelter','ranch','longhouse'].includes(b.culture);
-   people=Array.from({length:kind==='giant'?3:quiet?4:6},(_,i)=>resident(Batch,i,b,kind));
-   for(const g of people)scene.add(g)
+   home=b;wide=population(b)==='giant';people=[]
+  }
+  const count=s?crowdSize(b,s):0;
+  while(people.length<count){
+   const g=resident(Batch,people.length,b,population(b));
+   people.push(g);scene.add(g)
   }
   for(const [i,g] of people.entries()){
-   g.visible=!!s;
-   if(!s)continue;
-   const L=s.kind==='capital'?62:45,a=t*4.1/L+i*2.4+1.02;
-   const u=(wide?3.4:4.35)*cos(a),v=L*sin(a);
-   const cross=i%2&&s.kind!=='capital';
-   const x=s.x+(cross?v:u),z=s.z+(cross?u:v);
+   g.visible=i<count;
+   if(!g.visible)continue;
+   const ward=s.kind==='ward',farm=s.kind==='farm',cap=s.kind==='capital';
+   const L=ward?s.end/2-3:farm?44:cap?94:i<6?45:s.kind==='port'?54:62;
+   const a=t*4.1/L+i*2.4+1.02,u=(wide?3:4)*cos(a),v=L*sin(a);
+   const cross=cap?i%3!==0:!farm&&!ward&&i%2;
+   let x=s.x+(cross?v:u),z=s.z+(cross?u:v);
+   if(ward)[x,z]=s.point(L+6+v,u);
+   if(cap){if(cross)z+=i%3===1?-24:104;else z+=43}
+   if(farm)z+=21;
    const stride=sin(5.2*t/g.scale.x+i)*(.11+.37*Math.abs(cos(a)));
    g.position.set(b.x+x,at(b,x,z)+.14,b.y+z);
-   g.rotation.y=cross?Math.atan2(L*cos(a),-3.9*sin(a)):Math.atan2(-3.9*sin(a),L*cos(a));
+   g.rotation.y=cross?Math.atan2(L*cos(a),-4*sin(a)):Math.atan2(-4*sin(a),L*cos(a))+(ward?Math.atan2(s.dx,s.dz):0);
    g.children[0].position.y=.075*Math.abs(stride);
    g.userData.stride.value=stride;
-   g.scale.y=g.scale.x*(1+.012*cos(4*t+i));
+   g.scale.y=g.scale.x*(1+.012*cos(4*t+i))
   }
  }
 }

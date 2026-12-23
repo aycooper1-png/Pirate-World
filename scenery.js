@@ -7,7 +7,7 @@ import {regionalWildlife} from './fauna.js';
 import {building,colors} from './heritage.js';
 import {buildDistrict} from './districts.js';
 import {character,ship} from './voyager.js';
-import {settlement} from './settlements.js';
+import {settlement,wardBuildings} from './settlements.js';
 import {wonderSite} from './wonders.js';
 // Bundled separately so Game Trial never downloads the 3D engine.
 import * as T from 'three';
@@ -194,10 +194,19 @@ function hill(b,x,z){
 function terrain(b,x,z,d){
  if(d<0)return max(-6,d*.16);
  let height=hill(b,x,z);
- for(const s of b.sites){
+ for(const s of b.districts){
   if(abs(s.x-x)>324||abs(s.z-z)>324)continue;
+  if(s.kind==='ward'){
+   const u=x-s.x,v=z-s.z;
+   const d=Math.max(Math.abs(u*s.dz-v*s.dx),Math.abs(u*s.dx+v*s.dz)-s.end/2);
+   if(d<145){
+    s.level??=hill(b,s.x,s.z);
+    height+=(s.level-height)*smooth((145-d)/86)
+   }
+   continue
+  }
   const distance=s.kind==='capital'?max(abs(s.x-x),abs(s.z-z)):hypot(s.x-x,s.z-z);
-  if(s.kind==='port')return min(5,d*.10)+height*smooth((distance-130)/194)*smooth((d-42)/305);
+  if(s.kind==='port'){if(distance<145)return min(5,d*.10)+height*smooth((distance-130)/194)*smooth((d-42)/305);height*=smooth((distance-130)/194);continue}
   if(distance>=324)continue;
   if(s.level===undefined)s.level=hill(b,s.x,s.z);
   const shelf=s.kind==='town'&&['andean','khmer','pueblo'].includes(b.culture)
@@ -718,8 +727,9 @@ function grove(b,I,J,level){
   if(grassOnly&&['town','desert','sakura','canal'].includes(b.type)&&abs(x)>26&&abs(x)<171&&abs(z)<181)continue;
   const path=roadDistance(b,x,z);
   if(path<(grassOnly?5.5:15))continue;
-  if(b.sites.some(s=>{
+  if(b.districts.some(s=>{
    const u=x-s.x,v=z-s.z;
+   if(s.kind==='ward')return abs(u*s.dz-v*s.dx)<40&&abs(u*s.dx+v*s.dz)<s.end/2+23;
    if(!grassOnly&&s.kind==='center'&&['town','desert','sakura','canal'].includes(b.type)&&abs(x)<183&&abs(z)<189)return true;
    if(s.kind==='capital')return (abs(u)<212&&abs(v)<212)||(abs(u)<46&&v>0&&v<320);
    if(s.kind==='town'||s.kind==='port'){
@@ -882,6 +892,8 @@ function district(b,s,i,detail){
   }
  }else if(['port','capital','manor','farm'].includes(s.kind)){
   buildDistrict(B,b,s,at,r,detail,settlement,plaza)
+ }else if(s.kind==='ward'){
+  wardBuildings(B,b,s,at,detail)
  }else if(s.kind==='town'){
   settlement(B,b,s.x,s.z,at,r,detail);
   if(detail)plaza(B,s.x,s.z,at,b)
@@ -978,9 +990,9 @@ function districtCache(scene){
    }
    const cliffs=use('p',()=>pinnacles(b));
    if(cliffs)for(const block of cliffs.userData.blocks)if(abs(X-block[0])<510&&abs(Z-block[1])<510)state.blocks.push(block);
-   for(let i=0;i<b.sites.length;i++){
-    const s=b.sites[i],d=hypot(X-s.x,Z-s.z);
-    if(d>2300)continue;
+   for(let i=0;i<b.districts.length;i++){
+    const s=b.districts[i],d=hypot(X-s.x,Z-s.z);
+    if(d>(s.kind==='ward'?1320:2300))continue;
     const near=d<(s.kind==='capital'?525:390);
     const m=use('s'+i+':'+near,()=>district(b,s,i,near));
     if(near)state.blocks.push(...m.userData.blocks);

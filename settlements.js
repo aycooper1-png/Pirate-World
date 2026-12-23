@@ -76,7 +76,7 @@ function extensions(B,b,x,z,ground,detail,site){
   candidates.push([sign*d,side*51,side>0?Math.PI:0],[side*51,sign*d,-side*Math.PI/2])
  }
  let count=0;
- const ends=[0,0,0,0];
+ const ends=[0,0,0,0],alleys=new Map();
  for(const [u,v,yaw] of candidates){
   if(count>=budget)break;
   const X=x+u,Z=z+v;
@@ -88,7 +88,26 @@ function extensions(B,b,x,z,ground,detail,site){
   building(B,b,X,h,Z,yaw,k,detail);
   B.blocks.push([X,Z,10.6*k+.6]);count++;
   const t=Math.abs(u)>Math.abs(v)?u:v,a=(t===u?0:2)+(t>0?1:0);
-  ends[a]=Math.max(ends[a],Math.abs(t))
+  ends[a]=Math.max(ends[a],Math.abs(t));
+  if(detail&&Math.min(Math.abs(u),Math.abs(v))===51){
+   const axis=Math.abs(u)>=Math.abs(v)?0:1;
+   const key=axis+','+Math.sign(u)+','+Math.sign(v);
+   const along=axis?v:u;
+   alleys.set(key,{axis,along,side:Math.sign(axis?u:v)})
+  }
+ }
+ // The second row opens onto the gap between rows. Run the lane
+ // back to the cross street, stopping at the last occupied frontage.
+ for(const {axis,along,side} of alleys.values()){
+  const point=(d,w)=>{
+   const t=Math.sign(along)*d,q=side*37.5+w;
+   const X=x+(axis?q:t),Z=z+(axis?t:q);
+   return [X,ground(X,Z)+.17,Z]
+  };
+  for(let d=5;d<Math.abs(along);d+=4){
+   const a=point(d,-1.8),c=point(d,1.8),e=point(d+4,1.8),f=point(d+4,-1.8);
+   B.tri(a,c,e,'#ab885f');B.tri(a,e,f,'#ab885f')
+  }
  }
  if(detail)ends.forEach((end,i)=>{
   const point=(d,w)=>{
@@ -101,4 +120,27 @@ function extensions(B,b,x,z,ground,detail,site){
    B.tri(A,C,D,c);B.tri(D,E,A,c)
   }
  })
+}
+
+// Pair doors across a lane. A hall and lamps mark the far court.
+export function wardBuildings(B,b,s,at,detail){
+ const yaw=Math.atan2(s.dx,s.dz);
+ const [wall,wood,roof,accent,edge]=colors(b);
+ for(let i=0;i<s.n;i++)for(const side of [-1,1]){
+  const [x,z]=s.point(36+i*s.step,side*22);
+  const k=.78+.12*Math.abs(Math.sin(x+z));
+  building(B,b,x,at(x,z),z,yaw-side*Math.PI/2,k,detail,i===s.n-1&&side===1);
+  B.blocks.push([x,z,10.6*k+.6]);
+  if(!detail)continue;
+  const d=36+i*s.step;
+  const p=(u,v)=>{const [a,c]=s.point(d+u,side*v);return [a,at(a,c)+.13,c]};
+  const a=p(-2,4),c=p(2,4),e=p(2,16),f=p(-2,16);
+  B.tri(a,c,e,'#b79064');B.tri(a,e,f,'#b79064');
+  if(i===0||i===s.n-1){
+   const [X,Y,Z]=p(-7,8);
+   B.part('cylinder',wood,X,Y+3,Z,.22,6,.22);
+   B.part('ball',edge,X,Y+6,Z,.81,1,.81);
+   B.part('roof',roof,X,Y+7,Z,1,.7,1)
+  }
+ }
 }

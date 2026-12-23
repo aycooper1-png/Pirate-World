@@ -61,10 +61,10 @@ function model(Batch,entry,air){
   }
   group.scale.setScalar(is('condor','eagle','vulture')?1.33:is('robin','swallow','honeycreeper')?.64:.93)
  }else{
-  const trunk=is('elephant','mammoth'),low=is('monitor','tortoise','gecko'),fluffy=is('sheep','alpaca','poodle');
+  const trunk=is('elephant','mammoth'),low=is('shellback','pangolin','monitor','tortoise','gecko'),fluffy=is('sheep','alpaca','poodle');
   const tall=is('llama','alpaca','camel','horse','donkey','deer','elk','gazelle');
   const h=low?.42:tall?1.93:1.29,H=h+(tall?1.33:low?.14:.56),X=tall?1.38:1.14;
-  const size=trunk?1.52:is('cat','hare','fox','monkey','badger','raccoon','gecko')?.68:is('yak','bison','muskox','bear','elk','camel','longhorn','horse')?1.13:.86;
+  const size=is('sunhare','snowhare','redpanda')?.63:trunk?1.52:is('cat','hare','fox','monkey','badger','raccoon','gecko')?.68:is('yak','bison','muskox','bear','elk','camel','longhorn','horse')?1.13:.86;
   group.scale.setScalar(size);
   const dark=is('panda','fox','raccoon','horse','yak')?ink:coat;
   ball(coat,0,h,0,1.48,low?.45:trunk||fluffy?1.03:.83,.79);
@@ -102,6 +102,33 @@ function model(Batch,entry,air){
   if(trunk){
    line(coat,[1.7,H,0],[2,.36,0],.25);line(coat,[2,.36,0],[2.49,.47,0],.19)
   }
+  if(is('sunhare','snowhare')){
+   for(const s of [-1,1]){
+    ball(coat,X-.13,H+.97,s*.38,.25,.86,.24);
+    ball('#fba083',X+.02,H+1,s*.38,.14,.69,.15)
+   }
+   ball(cream,-1.39,h+.27,0,.49,.51,.49)
+  }
+  if(is('pangolin')){
+   for(let j=-3;j<=3;j++)for(const s of [-1,0,1])
+    body.part('cone',j%2?'#945939':'#d89349',j*.38,h+.77-s*s*.28,s*.51,.42,.82,.46);
+   line(coat,[-1,h,0],[-2.8,.38,0],.39)
+  }
+  if(is('glowmoth')){
+   for(const s of [-1,1]){
+    ball('#30cfbe',.22,.39,s*.87,.93,.19,.89);
+    ball('#fff68c',.28,.53,s*1.09,.34,.1,.35);
+    line(ink,[.83,.53,0],[1.44,1.13,.45*s],.05)
+   }
+  }
+  if(is('redpanda')){
+   for(const s of [-1,1])ball(cream,X+.21,H+.28,s*.54,.27,.18,.16);
+   for(let j=0;j<7;j++)ball(j%2?cream:coat,-1.34-j*.27,h+.13*j,0,.39,.37,.37)
+  }
+  if(is('shellback')){
+   ball('#008377',-.15,h+.39,0,1.29,.91,.89);
+   for(let j=-1;j<=1;j++)body.part('cone','#ffb47d',j*.5,h+1.29,0,.23,.81,.27)
+  }
   if(fluffy)for(let i=-1;i<=1;i++)ball(coat,i*.69,h+.43,0,.74,.76,.91);
   if(is('camel','bison','yak','muskox'))ball(coat,is('camel')?-.2:.58,h+.59,0,.82,.83,.74);
   if(is('lion'))ball('#84391f',.78,H,0,.61,.99,.99);
@@ -137,12 +164,22 @@ export function regionalWildlife(Batch,scene,elevation,nearby){
   }
   current=b;key=null;paths=[];
   cast=b?residents[b.culture].split(' ').map((entry,i)=>model(Batch,entry,i===2)):[];
+  if(b){
+   const species=b.cold?'snowhare:fff7ea':b.dry?'sunhare:f6c777':
+    ['coral','palm','canal'].includes(b.type)?'shellback:57b7af':
+    ['forest','sakura','pine'].includes(b.type)?'redpanda:de5626':
+    ['spore','crystal','sky'].includes(b.type)?'glowmoth:ffee71':'pangolin:c47a41';
+   for(const size of [1,.61]){
+    const animal=model(Batch,species,species.startsWith('glowmoth'));
+    animal.userData.base*=size;cast.push(animal)
+   }
+  }
   for(const a of cast){a.visible=false;scene.add(a)}
  }
  function locate(b,x,z){
   lastX=x;lastZ=z;
   let ax=Math.round(x/384)*384,az=Math.round(z/384)*384,d=155,street=false;
-  for(const s of b.sites){
+  for(const s of b.districts){
    const dist=hypot(x-s.x,z-s.z);
    if(dist<d){ax=s.x;az=s.z;d=dist;street=s.kind==='town'}
   }
@@ -162,7 +199,15 @@ export function regionalWildlife(Batch,scene,elevation,nearby){
     paths[+(side>0)]=[X,Z];break
    }
   }
-  paths[2]=[ax,az,street]
+  paths[2]=[ax,az,street];
+  // Leave busy town squares to pedestrians. Find a sheltered pair of
+  // feeding grounds for an adult and its young further along the trail.
+  for(const [u,v] of [[-8,59],[8,-63],[19,13],[-21,22],[14,-32],[-41,-6]]){
+   const X=ax+u,Z=az+v;
+   if(coastDistance(b,X,Z)<17||blocks.some(([a,c,r])=>hypot(a-X,c-Z)<r+10))continue;
+   if(Math.abs(elevation(b,X+5,Z)-elevation(b,X-5,Z))>3)continue;
+   paths[3]=[X,Z];paths[4]=[X+4,Z+2];break
+  }
  }
  let phase=0,previous;
  return (time,land,X,Z,m=wild)=>{
@@ -174,7 +219,7 @@ export function regionalWildlife(Batch,scene,elevation,nearby){
   if(!b)return;
   const x=X-b.x,z=Z-b.y;
   if(!key||hypot(lastX-x,lastZ-z)>12)locate(b,x,z);
-  for(let i=0;i<3;i++){
+  for(let i=0;i<cast.length;i++){
    const actor=cast[i],path=paths[i];
    actor.visible=!!path;
    if(!path)continue;
@@ -188,13 +233,13 @@ export function regionalWildlife(Batch,scene,elevation,nearby){
    crest.scale.setScalar(power*(.86+.17*pulse));
    if(crest.material.emissive)crest.material.emissive.copy(m.glow).multiplyScalar(.46+.54*pulse);
    actor.scale.set(1+play*.21,1+dark*.41+play*.12*sin(t*6),1+play*.21).multiplyScalar(actor.userData.base);
-   if(i===2){
-    const a=t*.38+b.id,r=path[2]?6:22,px=u+r*sin(a),pz=v+22*cos(a);
-    actor.position.set(b.x+px,elevation(b,px,pz)+(path[2]?10:32)+2*sin(2*a),b.y+pz);
+   if(i===2||actor.name==='glowmoth'){
+    const a=t*.38+b.id+i,r=i>2?4:path[2]?6:22,px=u+r*sin(a),pz=v+(i>2?4:22)*cos(a);
+    actor.position.set(b.x+px,elevation(b,px,pz)+(i>2?4:path[2]?10:32)+2*sin(2*a),b.y+pz);
     actor.rotation.set(.16,Math.atan2(22*sin(a),r*cos(a)),.04*cos(a),'YXZ');
     left.rotation.x=sin(7*t)*(.44+.29*cos(a*3));right.rotation.x=-left.rotation.x
    }else{
-    const a=t*(i?.53:.42)+i*PI+b.id*.5,px=u+1.84*sin(a),pz=v+2.53*cos(a);
+    const a=t*(i?.53:.42)+(i>2?i*.3:i*PI)+b.id*.5,px=u+1.84*sin(a),pz=v+2.53*cos(a);
     const stride=sin(t*(i?6:5)+i);
     actor.position.set(b.x+px,elevation(b,px,pz),b.y+pz);
     actor.rotation.y=Math.atan2(2.53*sin(a),1.84*cos(a));
