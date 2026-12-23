@@ -1,5 +1,26 @@
 # Independent comparison of the island revisions
 
+## Realistic vegetation · v24
+
+Independent design review compared Coconut Cay and Little Pearl along the approach from Shell Garden toward Signal Point, and Orchid House and Springtide around the falls. Open palm trunks preserve long views to sea. Bamboo leaves now frame the slope where animals cross. Approaching the forest reveals flared roots and different ground plants on the mountain.
+
+The civic audit against `75cdd74` and the route survey found unchanged geography, buildings and access. The five capital gates stayed open. The 17 existing supply flags and 19 steep-road flags remain. An independent reviewer compared the same first-person views at 1180 ms, pitch .245, in landscape and portrait.
+
+| Island | Grade | Observation |
+| --- | --- | --- |
+| Orchid House | A | Jointed stems, spreading leaf sprays and an open sightline to wildlife. [Before](gallery/bamboo-v23.jpg) · [After](gallery/bamboo-v24.jpg) |
+| Green Cathedral | A | Rooted trees and grass aligned to the hillside. [Before](gallery/woodland-v23.jpg) · [After](gallery/woodland-v24.jpg) |
+| Coconut Cay | A | Arching palm fronds and distinct understory groups |
+| Mirage | A | Ringed palms, dune plants and long shadows restored after a material correction |
+| Petalwind | B | Tilted blossoms and ferns below cherry branches |
+| Glass Harbor | B | Bushes replace hovering clumps. Some bright greens remain |
+| Rainwick | B | Exposed pine roots and open forest floor |
+| Bellwater | B | Visible marsh channel and stilt roots |
+| Wolfsnow | B | Sparse tussocks in snow, clear wildlife silhouette |
+| Brasshorn | B | Seed heads against the open meadow, still angular at close range |
+
+Additional context views earned B for Sugarcap (gills corrected on small caps), Little Pearl (coastal palms) and Cinder Relay (desert rosettes, distant cacti in haze). Other locations received B by shared vegetation family, without individual camera checks. The browser tests used software rendering.
+
 ## Painted trees · v23
 
 Baseline `446c9a5`. The independent design review compared Petalwind with Springtide and Orchid House. Blossom crowns frame the approach to the gates and leave an opening for the carp above the shrine. Glass Harbor keeps a tall cypress skyline over its channels, distinct from Bellwater’s marsh. No planting, routes, collision rules, encounters or island data changed. The independent civic review confirmed matching building counts, lanes and gates. Existing steep-road and supply flags remain.

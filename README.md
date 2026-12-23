@@ -7,6 +7,8 @@ Open **Chart → Look** to switch between **Painted** (the default) and **Realis
 Painted trees use tapered branches and clusters of painted leaves and blossoms. Compare the [Petalwind grove](gallery/grove-pirate.jpg) and [Glass Harbor cypresses](gallery/cypress-pirate.jpg) with the [previous version](VERDICT.md).
 
 Realistic adds photographed ground, brick, stone and bark, photographed leaves on grown trees, and a natural sky, sea and light. Geography, people, animals, boats and saves are the same in both looks. It costs roughly twice as much per frame as Painted, so choose **Graphics · Lite** if it stutters. Painted loads none of the new pictures. See the [independent review](REALISM-REVIEW.md).
+Realistic vegetation includes jointed bamboo, palm fronds, ribbed cacti, gilled mushrooms, exposed roots and ground plants on the terrain slope. Compare [Orchid House before](gallery/bamboo-v23.jpg) and [after](gallery/bamboo-v24.jpg). Run `node vegetation-test.cjs` for mesh checks. See `wild-plants.js` for the procedural species.
+
 
 - realism.js holds the switch, the picture layers, the light and the finishing pass. realism-world.js paints the land, buildings, sky and sea. photo-trees.js grows the trees.
 - `textures/surface.jpg` stacks ten square pictures from top to bottom: grass, sand, cliff, paving, foliage, wood, roof tile, brick, sea and bark. `textures/normal.jpg` holds the matching relief. `textures/foliage.webp` holds the leaves, blossom and grass blades.

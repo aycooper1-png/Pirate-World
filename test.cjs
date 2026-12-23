@@ -62,7 +62,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const target=await p.evaluate(projectPoint,site);
   assert.ok(target.z>scale);
   await travel(target,'Petalwind');
-  await p.click('nav a');await p.click('footer a');await place('Petalwind');
+  await p.click('nav a');await Promise.all([p.waitForURL('http://127.0.0.1:8765/'),p.click('footer a')]);await place('Petalwind');
   assert.deepEqual(errors,[]);await p.close();console.log(width,height,'steering, coastline, local and world charts, tap travel, reload and title passed')
  }}finally{await browser.close()}
 })()

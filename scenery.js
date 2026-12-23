@@ -6,6 +6,7 @@ import {painted,spray,tuft,uvFor,offsetsFor} from './botany.js';
 import {paintFrame,cloudStrip} from './illustration.js';
 import {REAL,photoFrame,material,surfaces,reliefs,cost} from './realism.js';
 import {realSurfaces,realSky,realSea} from './realism-world.js';
+import {specimen} from './wild-plants.js';
 import {photoTree,photoCrown,photoGrass,foliage} from './photo-trees.js';
 import {pageant} from './pageant.js';
 import {bestiary,legend} from './bestiary.js';
@@ -285,11 +286,16 @@ function terrain(b,x,z,d){
  return min(5,d*.126)+natural+(target-natural)*strength
 }
 // Sample the actual triangle underfoot, even on steep mountains.
-function elevation(b,x,z){
+function elevation(b,x,z,slope){
  const i=Math.floor(x/grid)*grid,j=Math.floor(z/grid)*grid,u=(x-i)/grid,v=(z-j)/grid;
  const at=(p,q)=>terrain(b,p,q,coastDistance(b,p,q));
  const a=at(i,j),d=at(i+grid,j+grid);
- return max(.08,a*(1-max(u,v))+d*min(u,v)+abs(u-v)*(u>v?at(i+grid,j):at(i,j+grid)))
+ const corner=u>v?at(i+grid,j):at(i,j+grid);
+ if(slope){
+  slope[0]=(u>v?corner-a:d-corner)/grid;
+  slope[1]=(u>v?d-corner:corner-a)/grid
+ }
+ return max(.08,a*(1-max(u,v))+d*min(u,v)+abs(u-v)*corner)
 }
 // Neighboring sections of the mountain divide meet along uneven seams.
 // The visible surface is the upper envelope of those triangles.
@@ -649,14 +655,23 @@ if(REAL){sprigs.onBeforeCompile=real.greens(true);sprigs.customProgramCacheKey=(
 // Which photographed tree stands in for each painted one.
 const icyLand=b=>b.cold||['snow','crystal'].includes(b.type)||b.biome==='snow'||b.biome==='crystal';
 const aridLand=b=>!icyLand(b)&&(b.dry||['cactus','desert','ridge','volcano'].includes(b.type)||['cactus','desert','mesa','savanna'].includes(b.biome));
+// Solid specimens carry vein coordinates, not cutout UVs. Keep alpha
+// testing off in their shadow pass so stems and fronds cast full shadows.
+const solidPlant=REAL?sprigs.clone():null;
+if(REAL){
+ solidPlant.alphaTest=0;solidPlant.onBeforeCompile=sprigs.onBeforeCompile;
+ solidPlant.customProgramCacheKey=()=>'solid-plant'
+}
 const acacia=[.62,.58,.2],bluegum=[.36,.60,.56];
 function realTree(type,style,near,icy=false){
  const seed=style*77+type.length*13+5;
+ if(['palm','desert','canal'].includes(type))return specimen('palm',seed,near,style);
+ if(['bamboo','spore','cactus'].includes(type))return specimen(type,seed,near,style);
  if(type==='sakura')return photoTree('blossom',seed,near,{size:.86,tint:['#ffffff','#fff4f6','#ffd9e0'][style%3]});
  if(type==='pine'||type==='snow'||type==='tundra')return photoTree('pine',seed,near,{size:type==='snow'?.8:.9,snow:type==='snow'||icy,tint:['#d8e4d0','#e6efdc','#c9dcd6','#f0e2c4','#cfe0d2'][style]});
  if(type==='cypress')return photoTree('column',seed,near,{size:.86,tint:'#a9bb9a'});
  if(type==='savanna')return photoTree('spread',seed,near,{size:.92,tint:acacia,dye:true,flat:.36});
- if(type==='marsh')return photoTree('spread',seed,near,{size:.72,tint:'#b9cbb0'});
+ if(type==='marsh')return photoTree('spread',seed,near,{size:.72,marsh:true,tint:'#b9cbb0'});
  if(type==='cloudwood')return photoTree('oak',seed,near,{size:1.28,tint:'#b4cdb0'});
  if(type==='sky')return photoTree('ash',seed,near,{size:.9,tint:'#d5f0dc'});
  if(['town','forest'].includes(type)){
@@ -670,18 +685,25 @@ function plantPhotos(m,B,near){
  for(const p of B.photo||[]){if(!groups.has(p[0]))groups.set(p[0],[]);groups.get(p[0]).push(p)}
  for(const [kind,list] of groups){
   const key='planted:'+kind+near;
-  if(!orchard.has(key))orchard.set(key,kind.startsWith('clump:')?photoCrown(kind.slice(6),near,list[0][6]):photoTree(kind,21,near,{tint:'#fff2f5'}));
-  const it=new T.InstancedMesh(orchard.get(key),sprigs,list.length);
+  if(!orchard.has(key))orchard.set(key,
+   kind==='coconut'?specimen('palm',34,near):kind==='rush'?photoGrass(rand(552),{habitat:'bog',tall:1.08}):
+   kind==='dune'?photoGrass(rand(231),{habitat:'meadow',dye:true,tint:[.78,.66,.32],tall:.82}):
+   kind.startsWith('clump:')?photoCrown(kind.slice(6),near,list[0][6]):photoTree(kind,21,near,{tint:'#fff2f5'}));
+  const it=new T.InstancedMesh(orchard.get(key),kind==='coconut'?solidPlant:sprigs,list.length);
   list.forEach(([,x,y,z,k,a],i)=>{tmp.position.set(x,y,z);tmp.rotation.set(0,a,0);if(Array.isArray(k))tmp.scale.set(...k);else tmp.scale.setScalar(k);tmp.updateMatrix();it.setMatrixAt(i,tmp.matrix)});
   it.instanceColor=new T.InstancedBufferAttribute(new Float32Array(list.length*3),3);
   it.castShadow=it.receiveShadow=near;m.add(it)
  }
 }
-const realGrass=b=>{
- const snow=icyLand(b),arid=aridLand(b)||b.biome==='prairie';
- return photoGrass(rand(571+b.style),{dye:snow||arid,tint:snow?[.66,.62,.52]:arid?[.80,.58,.24]:b.biome==='marsh'?'#c5d3a0':'#e9f2c4',tall:b.biome==='prairie'?1.7:snow?.7:1,
-  flower:arid||snow?null:b.type==='sakura'?'#f2c3d2':['#e8c544','#efeade','#c8604f','#8f7bc0','#e0a04a'][b.style]})
-};
+function realGrass(b,patch){
+ const snow=icyLand(b),arid=aridLand(b),prairie=b.biome==='prairie',wet=b.biome==='marsh';
+ const habitat=snow?'frost':arid?'scrub':prairie?'meadow':wet?'bog':
+  ['palm','coral','canal'].includes(b.biome)?'palm':patch===1?'fern':'bush';
+ const flower=arid||snow||patch===2?null:b.type==='sakura'?'#ffd4da':['#f0c65c','#fff6da','#e78560','#b68ce4','#eed382'][b.style];
+ return photoGrass(rand(571+b.style+patch*701),{habitat:patch?habitat:'',flower,dye:snow||arid||prairie,
+  tint:snow?[.66,.62,.52]:arid||prairie?[.80,.58,.24]:wet?'#c5d3a0':'#e9f2c4',
+  tall:prairie?1.34:snow?.68:arid?.88:.96})
+}
 const orchard=new Map();
 // Swept stems have flared roots and narrow tips. Share the bend and
 // branch endpoints at both distances so the grove doesn't jump on approach.
@@ -898,6 +920,8 @@ function strangeTree(kind,detail){
 }
 function grove(b,I,J,level){
  const grassOnly=level===3,side=grassOnly?48:144;
+ const slope=REAL&&grassOnly?[]:null;
+ const patch=slope?Math.floor(rand(1441+I*47131+J*7919+b.id*941)()*3):0;
  const r=rand(31201*b.id+Math.imul(196613,I)+72577*J+2026),list=[],tones=[];
  const sparse=['tundra','mesa','savanna'].includes(b.biome)||['cactus','desert','volcano','ridge','coral','crystal'].includes(b.type);
  const count=grassOnly?(sparse||b.type==='snow'?33:115):sparse?7:b.type==='forest'?30:16;
@@ -921,29 +945,36 @@ function grove(b,I,J,level){
    if(grassOnly)return s.kind==='town'&&abs(u)<69&&abs(v)<69;
    return u*u+v*v<(s.kind==='town'?100:120)**2||(abs(u)<34&&v>0&&v<211)
   }))continue;
-  const h=level===0?terrain(b,x,z,coastDistance(b,x,z)):elevation(b,x,z);
+  const h=level===0?terrain(b,x,z,coastDistance(b,x,z)):elevation(b,x,z,slope);
   tmp.position.set(x,h,z);tmp.rotation.set(0,a,0);
   const size=k*(grassOnly?.91:1.02+.42*field);
   tmp.scale.set(size,size*(grassOnly?1:1.1+.25*sin(x)),size);
   const m=realm(b,x,z);
   tones.push(m.dark,m.magic,m.play);
   tmp.scale.y*=1+.32*m.magic+.29*m.dark;
-  tmp.updateMatrix();list.push(...tmp.matrix.elements)
+  tmp.updateMatrix();
+  if(slope){
+   // Shear the foot of the clump onto the rendered triangle. Vertical
+   // stems stay upright even on the flanks of a mountain.
+   const e=tmp.matrix.elements;
+   e[1]=e[0]*slope[0]+e[2]*slope[1];e[9]=e[8]*slope[0]+e[10]*slope[1]
+  }
+  list.push(...tmp.matrix.elements)
  }
  if(!list.length)return null;
  const zone=realm(b,(I+.5)*side,(J+.5)*side);
  const alt=!grassOnly&&rand(Math.imul(I,187169)+Math.imul(J,281947)+b.id*7919+89611)()<zone.power*.78;
  const kind=zone.play>.48?'candy':zone.dark>.39?'thorn':'gem';
  const icy=REAL&&icyLand(b),arid=REAL&&aridLand(b);
- const key=alt?kind+level+(icy?'ice':arid?'dry':''):b.biome+':'+b.style+':'+level+(icy?'ice':arid?'dry':'');
+ const key=slope?b.biome+":"+b.style+":under"+patch+":"+icy+":"+arid:alt?kind+level+(icy?'ice':arid?'dry':''):b.biome+':'+b.style+':'+level+(icy?'ice':arid?'dry':'');
  if(REAL&&!orchard.has(key)){
   const near=level===2,g=alt&&icy&&kind!=='thorn'?photoTree('pine',61,near,{size:.86,snow:true,tint:'#c9dcd8'}):alt?(kind==='thorn'?photoTree('bare',91,near,{size:.95}):kind==='candy'?photoTree('blossom',37,near,{size:1.05}):arid?photoTree('spread',53,near,{size:.8,tint:[.50,.56,.36],dye:true,flat:.42}):photoTree('ash',53,near,{size:.95,tint:bluegum,dye:true})):
-   grassOnly?realGrass(b):realTree(b.biome,b.style,near,icy);
+   grassOnly?realGrass(b,patch):realTree(b.biome,b.style,near,icy);
   if(g)orchard.set(key,g)
  }
  if(!orchard.has(key))orchard.set(key,alt?strangeTree(kind,level===2):grassOnly?grass(b,rand(571)):flora(b.biome,b.style,rand(159+b.style),level===2));
- if(REAL&&!alt&&!grassOnly&&b.biome==='spore')orchard.get(key).attributes.mat?.array.fill(14); // mushrooms keep their colours
- const geo=orchard.get(key),m=new T.InstancedMesh(geo,geo.userData.photo?sprigs:geo.attributes.uv?painted(leaves):leaves,list.length/16);m.instanceMatrix.array.set(list);
+
+ const geo=orchard.get(key),m=new T.InstancedMesh(geo,geo.userData.solidPlant?solidPlant:geo.userData.photo?sprigs:geo.attributes.uv?painted(leaves):leaves,list.length/16);m.instanceMatrix.array.set(list);
  m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(tones),3);
  m.castShadow=level===2;m.receiveShadow=level>=2;return m
 }
@@ -1125,11 +1156,17 @@ function littoral(b,I,J){
     if(ice)B.part('ball','#e5faff',x,y+.19*w,z,w*.95,.46*w,.72*w,i)
    }
   }else if(d>27&&!ice&&!lava){
-   if(d>42&&r()<.15&&['palm','coral'].includes(b.biome))palm(B,X,h,Z,.72,r);
+   if(d>42&&r()<.15&&['palm','coral'].includes(b.biome)){
+    if(REAL){
+     (B.photo??=[]).push(['coconut',X,h,Z,.56,field*4]);
+     for(let n=0;n<10;n++)r(); // match palm's placement stream
+    }else palm(B,X,h,Z,.72,r)
+   }
+   if(REAL)(B.photo??=[]).push([b.wet?'rush':'dune',X,h,Z,.82+field*.09,X+Z]);
    const reeds=b.wet?'#468951':b.dry?'#c9943d':'#99ab54';
    for(let i=0;i<22;i++){
     const a=i*2.4,x=X+2.8*sin(a)*r(),z=Z+2.8*cos(a)*r(),y=h+1+r()*2.2;
-    B.tri([x-.26,h-.52,z],[x+.21,h-.5,z+.15],[x+2*sin(a),y,z+cos(a)],i%4?reeds:'#ead88b')
+    if(!REAL)B.tri([x-.26,h-.52,z],[x+.21,h-.5,z+.15],[x+2*sin(a),y,z+cos(a)],i%4?reeds:'#ead88b')
    }
    if(zone.magic>.38)for(let i=0;i<3;i++)B.part('ball',zone.glow,X+sin(i*3)*2,h+2.16,Z+cos(i*3)*2,.46,.44,.42)
   }else if(d>10&&!ice&&r()<.16){
@@ -1144,8 +1181,8 @@ function littoral(b,I,J){
    B.part('ball',c,X,h+.09,Z,.33,.18,.33)
   }
  }
- if(!B.p.length)return null;
- const m=B.finish(scenery);m.castShadow=false;return m
+ if(!B.p.length&&!B.photo)return null;
+ const m=B.finish(scenery);if(REAL)plantPhotos(m,B,false);m.castShadow=false;return m
 }
 function districtCache(scene,settings){
  const nearby=new Map();

@@ -141,6 +141,16 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad}){
   transformed.y+=instanceColor.b*sin(breeze*2.2+origin.z)*min(1.4,bark*.065);
   transformed.xz*=1.-.24*instanceColor.r*step(mat,8.5);
   transformed.z+=sin(1.4*breeze+origin.x*.11)*position.y*.018;
+  // Patchy ground cover. Nearby grass remains in place between rosettes.
+  if(mat>13.15&&mat<13.4){
+   float belt=sin(origin.x*.35+origin.z*.24)*cos(origin.z*.42);
+   transformed*=.48+.68*smoothstep(-.4,.56,belt);
+  }
+  // Wind moves across a stand. Low stems stay anchored while tips flutter.
+  float windPhase=breeze*2.65+origin.x*.13+origin.z*.21;
+  float flex=smoothstep(0.,1.5,bark)*(1.-smoothstep(2.,6.,bark))*step(11.5,mat);
+  transformed.xz+=vec2(.135,.066)*flex*sin(windPhase+position.z*.63);
+  if(mat>9.5&&mat<11.5)transformed.z+=.095*sin(windPhase*1.6+position.x*.83+position.y*.48);
   foliage=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
   trunk=(modelMatrix*vec4(origin,1.)).xyz;own=position;stuff=mat;bend=instanceColor;lay=mat3(instanceMatrix)*normal;
   heart=(modelMatrix*vec4(origin,1.)).xyz+vec3(0.,min(position.y,12.)*.82*length(instanceMatrix[1].xyz),0.);
@@ -159,7 +169,7 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad}){
  float d=dot(rel,r)/max(dot(r,r),.001);
  if(d<1.&&length(rel-d*r)<5.5)discard;
  // a tree standing between the camera and the pirate steps aside whole
- if(stuff<11.5||stuff>13.5){
+ if(stuff<11.5||stuff>13.5||abs(stuff-12.75)<.05||abs(stuff-13.1)<.04){
   vec2 t2=trunk.xz-cameraPosition.xz;float along=clamp(dot(t2,r.xz)/max(dot(r.xz,r.xz),.01),0.,.92);
   float gap=length(t2-along*r.xz);
   if(gap<7.+5.*fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2)))*43758.5))discard;
@@ -183,8 +193,16 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad}){
   vec3 leaf=pig*mix(1.,.62+.8*wash.r,.75);
   leaf=mix(leaf,leaf*vec3(1.18,1.,.62),smoothstep(.45,.75,wash.b)*.4);
   if(stuff>10.5&&stuff<11.5)leaf=mix(leaf*.75,vec3(.72,.78,.84),smoothstep(-.1,.75,normalize(lay).y+.35*(wash.g-.5)));
-  if(stuff>11.5&&stuff<12.5)leaf*=1.15+2.1*smoothstep(-.1,1.3,own.y);else leaf*=vec3(.95,.88,.86);
+  if(stuff>11.5&&stuff<12.5)leaf*=1.05+1.95*smoothstep(-.25,1.24,own.y);else leaf*=vec3(.95,.88,.86);
   leaf*=mix(1.,.42+.62*smoothstep(1.,10.,length((foliage-heart)*vec3(1.,1.2,1.))),grade);
+  #ifdef USE_MAP
+   if(stuff>13.05&&stuff<13.4){
+    float width=abs(vMapUv.x);
+    float ribs=sin(104.*vMapUv.y-11.*width);
+    leaf*=.61+.49*vMapUv.y+.19*width+.085*ribs;
+    leaf+=vec3(.073,.091,.02)*(1.-smoothstep(.01,.068,width));
+   }
+  #endif
   float petals=smoothstep(.02,.14,pig.r-pig.g)*smoothstep(-.1,.02,pig.b-pig.g);
   diffuseColor.rgb=leaf*(.92+.75*petals);
  }else if(abs(stuff-9.)<.3){
