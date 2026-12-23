@@ -1,8 +1,20 @@
 # Pirate World
 
-## Characters and wildlife
+## Daily life and graphics
 
-[Compare seven matched views](https://aycooper1-png.github.io/Pirate-World/portraits/) or open **Chart → Field guide → Visit a wanderer** in 3D. The 24 original travelers each follow one market route. The Golden Oriole sails off Little Pearl. The guide puts you near the traveler in first person. Use the eye button or V to return to third person.
+[Play](https://aycooper1-png.github.io/Pirate-World/) · [Field notes with 12 game views](https://aycooper1-png.github.io/Pirate-World/fieldnotes/) · [Independent review](LIFE-REVIEW.md)
+
+Open **Chart** to change the graphics setting. Lite reduces crowd size, vegetation range, model detail and resolution, and disables real-time shadows. Balanced starts with adaptive resolution and shadows. Ultra increases the resolution budget and shadow detail, extends vegetation coverage and adds costume and animal detail. Ultra uses more GPU time and memory. The setting is saved locally when the browser allows it.
+
+**Chart → Field guide** offers a wildlife viewpoint for each island. **Visit a wanderer** shows the current stop or sailing destination when the guide opens. Sixteen original travelers stay local. Eight travel to a second market during each six-minute day. Market-to-ship transfers happen between scenes. Each ship crosses real open water. The guide briefly holds the traveler in view and then eases back onto the timetable.
+
+The game animates the nearest active district. Local jobs, clothing, ages and proportions come from deterministic variations. Pauses represent work, meals and conversation. Overnight departures stand in for sleep. These routines do not simulate distant households, inventories or purchases. This pass leaves character creation for later.
+
+Run `node quality-test.cjs`, `node visitors-test.cjs` and `node fieldnotes.cjs` with the game served on port 8765 and CHROME set. The last command refreshes the screenshot gallery.
+
+## Previous character study
+
+[Compare seven matched views](https://aycooper1-png.github.io/Pirate-World/portraits/) or open **Chart → Field guide → Visit a wanderer** in 3D. Each traveler has a home market. The Golden Oriole sails off Little Pearl. The guide puts you near the traveler in first person. Use the eye button or V to return to third person.
 
 The game uses original geometry. No external model files or gallery images load during play. See the [character review](CHARACTER-REVIEW.md). Run `node visitors-test.cjs` with the game served on port 8765 to verify guide arrivals. For comparison screenshots, place commit c33430a in a sibling directory named `v17`, serve the parent on localhost port 8721 and run `node portraits.cjs` from `pirate` with CHROME set.
 

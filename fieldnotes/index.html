@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Field notes · Pirate World</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1190px;padding:clamp(16px,4vw,52px);background:#0d2131;color:#f9edd7;font:16px/1.5 system-ui}
+a{color:#ffd785;text-underline-offset:5px}
+h1,h2{font:normal clamp(31px,5vw,60px)/1.16 Georgia;margin:14px 0}
+h2{font-size:28px;margin-top:36px}
+nav,figcaption{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+small,nav{color:#93d2cb;font-size:13px;letter-spacing:.08em}
+p{max-width:72ch;color:#c5d6db}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(405px,100%),1fr));gap:21px}
+figure{margin:0;background:#153346;border:1px solid #325367;border-radius:13px;overflow:hidden}
+img{width:100%;display:block;aspect-ratio:980/610}
+figcaption{padding:12px 15px;flex-wrap:wrap;gap:5px}
+b{font:normal 20px Georgia}
+</style>
+<nav>PIRATE WORLD · 19 <a href="../">Set sail ↗</a></nav>
+<h1>Markets and migrating skies</h1>
+<p>These are views from the game on Balanced. Follow an island link to explore in 3D. The clock keeps moving, so the streets and sea may look different when you arrive.</p>
+<h2>Above the rooftops</h2>
+<p>Open Chart → Field guide and select an island. The wildlife button takes you to a viewing spot for its local flier.</p>
+<section id="wings"></section>
+<h2>A day in the markets</h2>
+<p>Compare Petalwind at noon and midnight. Most stalls grow quiet after dusk, while the late shift keeps walking.</p>
+<section id="streets"></section>
+<h2>The bell founder’s crossing</h2>
+<p>Find Pip Ember through Field guide → Visit a wanderer. Pip trades between Lockheart and Hush Cove. Both links locate Pip on the current leg of the trip.</p>
+<section id="sailing"></section>
+<script>
+function show(section,site,rows){
+ for(const [key,name,island] of rows){
+  const fig=document.createElement('figure'),img=new Image(),cap=document.createElement('figcaption'),b=document.createElement('b'),a=document.createElement('a');
+  img.alt=name+' · '+island;img.src=site+key+'.jpg';img.loading='lazy';
+  b.textContent=name;a.textContent=island+' ↗';a.href='../?'+new URLSearchParams({island,site,light:key.endsWith('-180')?'night':'day'});
+  cap.append(b,a);fig.append(img,cap);document.getElementById(section).append(fig)
+ }
+}
+show('wings','wildlife',[['0-1','Petal fox','Petalwind'],['4-2','Lantern koi','Coconut Cay'],['41-2','Dusk wyvern','Firebell'],['10-2','Cloud ray','Aerie'],['24-2','Frost owl','Wolfsnow'],['54-1','Sun scarab','Sunspill']]);
+show('streets','people',[['0-2','Midday','Petalwind'],['0-180','Midnight','Petalwind'],['11-6','West Market','Copperlight'],['24-4','Wool Market','Wolfsnow']]);
+show('sailing','visitor',[['37-2','At the market','Lockheart'],['37-42','Outbound','Lockheart']]);
+</script></html>

@@ -13,10 +13,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const result=await p.evaluate(()=>{
    draw(performance.now());
    const {list,route,meet}=vista.visitors;
-   for(const o of list)for(let j=0;j<256;j++){
-    const t=j*.311,p=route(o,t),q=meet(o,t);
+   if(list.filter(o=>o.trip).length!==8)throw Error('Missing sea routes');
+   for(const o of list)for(let j=0;j<720;j++){
+    const t=j*.5,p=route(o,t),q=meet(o,t);
     for(const [x,z] of [[p.x,p.z],[q.x,q.y]]){
-     if(!Number.isFinite(x+z)||islandAt(x,z)?.id!==(o.boat?undefined:o.id))throw Error(o.name+' on wrong surface')
+     if(!Number.isFinite(x+z)||islandAt(x,z)?.id!==(p.sailing?undefined:p.id))throw Error(o.name+' on wrong surface')
     }
    }
    return [list.length,new Set(list.map(o=>o.name)).size,new Set(list.map(o=>o.id)).size]

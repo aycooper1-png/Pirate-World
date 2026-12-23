@@ -90,6 +90,12 @@ function faceWonder(b){
 function chapter(b){
  const d=discovery(b),n=d.route.filter(recorded).length;
  $('pages').value=b.id;
+ const spot=$('spot');
+ spot.hidden=!vista;
+ if(vista){
+  spot.textContent='Look for the '+vista.skySpecies(b);
+  spot.onclick=()=>{book.close();findFlyer(b,true)}
+ }
  $('tally').textContent=playable.filter(o=>recorded([o,discovery(o).site])).length+' / 119 spirits'+(visit?' · Preview':'');
  $('chapter').textContent=(d.ring?'Ring passage':'Island trail')+' · '+n+'/'+d.route.length;
  $('story').textContent=d.note;
@@ -112,6 +118,7 @@ $('shut').onclick=()=>book.close();
 $('guide').onclick=()=>{
  const b=islandAt(player.x,player.y);
  chapter(b?.culture?b:worlds[+$('pages').value]);
+ if(vista?.visitors)refreshVisitors();
  $('guide').textContent='Field guide';book.showModal();book.scrollTop=0
 };
 function toggle(){stop();atlas=!atlas;project=null;resetMap();document.body.classList.toggle('atlas',atlas);$('chartlabel').textContent=atlas?'Close':'Chart';dirty=true}
@@ -119,7 +126,7 @@ $('chart').onclick=toggle;
 addEventListener('keydown',e=>{
  if(book.open)return;
  const k=e.key.toLowerCase();
- if(atlas&&e.target===$('voyages')&&k!=='escape')return;
+ if(atlas&&(e.target===$('voyages')||e.target===$('quality'))&&k!=='escape')return;
  if(k==='m'||(k==='escape'&&atlas)){if(!e.repeat)toggle();return}
  if(atlas)return;
  if(['w','a','s','d','q','e','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();held.add(k)}
@@ -131,7 +138,7 @@ let yaw=0,pitch=.185,eyes=false,vista=null,drag=null;
 const canvas=$('vista');
 setTimeout(()=>{$('tip').hidden=true},6500);
 function fallback(){
- $('guests').hidden=true;vista=null;canvas.hidden=true;$('look').hidden=true;document.body.classList.remove('vista');
+ $('guests').hidden=true;$('voice').hidden=true;vista=null;canvas.hidden=true;$('look').hidden=true;document.body.classList.remove('vista');
  $('tip').textContent='2D mode · Drag below to move';yaw=0;dirty=true
 }
 try{
@@ -140,6 +147,26 @@ try{
   $('tip').textContent='Drag below to move · Drag above to look · Right drag with a mouse';
  }
 }catch(err){console.warn('Using overhead view',err);fallback()}
+const qualityKey='pirate-world.quality.v1';
+const quality=$('quality');
+if(vista){
+ try{
+  const saved=localStorage.getItem(qualityKey);
+  if(['lite','balanced','ultra'].includes(saved)){quality.value=saved;vista.quality(saved)}
+ }catch{}
+ quality.onchange=()=>{
+  if(!vista)return;
+  vista.quality(quality.value);
+  try{localStorage.setItem(qualityKey,quality.value)}catch{}
+  quality.blur()
+ }
+}
+function refreshVisitors(){
+ const now=(performance.now()+shift)/1000;
+ for(const [i,o] of vista.visitors.list.entries()){
+  $('guests').options[i+1].text=o.name+' · '+vista.visitors.where(o,now)
+ }
+}
 if(vista?.visitors){
  const menu=$('guests');
  menu.hidden=false;
@@ -150,8 +177,16 @@ if(vista?.visitors){
   menu.value='';book.close();meetVisitor(o,true)
  }
 }
+function findFlyer(b,travel){
+ const s=townView(b),ring=b.name.endsWith(' Ring'),sign=b.name==='Heron Ring'?-1:1;
+ const x=b.x+(ring?4:s.x),y=b.y+(ring?sign*130:s.z+48);
+ if(travel)arrive(x,y);
+ else{player.x=x;player.y=y}
+ yaw=sign===1?0:Math.PI;pitch=.12;eyes=true;dir=yaw-Math.PI/2;
+ $('look').setAttribute('aria-pressed','true');$('look').title='Third person (V)'
+}
 function meetVisitor(o,travel){
- const pose=vista.visitors.meet(o,(performance.now()+shift)/1000);
+ const pose=vista.visitors.meet(o,(performance.now()+shift)/1000,true);
  if(travel)arrive(pose.x,pose.y);
  else{player.x=pose.x;player.y=pose.y}
  yaw=pose.yaw;pitch=pose.pitch;eyes=true;dir=yaw-Math.PI/2;
@@ -288,6 +323,12 @@ function hud(x,y,land){
  if(land&&sailFast)sail(false);
  const sight=land?.sites.find(s=>Math.hypot(x-land.x-s.x,y-land.y-s.z)<(s.kind==='capital'?290:s.kind==='port'?225:158));
  const name=land?land.name:'Open water',region=(!atlas&&vista?.visitor)||(sight?sight.name:regionAt(x,y))+' · '+(land?'On foot':'Sailing');
+ if(vista&&!atlas){
+  const voice=$('voice'),line=vista.visitor&&vista.visitors.current?.line;
+  if(line&&voice.textContent!==line)voice.textContent=line;
+  if(voice.hidden===!!line)voice.hidden=!line;
+  if(line)$('tip').hidden=true
+ }
  if($('place').textContent!==name)$('place').textContent=name;
  if($('region').textContent!==region)$('region').textContent=region;
  if(vista)$('compass').style.transform='rotate('+(-yaw)+'rad)';
@@ -508,6 +549,7 @@ if(visit){
    yaw=Math.atan2(w.dx,-w.dz);dir=yaw-Math.PI/2;pitch=.14
   }
  }
+ if(stop==='wildlife'&&vista&&visit.culture)findFlyer(visit,false);
  if(stop==='visitor'&&vista){
   const o=vista.visitors.list.find(o=>o.id===visit.id);
   if(o)meetVisitor(o,false)

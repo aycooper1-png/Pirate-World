@@ -56,11 +56,122 @@ export function pelt(B,axis,rows,n,coat,belly){
   prior=ring
  }
 }
-function model(Batch,entry,air){
+// The aerial niche changes with local terrain. The Ring habitats are small
+// enough that two different microclimates can be seen from a single boat.
+export function skySpecies(b){
+ if(b.name.endsWith(' Ring'))return ['Lantern koi','Dusk wyvern','Cloud ray','Sun scarab','Petal fox','Dusk wyvern','Lantern koi','Cloud ray','Petal fox','Frost owl'][b.id-80];
+ if(b.cold)return 'Frost owl';
+ if(b.dry)return 'Sun scarab';
+ if(b.biome==='marsh'||b.type==='volcano'||b.type==='spore')return 'Dusk wyvern';
+ if(['coral','canal','palm'].includes(b.type))return 'Lantern koi';
+ if(['sakura','forest','pine'].includes(b.type)||b.biome==='bamboo')return 'Petal fox';
+ return 'Cloud ray'
+}
+const palettes={
+ 'Petal fox':['#ed564b','#ff91aa','#fff1d1'],
+ 'Frost owl':['#deffff','#4963b8','#68d6ec'],
+ 'Dusk wyvern':['#432c64','#c43566','#ffac5b'],
+ 'Sun scarab':['#25516e','#ee9b22','#fff5a5'],
+ 'Cloud ray':['#507ee4','#72e7e8','#fff6df'],
+ 'Lantern koi':['#ef6331','#ffbb44','#fff5db']
+};
+function skyAnimal(Batch,b,quality){
+ const group=new Group(),body=new Batch(),pair=[new Batch(),new Batch()];
+ const name=group.name=skySpecies(b),[coat,wing,light]=palettes[name];
+ const owl=name==='Frost owl',fox=name==='Petal fox',drake=name==='Dusk wyvern';
+ const ray=name==='Cloud ray',koi=name==='Lantern koi',bug=name==='Sun scarab';
+ const ultra=quality==='ultra',lite=quality==='lite';
+ const point=(c,x,y,z,w,h,d)=>body.part('ball',c,x,y,z,w,h,d);
+ const ribbon=(B,rows,c,d)=>{
+  for(let j=1;j<rows.length;j++){
+   const [a,b]=rows[j-1],[u,v]=rows[j];
+   B.tri(a,b,u,c);B.tri(b,u,v,d)
+  }
+ };
+ const length=owl||bug?.78:1,depth=ray?.46:bug?.73:1;
+ pelt(body,'x',[[-1.63*length,0,0,.016,.016],[-1.19*length,.02,0,.29,.34*depth],
+  [-.45*length,.09,0,.66,.63*depth],[.36,.09,0,.69,.71*depth],
+  [.97,.07,0,.49,.54*depth],[1.28,.03,0,.06,.08]],lite?6:10,coat,light);
+ const X=owl?.69:1,H=ray?.09:owl?.62:.4;
+ if(owl||fox||drake){
+  point(coat,X,H,0,.76,.71,.74);
+  point(owl?gold:light,X+.61,H-.18,0,.36,.22,.32);
+  if(!owl)point(ink,X+.93,H-.11,0,.09,.08,.13)
+ }
+ if(bug){
+  point(gold,.03,1.25,0,.57,.57,.57);
+  point(light,.04,1.25,0,.49,.46,.59);
+  for(let j=0;j<10;j++){
+   const at=(u,r)=>[.03+r*cos(u),1.25+r*sin(u),0],a=j*.2*PI;
+   body.tri(at(a-.17,.49),at(a+.17,.49),at(a,.84),gold)
+  }
+ }
+ if(ray||drake)ribbon(body,Array.from({length:7},(_,j)=>{
+  const x=-1-j*.61,h=.48*sin(j*.84),w=.21-.028*j;
+  return [[x,h-w,0],[x,h+w,0]]
+ }),coat,wing);
+ for(const s of [-1,1]){
+  const B=pair[+(s>0)],eyeZ=s*(owl||fox||drake?.48:.43);
+  const eyeX=X+(owl?.42:fox||drake?.38:-.12),size=owl?.27:bug?.13:.2;
+  point(light,eyeX,H,eyeZ,size*1.4,size*1.42,size);
+  point(ink,eyeX+.06,H,eyeZ+s*.081,size,size*1.16,size*.81);
+  point('#ffffff',eyeX+.12,H+.073,eyeZ+s*(size*.66+.083),.062,.068,.059);
+  if(fox||owl||drake){
+   const tip=[X-(drake?.93:.38),H+(fox?1.24:.86),s*.76];
+   const a=[X+.32,H+.39,s*.18],c=[X+.24,H+.22,s*.69];
+   body.tri(a,c,tip,coat);body.tri(c,tip,[X-.61,H+.19,s*.16],wing);
+   body.tri([X+.32,H+.42,s*.29],[X+.27,H+.33,s*.59],[tip[0]+.19,tip[1]-.33,s*.63],light)
+  }
+  if(koi||fox){
+   // Silk fork fins and contrasting tips of the twin brush tails.
+   const tail=Array.from({length:7},(_,j)=>{
+    const h=sin(j*.61)*.74+j*.09,x=-.93-j*.38,z=s*(.16+j*.23);
+    const d=.07+sin(j*PI/6)*(fox?.47:.68);
+    return [[x,h+d,z],[x,h-d,z]]
+   });
+   ribbon(body,tail.slice(0,5),coat,wing);ribbon(body,tail.slice(4),light,wing)
+  }
+  if(koi||drake||ray){
+   for(let j=0;j<(lite?2:5);j++)point(j%2?gold:light,.45-j*.29,.24,s*(.66-j*.04),.083,.113,.091)
+  }
+  if(fox)for(const x of [-.67,.51]){
+   point(coat,x,-.41,s*.29,.22,.31,.21);point(cream,x+.19,-.57,s*.29,.27,.16,.2)
+  }
+  if(bug)for(let j=0;j<3;j++){
+   const x=.54-j*.46;
+   body.tri([x,.1,s*.31],[x-.16,-.28,s*1.01],[x-.33,-.68,s*.68],gold)
+  }
+  // Hinged wing surfaces with different leading edges and primary fans.
+  const span=ray?3.65:koi?1.89:fox?1.92:2.78;
+  const width=bug?.6:owl?.88:koi?.59:.78;
+  const n=lite?5:ultra?13:8;
+  const vertex=(u,v)=>{
+   const w=width*(.55+.68*sin(u*PI))*(1-u*u);
+   const sweep=drake?.84*sin(u*PI)-u:ray?.55*sin(u*PI)-u*.49:fox?-.74*u:-.41*u*u;
+   return [sweep+v*w,.13+.48*sin(u*PI)+.12*v+u*u*(ray?.72:.16),s*(.29+span*u)]
+  };
+  for(let j=0;j<n;j++){
+   const t=j/n,u=(j+1)/n,a=vertex(t,1),b=vertex(u,1),c=vertex(t,-1),d=vertex(u,-1);
+   const hue=drake?coat:ray||fox||bug?wing:light;
+   B.tri(a,b,c,hue);B.tri(b,c,d,wing);
+   const tip=vertex((u+t)/2,-1);
+   tip[0]-=(owl?.78:ray?.19:.58)*(.58+sin(PI*t));
+   tip[2]+=s*(owl?.57:.21);
+   B.tri(c,d,tip,drake?coat:j%2?light:wing);
+   if(!lite)B.tri(a,b,vertex(u,.78),light);
+   if(ultra||j===3)B.tri(vertex(t,.32),vertex(u,.09),vertex(t,-.41),gold)
+  }
+ }
+ group.add(body.finish(),pair[0].finish(),pair[1].finish());
+ group.userData={base:ray?1.14:fox?1.07:.96,beat:bug?11:fox?6:ray?1.9:drake?2.7:4};
+ return group
+}
+
+function model(Batch,entry,air,quality){
  const [name,hex]=entry.split(':'),coat='#'+hex,is=(...names)=>names.includes(name);
  const group=new Group(),body=new Batch(),pair=[new Batch(),new Batch()];
  const ball=(color,...args)=>body.part('ball',color,...args);
- const soft=(color,...args)=>body.part('round',color,...args);
+ const soft=(color,...args)=>body.part(quality==='lite'?'ball':'round',color,...args);
  const line=(...args)=>body.bar(...args);
  group.name=name;
  if(air){
@@ -114,11 +225,14 @@ function model(Batch,entry,air){
    [-1.48,h,0,.01,.02],[-1.32,h+.02,0,width*.64,belly*.68],[-.99,h+.05,0,width*.94,belly],
    [-.61,h+.05,0,width*.98,belly*.9],[-.28,h+.06,0,width*.91,belly*.82],
    [.26,h-.02,0,width,belly*.98],[.73,h,0,width,belly*1.05],[1.13,h,0,width*.76,belly*.78],[1.37,h,0,.04,.03]
-  ],12,coat,pale?cream:null);
+  ],quality==='lite'?8:quality==='ultra'?16:12,coat,pale?cream:null);
   if(!low)pelt(body,'y',[
    [.69,h-belly*.38,0,.58,width*.79],[.77,h+.22,0,.66,width*.91],
    [X-.39,h+(H-h)*.49,0,tall?.51:.52,.43],[X-.22,H-.12,0,.4,.4],[X,H+.21,0,.29,.3]
   ],10,coat);
+  // A wild ungulate has a long cheek and a narrower nose. Small
+  // companions keep the rounder face and oversize, painted eyes.
+  const playful=is('panda','redpanda','gecko','cat','sunhare','snowhare','hare','monkey','fox');
   const snout=hoof?.34:is('cat','hare','snowhare','sunhare')?.19:.24;
   pelt(body,'x',[
    [X-.63,H,0,.025,.025],[X-.48,H+.03,0,.44,.47*head],
@@ -126,7 +240,7 @@ function model(Batch,entry,air){
    [X+.37,H-.01,0,.61,.58*head],[X+.54,H-.11,0,.5,.43*head],
    [X+.72,H-snout+.015,0,.35,.27],[X+.92,H-snout,0,.26,.19,pale?cream:coat],
    [X+1,H-snout,0,.02,.02,pale?cream:coat]
-  ],12,coat,pale?cream:null);
+  ],quality==='lite'?8:quality==='ultra'?16:12,coat,pale?cream:null);
   if(!trunk)soft(ink,X+.94,H-snout+.085,0,.095,.103,.19);
   for(const s of [-1,1]){
    for(const j of [-1,1]){
@@ -145,13 +259,25 @@ function model(Batch,entry,air){
    }
    if(is('raccoon','panda','badger'))ball(ink,X+.27,H+.09,s*.49,.31,.26,.18);
    const iris=is('fox','cat','lion','monitor','gecko')?'#ee9d2e':is('snowhare','dog','redpanda')?'#4abfc3':'#b76b36';
-   soft(ink,X+.43,H+.11,s*.52,.181,.223,.148);
+   const E=playful?1.31:hoof?.82:1;
+   soft(ink,X+.43,H+.11,s*.52,.181*E,.223*E,.148);
    body.tri([X+.57,H+.23,s*.56],[X+.39,H+.31,s*.601],[X+.13,H+.39,s*.665],ink);
    body.tri([X+.31,H+.16,s*.651],[X+.41,H+.32,s*.598],[X+.13,H+.39,s*.665],ink);
-   soft(iris,X+.49,H+.08,s*.599,.143,.168,.094);
-   ball(ink,X+.51,H+.12,s*.633,.095,.12,.083);
+   soft(iris,X+.49,H+.08,s*.599,.143*E,.168*E,.094);
+   ball(ink,X+.51,H+.12,s*.633,.095*E,.12*E,.083);
    ball('#ffffff',X+.568,H+.183,s*.698,.062,.062,.046);
    ball('#fff4bd',X+.45,H-.003,s*.688,.037,.035,.024);
+   if(playful){
+    ball('#ed9e83',X+.21,H-.132,s*.639,.13,.068,.049);
+    body.tri([X+.64,H-.25,s*.46],[X+.85,H-.25,s*.33],[X+.6,H-.186,s*.48],ink)
+   }
+   if(hoof&&!low){
+    const base=[X-.37,H-.01,s*.54];
+    for(let j=0;j<(quality==='ultra'?7:4);j++){
+     const x=base[0]-.15*j,y=H-j*(H-h)*.19;
+     body.tri([x,y+.21,s*.22],[x+.12,y-.26,s*.27],[x-.46,y-.36,s*.22],is('horse','donkey')?ink:coat)
+    }
+   }
    if(!low&&!trunk){
     ball(cream,X+.39,H-.112,s*.504,.224,.115,.122);
     body.tri([X+.65,H-.095,s*.525],[X+.12,H-.01,s*.627],[X+.26,H-.21,s*.638],cream)
@@ -161,7 +287,10 @@ function model(Batch,entry,air){
     line(cream,[1.48,H-.28,s*.41],[2.38,H-.64,s*.52],.12);
     line(cream,[2.38,H-.64,s*.52],[2.67,H-.36,s*.56],.08)
    }else if(!low){
-    if(is('deer','gazelle','elk','llama','alpaca')){
+    if(is('panda','redpanda','bear')){
+     soft(dark,X-.17,H+.55,s*.48,.243,.294,.255);
+     ball('#945453',X-.01,H+.59,s*.55,.109,.179,.166)
+    }else if(is('deer','gazelle','elk','llama','alpaca')){
      const tip=[X-.49,H+.84,s*1.05],a=[X-.19,H+.36,s*.29],b=[X-.15,H+.38,s*.88],c=[X-.26,H+.77,s*.63],d=[X-.54,H+.54,s*.66];
      body.tri(a,b,c,coat);body.tri(b,c,tip,coat);body.tri(d,tip,b,coat);body.tri(d,c,tip,coat);
      body.tri([X-.14,H+.44,s*.53],[X-.15,H+.45,s*.79],[X-.38,H+.762,s*.959],'#e99583')
@@ -215,6 +344,12 @@ function model(Batch,entry,air){
    for(let j=-1;j<=1;j++)body.part('cone','#ffb47d',j*.5,h+1.29,0,.23,.81,.27)
   }
   if(fluffy)for(let i=-1;i<=1;i++)ball(coat,i*.69,h+.43,0,.74,.76,.91);
+  if(is('panda')){
+   for(const side of [-1,1])for(const leg of [-1,1]){
+    ball(ink,.78*leg,h*.73,side*.47,.39,.51,.36)
+   }
+   pelt(body,'x',[[.34,h,0,.823,.86],[.63,h,0,.84,.93],[.94,h,0,.8,.85]],10,ink)
+  }
   if(is('camel','bison','yak','muskox'))ball(coat,is('camel')?-.2:.58,h+.59,0,.82,.83,.74);
   if(is('lion')){
    soft('#84391f',.72,H,0,.51,.99,.99);
@@ -245,7 +380,11 @@ function model(Batch,entry,air){
  const coatMat=group.children[0].material.clone();
  for(const part of group.children)part.material=coatMat;
  const crest=new Batch();
- if(!air)for(let j=-1;j<=1;j++)crest.part('cone','#ffdf99',j*.46,.52,0,.18,1.2-.25*Math.abs(j),.17);
+ if(!air)for(let j=-1;j<=1;j++){
+  const a=j*.41;
+  crest.tri([a-.13,.12,0],[a+.13,.12,0],[a-.35,.48+.17*cos(j*3),0],'#ffe39c');
+  crest.part('ball','#fff3c3',a-.35,.5+.17*cos(j*3),0,.09,.09,.09)
+ }
  else for(const sign of [-1,1])crest.tri([0,0,0],[sign*.5,.13,-1.2],[sign*.32,0,-3.2],'#a9ffff');
  const trim=crest.finish();
  trim.material=trim.material.clone();trim.position.y=air?0:is('monitor','tortoise','gecko')?.81:is('llama','alpaca','camel','horse','donkey','deer','elk','gazelle')?2.55:1.97;
@@ -255,24 +394,27 @@ function model(Batch,entry,air){
 
 // Reuse a single cast. Paths are anchored to the world, never the camera.
 export function regionalWildlife(Batch,scene,elevation,nearby){
- let current,cast=[],key,paths=[],lastX,lastZ;
+ let current,cast=[],key,paths=[],lastX,lastZ,quality;
  function populate(b){
   for(const a of cast){
-   scene.remove(a);a.children[0].material.dispose();a.children[3].material.dispose();
+   scene.remove(a);
+   // The three-part flyer uses the shared base material.
+   if(a.children[3]){a.children[0].material.dispose();a.children[3].material.dispose()}
    for(const part of a.children)part.geometry.dispose()
   }
   current=b;key=null;paths=[];
-  cast=b?residents[b.culture].split(' ').map((entry,i)=>model(Batch,entry,i===2)):[];
+  cast=b?residents[b.culture].split(' ').map((entry,i)=>model(Batch,entry,i===2,quality)):[];
   if(b){
    const species=b.cold?'snowhare:fff7ea':b.dry?'sunhare:f6c777':
     ['coral','palm','canal'].includes(b.type)?'shellback:57b7af':
     ['forest','sakura','pine'].includes(b.type)?'redpanda:de5626':
     ['spore','crystal','sky'].includes(b.type)?'glowmoth:ffee71':'pangolin:c47a41';
    for(const size of [1,.61]){
-    const animal=model(Batch,species,species.startsWith('glowmoth'));
+    const animal=model(Batch,species,species.startsWith('glowmoth'),quality);
     animal.userData.base*=size;cast.push(animal)
    }
   }
+  if(b)cast.push(skyAnimal(Batch,b,quality));
   for(const a of cast){a.visible=false;scene.add(a)}
  }
  function locate(b,x,z){
@@ -299,6 +441,8 @@ export function regionalWildlife(Batch,scene,elevation,nearby){
    }
   }
   paths[2]=[ax,az,street];
+  const ring=b.name.endsWith(' Ring');
+  paths[5]=ring?[4,b.name==='Heron Ring'?-112:112]:[ax,az+(street?31:0)];
   // Leave busy town squares to pedestrians. Find a sheltered pair of
   // feeding grounds for an adult and its young further along the trail.
   for(const [u,v] of [[-8,59],[8,-63],[19,13],[-21,22],[14,-32],[-41,-6]]){
@@ -309,12 +453,12 @@ export function regionalWildlife(Batch,scene,elevation,nearby){
   }
  }
  let phase=0,previous;
- return (time,land,X,Z,m=wild)=>{
+ return (time,land,X,Z,m=wild,preset='balanced')=>{
   phase+=Math.min(.25,Math.max(0,time-(previous??time)))*m.speed;
   previous=time;
   const t=phase;
   const b=land?.culture?land:null;
-  if(b!==current)populate(b);
+  if(b!==current||preset!==quality){quality=preset;populate(b)}
   if(!b)return;
   const x=X-b.x,z=Z-b.y;
   if(!key||hypot(lastX-x,lastZ-z)>12)locate(b,x,z);
@@ -323,6 +467,18 @@ export function regionalWildlife(Batch,scene,elevation,nearby){
    actor.visible=!!path;
    if(!path)continue;
    const [u,v]=path,[body,left,right,crest]=actor.children;
+   if(i===5){
+    // A shallow oval above the open avenue, away from the
+    // pedestrian route. Bank into each turn and glide between strokes.
+    const a=t*.55,px=u+2.6*cos(a),pz=v+8*sin(a),wave=sin(actor.userData.beat*t);
+    const h=elevation(b,px,pz)+7.65+1.09*sin(2*a)+.16*wave;
+    actor.position.set(b.x+px,h,b.y+pz);
+    actor.rotation.set(.19*cos(a),Math.atan2(-8*cos(a),-2.6*sin(a)),-.095*sin(2*a),'YXZ');
+    const bend=wave*(.31+.24*cos(1.6*t))-.18;
+    left.rotation.x=bend;right.rotation.x=-bend;
+    actor.scale.setScalar(actor.userData.base*(1+.1*m.play));
+    continue
+   }
    const {dark,magic,play,power}=m;
    const pulse=.5+.5*sin(2*t+i);
    const mat=body.material;

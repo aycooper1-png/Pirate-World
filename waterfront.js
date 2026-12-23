@@ -117,14 +117,37 @@ const palettes=[
  ['#9993ff','#bd9ae7','#8371cf','#ffadc8','#aa93d3','#c3baff'],
  ['#6dd9be','#53b3ce','#238d99','#aba4e9','#6cd3e8','#459aab']
 ];
-export function resident(Batch,i,b,kind,guest){
+// Cut, trim and occupation are chosen once when entering a neighborhood.
+// District coordinates keep the same families on a street after revisiting.
+const trades={
+ town:['trader','gardener','artisan','porter','scholar','watch'],
+ capital:['watch','envoy','scholar','trader','watch','artisan'],
+ ward:['gardener','porter','artisan','scholar','trader','watch'],
+ farm:['gardener','porter','gardener','trader'],
+ port:['sailor','porter','trader','sailor','watch','artisan']
+};
+export function resident(Batch,i,b,kind,guest,site,quality='balanced'){
+ const seed=(Math.abs(Math.round((site?.x||0)*7+(site?.z||0)*17))+b.id*199+i*313)%991;
+ const jobs=trades[site?.kind]||trades.town;
+ const job=guest?'traveler':i===2||i===3?'neighbor':jobs[(i+b.id)%jobs.length];
+ const elder=!guest&&i>0&&(i+b.id)%6===2;
+ const youth=!guest&&i>1&&(i+b.id)%7===4&&!elder&&job!=='watch';
+ const rank=guest?2:job==='envoy'?3:job==='scholar'||job==='watch'?2:job==='trader'?1:0;
+ const east=['han','edo','chola','khmer','malay'].includes(b.culture);
+ const draped=['nile','babel','hellas','roma','sahel','sumer','swahili'].includes(b.culture);
+ const tailored=['loft','salon','tudor','colonial','guild','white','stone'].includes(b.culture);
+ const rain=b.wet||['rain','squall'].includes(b.weather);
+ const rugged=b.cold||['arctic','fjord','rus','ger'].includes(b.culture);
+ const [base,leather,tile,local,edge]=colors(b);
+ const rich=quality==='ultra',plain=quality==='lite';
+
  const group=new Group(),B=new Batch();
  const horse=kind==='centaur',fish=kind==='reef',small=kind==='dwarf',big=kind==='giant';
  const palette=fish?4:[32,45,73,79,96,99,114].includes(b.id)?3:
   [3,18,24,30,36,47,67,78,106].includes(b.id)?2:[1,10,15,22,38,50,54,66,94,98,117].includes(b.id)?1:0;
- const skin=palettes[palette][(i+b.id)%6],hair=guest?.hair||['#543325','#232339','#853d30','#dfb770'][i%4];
+ const skin=palettes[palette][(i+b.id)%6],hair=guest?.hair||(elder?'#d4cfcc':['#4c2932','#201a34','#984132','#e4ac4d','#323f60','#8a5078'][seed%6]);
  const coat=cloth[(i+b.id)%5],hoof=['#713321','#b36b32','#e4c5a7'][i%3];
- const girth=kind==='broad'?1.62:kind==='slender'?.68:small?1.25:1;
+ const girth=kind==='broad'?1.62:kind==='slender'?.68:small?1.25:horse?1:guest?1:job==='porter'?1.26:job==='watch'?1.17:[.89,1,1.13,.96,1.24][seed%5];
  const legs=kind==='stride'?4.9:small?1.29:horse?2.65:1.8;
  const shift=legs-1.8+(horse?.65:0),arm=kind==='reach'?2.98:1.4;
  // Small front-facing marks use six triangles. Limbs share their ends
@@ -145,10 +168,10 @@ export function resident(Batch,i,b,kind,guest){
  };
  // Tapered panels share the resident's single draw call, including the
  // cloth trim. Each row gives height, half width, depth and next panel dye.
- const dye=guest?.coat||['#d4495e','#4677b4','#309588','#ec9051','#8063a7'][(i+b.id)%5];
- const lining=['#512c51','#263969','#205561','#874248','#423567'][(i+b.id)%5];
+ const dye=guest?.coat||(job==='watch'?tile:job==='envoy'?local:[local,cloth[seed%5],tile,base,'#287780','#754875','#ca4149'][(seed+3*i)%7]);
+ const lining=job==='porter'?leather:draped||east?'#262341':['#512c51','#263969','#205561','#874248','#423567'][(i+b.id)%5];
  const lock=fish?'#205167':hair;
- const ribbon=['#ffbe60','#fff1c8','#f9ae9a','#acebee'][(i+b.style)%4];
+ const ribbon=rank>=2?edge:job==='sailor'?'#f4f3fc':['#ffbe60','#fff1c8','#f9ae9a','#acebee'][(i+b.style)%4];
  const iris=fish?'#1a9898':b.cold?'#5585b9':i%2?'#3e908b':'#ab633c';
  const form=(rows,n=8)=>{
   for(let j=1;j<rows.length;j++){
@@ -164,13 +187,13 @@ export function resident(Batch,i,b,kind,guest){
  const fold=(c,a,m,e)=>B.tri([a[0],a[1]+shift,a[2]],[m[0],m[1]+shift,m[2]],[e[0],e[1]+shift,e[2]],c);
  // Shape the body in tailor space, then fit the rig to the species.
  const adult=!small&&!horse&&!big&&kind!=='moss';
- const headSize=adult?.596:horse?.69:small?.87:.74;
+ const headSize=youth?.715:adult?.596:horse?.69:small?.87:.74;
  const legScale=kind==='stride'?1.11:adult?1.55:horse?1:small?1.08:1.32;
- const width=adult?.81:horse?.92:.96;
+ const width=adult?(youth?.75:.81):horse?.92:.96;
  const fit=y=>y<legs?y*legScale:legs*legScale+(y-legs);
  // A village shares dyes, with different patterns, hair and drape per person.
- const look=guest?guest.style%7:(b.id+3*i)%7;
- const long=!small&&!horse&&(look===1||look===5);
+ const look=guest?guest.style%7:(seed+3*i)%7;
+ const long=!small&&!horse&&!youth&&(draped||rank===3||look===1||look===5||rugged&&i%2);
  const hem=horse?2.1:small?1.65:long?.66:b.cold?1.29:1.5;
  const cut=girth*(long?1.21:i%3===1?1.09:.94);
  form([[hem,cut,.79*girth,lining],[hem+.11,cut,.8*girth,ribbon],
@@ -184,7 +207,7 @@ export function resident(Batch,i,b,kind,guest){
   const seam=(t,y,w)=>[cut*w*sin(PI*t/4),hem+y,.83*girth*w*cos(PI*t/4)];
   fold(j%2?ribbon:cream,seam(j,.18,1.01),seam(j+1,.18,1.01),seam(j+.5,long?.51:.31,.946))
  }
- if(look===3||long){
+ if(look===3||long||east){
   for(const side of [-1,1]){
    fold(lining,[side*.62*girth,3.57,.57*girth],[side*.26*girth,3.44,.75*girth],[-side*.48*girth,2.29,.66*girth]);
    fold(ribbon,[side*.77*girth,2.51,.09*girth],[side*.73*girth,2.21,.31*girth],[0,2.35,.81*girth])
@@ -199,7 +222,7 @@ export function resident(Batch,i,b,kind,guest){
  }
  put('ball',brass,0,3.2,.84*girth,.17,.17,.12);
  // Split mantle with a contrast facing, piped hem and lining.
- if(guest||look===0||look===4||look===6){
+ if(guest||rain||rank>=2||look===4){
   for(const side of [-1,1]){
    const pt=(t,h)=>[side*(.045+t*(.86+h*.44)) *girth,3.52+shift-h*(guest?2.28:1.81)+t*h*.32,(-.69-.55*h+.44*t*t+.08*cos(t*12))*girth];
    for(let j=0;j<6;j++){
@@ -210,12 +233,49 @@ export function resident(Batch,i,b,kind,guest){
    }
   }
  }
+ // Visible trades. An apron folds around the hips, a basket or satchel
+ // rides on the back, and formal shoulders carry the local heraldry.
+ if(job==='artisan'||job==='gardener'){
+  const apron=job==='gardener'?'#fff1bd':leather;
+  for(const sign of [-1,1]){
+   const side=(w,h,d)=>[sign*w*girth,h+shift,d*girth];
+   quad(B,side(0,2.29,.81),side(.51,2.29,.64),side(.73,hem+.08,.71),side(0,hem+.08,.95),apron);
+   quad(B,side(0,2.96,.81),side(.3,3.06,.78),side(.45,2.45,.64),side(0,2.45,.82),apron);
+   B.tri(side(0,2.09,.89),side(.5,2.08,.79),side(.25,1.79,.88),lining)
+  }
+ }else if(rank>=2){
+  for(const sign of [-1,1]){
+   put('ball',job==='watch'?'#465677':ribbon,sign*.89*girth,3.48,0,.56,.34,.57);
+   for(let k=-2;k<=2;k++){
+    const q=(a,y)=>[sign*(.88*girth+.58*cos(a)),y,.62*sin(a)];
+    fold(brass,q(k*.49-.26,3.53),q(k*.49+.26,3.53),q(k*.49,3.05+.08*cos(k*3)))
+   }
+  }
+ }else if(!guest){
+  const pack=job==='porter',d=girth*(rain?1.21:.92);
+  put('box',leather,0,2.76,-d,pack?1.47:1.16,pack?1.56:.83,.67);
+  put('box',ribbon,0,2.96,-d-.34,pack?1.48:1.19,.19,.065);
+  put('ball',brass,0,2.93,-d-.41,.14,.16,.072);
+  if(pack)B.bar(cream,[-.89,3.61+shift,-d],[.89,3.61+shift,-d],.22)
+ }
+ if(east||draped||rank===3){
+  const width=.84*girth;
+  for(const sign of [-1,1]){
+   const pt=(u,h)=>[sign*width*(.24+.24*u+.29*h),2.48+shift-h*(long?1.65:1.12),girth*(.76+.19*h-.11*u)];
+   quad(B,pt(0,0),pt(1,0),pt(1,.87),pt(0,.97),lining);
+   quad(B,pt(0,.97),pt(1,.87),pt(1,.91),pt(0,1),ribbon)
+  }
+ }
+ if(rich||rank===3)for(let j=0;j<7;j++){
+  const a=(j-3)*.34;
+  put('ball',j%2?edge:brass,.91*girth*sin(a),3.26-.17*cos(a),.83*girth*cos(a),.068,.097,.068)
+ }
  // A high collar and exposed neck bridge the shoulder and jaw.
  form([[3.55,.33,.31,skin],[4.04,.29,.29,skin]]);
  const headStart=B.p.length;
  // Layered eye paintings sit just proud of the cheek. Off-center
  // catchlights stay on the same side of both irises.
- const shine=fish?'#42afb9':['#995035','#585176','#dd6b44','#ffe1a5'][i%4];
+ const shine=elder?'#fff3e3':fish?'#42afb9':['#995035','#585176','#dd6b44','#ffe1a5'][i%4];
  // Swept fringe, angled jaw and a hair shell that covers the nape.
  form([[3.77,.08,.21,skin,.43],[3.94,.49,.54,skin,.27],[4.18,.76,.78,skin,.126],[4.4,.91,.86,skin,.096],
   [4.74,1,.94,skin,.045],[5.16,.94,.88,skin],[5.6,.28,.22]],16);
@@ -238,12 +298,14 @@ export function resident(Batch,i,b,kind,guest){
   }
  }
  // Facial marks blink as a unit about the eyelid line.
+ const smile=youth?.125:job==='watch'?-.052:[.012,.083,.057,.101][seed%4];
+ const stylized=youth||seed%3===1;
  const facialStart=B.p.length;
  for(const s of [-1,1]){
 
   // Almond-shaped sclera, upper lash line and two-tone iris.
-  const p=(u,h,d=0)=>[s*u,h+shift,1.004-.50*u*u+d];
-  const tilt=(look%3-1)*.043;
+  const p=(u,h,d=0)=>[s*u,4.53+(h-4.53)*(stylized?1.18:elder?.68:.91)+shift,1.004-.50*u*u+d];
+  const tilt=job==='watch'?.088:(look%3-1)*.065;
   for(let j=0;j<6;j++){
    const edge=(k,m)=>p(.115+k*.092,4.53+tilt*k/6+m*.159*sin(PI*k/6),.019);
    quad(B,edge(j,-1),edge(j+1,-1),edge(j+1,1),edge(j,1),'#fff9ed');
@@ -260,7 +322,13 @@ export function resident(Batch,i,b,kind,guest){
  const facialEnd=B.p.length;
  fold(skin,[0,4.58,.98],[.087,4.27,.97],[0,4.257,1.113]);
  fold('#a45950',[0,4.58,.98],[0,4.257,1.113],[-.066,4.281,.92]);
- fold('#8c3845',[-.19,4.106,.911],[0,4.065,.929],[.18,4.124,.914]);
+ for(const sign of [-1,1]){
+  fold('#762e46',[sign*.216,4.105+smile,.928],[0,4.11,.945],[0,4.092-.33*smile,.947]);
+  if(elder){
+   fold('#824545',[sign*.6,4.38,.827],[sign*.81,4.42,.659],[sign*.57,4.347,.842]);
+   for(let j=0;j<3;j++)tuft(sign*(.19+.152*j),4.098,.924-j*.085,sign*.12,-.64+j*.14,-.16,.201)
+  }else if(stylized)for(let k=0;k<3;k++)put('ball','#ba604b',sign*(.32+k*.083),4.31+.027*sin(k*2),.934-.037*k,.029,.024,.018)
+ }
  // Loose tapered locks run past the ears and divide at the shoulder.
  if(look===5||look===6||look===3){
   for(let j=-4;j<=4;j++){
@@ -291,8 +359,7 @@ export function resident(Batch,i,b,kind,guest){
   if(big||small||horse)put('ball',brass,s*.89,3.55,0,.42,.29,.51)
  }
  if(!small&&!big){
-  fold('#6e293b',[-.17,4.134,.925],[0,4.085-(look%3)*.074,.924],[.17,4.147,.925]);
-  if(look%3)fold('#ff8984',[-.091,4.079,.931],[0,4.089-(look%3)*.065,.933],[.091,4.079,.931]);
+  if(smile>.08)fold('#fff0cf',[-.14,4.136,.946],[0,4.101,.956],[.14,4.136,.946]);
   for(let j=-2;j<=2;j++){
    const x=j*.345;
    tuft(x,5.46,1.017-x*x*.57,look===2?.255:-.16+.04*j,-.53+.14*cos(j+look),.066,.29)
@@ -329,14 +396,39 @@ export function resident(Batch,i,b,kind,guest){
   put('cylinder',brass,0,5.17,0,1.12,.15,1.08);
   if(big)for(const s of [-1,1])put('cone',cream,s*.85,5.83,0,.24,1.26,.24);
   else put('ball','#ffdd59',0,5.49,1,.28,.27,.16)
- }else if(b.cold){
+ }else if(rugged){
   put('round',dye,0,5.56,-.13,1.14,.72,1.05);
   put('ball',cream,0,6.22,-.13,.32,.35,.31);
   put('cylinder',cream,0,5.23,0,1.17,.24,1.15)
+ }else if(!guest&&(east&&(rain||i%2)||job==='gardener')){
+  form([[5.14,1.02,1.01,lining],[5.01,2.03,2.03,'#d19546'],[5.27,1.76,1.76,'#ffe398'],[6.18,.08,.08]],12);
+  for(let j=0;j<12;j++){
+   const a=j*PI/6;
+   fold(leather,[0,6.24,0],[2.03*sin(a),5.08,2.03*cos(a)],[2.03*sin(a+.055),5.08,2.03*cos(a+.055)])
+  }
+ }else if(!guest&&(draped||b.dry)){
+  form([[5.08,1.11,1.09,local],[5.26,1.31,1.26,cream],[5.61,1.36,1.29,base],[6.01,1.04,1.05,cream],[6.31,0,0]],10);
+  put('ball',edge,0,5.41,1.29,.24,.27,.097);
+  for(const sign of [-1,1])fold(base,[sign*.71,5.52,-.94],[sign*1.27,5.6,-.36],[sign*1.41,3.34,-1.64])
+ }else if(!guest&&tailored){
+  form([[5.19,1.57,1.53,lining],[5.34,1.58,1.56,ink],[5.36,1.18,1.16,ribbon],[5.62,1.17,1.16,lining],[rank>1?6.99:6.22,1.19,1.18,lining],[rank>1?7:6.23,0,0]],10)
+ }else if(!guest&&east){
+  put('round',lock,.03,6.22,-.41,.61,.69,.66);
+  put('cliff',ribbon,0,5.94,-.41,.56,.26,.6);
+  B.bar(brass,[-1.25,5.73+shift,-.49],[1.36,6.26+shift,-.43],.066);
+  put('ball','#ff596d',1.34,6.26,-.43,.36,.37,.32)
  }else if(i%2||b.dry){
   put('cylinder','#d49c4e',0,5.26,0,1.53,.16,1.53);
   put('cone','#fabf63',0,5.94,0,1.38,1.4,1.38);
   put('cylinder',dye,0,5.41,0,1.18,.16,1.18)
+ }
+ if(!guest&&(rank>=2||rich)&&!big&&!small){
+  const side=seed%2?1:-1;
+  for(let j=0;j<3;j++){
+   const x=side*(.96+j*.18),y=5.36-j*.25;
+   put('ball',j===1?brass:ribbon,x,y,.77,.21,.21,.19);
+   fold(ribbon,[x-.2,y,.83],[x+.19,y,.82],[x+side*(.79+.26*j),y+1.69-j*.27,.1])
+  }
  }
  if(guest){
   // A radial headdress of folded leaves with a jewel at the center.
@@ -387,7 +479,21 @@ export function resident(Batch,i,b,kind,guest){
   const glove=b.cold?lining:skin;
   B.part('ball',glove,...wrist,.17,.255,.19);
   B.part('ball',glove,wrist[0]+s*.112,wrist[1]-.024,.31,.088,.123,.105);
-  mark(s,y,0)
+  if(!plain&&s===1&&!guest){
+   const [u,v,w]=wrist;
+   if(job==='neighbor'){
+    B.part('ball',fruit[(i+b.id)%4],u,v-.18,w+.16,.22,.23,.22);
+    B.tri([u,v-.32,w+.19],[u+.32,v-.34,w+.21],[u+.21,v-.51,w+.18],'#8bb649')
+   }else if(job==='watch'||job==='scholar'){
+    B.bar(leather,[u,v-.94,w],[u,v+1.42,w],.057);
+    B.part('ball',job==='watch'?'#ffcd62':local,u,v+1.54,w,.24,.42,.24);
+    B.part('cone',lining,u,v+1.98,w,.31,.33,.31)
+   }else if(job==='gardener'||job==='trader'){
+    B.part('cliff','#b4703d',u,v-.42,w+.38,.47,.58,.44);
+    for(let m=0;m<3;m++)B.part('ball',fruit[(m+i)%4],u+cos(m*2)*.24,v-.12,w+.38+sin(m*2)*.24,.18,.19,.18)
+   }else if(job==='artisan')B.part('box',ink,u,v-.21,w+.27,.26,.26,.63)
+  }
+  mark(2*s,y,0)
  }
  // Scale the articulated pivots along with the vertices. The horse body
  // keeps its own skeleton. Keep the eyelid hinge on the new cheek plane.
@@ -400,19 +506,27 @@ export function resident(Batch,i,b,kind,guest){
   B.p[j+1]=head?fit(neck)+.09+(B.p[j+1]-neck)*headSize:fit(B.p[j+1]);
   if(parts[j]){parts[j+1]=head?fit(neck)+.09+(parts[j+1]-neck)*headSize:fit(parts[j+1]);parts[j+2]*=f}
  }
- const mesh=B.finish(),mat=mesh.material.clone(),angle={value:0},blink={value:0};
+ const mesh=B.finish(),mat=mesh.material.clone(),angle={value:0},blink={value:0},gesture={value:0};
  mesh.geometry.setAttribute('hinge',new Float32BufferAttribute(parts,3));
  mat.onBeforeCompile=shader=>{
-  shader.uniforms.stride=angle;shader.uniforms.blink=blink;
-  shader.vertexShader='attribute vec3 hinge; uniform float stride,blink;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.uniforms.stride=angle;shader.uniforms.blink=blink;shader.uniforms.wave=gesture;
+  shader.vertexShader='attribute vec3 hinge; uniform float stride,blink,wave;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
-   float a=hinge.x>2.?0.:hinge.x*stride;
+   float a=hinge.x>2.?0.:sign(hinge.x)*stride;
+   if(hinge.x==2.)a-=wave;
    transformed.yz=mat2(cos(a),sin(a),-sin(a),cos(a))*(position.yz-hinge.yz)+hinge.yz;
+   if(hinge.x==2.&&wave>1.6){
+    float bend=smoothstep(1.6,2.5,wave)*smoothstep(.0,1.6,hinge.y-position.y);
+    transformed.x*=1.-.74*bend;
+    transformed.z*=1.-.37*bend;
+   }
    if(hinge.x>2.) transformed.y=mix(transformed.y,hinge.y,blink);
   `)
  };
  mesh.material=mat;mesh.castShadow=false;group.add(mesh);group.userData.stride=angle;group.userData.blink=blink;
- group.scale.setScalar((.88+.048*(i%4))*(big?2.13:small?.69:horse?1.18:1));return group
+ group.userData.trade=job;group.userData.gesture=gesture;
+ const height=guest?.88+.048*(i%4):youth?.754:elder?.89:.927+.038*(seed%5);
+ group.scale.setScalar(height*(big?2.13:small?.69:horse?1.18:1));return group
 }
 export function crowdSize(b,s){
  const open=['ger','arctic','shelter','ranch','longhouse','hale'].includes(b.culture);
@@ -421,38 +535,76 @@ export function crowdSize(b,s){
    5+Math.min(7,Math.round(Math.sqrt(b.w*b.h)/670))+(s.kind==='port'?2:0);
  return Math.max(3,Math.round(base*(open?.65:urban?1.19:1)*(population(b)==='giant'?.5:1)))
 }
-export function streetLife(scene,Batch,at){
- let people=[],home,wide;
- return (t,b,X,Z)=>{
-  const s=b?.districts.find(o=>['town','port','capital','farm','ward'].includes(o.kind)&&hypot(X-b.x-o.x,Z-b.y-o.z)<(o.kind==='capital'?255:174));
-  if(s&&home!==b){
+// Hold the last part of each half-trip for a task. Shoulder motion, body
+// turns and walk phase use one analytical clock, with no background AI.
+export function streetLife(scene,Batch,at,quality='balanced'){
+ let people=[],home,wide,mode;
+ return (t,b,X,Z,preset=quality)=>{
+  let s,best=Infinity;
+  if(b)for(const d of b.districts){
+   if(!trades[d.kind])continue;
+   const x=X-b.x-d.x,z=Z-b.y-d.z,r=d.kind==='capital'?255:174;
+   const distance=(x*x+z*z)/(r*r);
+   if(distance>=1)continue;
+   const score=distance*(d===home?.81:1);
+   if(score<best){best=score;s=d}
+  }
+  if(!s){for(const g of people)g.visible=false;return}
+  if(home!==s||mode!==preset){
    for(const g of people){
     scene.remove(g);g.children[0].geometry.dispose();g.children[0].material.dispose()
    }
-   home=b;wide=population(b)==='giant';people=[]
+   home=s;mode=preset;wide=population(b)==='giant';people=[]
   }
-  const count=s?crowdSize(b,s):0;
+  const ward=s.kind==='ward',farm=s.kind==='farm',cap=s.kind==='capital';
+  const full=crowdSize(b,s),day=cos(t*PI/180);
+  const count=preset==='lite'?Math.max(3,Math.ceil(full*.64)):full;
   while(people.length<count){
-   const g=resident(Batch,people.length,b,population(b));
+   const g=resident(Batch,people.length,b,population(b),null,s,preset);
    people.push(g);scene.add(g)
   }
-  for(const [i,g] of people.entries()){
-   g.visible=i<count;
+  for(let i=0;i<count;i++){
+   const g=people[i],data=g.userData,job=data.trade;
+   // Watchmen and late couriers remain. Each household closes separately.
+   g.visible=i<2||job==='watch'||day>-.12-.085*((i+b.id)%7);
    if(!g.visible)continue;
-   const ward=s.kind==='ward',farm=s.kind==='farm',cap=s.kind==='capital';
-   const L=ward?s.end/2-3:farm?44:cap?94:i<6?45:s.kind==='port'?54:62;
-   const a=t*4.1/L+i*2.4+1.02,u=(wide?3:4)*cos(a),v=L*sin(a);
-   const cross=cap?i%3!==0:!farm&&!ward&&i%2;
+   const pair=job==='neighbor';
+   const shopper=s.kind==='town'&&i>=2&&(job==='trader'||job==='gardener'||job==='artisan');
+   const L=ward?s.end/2-3:pair?28:farm?44:cap?94:shopper?9+Math.floor(i/2)*1.92:i<2?45:i<6?49:s.kind==='port'?48+i*.72:51+Math.floor(i/2)*1.67;
+   const cross=!pair&&(cap?i%3!==0:!farm&&!ward&&!shopper&&i%2);
+   const duration=L*PI/4.1,rest=pair?8:shopper?7.5:job==='watch'?1.8:3.7;
+   const start=((pair?2:i)*2.4+1.02+PI/2)/PI;
+   const clock=t+start*duration+Math.floor(start)*rest;
+   const leg=Math.floor(clock/(duration+rest)),elapsed=clock-leg*(duration+rest);
+   const a=leg*PI-PI/2+Math.min(1,elapsed/duration)*PI;
+   const pause=Math.max(0,Math.min(1,(elapsed-duration)*3,(duration+rest-elapsed)*3));
+   let u=pair?(i===2?-1:1)*(wide?3.15:2.46):shopper?(i%2?1:-1)*(5.33+.42*pause):((wide?3:4)*cos(a)),v=L*sin(a);
+   // Yield laterally to earlier pedestrians without searching other streets.
+   if(s.kind==='town'&&i>0){
+    for(let j=0;j<i;j++){
+     if(!people[j].visible)continue;
+     const p=people[j].position,dx=p.x-b.x-s.x,dz=p.z-b.y-s.z;
+     const gap=v-(cross?dx:dz),side=u-(cross?dz:dx);
+     if(gap*gap+side*side<3.24){
+      const sign=Math.abs(u)>4.5?-Math.sign(u):(side>=0?1:-1);
+      u=Math.max(-5.8,Math.min(5.8,u+sign*(1.8-Math.sqrt(gap*gap+side*side))))
+     }
+    }
+   }
    let x=s.x+(cross?v:u),z=s.z+(cross?u:v);
    if(ward)[x,z]=s.point(L+6+v,u);
    if(cap){if(cross)z+=i%3===1?-24:104;else z+=43}
    if(farm)z+=21;
-   const stride=sin(5.2*t/g.scale.x+i)*(.11+.37*Math.abs(cos(a)));
+   const stride=sin(5.2*t/g.scale.x+i)*(.11+.37*Math.abs(cos(a)))*(1-pause);
+   const facing=cross?Math.atan2(L*cos(a),-4*sin(a)):Math.atan2(-4*sin(a),L*cos(a))+(ward?Math.atan2(s.dx,s.dz):0);
+   const target=pair?-Math.sign(u)*PI/2+(ward?Math.atan2(s.dx,s.dz):0):shopper?Math.sign(u)*PI/2:facing+.83;
    g.position.set(b.x+x,at(b,x,z)+.14,b.y+z);
-   g.rotation.y=cross?Math.atan2(L*cos(a),-4*sin(a)):Math.atan2(-4*sin(a),L*cos(a))+(ward?Math.atan2(s.dx,s.dz):0);
+   g.rotation.y=facing+pause*Math.atan2(sin(target-facing),cos(target-facing));
    g.children[0].position.y=.075*Math.abs(stride);
-   g.userData.stride.value=stride;
-   g.userData.blink.value=Math.max(0,.95-Math.abs((t+i*1.37)%(3.36+.31*(i%5))-2.24)*11);
+   data.stride.value=stride;
+   const meal=pair&&preset!=='lite'&&Math.abs(sin((t+3)*PI/180))<.43;
+   data.gesture.value=pause*(meal?.65+1.98*Math.max(0,sin(2*t+i)):pair?.66+.49*sin(4*t+i*3):job==='artisan'?.85+.47*sin(t*7):shopper?1.04+.26*sin(t*3):.44+.16*sin(t*4));
+   data.blink.value=Math.max(0,.95-Math.abs((t+i*1.37)%(3.36+.31*(i%5))-2.24)*11);
    g.scale.y=g.scale.x*(1+.012*cos(4*t+i))
   }
  }

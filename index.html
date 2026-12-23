@@ -68,6 +68,11 @@ svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke
 <div id="postcard"></div>
 <div id="chartTools"><select aria-label="Travel to island" id="voyages"><option value="">Find an island…</option></select><button id="local" title="Center on your island or boat">Local</button><button id="less" aria-label="Zoom chart out">−</button><button id="fit">Fit</button><button id="more" aria-label="Zoom chart in">+</button></div>
 <style>
+#quality{display:none;position:absolute;left:var(--edge);top:calc(var(--top) + 56px);font:14px Georgia;color:#ffedc7;border:1px solid #cba764;border-radius:10px;background:#0b3042;padding:0 8px;height:38px;max-width:51vw}
+.vista.atlas #quality{display:block}
+#voice{position:absolute;bottom:calc(var(--bottom) + 14px);left:50%;transform:translateX(-50%);max-width:calc(100vw - 154px);width:max-content;border-radius:14px;box-shadow:0 3px 14px #05132a55;background:#0c243de6;padding:10px 16px;pointer-events:none;text-align:center;font:italic 16px/1.3 Georgia;color:#fff6d6}
+.atlas #voice,body:has(#sail:not([hidden])) #voice{display:none}
+@media(max-width:550px){#voice{font-size:14px;padding:7px 10px}}
 #guide{display:none;position:absolute;right:var(--edge);top:calc(var(--top) + 56px);font-size:14px;min-height:38px;padding:0 12px}
 .atlas #guide{display:flex}
 #book{background:#102e40;color:#ffeec9;border:2px solid #cc9e61;border-radius:16px;padding:18px;width:min(420px,94vw);max-height:88dvh;touch-action:pan-y;box-shadow:0 10px 60px #001b2e91}
@@ -83,16 +88,23 @@ svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke
 #entries .seen span{color:#91f4cf}
 #book footer{font:13px Arial;color:#abced3;margin-top:10px}
 </style>
+<select id="quality" aria-label="Graphics quality">
+<option value="lite">Graphics · Lite</option>
+<option value="balanced" selected>Graphics · Balanced</option>
+<option value="ultra">Graphics · Ultra</option>
+</select>
+<div hidden id="voice"></div>
 <button id="guide">Field guide</button>
 <dialog id="book" aria-label="Island field guide">
 <header><div><small id="tally"></small><h2 id="chapter"></h2></div><button id="shut" aria-label="Close field guide">✕</button></header>
 <select id="pages" aria-label="Select a field guide island"></select>
 <p id="story"></p><div id="entries"></div>
+<button id="spot" style="margin-top:10px;width:100%" hidden></button>
 <select id="guests" aria-label="Visit a wanderer" hidden style="margin-top:12px"><option value="">Visit a wanderer…</option></select>
 <footer>Select a stop to travel. Approach each landmark to record it. A star marks the wind spirit.</footer>
 </dialog>
 <script src="seas.js?v=15"></script>
 <script src="discoveries.js?v=15"></script>
-<script src="world.js?v=18"></script>
-<script src="voyage.js?v=18"></script>
+<script src="world.js?v=19"></script>
+<script src="voyage.js?v=19"></script>
 </html>

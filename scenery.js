@@ -7,7 +7,7 @@ import {peopleName} from './waterfront.js';
 import {berth,streetLife} from './waterfront.js';
 import {realm,routeNames,wild} from './realms.js';
 import {encounters} from './encounters.js';
-import {regionalWildlife} from './fauna.js';
+import {regionalWildlife,skySpecies} from './fauna.js';
 import {building,colors} from './heritage.js';
 import {buildDistrict} from './districts.js';
 import {character,ship} from './voyager.js';
@@ -1113,7 +1113,7 @@ function littoral(b,I,J){
  if(!B.p.length)return null;
  const m=B.finish(scenery);m.castShadow=false;return m
 }
-function districtCache(scene){
+function districtCache(scene,settings){
  const nearby=new Map();
  let lx=-1e6,lz=0;
  function discard(o){
@@ -1164,9 +1164,10 @@ function districtCache(scene){
     }
    }
    tiles(tileSize,2620,(i,j,d)=>{const fine=d<645;use('g'+i+':'+j+':'+fine,()=>terrainTile(b,i,j,fine))});
-   tiles(144,870,(i,j,d)=>{const level=d<160?2:0;use('t'+i+':'+j+':'+level,()=>grove(b,i,j,level))});
+   const lite=settings.mode==='lite',ultra=settings.mode==='ultra';
+   tiles(144,lite?650:ultra?1030:870,(i,j,d)=>{const level=d<(lite?105:ultra?225:160)?2:0;use('t'+i+':'+j+':'+level,()=>grove(b,i,j,level))});
    if(abs(coastDistance(b,X,Z))<510)tiles(144,335,(i,j)=>use('beach'+i+':'+j,()=>littoral(b,i,j)));
-   tiles(48,113,(i,j)=>use('f'+i+':'+j,()=>grove(b,i,j,3)));
+   tiles(48,lite?74:ultra?142:113,(i,j)=>use('f'+i+':'+j,()=>grove(b,i,j,3)));
    for(const [key,o] of parts)if(!used.has(key)){discard(o);parts.delete(key)}
   }
  }
@@ -1583,7 +1584,8 @@ window.makeVista=function(canvas){
   }
   flock.push(gull);scene.add(gull)
  }
- const {nearby,stream}=districtCache(scene);
+ const settings={mode:'balanced'};
+ const {nearby,stream}=districtCache(scene,settings);
  const spirits=pageant(scene,Batch,elevation);
  const legends=bestiary(scene,Batch,elevation,worlds,climateAt);
  const visitors=travelers(scene,Batch,elevation,worlds);
@@ -1592,7 +1594,9 @@ window.makeVista=function(canvas){
  const fauna=regionalWildlife(Batch,scene,elevation,nearby);
  let lastAngle=PI,ratio=1,prev=0,frameCount=0,interval=0;
  function resize(){
-  ratio=Math.min(devicePixelRatio||1,1.55,sqrt(1850000/(innerWidth*innerHeight)));
+  const lite=settings.mode==='lite',ultra=settings.mode==='ultra';
+  const budget=lite?820000:ultra?4000000:1850000;
+  ratio=Math.min(ultra?max(1.35,devicePixelRatio||1):devicePixelRatio||1,lite?.87:ultra?2.35:1.55,sqrt(budget/(innerWidth*innerHeight)));
   renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight,false);
   cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.8?74:60;cam.updateProjectionMatrix()
  }
@@ -1640,12 +1644,12 @@ window.makeVista=function(canvas){
   atmosphere.bow.value=(1-dark)*(weather==='bloom'||weather==='rain'?k:0)*(1-n);
   rainFX(t,wet);
   stream(x,z);
-  residents(t,land,x,z);
-  render.visitor=visitors.update(t,land,x,z);
+  residents(t,land,x,z,settings.mode);
+  render.visitor=visitors.update(t,land,x,z,settings.mode);
   legends(t,land,x,y,z);
   spirits(t,land,x,z);
   for(const entry of nearby.values())entry.fleet.forEach((ship,i)=>ship.position.y=.26*sin(t*1.6+i*2));
-  fauna(t,land,x,z,mood);
+  fauna(t,land,x,z,mood,settings.mode);
   roam(t,land,x,z,n,dir,offshore);
   for(const entry of nearby.values())for(const rotor of entry.rotors)rotor.rotation.z=t*.44;
   sea.position.set(x,0,z);
@@ -1692,7 +1696,7 @@ window.makeVista=function(canvas){
   focus.value.set(x,y+3,z);illustrate();
   const dt=time-prev;prev=time;
   if(dt>0&&dt<2000){interval+=dt;if(++frameCount===25){
-   if(interval/25>32&&ratio>.77){ratio*=.83;renderer.setPixelRatio(ratio)}
+   if(settings.mode!=='ultra'&&interval/25>32&&ratio>.77){ratio*=.83;renderer.setPixelRatio(ratio)}
    interval=frameCount=0
   }}
  }
@@ -1730,6 +1734,16 @@ window.makeVista=function(canvas){
   return false
  };
  render.legend=legend;render.sightings=legends.sites;
+ render.quality=(mode)=>{
+  if(!['lite','balanced','ultra'].includes(mode)||mode===settings.mode)return;
+  settings.mode=mode;interval=frameCount=0;
+  const size=mode==='ultra'?2048:mode==='lite'?512:1024;
+  light.shadow.mapSize.set(size,size);
+  if(light.shadow.map){light.shadow.map.dispose();light.shadow.map=null}
+  renderer.shadowMap.enabled=mode!=='lite';
+  resize();stream(player.x,player.y,true)
+ };
+ render.skySpecies=skySpecies;
  render.visitors=visitors;
  render.population=b=>[peopleName(b),legend(b)].filter(Boolean).join(' · ');
  render.realm=realm;render.routeNames=routeNames;
