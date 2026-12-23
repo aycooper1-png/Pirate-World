@@ -1,5 +1,7 @@
 # Pirate World
 
+[Compare people, animals and trees](https://aycooper1-png.github.io/Pirate-World/living/) across six matched camera views. Read the [independent review](LIVING-REVIEW.md). The comparison images load only in the gallery. To reproduce these views with the setup below, put commit 078ecfd in the sibling directory `v16` and run `node living.cjs`.
+
 [Play Pirate World](https://aycooper1-png.github.io/Pirate-World/) or [open the illustrated title screen](https://aycooper1-png.github.io/Pirate-World/title.html).
 
 ## Illustrated world

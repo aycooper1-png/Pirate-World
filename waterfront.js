@@ -152,7 +152,7 @@ function resident(Batch,i,b,kind){
  const iris=fish?'#1a9898':b.cold?'#5585b9':i%2?'#3e908b':'#ab633c';
  const form=(rows,n=8)=>{
   for(let j=1;j<rows.length;j++){
-   const edge=([h,w,d],a)=>[w*sin(a),h+shift,d*cos(a)];
+   const edge=([h,w,d,,z=0],a)=>[w*sin(a),h+shift,z+d*cos(a)];
    const lo=rows[j-1],hi=rows[j];
    let a=edge(lo,0),b=edge(hi,0);
    for(let l=1;l<=n;l++){
@@ -162,14 +162,28 @@ function resident(Batch,i,b,kind){
   }
  };
  const fold=(c,a,m,e)=>B.tri([a[0],a[1]+shift,a[2]],[m[0],m[1]+shift,m[2]],[e[0],e[1]+shift,e[2]],c);
- const hem=horse?2.1:small?1.65:b.cold?1.29:1.5;
- const cut=girth*(i%3===1?1.13:1);
+ // A village shares dyes, with different patterns, hair and drape per person.
+ const look=(b.id+3*i)%7;
+ const long=!small&&!horse&&(look===1||look===5);
+ const hem=horse?2.1:small?1.65:long?.66:b.cold?1.29:1.5;
+ const cut=girth*(long?1.21:i%3===1?1.09:.94);
  form([[hem,cut,.79*girth,lining],[hem+.11,cut,.8*girth,ribbon],
   [hem+.19,.98*cut,.79*girth,dye],[2.22,.78*girth,.67*girth,lining],
   [2.5,.76*girth,.66*girth,dye],[3.23,.93*girth,.71*girth,dye],[3.58,.74*girth,.5*girth,cream],
   [3.84,.26,.27]]);
  if(kind==='broad')put('round',dye,0,2.88,0,1.54,.91,1.2);
  put('ball',brass,0,2.36,.69*girth,.21,.17,.12);
+ // Embroidered hems and wrapped sashes follow the garment.
+ for(let j=0;j<8;j++){
+  const seam=(t,y,w)=>[cut*w*sin(PI*t/4),hem+y,.83*girth*w*cos(PI*t/4)];
+  fold(j%2?ribbon:cream,seam(j,.18,1.01),seam(j+1,.18,1.01),seam(j+.5,long?.51:.31,.946))
+ }
+ if(look===3||long){
+  for(const side of [-1,1]){
+   fold(lining,[side*.62*girth,3.57,.57*girth],[side*.26*girth,3.44,.75*girth],[-side*.48*girth,2.29,.66*girth]);
+   fold(ribbon,[side*.77*girth,2.51,.09*girth],[side*.73*girth,2.21,.31*girth],[0,2.35,.81*girth])
+  }
+ }
  // A folded neckerchief, with a padded collar in cold regions.
  put('ball',b.cold?cream:lining,0,3.64,0,b.cold?1.06:.85,b.cold?.37:.24,.77);
  for(const s of [-1,1]){
@@ -180,15 +194,43 @@ function resident(Batch,i,b,kind){
  put('ball',brass,0,3.2,.84*girth,.17,.17,.12);
  // Layered eye paintings sit just proud of the cheek. Off-center
  // catchlights stay on the same side of both irises.
- put('round',skin,0,4.61,.04,1.02,1,.97);
- put('round',lock,0,5.18,-.22,1.15,.85,1.07);
+ const shine=fish?'#42afb9':['#995035','#585176','#dd6b44','#ffe1a5'][i%4];
+ // Swept fringe, angled jaw and a hair shell that covers the nape.
+ form([[3.77,.18,.27,skin,.4],[4.01,.57,.58,skin,.25],[4.34,.89,.87,skin,.095],
+  [4.74,1,.94,skin,.045],[5.16,.94,.88,skin],[5.6,.28,.22]],10);
+ form([[3.92,.55,.28,lock,-.52],[4.71,1.08,.84,lock,-.32],
+  [5.32,1.15,1.07,lock,-.13],[5.81,.82,.76,lock,-.13],[6.03,0,0,lock,-.13]],10);
+ const tuft=(x,y,z,dx,dy,dz,w)=>{
+  const a=[x-w,y,z],c=[x+w,y,z],r=[x+.31*dx,y+dy*.34,z+dz*.34+(z>0?.15:-.15)],tip=[x+dx,y+dy,z+dz];
+  fold(lock,a,r,tip);fold(lock,c,tip,r);fold(lock,a,c,r);
+  fold(shine,a,[r[0],r[1]+.09,r[2]],r)
+ };
+ for(let j=-3;j<=3;j++){
+  const x=.295*j,z=-1.22+x*x*.6;
+  tuft(x,5.29,z,look===2?.43:.2*sin(j),look===2?-1.94+.6*Math.abs(x):-1.03+.18*sin(i+j),-.16,.26)
+ }
+ if(look===1||look===4){
+  for(const side of look===1?[1,-1]:[1]){
+   put('ball',lock,side*.93,5.26,-.66,.51,.56,.52);
+   put('ball',ribbon,side*.96,4.99,-.76,.46,.19,.45);
+   for(let k=-1;k<=1;k++)tuft(side*.99+k*.19,4.99,-.82,side*(.38+k*.16),-1.71+.35*k,-.38,.33)
+  }
+ }
+ // Facial marks blink as a unit about the eyelid line.
+ const facialStart=B.p.length;
  for(const s of [-1,1]){
-  put('ball',skin,s*.96,4.44,0,.17,.26,.16);
+
   put('ball',cream,s*.37,4.52,.92,.238,.241,.084);
   put('ball','#282139',s*.349,4.54,.997,.165,.222,.058);
   put('ball',iris,s*.349,4.456,1.032,.124,.113,.039);
   put('ball','#fffdf0',s*.349-.047,4.623,1.054,.068,.079,.025);
   fold('#291e30',[s*.15,4.675,1.042],[s*.66,4.73,.978],[s*.435,4.82,1.028]);
+ }
+ const facialEnd=B.p.length;
+ for(const s of [-1,1]){
+  put('ball',skin,s*.96,4.44,0,.17,.26,.16);
+  if(look%2===0)put('ball',brass,s*.995,4.24,.12,.083,.16,.092);
+  fold(lock,[s*.14,4.87,.994],[s*.6,4.98-.055*(look%3),.835],[s*.32,4.955,.967]);
   put('ball',palette===1?'#9d5257':'#e98c82',s*.61,4.275,.73,.132,.064,.053);
   fold(lock,[s*.66,5.36,.65],[s*1.063,5.12,.27],[s*.865,4.24,.59]);
   fold(lock,[s*.66,5.36,.65],[s*.865,4.24,.59],[s*.73,4.81,.76]);
@@ -204,13 +246,12 @@ function resident(Batch,i,b,kind){
   if(big||small||horse)put('ball',brass,s*.89,3.55,0,.42,.29,.51)
  }
  if(!small&&!big){
-  fold('#773e50',[-.166,4.152,.907],[0,4.083,.913],[.166,4.152,.907]);
+  fold('#6e293b',[-.17,4.134,.925],[0,4.085-(look%3)*.074,.924],[.17,4.147,.925]);
+  if(look%3)fold('#ff8984',[-.091,4.079,.931],[0,4.089-(look%3)*.065,.933],[.091,4.079,.931]);
   for(let j=-2;j<=2;j++){
-   const x=j*.345,tip=x-.19+i%3*.10,z=1.08-x*x*.54;
-   fold(lock,[x-.27,5.41,z-.13],[x+.28,5.41,z-.13],[tip,4.88+(j%2)*.075,z]);
-   fold(i%2?'#956962':'#977257',[x-.18,5.28,z-.052],[x+.02,5.28,z-.052],[tip,5.12,z+.02])
+   const x=j*.345;
+   tuft(x,5.46,1.017-x*x*.57,look===2?.255:-.16+.04*j,-.53+.14*cos(j+look),.066,.29)
   }
-  if(i%3===2&&!fish&&kind!=='plume')put('round',lock,0,4.51,-.85,1.05,1.21,.57)
  }
  if(kind==='plume'){
   for(const s of [-1,1])for(let j=0;j<5;j++){
@@ -261,6 +302,7 @@ function resident(Batch,i,b,kind){
  }
  // One mesh, with a signed phase and a local pivot for each limb.
  const parts=Array(B.p.length).fill(0);
+ for(let j=facialStart;j<facialEnd;j+=3){parts[j]=3;parts[j+1]=4.54+shift}
  function mark(sign,y,z){while(parts.length<B.p.length)parts.push(sign,y,z)}
  for(const s of [-1,1]){
   for(const z of horse?[0,-3]:[0]){
@@ -282,17 +324,18 @@ function resident(Batch,i,b,kind){
   B.part('ball',b.cold?lining:skin,x*1.15,y-arm,.2,.302,.357,.289);
   mark(s,y,0)
  }
- const mesh=B.finish(),mat=mesh.material.clone(),angle={value:0};
+ const mesh=B.finish(),mat=mesh.material.clone(),angle={value:0},blink={value:0};
  mesh.geometry.setAttribute('hinge',new Float32BufferAttribute(parts,3));
  mat.onBeforeCompile=shader=>{
-  shader.uniforms.stride=angle;
-  shader.vertexShader='attribute vec3 hinge; uniform float stride;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.uniforms.stride=angle;shader.uniforms.blink=blink;
+  shader.vertexShader='attribute vec3 hinge; uniform float stride,blink;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
-   float a=hinge.x*stride;
+   float a=hinge.x>2.?0.:hinge.x*stride;
    transformed.yz=mat2(cos(a),sin(a),-sin(a),cos(a))*(position.yz-hinge.yz)+hinge.yz;
+   if(hinge.x>2.) transformed.y=mix(transformed.y,hinge.y,blink);
   `)
  };
- mesh.material=mat;mesh.castShadow=false;group.add(mesh);group.userData.stride=angle;
+ mesh.material=mat;mesh.castShadow=false;group.add(mesh);group.userData.stride=angle;group.userData.blink=blink;
  group.scale.setScalar((.88+.048*(i%4))*(big?2.13:small?.69:horse?1.18:1));return group
 }
 export function crowdSize(b,s){
@@ -333,6 +376,7 @@ export function streetLife(scene,Batch,at){
    g.rotation.y=cross?Math.atan2(L*cos(a),-4*sin(a)):Math.atan2(-4*sin(a),L*cos(a))+(ward?Math.atan2(s.dx,s.dz):0);
    g.children[0].position.y=.075*Math.abs(stride);
    g.userData.stride.value=stride;
+   g.userData.blink.value=Math.max(0,.95-Math.abs((t+i*1.37)%(3.36+.31*(i%5))-2.24)*11);
    g.scale.y=g.scale.x*(1+.012*cos(4*t+i))
   }
  }

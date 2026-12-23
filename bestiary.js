@@ -58,7 +58,9 @@ function oceanAnimal(Batch,kind,variant){
   ball('#78345c',0,3,0,11,15,10);
   for(const s of [-1,1]){
    ball(gold,s*4,7.7,8.64,2.35,2.57,1.33);
-   ball(ink,s*4,7.7,9.81,.63,1.93,.61);
+   ball(ink,s*4,7.7,9.81,.83,1.93,.61);
+   ball(milk,s*4+.29,8.48,10.32,.34,.45,.18);
+   for(let i=0;i<4;i++)ball('#fa926c',s*(1.4+i*.97),14-i*.49,6.76,.49,.77,.54);
    B.part('cone',wine,s*5,16,0,3,11,3)
   }
   for(let i=0;i<8;i++){
@@ -86,7 +88,10 @@ function oceanAnimal(Batch,kind,variant){
   for(const s of [-1,1]){
    B.bar(milk,[s*3,3,-1],[s*6,11,-7],1.12);
    ball(gold,s*4.1,2.24,4.48,1.7,1.4,1.2);ball(ink,s*4.2,2.2,5.47,.56,1,.53);
+   ball(milk,s*4.23,2.56,5.96,.26,.32,.19);
    B.bar(gold,[s*3,-1,9],[s*12,-3,14],.39);
+   B.bar(gold,[s*12,-3,14],[s*16,0,11],.24);
+   for(let j=0;j<5;j++)B.tri([s*4,2-j,3],[s*4,4-j,-3],[s*(11-j*.4),6-j*2,-5],j%2?surf:'#0897a5');
    for(let j=0;j<4;j++)B.part('cone',milk,s*4,-3,j*2,.81,3,.78)
   }
   motion.push(t=>g.children.at(-1).position.copy(g.children[0].position))
@@ -96,7 +101,10 @@ function oceanAnimal(Batch,kind,variant){
   ball('#9abb49',0,11,0,18,6,21);
   ball('#478773',0,2,29,8,6,10);
   for(const s of [-1,1]){
-   ball(ink,6*s,4,34,1.46,1.52,1.2);
+   ball(gold,6*s,4,34,1.55,1.68,1.25);
+   ball(ink,6.5*s,4,34.4,1.03,1.39,1.12);
+   ball(milk,7*s,4.47,35.24,.42,.48,.37);
+   for(let i=0;i<4;i++)ball('#91c87c',s*6.4,4.62,31-i*1.7,.62,.56,.92);
    for(let j=0;j<2;j++)ball('#52856c',s*23,0,16-34*j,15,2.34,7,s*.48)
   }
   for(let i=0;i<5;i++){
@@ -113,7 +121,13 @@ function oceanAnimal(Batch,kind,variant){
   const fin=new Batch(),spray=new Batch();
   for(const s of [-1,1]){
    B.tri([s*2,0,3],[s*(whale?9:6),-.95,-4],[s*2,-1,-3],c);
-   ball(ink,2.27*s,.23,6.39,.41,.45,.46);
+   ball(whale?surf:gold,2.27*s,.23,6.39,.49,.55,.55);
+   ball(ink,2.4*s,.26,6.47,.41,.45,.46);
+   ball(milk,2.66*s,.43,6.73,.115,.14,.13);
+   if(whale)for(let i=0;i<7;i++){
+    const z=4-i*1.48,y=1.22+.42*sin(i*1.35),x=3.3*Math.sqrt(1-(z/9.75)**2-(y/3)**2);
+    B.part('ball','#9fdcde',s*x,y,z,.14,.24,.46)
+   }
    fin.tri([0,0,1],whale?[s*6,0,-3]:[0,s*5,-3],[0,0,-2],c);
    if(!whale)for(let j=0;j<3;j++)B.bar(ink,[s*3.09,.77,j*.6+1],[s*3,-.76,j*.6+1.3],.095);
    if(whale)for(let j=0;j<11;j++)spray.part('ball','#c1faff',s*.025*j*j,1.3*j-.087*j*j,sin(j)*.49,.19+j*.026,.53,.22+j*.04)
@@ -141,11 +155,36 @@ function mount(Batch,kind){
   B.part('ball',gold,0,2.57,4.61,.89,.7,1.17);
   B.part('cone',gold,0,2.19,5.21,.38,1.22,.43)
  }else ball(pony?'#f5cfcf':coat,0,2.33,4.41,.87,.78,1.14);
- if(pony)B.part('cone',gold,0,5.12,3.8,.34,3,.37);
+ if(pony){
+  B.part('cone',gold,0,5.12,3.8,.34,3,.37);
+  for(let i=0;i<5;i++)B.part('cylinder',milk,0,4.15+.44*i,3.8,.31-.049*i,.08,.33-.051*i)
+ }
+ // Layered locks, vanes and neck spines run behind the crest of the head.
+ for(let j=0;j<6;j++){
+  const y=3.88-j*.58,z=2.56-j*.39;
+  const hue=pony?['#9f6eff','#44b9ed','#f692bb'][j%3]:dragon?gold:milk;
+  for(const s of [-1,1]){
+   const root=[0,y,z],ridge=[s*.9,y-.42,z-.12],tip=[s*(dragon?.15:.83),y+(dragon?.95:-.78),z-(dragon?1.37:1.83)];
+   B.tri(root,ridge,tip,hue);
+   B.tri(ridge,tip,[s*.57,y-1,z+.13],pony?'#7249bd':dragon?'#d84a2b':'#efa951')
+  }
+ }
  const joints=[];
  for(let s of [-1,1]){
-  ball(ink,s*.92,3.12,3.79,.19,.23,.21);
-  ball(milk,s*.98,3.19,3.92,.07,.08,.07);
+  ball(ink,s*.95,3.1,3.83,.26,.37,.29);
+  ball(pony?'#2094be':gold,s*1.03,3.04,3.93,.194,.272,.211);
+  ball(ink,s*1.07,3.12,3.98,.141,.213,.17);
+  ball('#ffffff',s*1.137,3.22,4.103,.079,.093,.073);
+  B.tri([s*.67,3.39,4.28],[s*1.21,3.41,3.61],[s*1.36,dragon?3.88:3.59,3.4],ink);
+  if(!lion){
+   ball(ink,s*.43,2.49,5.34,.092,.089,.115);
+   for(let j=0;j<3;j++)B.part('ball',dragon?gold:surf,s*1.097,2.66+.096*j,3.38-.24*j,.073,.087,.105)
+  }
+  if(dragon){
+   B.bar(milk,[s*.56,3.69,2.64],[s*1.56,4.79,1.39],.29);
+   B.bar(milk,[s*1.56,4.79,1.39],[s*1.88,5.63,.24],.174);
+   for(let i=0;i<4;i++)B.tri([s*.93,3-i*.36,2.94],[s*.83,3.56-i*.36,2.16],[s*2.43,3.94-i*.69,1.48],i%2?gold:'#e55736')
+  }
   B.part('cone',dragon?milk:coat,s*.67,4,2.64,.41,1.79,.52);
   for(let j=0;j<2;j++){
    const L=new Batch();
@@ -164,6 +203,12 @@ function mount(Batch,kind){
     wing.tri(root(i),a,root(i+1),coat);
     wing.tri(root(i+1),a,b,dragon?'#da5242':'#90432c');
     wing.tri(a,[a[0]+s*1.22,a[1]-.15,a[2]-1.17],b,lion?milk:gold);
+    const joint=[s*3.96,.49,1.17];
+    if(lion){
+     const quill=[a[0]+s*.91,a[1]-.02,a[2]-.74];
+     wing.tri(joint,a,quill,'#e59a46');
+     wing.tri(joint,quill,b,i%2?milk:'#ffd99a')
+    }else wing.tri(root(i),[a[0]*.72,a[1]*.72+.04,a[2]*.72],root(i+1),'#ee6d35');
     if(i%2===0)wing.bar(dragon?ink:gold,root(i),a,.094)
    }
    const w=mesh(g,wing);w.position.y=.84;

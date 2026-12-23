@@ -1,3 +1,4 @@
+import {painted,spray,uvFor} from './botany.js';
 import {paintFrame,cloudStrip} from './illustration.js';
 import {pageant} from './pageant.js';
 import {bestiary,legend} from './bestiary.js';
@@ -175,7 +176,10 @@ class Batch{
   }
  }
  bar(s,a,b,r){const q=vec(...b).sub(vec(...a)),l=q.length();this.part('cylinder',s,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,l,r,new T.Quaternion().setFromUnitVectors(up,q.normalize()))}
- finish(mat=solid){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));g.setAttribute('color',new T.Float32BufferAttribute(this.c,3));g.computeVertexNormals();const mesh=new T.Mesh(g,mat);mesh.castShadow=mesh.receiveShadow=true;return mesh}
+ finish(mat=solid){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));g.setAttribute('color',new T.Float32BufferAttribute(this.c,3));if(this.sprays){
+   g.setAttribute('uv',new T.BufferAttribute(uvFor(this),2));mat=painted(mat)
+  }
+  g.computeVertexNormals();const mesh=new T.Mesh(g,mat);mesh.castShadow=mesh.receiveShadow=true;return mesh}
 }
 // High relief changes on a regional scale. Shelter the villages and squares
 // with flat building pads, and bring the whole surface down to sea level.
@@ -348,7 +352,11 @@ function palm(B,x,y,z,k,r){
   const a=i*2.4,l=(7+r()*5)*k,h=(i%2?1:3.6)*k,mid=[u+cos(a)*l*.54,v+h,z+sin(a)*l*.54],tip=[u+cos(a)*l,v+h-3.8*k,z+sin(a)*l];
   for(const sign of [-1,1]){
    const edge=[mid[0]-sin(a)*sign*1.7*k,mid[1]-1.3*k,mid[2]+cos(a)*sign*1.7*k],s=sign>0?(i%2?'#419e33':'#93c936'):(i%2?'#17754a':'#51b943');
-   B.tri([u,v,z],mid,edge,s);B.tri(edge,mid,tip,s)
+   B.tri([u,v,z],mid,edge,s);B.tri(edge,mid,tip,s);
+   for(let j=1;j<8;j++){
+    const t=j/8,side=sign*k*(1.2+1.45*sin(t*PI)),leaf=(q,w,drop)=>[u+cos(a)*q*l-sin(a)*w,v+h*sin(q*PI)-drop*k+q*(h-3.8*k),z+sin(a)*q*l+cos(a)*w];
+    B.tri(leaf(t-.09,0,0),leaf(t+.09,0,0),leaf(t+.16,side,2+sin(j)*.5),s)
+   }
   }
  }
  for(let i=0;i<3;i++)B.part('ball','#904027',u+cos(i*2)*k,v-k,z+sin(i*2)*k,k,k,k)
@@ -425,15 +433,30 @@ function monument(B,b,x,y,z,r){
    B.part('cliff',ice?'#e2ffff':'#dc7741',X,y+h*.92,Z,19,9,19,i);
    if(!i&&ice)building(B,b,X,y+h*.92+5,Z,0,1.5,true,true)
   }break}
- case 'forest':
+ case 'forest':{
   B.blocks.push([x,z,11]);
-  for(let i=0;i<9;i++){
-   const a=i*tau/9;
-   B.bar('#643425',[x,y+28,z],[x+cos(a)*30,y-7,z+sin(a)*30],4);
-   B.bar('#844530',[x,y+48,z],[x+cos(a)*27,y+60,z+sin(a)*27],4);
-   B.part('round',i%2?'#3a9a53':'#86bb38',x+cos(a)*30,y+65,z+sin(a)*30,29,20,27)
+  const haunted=b.name==='Tanglewood',alpine=b.name==='Giantfoot',orchard=b.name==='Lost Orchard';
+  const bark=haunted?'#372238':alpine?'#683929':'#654032';
+  const inks=haunted?['#322041','#63274d','#ad3651','#ff8759']:
+   alpine?['#18354e','#295a66','#438d88','#99dec2']:
+   orchard?['#923851','#dd5362','#ff9367','#ffdf87']:['#14404a','#137452','#52ad53','#b9ea62'];
+  const base=[x,y-5,z],fork=[x-3,y+34,z+1],bend=[x+5,y+54,z-2];
+  B.bar(bark,base,fork,9);B.bar(bark,fork,bend,6);
+  for(let i=0;i<10;i++){
+   const a=i*2.4+b.id,u=cos(a),v=sin(a),r=(alpine?35-i*2:32+6*sin(i*7)),h=haunted?48+sin(i)*15:alpine?44+i*6:55+i*3;
+   const root=[x+u*13,y+6,z+v*13],knee=[x+u*r*.64,y+h-15,z+v*r*.64],tip=[x+u*r,y+h,z+v*r];
+   B.bar(bark,[x,y+19,z],root,4);B.bar(bark,root,[x+u*30,y-6,z+v*30],2.5);
+   B.bar(bark,i<4?fork:bend,knee,3.7);B.bar(bark,knee,tip,2.4);
+   crown(B,inks,...tip,25,alpine?10:16,23,a,true,orchard);
+   if(haunted||!alpine&&i%2===0){
+    const end=[tip[0]+v*9,tip[1]-22-i,tip[2]-u*9];
+    B.bar(bark,tip,end,.44);
+    B.part('round',haunted?'#ff6d39':'#fff490',...end,1.3,3,1.3)
+   }
   }
-  B.part('cliff','#78402c',x,y+26,z,10,62,10);B.part('round','#65ae37',x,y+87,z,36,21,34);break;
+  const top=[x-6,y+(alpine?109:haunted?71:91),z];
+  B.bar(bark,bend,top,4);crown(B,inks,...top,alpine?15:32,19,28,b.id,true,orchard);
+  break}
  default:
   building(B,b,x,y,z,0,3.4,true,true);
   B.blocks.push([x,z,36])
@@ -450,9 +473,10 @@ function blossom(B,x,y,z,k,r,full){
   const limb=[X-.36*dx,Y-3*k,Z-.26*dz];
   B.bar(bark,j%2?heart:bud,limb,.53*k);
   B.bar(bark,limb,[X,Y,Z],.34*k);
-  crown(B,palette,X,Y,Z,k*6.4,k*4,k*6,a,true);
+  crown(B,palette,X,Y,Z,k*6.4,k*4,k*6,a,true,true);
   for(let l=0;l<41;l++){
    const A=l*2.4,R=2+r()*4,u=X+cos(A)*R,v=Z+sin(A)*R,w=Y+sin(l*7)*1.6+1;
+   if(l>=9)continue;
    if(l<5)crown(B,palette,u,w,v,2.87,1.66,2.83,A,false);
    // Sprays catch the sun below overhanging branches.
    const X1=X+cos(A)*R*1.23,Z1=Z+sin(A)*R*1.23;
@@ -617,7 +641,7 @@ leaves.onBeforeCompile=shader=>{
 const orchard=new Map();
 // A scalloped crown is built in nested rings around the tip of each
 // branch. Its underside and sunlit fringe have separate pigment bands.
-function crown(B,inks,x,y,z,w,h,d,seed,fine){
+function crown(B,inks,x,y,z,w,h,d,seed,fine,flowers=false){
  const N=fine?13:7;
  const ring=(i,j)=>{
   const a=i*tau/N,phase=a+seed;
@@ -635,13 +659,10 @@ function crown(B,inks,x,y,z,w,h,d,seed,fine){
   B.tri(ring(i+1,0),[x,y-h*.81,z],ring(i,0),inks[0]);
   if(!fine)continue;
   const a=i*tau/N,u=cos(a),v=sin(a);
-  for(let j=0;j<5;j++){
-   const p=ring(i,1+j%4),t=j*1.7-.8;
-   const X=p[0]+u*.42,Z=p[2]+v*.42,H=p[1]+.46*sin(t+seed+i);
-   const l=.84+.55*sin(i*24+j*13),r=.64*l;
-   const c=inks[j===0?1:j===1?2:j===4?0:3];
-   const tip=[X+u*l-v*t*.25,H+.7*cos(i+j),Z+v*l+u*t*.25];
-   B.tri([X-v*r,H-.4,Z+u*r],[X+v*r,H-.3,Z-u*r],tip,c)
+  // Stagger the outer sprays so the silhouette breaks into leaves.
+  for(let j=1;j<=3;j++){
+   const p=ring(i,j),k=.9+.22*cos(i*7+j*2+seed);
+   spray(B,p[0]+u*.42,p[1],p[2]+v*.42,a+.43*sin(i+j),w*k,h*k*(j===1?-1:1),inks[j],flowers)
   }
  }
 }
@@ -667,6 +688,10 @@ function flora(type,style,r,detail){
   }
  }else if(type==='cypress'){
   B.part('cliff','#643b26',0,2,0,.85,7,.85);
+  if(detail)for(let i=0;i<27;i++){
+   const a=i*2.4,d=3.4-.004*(i-11)**2;
+   spray(B,d*cos(a),4+i*.79,d*sin(a),a,4.7,6,i>16?'#62ac54':'#248353')
+  }
   B.part('round','#10594e',0,13,0,3.4,12,3.2);
   B.part('cone','#268149',0,22,0,2.7,11,2.7)
  }else if(type==='prairie'){
@@ -684,6 +709,10 @@ function flora(type,style,r,detail){
    if(wet)B.bar('#6f4529',[0,6,0],[x,-2,z],.68);
    B.part('ball',wet?'#197758':mist?'#216858':'#76812a',x,h,z,7,mist?9:2.7,7);
    B.part('ball',wet?'#55b262':mist?'#459458':'#bcaf31',x,h+2,z,6.8,mist?8:2,7);
+   if(detail)for(let j=0;j<11;j++){
+    const t=a+j*2.4;
+    spray(B,x+6*cos(t),h+sin(t*4)*1.3,z+6*sin(t),t,7,wet?-6:mist?10:4,wet?'#64bb55':mist?'#6ea655':'#dda531')
+   }
    if(detail&&mist)B.bar('#497236',[x,h,z],[x+1,h-r()*18,z+2],.35)
   }
  }else if(rock){
@@ -719,11 +748,19 @@ function flora(type,style,r,detail){
   B.part('cliff','#5d3b35',0,5,0,.95,15,.95);
   for(let i=0;i<(detail?5:2);i++){
    const s=detail?i:i*3,k=7-s,Y=8+3.7*s;
-   B.part('cone',ice&&!detail?'#ceeff9':tone,0,Y,0,k,13,k,s);
-   if(ice&&detail)B.part('cone','#f0fcff',0,Y+1.5,0,k*.93,12,k*.93,s);
-   if(detail)for(let j=0;j<9;j++){
-    const a=j*.698+i,d=k*1.24,u=cos(a),v=sin(a);
-    B.tri([d*u,Y-7,d*v],[k*.5*u-v*1.5,Y-4,k*.5*v+u*1.5],[0,Y+2,0],ice?'#dcf7ff':'#3e9663')
+   // Overlapping whorls with forked, snow-laden tips.
+   const n=detail?11:8;
+   for(let j=0;j<n;j++){
+    const a=j*tau/n+i*2.4,d=k*(1+.18*sin(14*j+i));
+    const pt=(t,l,h)=>[d*l*cos(a+t),Y+h,d*l*sin(a+t)];
+    const tip=pt(0,1.18,-6.6+sin(j)),peak=pt(0,0,6.4);
+    const L=pt(-PI/n,.82,-4.4),R=pt(PI/n,.82,-4.4);
+    const top=ice?'#c4e6ef':tone;
+    B.tri(peak,L,tip,top);B.tri(peak,tip,R,ice?'#99c3df':tone);
+    if(detail){
+     B.tri(L,tip,pt(0,0,-4),tone);B.tri(R,tip,pt(0,0,-4),tone);
+     for(const side of [-1,1])B.tri(pt(0,.32,2),pt(.24*side,.69,-3.6),pt(.19*side,1.09,-5.6),ice?'#edfaff':i%2?'#388462':'#297068')
+    }
    }
   }
  }else if(['palm','canal','desert'].includes(type))palm(B,0,0,0,1.35,r);
@@ -746,7 +783,7 @@ function flora(type,style,r,detail){
     B.bar(trunk,j%2?elbow:fork,pivot,.59);
     B.bar(trunk,pivot,[x,y,z],.38);
     B.bar(trunk,pivot,[x-3*v,y-.48,z+3*u],.24);
-    crown(B,inks,x,y,z,6.65,5.48,5.72,a,true);
+    crown(B,inks,x,y,z,6.65,5.48,5.72,a,true,sakura);
     crown(B,inks,x-3.94*v,y-1.31,z+3.94*u,3.85,3.2,4,a+3,false);
     if(sakura)for(let k=0;k<6;k++){
      const p=x+cos(k)*5.6,q=z+sin(k)*5.1;
@@ -757,6 +794,10 @@ function flora(type,style,r,detail){
     B.tri([-.3,Y*.48,0],[1.1,Y*.49,1],p,trunk);
     const tone=j===0?inks[2]:inks[1];
     B.part('ball',tone,...p,8.8,5.2,8.3,a);
+    for(let l=0;l<4;l++){
+     const t=a+l*1.57;
+     spray(B,p[0]+7*cos(t),y+1,p[2]+7*sin(t),t,11,9,inks[1+l%2],sakura)
+    }
     if(!j)B.part('ball',inks[3],p[0]+1,y+2,p[2],7.6,4,7,a)
    }
   }
@@ -817,6 +858,10 @@ function strangeTree(kind,detail){
    }
   }else{
    B.part(candy?'round':'ball',candy?['#ff86bf','#ffe29a','#77edcd'][j%3]:j%2?'#5cd3df':'#897cec',v[0],h,v[2],5.6,candy?5:2.75,5.6);
+   if(detail)for(let l=0;l<10;l++){
+    const t=l*.628+a;
+    spray(B,v[0]+5*cos(t),h+sin(l*2),v[2]+5*sin(t),t,5.7,-5,candy?'#ffd99b':'#79ecf7',candy)
+   }
    if(detail)for(let n=0;n<3;n++){
     const x=v[0]+n-1,z=v[2]+2*sin(n),y=h-3-n;
     B.bar('#9fdfdf',[x,h,z],[x,y,z],.095);B.part('ball','#fff4a4',x,y,z,.42,.83,.42)
@@ -865,7 +910,7 @@ function grove(b,I,J,level){
  const kind=zone.play>.48?'candy':zone.dark>.39?'thorn':'gem';
  const key=alt?kind+level:b.biome+':'+b.style+':'+level;
  if(!orchard.has(key))orchard.set(key,alt?strangeTree(kind,level===2):grassOnly?grass(b,rand(571)):flora(b.biome,b.style,rand(159+b.style),level===2));
- const m=new T.InstancedMesh(orchard.get(key),leaves,list.length/16);m.instanceMatrix.array.set(list);
+ const geo=orchard.get(key),m=new T.InstancedMesh(geo,geo.attributes.uv?painted(leaves):leaves,list.length/16);m.instanceMatrix.array.set(list);
  m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(tones),3);
  m.castShadow=level===2;m.receiveShadow=level>=2;return m
 }

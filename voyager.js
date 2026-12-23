@@ -55,6 +55,11 @@ export function character(Batch,T){
   body.part('round',lapel,s*.74,4.35,0,.36,.23,.38);
   body.part('ball',gold,s*.74,4.45,.02,.35,.15,.39);
   for(let j=0;j<3;j++)body.part('ball',gold,s*(.18+.09*j),3.49+.2*j,.425,.059,.064,.052);
+  // Shoulder braid and split gold fringe.
+  for(let n=-3;n<=3;n++){
+   const a=n*.46,at=(u,h)=>[s*(.74+.356*cos(u)),4.4-h,.38*sin(u)];
+   body.tri(at(a-.23,0),at(a+.23,0),at(a,.34+.04*cos(n*PI)),n%2?gold:sun)
+  }
   // Separate knee and shoulder pivots keep the boots under the trousers.
   const thigh=new Batch(),boot=new Batch(),arm=new Batch();
   tailor(thigh,[[ -1.49,.19,.19,.04,ink],[-1.18,.24,.24,.04,blue],[-.61,.3,.33,0,navy],[-.23,.32,.33,0,ink],[.11,.22,.22,0]]);
@@ -86,6 +91,13 @@ export function character(Batch,T){
  body.part('ball',ruby,.46,4.57,-.49,.3,.28,.27);
  body.part('ball',navy,-.26,4.48,.59,.26,.245,.13);
  compass(body,(x,y)=>[x-.26,y+4.48,.74],.225);
+ // Brass-ended chart case slung beneath the right shoulder. The rolled
+ // parchment continues beyond the leather cap, visible from behind.
+ const chart=t=>[-.87+.96*t,2.68+1.096*t,-.565-.057*t];
+ for(const [a,b,r,c] of [[0,1,.169,leather],[0,.1,.192,gold],[.8,.85,.19,gold],[.92,1,.192,gold],[1,1.11,.131,cream],[1.11,1.16,.132,sun]]){
+  body.bar(c,chart(a),chart(b),r)
+ }
+ body.part('ball',ruby,-.435,3.16,-.725,.111,.109,.05);
  const torso=set(body,group,0,0,0);
  // Tapered jaw. The facial features sit on a shallow curved plane.
  tailor(head,[[.03,.08,.1,.36,shadow],[.17,.36,.36,.29,skin],[.41,.638,.568,.16,skin],
@@ -107,11 +119,15 @@ export function character(Batch,T){
   eyes.tri(eye(.09,.09,.075),eye(.48,.213,.08),eye(.565,.213,.052),ink);
   eyes.bar(ink,eye(.133,.121,.078),eye(.47,.166,.081),.033);
   head.tri(p(.107,.992,.028),p(.49,1.095,.027),p(.235,.982,.046),hair);
-  head.bar('#e37f66',p(.417,.57),p(.52,.614,-.04),.019)
+  head.tri(p(.369,.551),p(.529,.612,-.027),p(.527,.545,-.024),'#ed866d');
+  head.tri(p(.401,.555,.016),p(.43,.548,.018),p(.458,.586,.013),cream);
+  eyes.tri(eye(.37,-.069,.111),eye(.294,-.136,.118),eye(.308,-.05,.118),'#adfff6');
+  eyes.tri(eye(.366,.183,.079),eye(.511,.154,.084),eye(.533,.251,.056),ink);
+  eyes.tri(eye(.328,.109,.171),eye(.356,.068,.167),eye(.385,.114,.16),cream)
  }
  head.tri([0,.681,.761],[-.041,.561,.785],[.037,.574,.813],shadow);
- head.bar('#852f3e',[-.121,.372,.715],[.062,.366,.744],.016);
- head.bar('#852f3e',[.062,.366,.744],[.156,.405,.732],.016);
+ head.tri([-.139,.397,.726],[.022,.325,.743],[.167,.415,.722],'#80283b');
+ head.tri([-.068,.394,.744],[.02,.367,.751],[.136,.409,.741],cream);
  // Each lock has a dark underside, a crest and a narrow painted highlight.
  function strand(root,tip,w,dx,dz,c){
   const [x,y,z]=root,mid=[x+(tip[0]-x)*.39+dx,y+(tip[1]-y)*.42,z+(tip[2]-z)*.39+dz];
@@ -119,7 +135,9 @@ export function character(Batch,T){
   const l=side(-1),r=side(1),ridge=[mid[0]+dx*.43,mid[1],mid[2]+dz*.43];
   head.tri(root,l,ridge,c);head.tri(root,ridge,r,hair);
   head.tri(l,tip,ridge,hair);head.tri(ridge,tip,r,c);
-  head.tri(l,root,r,hair);head.tri(l,r,tip,hair)
+  head.tri(l,root,r,hair);head.tri(l,r,tip,hair);
+  const crest=f=>ridge.map((x,i)=>x+(tip[i]-x)*f+(i===0?dx:i===2?dz:0)*.046);
+  head.tri(l,crest(.06),crest(.19),glint)
  }
  for(let j=-5;j<=5;j++){
   const a=PI+j*.324;
@@ -144,14 +162,27 @@ export function character(Batch,T){
   head.part('round',lapel,0,1.864,z,.369,.345,.112);
   compass(head,(x,y)=>[x,1.864+y,z+s*.128],.348)
  }
- const quill=(u,w)=>[-.69-1.446*u+.055*sin(u*PI)+w,1.626+1.89*u-.59*u*u+w*.67,-.476+.218*sin(u*PI)];
- for(let j=0;j<9;j++){
-  const u=j/9,v=(j+1)/9;
+ // Trailing ribbons and embroidered sides of the captain's hat.
+ for(let j=0;j<30;j++){
+  const a=j*tau/30,b=(j+1)*tau/30;
+  quad(head,brim(a,.851,.028),brim(b,.851,.028),brim(b,.906,.028),brim(a,.906,.028),ruby);
+  if(j%2===0)head.tri(brim(a,.85,.031),brim(b,.85,.031),brim((a+b)/2,.72,.031),gold)
+ }
+ const quill=(u,w)=>[-.69-1.89*u+.206*sin(u*PI)+w,1.626+3.19*u-1.97*u*u+w*.887,-.476+.273*sin(u*PI)];
+ for(let j=0;j<16;j++){
+  const u=j/16,v=(j+1)/16;
   head.bar(sun,quill(u,0),quill(v,0),.025);
   for(const s of [-1,1]){
-   const a=.333*s*sin(u*PI),b=.333*s*sin(v*PI);
-   quad(head,quill(u,0),quill(v,0),quill(v,b),quill(u,j%3?a:a*.39),j>6?cream:s<0?lapel:aqua)
+   const a=.393*s*sin(u*PI),b=.393*s*sin(v*PI);
+   quad(head,quill(u,0),quill(v,0),quill(v,b),quill(u,j%3?a:a*.39),j>12?cream:s<0?lapel:aqua);
+   head.tri(quill(u,.16*a),quill(v,b),quill(v,.71*b),s<0?aqua:cream)
   }
+ }
+ for(let j=0;j<10;j++){
+  const f=(t,w)=>[-.89-1.47*t+.28*sin(PI*t)+w*.4,1.72+.52*t+.44*sin(PI*t)+w,-.66-.39*t];
+  const a=j/10,b=(j+1)/10;
+  quad(head,f(a,0),f(b,0),f(b,.22*sin(PI*b)),f(a,.22*sin(PI*a)),j>7?sun:ruby);
+  head.tri(f(a,0),f(b,0),f(b,-.14*sin(PI*b)),gold)
  }
  const skull=set(head,torso,0,4.621,0),gaze=set(eyes,skull,0,.766,0);
  // A pair of split indigo coat panels with a chevron border under the scarf.
@@ -176,6 +207,8 @@ export function character(Batch,T){
   wave(t,walking);
   gaze.scale.y=1-.972*Math.max(0,1-Math.abs(t%4.38-3.91)*12);
   skull.rotation.y=(walking?.036:.164)*sin(t*1.42);
+  skull.rotation.z=.039*sin(t*1.32)+(walking?.045*legs[0].rotation.x:0);
+  skull.rotation.x=walking?.038*sin(t*9):.047*sin(t*1.84);
   torso.position.y=.029*sin(t*2.55);
   for(let j=0;j<2;j++)knees[j].rotation.x=walking?Math.max(0,legs[j].rotation.x)*.52:0
  };

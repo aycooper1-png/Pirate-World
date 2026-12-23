@@ -1,5 +1,7 @@
 # Independent comparison of the island revisions
 
+See the [v17 independent review of people, animals and trees](LIVING-REVIEW.md).
+
 For the later artwork pass see the [illustration grades](ART-VERDICT.md).
 
 **53 A · 66 B · 0 C/D/F in the revised candidate.** I would release the exploration changes, with the civic follow-ups below. The grades measure the change from [214ac91](https://github.com/aycooper1-png/Pirate-World/commit/214ac91857ea94fbd3bac5822890d228114dbe2b). They do not rate the finished islands as uniformly excellent. See [the original triage](CURATION.md) for what still merits a redesign.

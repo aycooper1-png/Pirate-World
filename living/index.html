@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101e32">
+<title>Pirate World · Living islands</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:clamp(12px,3vw,32px);max-width:1150px;background:#101e32;color:#fef3dd;font:16px/1.4 system-ui}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h1{font:normal clamp(25px,5vw,39px)/1.1 Georgia,serif;margin:.25em 0}
+a{color:#ffda90;text-decoration-thickness:1px;text-underline-offset:4px}
+nav{margin:18px 0 13px;justify-content:flex-start;gap:6px}
+button{font:600 14px system-ui;min-height:40px;background:#19344f;color:#ecf4fb;border:1px solid #45607a;border-radius:30px;padding:6px 14px;cursor:pointer}
+button[aria-pressed=true]{background:#fdcf87;color:#14233a;border-color:transparent}
+figure{margin:0;position:relative;overflow:hidden;border-radius:12px;aspect-ratio:1080/660;--cut:50%;background:#183554}
+img,input{display:block;position:absolute;inset:0;width:100%;height:100%}
+#old{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#split{position:absolute;top:0;bottom:0;left:var(--cut);border-left:2px solid #fff3d9;filter:drop-shadow(0 1px 3px #102039)}
+#split:after{content:'◀  ▶';white-space:pre;position:absolute;top:50%;left:0;transform:translate(-50%,-50%);background:#122338c9;padding:10px;border:1px solid;border-radius:18px;font-size:12px}
+span{position:absolute;bottom:7px;padding:5px 10px;background:#102039dc;font-size:12px;border-radius:6px}
+#prior{left:8px}#current{right:8px}
+input{opacity:0;margin:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:2px solid #ffe1aa;outline-offset:4px}
+p{margin:.65em 0;color:#c6d8e4;font-size:14px}
+@media(max-width:540px){button{font-size:13px;padding:6px 10px}span{font-size:11px}}
+</style>
+<header><h1>Pirate World · Living islands</h1><a href="../">Play Pirate World</a></header>
+<nav id="choices" aria-label="View"></nav>
+<figure id="scene">
+<img id="fresh" alt="New artwork"><img id="old" alt="Original artwork">
+<span id="prior">Before · 16</span><span id="current">After · 17</span><div id="split"></div>
+<input aria-label="Compare artwork, left for new and right for old" type="range" value="50" id="handle">
+</figure>
+<footer><p>Drag the divider to compare the two game builds at the same moment.</p><a id="travel">Visit this island</a></footer>
+<p id="caption" aria-live="polite"></p>
+<script>
+const by=id=>document.getElementById(id);
+const scenes=[
+ ['forest','Elder tree','Green Cathedral','','Look up from the trail to see the forked trunk, sweeping roots and hanging seed pods.'],
+ ['spring','Cherry blossoms','Petalwind','','Clusters of petals break up the outline of the branches above the gate.'],
+ ['local','Deer','Petalwind','people','A deer near West Market shows the new eyes, ears and legs. The animals move as you approach.'],
+ ['unicorn','Unicorn','Petalwind','legend','Look for the banded gold horn, blue eyes and layers of the mane.'],
+ ['hero','Explorer','Glass Harbor','lane','Compare the feather and gold trim on the traveler with the face of the resident nearby.'],
+ ['folk','Centaurs','Brasshorn','people','Compare the hair, expression and tailoring of the centaur on the market road.']
+];
+function choose(button,[key,title,island,site,note]){
+ for(const b of by('choices').children)b.setAttribute('aria-pressed',String(button===b));
+ by('old').src=key+'-v16.jpg';by('fresh').src=key+'-pirate.jpg';
+ by('caption').textContent=island+' · '+note;
+ by('travel').href='../?'+new URLSearchParams({island,site})
+}
+for(const row of scenes){
+ const b=document.createElement('button');b.textContent=row[1];
+ b.onclick=()=>choose(b,row);by('choices').append(b)
+}
+by('choices').firstChild.click();
+by('handle').oninput=e=>by('scene').style.setProperty('--cut',e.target.value+'%');
+</script></html>
