@@ -1,3 +1,4 @@
+import {dial} from './starlight.js';
 import {market,population} from './waterfront.js';
 import {building,colors} from './heritage.js';
 
@@ -28,6 +29,7 @@ export function settlement(B,b,x,z,ground,r,detail){
  }
  if(!detail)return;
  const lift=population(b)==='giant'?6:0;
+ if(site?.kind==='town'&&b.alien)dial(B,b,x,z+45,ground);
  if(site)market(B,b,x,z,ground,camp);
  for(const side of [-1,1]){
   const Z=z+side*35,Y=ground(x,Z);
@@ -38,7 +40,7 @@ export function settlement(B,b,x,z,ground,r,detail){
    B.part('roof',tile,X,y+16.5+lift,Z,1.72,1.5,1.72);
    B.blocks.push([X,Z,1.25])
   }
-  if(camp)continue;
+  if(camp||b.alien)continue;
   const point=(t,h=0)=>[x-13+t*26,Y+14+lift-7*t*(1-t)-h,Z+.18*h];
   for(let j=0;j<10;j++){
    B.bar(wood,point(j/10),point((j+1)/10),.1);

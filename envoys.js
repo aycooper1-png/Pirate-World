@@ -37,234 +37,441 @@ export function alienResident(Batch,i,b,quality='balanced'){
    B.tri(at(a,-w),at(a,w),at(b,w),c);B.tri(at(a,-w),at(b,w),at(b,-w),c)
   }
  }
- function plume(c,start,end,width,side=false){
-  const mid=start.map((m,j)=>m*.54+end[j]*.46);
-  const u=[...mid],v=[...mid];u[side?1:0]+=width;v[side?1:0]-=width;
-  mid[side?0:1]+=.1;mid[2]+=.095;
-  B.tri(start,u,mid,c);B.tri(start,v,mid,gold);B.tri(end,u,mid,c);B.tri(end,v,mid,c)
- }
  function iris(x,y,z,w){
   gem(ink,x,y,z,w,w*1.26,w);
   gem('#ffb243',x*1.055,y,z+w*.36,w*.82,w*.94,w*.84);
   gem(ink,x*1.09,y,z+w,.38*w,.81*w,.36*w);
   gem(bone,x*1.11,y+.39*w,z+1.19*w,.24*w);mark(3,y,.18)
  }
+ // Draw a single skinned surface through a set of anatomical cross sections.
+ // The rings use a transported frame so curved limbs never twist at bends.
+ const normals=[];
+ function loft(c,path,n=count+2,vertical=false){
+  let last,axis=new Vector3(1,0,0);
+  const centres=path.map(([x,y,z])=>new Vector3(x,y,z));
+  for(let k=0;k<path.length;k++){
+   const [x,y,z,w,d=w,col=c]=path[k];
+   const t=vertical?new Vector3(0,1,0):centres[Math.min(path.length-1,k+1)].clone().sub(centres[Math.max(0,k-1)]).normalize();
+   axis.addScaledVector(t,-axis.dot(t));
+   if(axis.lengthSq()<.001)axis.set(0,0,1).cross(t);
+   axis.normalize();
+   const side=new Vector3().crossVectors(t,axis);
+   const prev=path[Math.max(0,k-1)],next=path[Math.min(path.length-1,k+1)];
+   const span=centres[Math.max(0,k-1)].distanceTo(centres[Math.min(path.length-1,k+1)])||1;
+   const slope=(next[3]-prev[3])/span;
+   const row=[];
+   for(let j=0;j<n;j++){
+    const a=tau*j/n,cs=cos(a),sn=sin(a);
+    const p=centres[k].clone().addScaledVector(axis,cs*w).addScaledVector(side,sn*d);
+    const normal=axis.clone().multiplyScalar(cs).addScaledVector(side,sn*w/Math.max(d,.001)).addScaledVector(t,-slope).normalize();
+    row.push({p:p.toArray(),normal});
+   }
+   if(last){
+    const start=B.p.length,values=[];
+    function face(a,b,d){
+     B.tri(a.p,b.p,d.p,col);
+     for(const {normal:v} of [a,b,d])values.push(v.x,v.y,v.z)
+    }
+    for(let j=0;j<n;j++){
+     const h=(j+1)%n;
+     if(path[k-1][3])face(last[j],last[h],row[j]);
+     if(w)face(last[h],row[h],row[j])
+    }
+    normals.push([start,values])
+   }
+   last=row
+  }
+ }
+ // Curved split vanes, individually picked out with a bright leading edge.
+ function quill(c,a,b,w,arch,side=0,edge=gold){
+  const p=(u,r)=>a.map((v,k)=>v+(b[k]-v)*u+(k===1?arch*4*u*(1-u):0)+(k===side?r*w:0));
+  let l=a,m=a,r=a;
+  for(let j=1;j<=4;j++){
+   const t=j/4,s=sin(t*PI),L=p(t,s),M=p(t,0),R=p(t,-s);
+   M[2]+=.042*s;
+   if(j>1){B.tri(l,m,M,c);B.tri(m,r,M,edge)}
+   if(j<4){B.tri(l,M,L,c);B.tri(M,r,R,edge)}
+   l=L;m=M;r=R
+  }
+ }
  let float=0;
  if(key==='velshari'||key==='skaari'){
-  const trader=key==='velshari',body=trader?['#6233aa','#4254ac','#7331ac'][i%3]:['#ad5727','#b5662a','#914530'][i%3];
-  const trim=trader?'#24b5ca':'#ffbc3b',crest=['#fc3c38','#fd5834','#b71742'][i%3];
-  orb(body,0,2.84,0,.82,.93,1.43);
-  orb(trim,0,3.35,.68,.73,.97,.82);
-  tube(body,[0,3.42,.69],[0,4.65,.75],.58,.36);
-  tube(body,[0,4.53,.75],[0,5.12,1.23],.34,.5);
-  for(let j=0;j<5;j++)gem(trader?bone:gold,0,3.79+j*.25,1.18+.021*j*j,.41-j*.022,.24,.22);
-  orb(body,0,5.28,1.28,.56,.58,.76);
-  if(trader){
-   tube(bone,[0,5.21,1.69],[0,5.12,2.34],.35,.155,7);
-   tube(gold,[0,5.13,2.31],[0,4.86,2.38],.17,0);
-   gem(gold,0,3.45,1.54,.43,.48,.17);gem(ice,0,3.47,1.67,.31,.35,.13)
-  }else{
-   tube(body,[0,5.21,1.51],[0,5.12,2.64],.48,.29,8);
-   gem(ink,0,5.12,2.62,.28,.18,.16);
-   gem('#6e3425',0,4.87,2.05,.39,.19,.68);
-   for(let j=0;j<7;j++)plume(j%2?gold:body,[0,3.23,.44-j*.23],[0,4.93-j*.19,-.4-j*.24],.2)
+  const v=key==='velshari',body=v?['#4b348d','#584698','#403887'][i%3]:['#283858','#34435c','#253053'][i%3];
+  const deep=v?'#301559':'#151222',shine=v?'#b495fc':'#c68644',crest=['#f4432f','#fc5b1a','#b92443'][i%3];
+  const n=lite?7:rich?14:10;
+  loft(body,[[0,2.89,-1.96,0],[0,2.93,-1.62,.49,.41],[0,2.99,-.97,.68,.57],[0,3,0,.75,.64],[0,3,.88,.65,.52],[0,3.04,1.41,.43,.38],[0,3.08,1.63,0]],n);
+  const head=v?2.08:2.29;
+  loft(v?body:'#b84c24',[[0,2.99,.81,.59],[0,3.43,1.44,.433],[0,3.75,1.664,.346],[0,4.06,1.671,.308],[0,4.52,1.426,.271],[0,4.92,1.341,.262],[0,5.316,1.529,.26],[0,5.56,head-.21,.292],[0,5.7,head,.34]],n);
+  for(let j=0;j<7;j++){
+   const y=3.55+j*.286,z=[1.94,2.014,1.937,1.778,1.633,1.632,1.77][j];
+   loft(v?gold:shine,[[0,y+.01,z-.18,.213,.14],[0,y,z,.187,.081],[0,y+.076,z+.045,.133,.046],[0,y+.14,z+.037,0]],5)
   }
-  for(let j=-3;j<=3;j++){
-   plume(j%2?crest:gold,[0,5.53,1.25],[j*.26,6.76-Math.abs(j)*.24,-.18+.13*j],.18)
+  loft(body,[[0,5.65,head-.58,0],[0,5.73,head-.34,.37,.34],[0,5.76,head,.473,.44],[0,5.72,head+.36,.38,.34],[0,5.61,head+.63,.18,.21],[0,5.58,head+.72,0]],n);
+  loft('#b58253',[[0,5.71,head+.29,.36,.23],[0,5.64,head+.63,.31,.212],[0,5.54,head+1.02,.221,.153],[0,5.45,head+1.34,.112,.103],[0,5.35,head+1.41,.068,.096,deep],[0,5.14,head+1.45,0,0,deep]],8);
+  loft(v?deep:'#502526',[[0,5.51,head+.28,.32,.16],[0,5.42,head+.65,.3,.105],[0,5.365,head+1.08,.218,.085],[0,5.39,head+1.39,0]],6);
+  for(let j=0;j<6;j++){
+   const a=(v?-.52:.09)+j*(v?.255:.184);
+   const end=[(j%2-.5)*.54,5.82+1.73*sin(a),head-.24-1.92*cos(a)];
+   quill(crest,[0,5.81,head-.23],end,.125,.066,1,v?gold:'#8c2617');
+   quill(gold,[0,5.91,head-.23],end,.095,.04,0,crest)
+  }
+  if(v){
+   gem(gold,0,3.08,1.6,.3,.41,.17);mark();
+   gem(ice,0,3.08,1.69,.23,.321,.16);mark(0,0,1.25)
+  }else{
+   loft(body,[[0,2.98,-1,.59],[0,3.09,-2.03,.43],[0,3.18,-3.61,.235],[0,3.24,-4.47,.088]],8);
+   for(let j=0;j<13;j++){
+    const z=1.01-j*.39,h=1.15-j*.053;
+    quill(shine,[0,3.28,z],[0,3.41+h,z-.45],.128,.09,1,deep);
+    if(j>3)tube(deep,[0,3.02+j*.018,z],[0,3.03+j*.018,z-.084],.585-(j-4)*.051)
+   }
   }
   mark();
   for(const s of sides){
-   iris(s*.435,5.39,1.53,.225);
-   if(!trader){
-    for(let j=0;j<5;j++)tube(bone,[s*.29,5.06,1.85+.15*j],[s*.32,4.88,1.87+.15*j],.064,0,3);
-    orb(steel,s*.72,3.72,.63,.45,.51,.61);
-    gem(gold,s*.88,3.7,.73,.37,.42,.49)
+   iris(s*.414,5.86,head+.12,.142);
+   for(let j=0;j<4;j++)quill(v?'#3264aa':deep,[s*.48,5.85,head],[s*.54,5.9-j*.214,head-.87+.097*j],.066,.02,1,v?ice:shine);
+   for(let j=0;j<(v?7:17);j++){
+    const h=j/(v?7:17),z=1.34-h*(v?1.6:4.3),height=v?4.37-.85*h:5.73-3.4*h;
+    quill(v?'#9e2642':j%2?'#5b3b37':'#cc9063',[s*(.19+.29*h),3.28,z],[s*(.41+.27*h),height,z-1.26],.161,.23,1,j%2?deep:shine);
+    if(!v){
+     quill(steel,[s*.45,3.43,z],[s*(.98-.46*h),height-.8,z-1.68],.214,.213,1,j%3?deep:'#b88057');
+     quill('#4279a7',[s*.65,3.32,z],[s*(1.16-.51*h),height-1.42,z-2.11],.198,.12,1,j%2?deep:'#75423a')
+    }
    }
-   line(gold,[[0,3.42,1.46],[s*.65,3.87,.82],[s*.76,3.38,-.45]],.105);
-   for(let j=0;j<5;j++)gem(j%2?gold:trim,s*(.79-j*j*.015),2.92,-.18*j,.12);
+   if(v)orb('#5f317b',s*.58,3.46,1.14,.281,.283,.324);
+   line(deep,[[s*.44,5.99,head-.08],[s*.51,6.04,head+.23],[s*.46,5.98,head+.42]],.056,.025);
+   if(!v){
+    for(let j=0;j<4;j++)tube(bone,[s*(.32-.023*j),5.49,head+.45+.126*j],[s*(.31-.023*j),5.32,head+.5+.126*j],.061,0,3);
+    orb(steel,s*.67,3.37,.67,.34,.46,.46);
+    gem('#778bb4',s*.81,3.48,.64,.25,.37,.38);
+    line(deep,[[s*.14,3.51,-.51],[s*.77,3.22,-.51],[s*.7,2.73,-.51],[s*.23,2.39,-.51]],.09);
+    for(let j=0;j<3;j++)ring(gold,(a,w)=>[s*.784,3.13+(.094+w)*sin(a),-.74-j*.245+(.094+w)*cos(a)],.033,10)
+   }
+   line(v?gold:deep,[[0,3,1.58],[s*.58,3.55,1],[s*.68,3.35,.55],[s*.77,3.01,.44],[s*.6,2.61,.6],[0,2.41,.84]],v?.046:.093);
    mark();
-   for(const q of trader?[-1,1]:[-1]){
-    const a=[s*.51,2.72,q*.84],k=[s*.67,1.89,q*.84+.39],h=[s*.65,.86,q*.84-.19],foot=[s*.7,.22,q*.84+.15];
-    if(!trader){for(const p of [a,k,h,foot])p[2]+=.74}
-    tube(body,a,k,trader?.29:.47,.22);gem(gold,...k,.24);
-    tube(trader?body:gold,k,h,.19,.14);
-    tube(steel,h,foot,.13,.18);
-    gem(body,...foot,.22,.19,.32);
-    for(let j=-1;j<=1;j++)tube(bone,foot,[foot[0]+j*.21,.035,foot[2]+.59],.11,0,4);
-    mark(s*q,2.68)
+   if(v)for(let j=0;j<(lite?8:19);j++)gem([ice,'#f682ce',sun][j%3],s*(.764-.016*(j%7-2)**2),3+.24*sin(j*7),.54-(j%7)*.286,.051+.025*sin(j+1));
+   mark(0,0,.73);
+   for(const q of v?[-1,1]:[-1]){
+    const z=v?q*1.12:-.27;
+    const foot=[s*.66,.148,z-.14];
+    loft(body,[[s*.48,2.96,z,v?.292:.428],[s*.58,2.63,z+.064,v?.339:.485],[s*.62,2.24,z+.29,v?.22:.364],[s*.67,1.81,z+.36,v?.158:.216],[s*.69,1.39,z+.11,.142,.14,deep],[s*.7,1.02,z-.21,.1],[s*.69,.79,z-.29,.108],[...foot,.095]],count+1);
+    for(let j=0;j<5;j++){
+     const t=j*.139;
+     quill(v?'#50357d':'#275983',[s*(v?.819:.93),2.948-t,z+t*.4],[s*(v?.85:1.04),2.681-t,z-.722+t*.557],.119,.082,1,j%2?deep:shine)
+    }
+    gem(deep,...foot,.131,.135,.218);
+    for(let j=-1;j<=1;j++)loft(v?deep:bone,[[...foot,.094],[foot[0]+j*.16,.133,z+.105,.068],[foot[0]+j*.293,.051,z+.39,0]],4);
+    if(!v)loft(ink,[[...foot,.083],[s*.49,.32,z-.04,.131],[s*.48,.49,z+.124,.09],[s*.5,.41,z+.31,0]],5);
+    mark(s*q,2.66)
    }
-   const wrist=[s*.74,2.82,1.87];
-   line(body,[[s*.64,3.67,.74],[s*.98,2.96,1.21],wrist],.185,.1);
-   gem(gold,...wrist,.165);
-   for(let j=-1;j<=1;j++)tube(bone,wrist,[wrist[0]+j*.15,2.73+j*.07,2.24],.082,0,4);
-   mark(s*2,3.6)
+   const hand=[s*1.09,2.62+s*(v?.1:.266),2.53];
+   loft(body,[[s*.45,3.38,1.31,.251],[s*.72,3.11,1.61,.169],[s*1.04,2.98,1.78,.19],[...hand,.082]],6);
+   for(let j=0;j<5;j++){
+    const t=j*.185;
+    quill(v?'#345594':'#30638c',[s*1.166,2.96-.236*t,1.79+t],[s*1.309,2.79-.323*t,.946+t*1.64],.146,.069,1,j%2?deep:shine)
+   }
+   for(let j=-1;j<=1;j++){
+    const x=hand[0]+j*.164,y=hand[1]+j*.128;
+    loft('#29172a',[[...hand,.084],[x,y-.15,2.69,.081],[x,y-.43,2.76,.06],[x,y-.6,2.66,.046],[x,y-.54,2.42,0]],5)
+   }
+   mark(v?s*2:0,3.6)
   }
-  if(!trader){
-   tube(body,[0,3.01,-.8],[0,2.3,-4.4],.6,.09);
-   for(let j=0;j<5;j++)gem(ink,0,3.1-j*.165,-1.3-j*.58,.49-j*.08,.37-j*.045,.14);
-   line(steel,[[-1.74,2.3,1.81],[2.3,3.55,1.92]],.098);
-   for(let j=0;j<4;j++)gem(ice,1.39+j*.17,3.26+.055*j,1.89,.11,.23,.22);
-   tube(sun,[2,3.45,1.91],[3,3.79,1.95],.23,0)
-  }
-  mark();
   for(let j=-2;j<=2;j++){
-   const x=j*.66,z=(trader?-3.73:-5.44)+Math.abs(j)*.29,y=trader?1.28+j*j*.19:2.15;
-   plume([trim,crest,body,gold,trim][j+2],[0,2.9,trader?-.89:-3.67],[x,y,z],.43);
-   if(trader){gem(gold,x*.84,y+.33,z+.47,.32,.18,.33);gem(trim,x*.84,y+.43,z+.47,.23,.17,.24)}
+   const start=[0,2.97,v?-1.54:-4.21],end=[j*.472,v?1.38+.48*j:1.81+j*.234,(v?-4.73:-5.85)+j*j*.194];
+   const c=v?['#382746','#a03959','#504688','#447dbc','#214b72'][j+2]:deep;
+   quill(c,start,end,v?.158:.074,v?.469:.06,1,v?deep:'#ab7252');
+   quill(c,start,end,v?.19:.113,v?.469:.06,0,v?deep:'#ab7252');
+   if(v){
+    gem(gold,...end,.071,.098,.064);
+    for(const s of sides)gem('#16b7b4',end[0]+s*.074,end[1],end[2],.063,.071,.067)
+   }
   }
   mark(7)
- }else if(key==='lumen'){
-  float=.29;
-  const pink=['#f76fa5','#bb6ede','#ec72d7'][i%3];
-  orb(pink,0,4.87,0,1.52,1.58,1.52);
-  orb('#ffbb62',0,4.31,0,1.49,.88,1.49);mark(0,0,.36);
-  const at=(a,j)=>{const r=1.58*sin(.19+j*.44);return [r*cos(a),4.87+1.58*cos(.19+j*.44),r*sin(a)]};
-  for(let j=0;j<10;j++){
-   const a=tau*j/10;
-   for(let n=0;n<4;n++)line(gold,[at(a,n),at(a+.314,n+1),at(a+.628,n)],.032,.032,3);
-   const x=1.42*cos(a),z=1.42*sin(a),h=1.17+.72*sin(7*a);
-   gem(pink,x,4.09,z,.35,.53,.35);gem(sun,x,3.77,z,.192);
-   mark(0,0,.57);
-   if(lite&&j%2)continue;
-   line(pink,[[x,3.96,z],[x*1.18,2.64,z*1.18],[x,h,z]],.038,.02,3);
-   gem(j%2?ice:sun,x,h,z,.13,.24,.13);mark(6,a,.68)
+ }else if(key==='lumen'||key==='myco'){
+  const bell=key==='lumen',h=bell?5:5.8,R=bell?2.01:2.86,H=bell?1.55:1.05;
+  const core=bell?'#ffab2d':'#ff84b2',rim=bell?'#508ee1':'#7245ee',shade=bell?'#142e64':'#481267',edge=bell?'#6dbaff':'#ef72f8';
+  const at=(a,r,y)=>[r*cos(a),y,r*sin(a)],N=lite?12:rich?24:18;
+  float=bell?.22:0;
+  // Umbrella shell, sunlit equator and luminous radiating underbell
+  const cap=[[0,h+H,edge],[.31,h+.96*H,rim],[.59,h+.81*H,rim],[.83,h+.56*H,shade],[.97,h+.27*H,shade],[1,h,shade],[.99,h-.064,edge],[.76,h-.19,rim],[.44,h-.45,core],[.21,h-.55,bone],[0,h-.63,core]];
+  loft(shade,cap.reverse().map(([r,y,c])=>[0,y,0,r*R,r*R,c]),N,true);
+  mark(0,0,.28);
+  ring(edge,(a,w)=>at(a,R+.018,h+w),.038,32);
+  orb(core,0,h-.51,0,.577,.36,.577);
+  mark(0,0,.92);
+  if(bell){
+   loft(core,[[0,h-.97,0,0],[0,h-.799,0,.565,.565,bone],[0,h-.599,0,1.083],[0,h-.326,0,1.552],[0,h-.14,0,1.764]],N,true);
+   mark(0,0,1.04)
   }
-  for(let j=0;j<5;j++){
-   const w=.8-.106*j;
-   orb(j%2?pink:violet,0,3.66-j*.61,0,w,.53,w);
-   gem(sun,0,3.47-j*.61,0,w,.18,w)
+  for(let j=0;j<N;j++){
+   const a=tau*j/N,step=tau/N;
+   if(bell){
+    // Hexagonal membrane. Alternating half steps close each cell.
+    const pt=(k,l)=>at(a+l*step,1.037*R*sin(.265+k*.412),h+1.036*H*cos(.265+k*.412));
+    for(let k=0;k<3;k++){
+     const f=.5*(k%2);
+     line('#c38b60',[pt(k,f),pt(k+.34,f),pt(k+1,f+.5)],.018,.017,3);
+     tube('#c38b60',pt(k+.34,f),pt(k+1,f-.5),.017,.017,3)
+    }
+    mark(0,0,.31)
+   }
+   const rib=at(a,R*.59,h-(bell?.61:.44));
+   line(bell?'#704023':'#271032',[[0,h-(bell?.96:.71),0],at(a,.49,h-(bell?.846:.68)),rib,at(a-.134,R,h-.04)],.092,.022,4);
+   tube(shade,rib,at(a+.134,R,h-.04),.041,.026,4);
+   mark();
+   gem(bell?sun:ice,...at(a,R*.85,h-.26),.069);
+   gem(bone,...rib,.061);
+   mark(0,0,1.12);
+   if(bell){
+    const outer=j%2===0,n=lite?8:14;
+    const t=k=>at(a+(outer?1:-1)*k*.39,1.45-k/n*.98+.22*sin(k*.79),h-.22-k/n*(3.5+.65*cos(4*a)));
+    if(lite&&!outer)continue;
+    for(let k=0;k<n;k++){
+     tube(outer?gold:sun,t(k),t(k+1),.022,.018,3);
+     if(k%4===1)gem(sun,...t(k),.047)
+    }
+    gem(bone,...t(n),.074);
+    mark(6,a,.63)
+   }else{
+    const p=[at(a,1.69,.045),at(a,.81,.59),at(a+.31,.42,1.26),at(a+.7,.37,2.49),at(a+.71,.55,3.89),rib];
+    loft(j%3?shade:'#752b72',p.map((p,k)=>[...p,[.04,.24,.19,.15,.114,.064][k]]),4);
+    line('#391548',[p[4],at(a+.53,1.15,4.41),at(a+.44,2.29,5.63)],.085,.023,3);
+    mark();
+    for(let k=0;k<4;k++)gem(k%2?ice:edge,...at(a+.37,.45+.26*cos(k*2),1.91+k*.92+sin(a*3)),.058);
+    mark(0,0,.87)
+   }
   }
-  mark(0,0,.44);
-  ring(ice,(a,w)=>[(1.83+w)*cos(a),4.7+.31*sin(a),(1.83+w)*sin(a)]);mark(8,4.7,1)
+  if(bell){
+   for(let j=0;j<3;j++)ring(j===0?sun:gold,(a,w)=>at(a,1.14-j*.24+w,4.54-j*.24),.044);
+   tube(sun,[0,4.52,0],[0,1.35,0],.046,.013);
+   for(let j=0;j<5;j++)gem(bone,0,4.19-j*.66,0,.126,.174,.126);
+   mark(0,0,.74)
+  }else{
+   loft(shade,[[0,0,0,1],[0,.81,0,.52],[0,2.76,0,.37],[0,4.34,0,.54],[0,5.4,0,1.13]],10);
+   for(let j=0;j<6;j++){
+    const a=j*tau/6,x=1.11*cos(a),z=1.11*sin(a),y=.53+.7*(j%2);
+    loft(shade,[[x,.03,z,.134],[x,y,z,.058],[x,y+.12,z,.54,.54,rim],[x,y+.25,z,.396],[x,y+.354,z,0]],7)
+   }
+   mark();
+   ring(edge,(a,w)=>at(a,3.09+w,6.13+.39*cos(a)),.022,36);mark(5,6.13,.69)
+  }
  }else if(key==='stone'||key==='rem'){
-  const ore=key==='stone',shell=ore?['#554957','#595263','#394b5f'][i%3]:ink;
-  const light=ore?ice:ruby;
-  orb(shell,0,2.29,0,1.45,ore?1.44:.86,1.79);
-  for(let j=-2;j<=2;j++){
-   const y=2.74-j*j*.102,z=j*.58;
-   orb(j%2?steel:shell,0,y,z,1.56-.093*j*j,ore?1.24:.65,.68);
-   if(ore)tube(light,[0,y+.87,z],[0,y+2.14-.18*j*j,z-.29],.37,0);
-   else for(const s of sides)gem(ruby,s*(1.51-.11*j*j),y,z,.08,.13,.23)
+  const ore=key==='stone',shell=ore?'#403736':'#171529',plate=ore?'#846957':'#464456',edge=ore?'#c69866':'#838999',light=ore?ice:ruby;
+  const y=ore?2.08:3.92;
+  // Individual raised scutes each have a keeled top plane and a shaded bevel.
+  function shield(x,y,z,a,w,h,d){
+   const p=(u,v,t)=>[x+u*w*cos(a)+v*h*sin(a),y-u*w*sin(a)+v*h*cos(a),z+t*d];
+   const tip=p(0,.48,-1.1),peak=p(0,.63,-.18),front=p(0,0,1);
+   for(const s of sides){
+    const f=p(s,.09,.33),b=p(s*.92,.28,-.42),e=p(s*.9,-.11,-.43);
+    B.tri(front,f,peak,s===1?plate:shell);
+    B.tri(f,b,peak,s===1?plate:edge);
+    B.tri(peak,b,tip,plate);
+    B.tri(f,b,e,shell);B.tri(b,e,tip,ink)
+   }
+  }
+  const size=ore?1.51:1.14,H=ore?1.04:.65;
+  loft(shell,[[0,y,-2.15,0],[0,y,-1.39,size*.81,H*.68],[0,y,0,size,H],[0,y,1.04,size*.88,H*.85],[0,y,1.66,size*.48,H*.61],[0,y,1.82,0]],10);
+  for(let j=-3;j<=3;j++){
+   const dz=j*.52,k=1-.047*j*j;
+   for(let m=-4;m<=4;m++){
+    if(!ore&&m%2)continue;
+    const a=m*.35+.106*(j%2);
+    shield(sin(a)*size*k,y+cos(a)*k*H,j*.52,a,.36,.37,.54)
+   }
+   if(ore){
+    const v=y+H*k;
+    tube(plate,[0,v,dz],[0,v+.91-j*j*.053,dz-.62],.26,0,5);
+    for(const s of sides)tube(light,[s*.33,v,dz],[s*.42,v+.41,dz-.32],.096,0,4)
+   }
   }
   mark();
   for(const s of sides)for(let j=-1;j<=1;j++){
-   const foot=[s*(ore?1.43:2.15),.15,j*1.6];
-   const k=[s*(ore?1.52:2.04),ore?1.46:2.97,j*1.58],h=[s*(ore?1.62:2.58),.76,j*1.86];
-   tube(shell,[s*.91,2.35,j],k,.45,ore?.42:.226);
-   tube(steel,k,h,ore?.48:.23,ore?.42:.09);
-   tube(shell,h,foot,ore?.35:.139,ore?.29:.036);
-   gem(light,...k,.262);
-   gem(shell,...foot,ore?.47:.127,.21,.45);mark(s*(j?1:-1),2.48)
+   const foot=[s*(ore?1.59:2.84-.64*j*j),.075,j*(ore?1.94:2.66)];
+   const knee=[s*(ore?1.44:1.98-.42*j*j),ore?1.14:3.02,j*(ore?1.45:1.96)];
+   const a=[s*.71,y-.27,j*.74],h=[s*(ore?1.37:1.49-.46*j*j),ore?1.77:2.22,j*(ore?1.32:1.58)],shin=[s*(ore?1.53:2.44-.55*j*j),ore?.47:1.78,j*(ore?1.64:2.31)];
+   if(ore){
+    loft(shell,[[...a,.43],[...h,.51],[...knee,.352],[...shin,.284],[...foot,.338]],7);
+    for(const [x,y,z] of [h,knee,shin])shield(x+s*.29,y,z,s*1.22,.464,.346,.454);
+    for(let d=-1;d<=1;d++)tube(plate,[foot[0]+d*.178,.19,foot[2]],[foot[0]+d*.25,.046,foot[2]+.53],.148,0,5)
+   }else{
+    tube(shell,a,h,.233,.141);tube(plate,h,knee,.172,.119);
+    loft(steel,[[...knee,.1],[...knee.map((v,d)=>v*.75+shin[d]*.25),.224],[...shin,.12],[...foot,0]],6);
+    for(const pt of [h,knee,shin])gem(shell,...pt,.18);
+    for(const pt of [h,knee])gem(ruby,pt[0]+s*.156,pt[1],pt[2],.058,.08,.08)
+   }
+   mark(s*(j?1:-1),ore?1.98:2.28)
   }
   if(ore){
-   tube(shell,[0,2.53,1.09],[0,1.68,2.48],.87,.54,9);
-   gem(steel,0,1.83,2.39,.76,.62,.51);
-   for(const s of sides)tube(bone,[s*.52,1.84,2.33],[s*.12,1.36,3.25],.32,0);
-   for(let n=-1;n<=1;n++)gem('#ff971f',n*.38,2.11-.09*n*n,2.71,.132);
-   mark(0,0,.18)
+   loft(shell,[[0,2.38,1.1,.81,.58],[0,2.17,1.94,.662,.562],[0,1.94,2.51,.47,.33],[0,1.73,2.95,.25,.18],[0,1.37,3.19,.095],[0,1.06,3.16,0]],8);
+   for(let j=0;j<4;j++){
+    shield(0,2.84-j*.24,1.46+j*.437,0,.49-j*.074,.39,.44);
+    tube(plate,[0,2.84-j*.24,1.46+j*.437],[0,3.56-j*.37,1.05+j*.43],.184,0)
+   }
+   for(const s of sides){
+    loft(shell,[[s*.29,2,1.86,.319],[s*.41,1.67,2.42,.201],[s*.36,1.19,2.75,.114],[s*.31,.89,2.74,0]],6);
+    for(let j=0;j<3;j++)shield(s*(.69-.087*j),2.43-j*.137,1.54+j*.309,s,.26,.31,.343);
+    gem(ink,s*.486,2.07,2.39,.141,.126,.243);mark();
+    gem(ice,s*.564,2.117,2.47,.081,.068,.124);mark(0,0,.87)
+   }
   }else{
-   line(steel,[[0,3.09,0],[0,3.87,0],[.56,4.49,-.21]],.075);
-   gem(ruby,.56,4.49,-.21,.15);
-   orb(steel,0,2.43,1.66,.79,.77,.51);mark();
-   gem(ruby,0,2.43,2.02,.55,.55,.31);gem(bone,0,2.43,2.29,.25,.25,.12);
-   for(const s of sides)for(let n=0;n<3;n++)gem(ruby,s*(.71+.22*sin(n*1.55)),2+n*.45,1.64,.135);
-   mark(0,0,1.1)
-  }
- }else if(key==='myco'){
-  const cap=['#5a238f','#8637ae','#5126ae'][i%3];
-  tube('#d5a0ed',[0,.28,0],[.23,2.47,0],.64,.36,9);
-  tube('#ecdafa',[.23,2.46,0],[0,4.7,0],.37,.66,9);
-  orb('#b989ec',.17,3.5,0,.83,.32,.83);
-  orb(violet,0,4.79,0,2.29,.51,2.29);mark(0,0,.26);
-  const pt=(j,r,h)=>[r*cos(j*tau/16),h,r*sin(j*tau/16)];
-  for(let j=0;j<16;j++){
-   const top=[0,6.72,0],a=pt(j,1.41,6.27),d=pt(j+1,1.41,6.27),u=pt(j,2.45,4.78+.19*sin(j*PI/2)),v=pt(j+1,2.45,4.78+.19*sin((j+1)*PI/2));
-   B.tri(top,a,d,cap);B.tri(a,d,v,cap);B.tri(u,v,a,cap);B.tri(u,v,[0,4.54,0],j%2?violet:'#fc9efa');mark();
-   line('#f4a5fd',[top,a,u],.034,.062,3);
-   gem(bone,...pt(j,1.69,4.47),.08,.19,.08);
-   mark(0,0,.81);
-   if(j%2)continue;
-   line('#eed4ff',[[0,1,0],pt(j,1.02,.49),pt(j+.4,1.77,.17)],.23,.018);
-   mark(j%4===0?1:-1,1)
+   line(steel,[[0,y+.43,0],[0,5.15,0],[.48,5.39,-.14]],.043);
+   for(const s of sides)for(let j=0;j<3;j++){
+    const x=s*(.784+j*.125),z=1.08-.51*j;
+    gem(steel,x,y,z,.294);gem(ruby,x+s*.16,y,z+.138,.131)
+   }
+   tube(steel,[0,y,1.18],[0,y,1.87],.634,.53,12);
+   tube(ink,[0,y,1.85],[0,y,1.89],.48,.48,12);
+   ring(edge,(a,w)=>[(.486+w)*cos(a),y+(.486+w)*sin(a),1.89],.03);
+   orb('#680620',0,y,1.79,.491,.491,.261);mark();
+   orb(ruby,0,y,1.98,.31,.31,.169);gem(bone,0,y,2.13,.109);mark(0,0,1.3)
   }
  }else if(key==='thal'){
-  float=.17;
-  const blue=['#445cce','#5832be','#344a95'][i%3];
-  orb(blue,0,3.61,0,1.37,1.86,1.27);
-  orb(violet,0,2.93,0,1.36,.93,1.38);
-  tube(blue,[0,2.82,1.16],[0,2.4,1.83],.318,.221);
-  for(let j=-3;j<=3;j++)gem(ink,j*.286,3.01,1.36-j*j*.041,.08,.13,.085);
-  mark();
+  float=.16;
+  const blue=['#26285b','#343269','#263969'][i%3],vein='#6c8ac9';
+  loft(blue,[[0,4.44,-2.21,0],[0,4.52,-1.89,.84,.719],[0,4.48,-.81,1.26,1.124],[0,4.18,0,1.13,.99],[0,3.93,.92,.691,.623],[0,3.54,1.43,.42,.369],[0,3.34,1.79,0]],lite?9:14);
+  for(const s of sides){
+   for(let j=0;j<4;j++){
+    const k=.179+j*.182;
+    line(vein,[[s*k,4.63-.378*k,1.13],[s*(k+.13),5.21-.543*k,.068],[s*(k+.24),5.58-.565*k,-.916],[s*(k+.059),5.22-.47*k,-1.84]],.041,.023,3);
+    gem(j%2?ice:'#f26eff',s*(k+.24),5.58-.565*k,-.916,.068)
+   }
+   mark(0,0,.34);
+   iris(s*.549,4.03,1.207,.184);
+   line(vein,[[s*.18,3.95,1.539],[s*.664,4.19,1.23],[s*.945,4.26,.736]],.084,.044);
+   mark()
+  }
+  // Eight continuous, tapering arms. Rear arms lift and front arms curl low.
   for(let j=0;j<8;j++){
-   const a=j*PI/4,pt=(r,h,k=0)=>[r*cos(a+k),h,r*sin(a+k)];
-   for(let k=0;k<4;k++)gem([ice,sun,'#ff9561'][k%3],...pt(1.34-.042*k*k,3.54+.42*k,.17*cos(k)),.134);
-   mark(0,0,.62);
-   const h=.34+.25*(j%2);
-   const p=[[0,2.87,0],pt(1.22,1.83),pt(1.68,h+.27,.16),pt(2.33,h,.31),pt(2.69,h+.76,.46),pt(2.38,h+1.15,.62)];
-   line(blue,p,.42,.067,count);
-   for(let n=1;n<5;n++)gem(n%2?gold:ice,p[n][0],p[n][1]+.08,p[n][2]+.12,.14);
-   mark(6,a,.17)
+   const a=j*tau/8+.34,h=1.83-1.41*sin(a),r=2.76+.54*cos(a*2);
+   const pt=(r,y,k=0)=>[r*cos(a+k),y,r*sin(a+k)];
+   const p=[[0,3.69,0],pt(.86,3.44),pt(1.63,3.05,.132),pt(r,2.01+.71*h,.21),pt(r+.69,h+.62,.33),pt(r+.77,h+.22,.47),pt(r+.48,h,.59),pt(r+.05,h+.21,.71),pt(r-.16,h+.52,.74)];
+   // Cut the corners of each arm, interpolating its radius with the curve.
+   const arm=p.map((v,k)=>[...v,[.46,.42,.349,.248,.172,.125,.096,.058,0][k]]);
+   const path=[arm[0],arm[1]];
+   for(let k=1;k<arm.length-1;k++){
+    for(const t of [.23,.77])path.push(arm[k].map((x,d)=>x*(1-t)+arm[k+1][d]*t))
+   }
+   path.push(arm.at(-1));
+   loft(blue,path,count+1);
+   for(let n=1;n<7;n++){
+    const [x,y,z]=p[n],w=.387-.048*n;
+    gem('#d58668',x,y-w,z,w*.54,w*.27,w*.56);
+    gem(n%2?sun:ice,x+w*.78*cos(a+.75),y+w*.61,z+w*.78*sin(a+.75),.081-.007*n)
+   }
+   mark(6,a,.23)
   }
  }else if(key==='arb'||key==='arch'){
-  const law=key==='arb',skin=law?'#9baab8':'#7ddaff',coat=law?ink:'#3a8ad6',trim=law?ice:bone;
-  float=law?0:.18;
-  tube(coat,[0,law?.24:2.32,0],[0,4.52,0],law?1.07:.52,.7,10);
-  gem(coat,0,4.3,0,1.09,.49,.57);
-  tube(skin,[0,4.31,0],[0,5.38,0],.21,.28);
-  orb(skin,0,5.73,0,.59,.91,.73);mark(0,0,law?0:.46);
-  for(const s of sides){
-   line(trim,[[s*.63,4.45,.31],[0,3.66,.67],[s*.46,2.58,.67],[s*.32,law?.3:2.49,law?1:.69]],.041);
-   if(law){
-    plume(steel,[s*.48,4.23,0],[s*.92,5.28,-.35],.39);
-    line(ice,[[s*.19,4.96,.31],[s*.26,4.61,.36],[s*.58,4.37,.44]],.04);
-    gem(steel,s*.46,5.98,-.17,.186,.52,.56);
-   }
-   mark(0,0,law?.08:.67);
-   gem(law?'#080b1e':bone,s*.268,5.61,.57,.231,.324,.17);
-   gem(ice,s*.31,5.71,.69,.071);mark(3,5.61,law?.09:1);
-   const hand=[s*1.39,3.83+s*.16,.88];
-   line(law?steel:skin,[[s*.65,4.29,0],[s*1.03,3.33,0],hand],.24,.116,count);
-   gem(skin,...hand,.221,.18,.24);
-   for(let n=-1;n<=2;n++)tube(skin,hand,[hand[0]+n*.12,hand[1]+.39,.94+.063*n],.064,.048,3);
-   if(!law){
-    ring(gold,(a,w)=>[(2.43+w)*cos(a)+s*1.19*sin(a),3.58+(3.42+w)*sin(a),s*1.44*cos(a)],.069,32);
-    for(let n=0;n<9;n++)gem(ice,2.43*cos(n*.698)+s*1.19*sin(n*.698),3.58+3.42*sin(n*.698),s*1.44*cos(n*.698),.12);
-    mark(5*s,3.58,.6);
-    line(skin,[[s*.24,2.57,0],[s*.36,1.51,.18],[s*.34,.31,0]],.26,.113,count);
-    gem(ice,s*.34,.28,.12,.15,.11,.32);mark(s,2.57,.61)
-   }else if(s===-1){
-    tube(ink,[-1.39,.15,.88],[-1.39,5.25,.88],.079);
-    gem(ice,-1.39,5.53,.88,.31);
-    for(const j of sides)line(gold,[[-1.39,4.91,.88],[-1.39+j*.46,5.53,.88],[-1.39,6.16,.88]],.054);
-    mark()
-   }else{
-    line(ice,[[1.04,4.72,.88],[1.73,4.72,.88],[1.39,5.32,.88],[1.04,4.72,.88]],.061);
-    mark(2,4.35,.35)
-   }
-  }
+  const law=key==='arb',skin=law?'#878696':'#437abb',coat=law?'#191933':'#275193',trim=law?'#cb9754':'#8cefff',edge=law?'#505775':'#508dd8';
+  float=law?0:.147;
+  const n=lite?8:12;
+  // Waist and flared mantle, tall neck, wide temples and defined chin.
+  loft(coat,[[0,2.39,0,.481,.384],[0,2.73,0,.56,.417],[0,3.28,0,.441,.357],[0,4.06,0,.817,.53],[0,4.39,0,.93,.43],[0,4.66,0,.427,.28],[0,4.78,0,.201,.177]],n,true);
+  loft(law?ink:skin,[[0,4.49,0,.317],[0,5.21,.084,.177],[0,5.66,.16,.24]],8);
+  loft(skin,[[0,5.29,.402,.043,.072],[0,5.41,.34,.207,.233],[0,5.7,.17,.397,.51],[0,5.91,.126,.459,.569],[0,6.18,.068,.476,.535],[0,6.42,.04,.392,.408],[0,6.584,.014,.226,.239],[0,6.638,0,0]],n,true);
+  loft(law?edge:trim,[[0,5.66,.68,0],[0,5.84,.679,.071],[0,6.198,.606,.056],[0,6.47,.4,.065],[0,6.67,0,.043],[0,6.46,-.34,0]],5);
   if(law){
-   ring(ice,(a,w)=>[(1.31+w)*cos(a),5.63+(1.31+w)*sin(a),-.82]);
-   for(let j=0;j<13;j++)gem(ice,1.51*cos(j*tau/13),5.63+1.51*sin(j*tau/13),-.82,.087);
-   mark(4,5.63,.53)
-  }
- }else if(key==='choir'){
-  float=.32;
-  orb(sun,0,3.95,0,.94);orb(bone,0,3.95,.27,.73);mark(0,0,1.22);
-  for(let j=0;j<(lite?4:rich?8:6);j++){
-   const c=[sun,ice,violet,gold][(j+i)%4],phase=j*tau/(lite?4:rich?8:6);
-   const pt=(u,v)=>[(u+v)*cos(phase+u*1.61),3.95+(u+v)*sin(phase+u*1.61),.71*sin(u*2+j)];
-   for(let m=0;m<16;m++){
-    const u=.37+m*.146,h=u+.146,w=(16-m)*.018;
-    B.tri(pt(u,w),pt(h,w),pt(h,-w),c);B.tri(pt(u,w),pt(h,-w),pt(u,-w),c);
-    if(m%4===3)gem(c,...pt(u,w+.35),.087)
+   loft(coat,[[0,.07,0,1.04,.77],[0,1.73,0,.73,.49],[0,2.83,0,.54,.42]],n,true);
+   for(let j=0;j<12;j++){
+    const a=j*tau/12;
+    tube(j%3===0?trim:edge,[1.049*cos(a),.124,.774*sin(a)],[.553*cos(a),2.76,.425*sin(a)],.034,.02,4)
    }
-   mark(4,3.95,.88)
   }
-  for(const s of sides)ring(ice,(a,w)=>[(2.74+w)*cos(a),3.95+s*1.74*cos(a)+(.58+w)*sin(a),2.22*sin(a)],.037);
-  mark(5,3.95,.52)
+  mark(0,0,law?0:.33);
+  for(const s of sides){
+   for(let j=0;j<5;j++){
+    const y=4.35-.294*j;
+    line(trim,[[0,y-.24,.568-j*.036],[s*(.469-.056*j),y,.459-j*.032],[s*(.812-.09*j),y+.064,.104]],.029,.018,3)
+   }
+   line(law?gold:ice,[[s*.627,4.47,.36],[s*.174,4.239,.563],[0,3.762,.509],[0,2.46,.415]],.036);
+   if(law){
+    for(let j=0;j<3;j++){
+     const y=4.55-j*.306;
+     loft(j%2?ink:edge,[[s*.392,y-.093,0,.26,.35],[s*.773,y,0,.274,.51],[s*1.052,y+.06,0,.178,.374],[s*1.31,y+.41,.06,0]],7);
+     line(trim,[[s*.391,y-.118,.26],[s*.76,y+.053,.51],[s*1.31,y+.41,.06]],.047,.012)
+    }
+    loft(ink,[[s*.29,4.47,-.072,.332,.37],[s*.443,4.996,-.172,.151,.373],[s*.55,5.36,-.327,0]],6);
+    line(trim,[[s*.185,4.31,.471],[s*.405,4.88,.221],[s*.55,5.36,-.327]],.043,.024);
+    line(trim,[[s*.129,5.51,.53],[s*.398,5.77,.432],[s*.617,6.04,-.237]],.02,.063,4);
+    gem(edge,s*.444,6.019,.058,.114,.262,.304);
+    gem('#131322',s*.236,5.892,.568,.207,.163,.121)
+   }
+   mark(0,0,law?0:.71);
+   gem(law?sun:bone,s*.241,5.911,.671,law?.061:.101,.054,.041);mark(3,5.911,1.23);
+   const hand=law?[s*1.546,2.798+.31*s,.751]:[s*1.996,2.671,.56];
+   const elbow=[s*1.224,3.269,.123];
+   loft(coat,[[s*.738,4.31,0,.229],[s*.976,4.166,0,.298],[...elbow,.169],[...hand.map((v,n)=>.58*v+.42*elbow[n]),law?.297:.207],[...hand,.142]],7);
+   if(law)loft(coat,[[hand[0],1.338,.619,.302,.155],[hand[0],hand[1],.734,.225]],7);
+   line(trim,[[s*.966,4.274,.237],[s*1.28,3.26,.303],[hand[0],hand[1],.93]],.028,.016);
+   gem(skin,...hand,.173,.234,.16);
+   for(let k=-1;k<=2;k++){
+    const [x,y,z]=hand;
+    loft(skin,[[x+.066*k,y-.061,z+.081,.045],[x+.093*k,y-.249,z+.15,.039],[x+.117*k,y-.33,z+.201,.021]],4)
+   }
+   mark(0,0,law?0:.531);
+   if(!law){
+    loft(coat,[[s*.246,2.62,0,.271],[s*.334,2.18,0,.28],[s*.398,1.541,.12,.17],[s*.444,1.139,0,.204],[s*.516,.318,0,.111]],7);
+    gem(skin,s*.514,.28,.114,.137,.127,.29);
+    line(ice,[[s*.124,2.479,.221],[s*.51,1.51,.186],[s*.507,.379,.113]],.029,.016,3);
+    mark(s,2.59,.69);
+    const at=(a,w)=>[(3.2+w)*cos(a),4.08+s*.946*cos(a)+.43*sin(a),(2.95+w)*sin(a)];
+    ring(gold,at,.107,40);
+    ring('#74523e',(a,w)=>{const p=at(a,.104);p[1]+=w;return p},.096,40);
+    for(let j=0;j<24;j++){
+     const a=j*tau/24;
+     gem(ice,...at(a,.134),.052);
+     if(j%2===0)tube(trim,at(a,.106),at(a,-.274),.028,.018,3)
+    }
+    mark(s*5,4.08,.29)
+   }else if(s===1){
+    tube(ink,[1.55,.07,.77],[1.55,5.39,.77],.069);
+    for(const j of sides)loft(trim,[[1.55,4.666,.77,.061],[1.55+j*.319,5.066,.77,.083],[1.55+j*.217,5.466,.77,.067],[1.55+j*.386,5.917,.77,0]],5);
+    mark();
+    gem(ice,1.55,5.218,.77,.136,.286,.136)
+   }
+  }
+  for(let j=0;j<4;j++)gem(ice,0,4.143-j*.458,.556-.032*j,.087,.172,.067);
+  mark(0,0,.92)
+ }else if(key==='choir'){
+  float=.224;
+  // Two broad solar streams anchor the filaments at phone resolution.
+  for(const s of sides){
+   const point=(u,r)=>{
+    const a=4.98*u+(s<0?PI:0);
+    return [(3.48*u+r)*cos(a),3.79+(3.48*u+r)*sin(a)*.79,.51*sin(a*2)+.33]
+   };
+   for(let j=0;j<54;j++){
+    const u=j/54,v=(j+1)/54,w=.225*(1-u*.83);
+    B.tri(point(u,w),point(u,-w),point(v,w),'#ff8d2c');
+    B.tri(point(u,-w),point(v,-w),point(v,w),'#ffdf67')
+   }
+  }
+  mark(4,3.79,1.4);
+  orb(sun,0,3.79,0,.48);
+  orb(bone,0,3.79,.242,.313);mark(0,0,1.73);
+  // Woven luminous dust streams on a warped rotating surface. Counter-rotating
+  // chords cross the main arms, so the vortex has depth from any direction.
+  for(const sign of sides){
+   const n=lite?8:rich?18:14,N=lite?30:48;
+   for(let j=0;j<n;j++){
+    const c=j%4===0?sun:sign===1?ice:j%3===0?'#bc59fe':'#387cdf';
+    const p=(u,w)=>{
+     const a=tau*j/n+u*(sign===1?4.03:-2.94),r=.141+u*3.38+w;
+     return [r*cos(a),3.79+r*sin(a)*.864,r*.37*sin(2*a+u*4)]
+    };
+    for(let k=0;k<N;k++){
+     const u=k/N,v=(k+1)/N,w=(j%4===0?.072:.034)*(1-.68*u);
+     B.tri(p(u,w),p(u,-w),p(v,w),c);B.tri(p(v,w),p(u,-w),p(v,-w),c);
+     if(k%9===0)gem(c,...p(u,.04),.044)
+    }
+   }
+   mark(sign*4,3.79,1.16)
+  }
  }else throw Error('Unknown visitor '+key);
  mark();
  const mesh=B.finish(),mat=mesh.material.clone();
+ mat.flatShading=false;
+ for(const [start,values] of normals)mesh.geometry.attributes.normal.array.set(values,start);
  const stride={value:0},blink={value:0},gesture={value:0},clock={value:0};
  mesh.geometry.setAttribute('motion',new Float32BufferAttribute(marks,3));
  mat.onBeforeCompile=shader=>{

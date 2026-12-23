@@ -22,7 +22,12 @@ function frame(B,x,y,z,yaw,k){
  const pt=(a,h,d)=>[x+k*(co*a+si*d),y+k*h,z+k*(co*d-si*a)];
  const part=(kind,c,a,h,d,w,H,l,turn=0)=>B.part(kind,c,...pt(a,h,d),k*w,k*H,k*l,yaw+turn);
  const box=(...args)=>part('box',...args);
- const orb=(c,a,h,d,w,H=w,l=w)=>part('ball',c,a,h,d,w,H,l);
+ // Diamond lights are four faces each even in dense swarms.
+ function orb(c,a,h,d,w,H=w,l=w){
+  if(w>.74)return part('ball',c,a,h,d,w,H,l);
+  const top=[a,h+H,d],u=[a-w,h-H*.51,d+l],v=[a+w,h-H*.51,d+l],q=[a,h-H*.51,d-l];
+  tri(c,top,u,v);tri(c,top,v,q);tri(c,top,q,u);tri(c,q,v,u)
+ }
  const post=(c,a,h,d,r,H)=>part('cylinder',c,a,h,d,r,H,r);
  const tri=(c,a,b,d)=>B.tri(pt(...a),pt(...b),pt(...d),c);
  const panel=(c,a,b,d,e)=>{tri(c,a,b,d);tri(c,a,d,e)};
@@ -47,320 +52,347 @@ function frame(B,x,y,z,yaw,k){
    panel(c,at(t,r),at(t,-r),at(u,-r),at(u,r))
   }
  }
- // Colored gores over a drum. The same spring line closes each roof.
- function dome(a,h,d,r,H,c,trim,n=12){
-  const edge=(i,s,y)=>[a+sin(i*tau/n)*r*s,h+H*y,d+cos(i*tau/n)*r*s];
-  for(let i=0;i<n;i++){
-   const dye=i%2?c:trim;
-   panel(dye,edge(i,1,0),edge(i+1,1,0),edge(i+1,.76,.58),edge(i,.76,.58));
-   tri(dye,edge(i,.76,.58),edge(i+1,.76,.58),[a,h+H,d])
+ // Lathe a succession of displaced cross sections. Each layer specifies
+ // height, radius, surface colour, then optional drift and depth ratio.
+ function loft(a,d,layers,n=10,wrinkle=0){
+  let prev;
+  for(const [y,r,c,x=0,z=0,f=1] of layers){
+   const loop=[];
+   for(let i=0;i<n;i++){
+    const t=tau*i/n,rr=r*(1+wrinkle*(sin(3*t+y*.13)+.5*cos(5*t-y*.1)));
+    loop.push([a+x+rr*sin(t),y,d+z+f*rr*cos(t)])
+   }
+   if(prev)for(let i=0;i<n;i++){
+    const j=(i+1)%n;
+    if(!r)tri(c,prev[i],prev[j],loop[i]);
+    else panel(c,prev[i],prev[j],loop[j],loop[i])
+   }
+   prev=loop
   }
  }
- return {part,box,post,orb,tri,panel,spar,halo,dome}
+ // Open meridians of a shell around a core. Leave a slice exposed so
+ // that its next, hotter layer can be seen all the way from the street.
+ function shell(h,r,c,edge,lo,hi,start,end,n,m,tilt=0,dots=false){
+  const p=(i,j,s=1)=>{
+   const t=lo+(hi-lo)*j/m,u=start+(end-start)*i/n;
+   const a=r*s*cos(t)*sin(u),b=r*s*sin(t);
+   return [a*cos(tilt)-b*sin(tilt),h+a*sin(tilt)+b*cos(tilt),r*s*cos(t)*cos(u)]
+  };
+  for(let j=0;j<m;j++)for(let i=0;i<n;i++){
+   const gutter=dots ? .04 : 0;
+   panel((i+3*j)%5?c:edge,p(i,j),p(i+1-gutter,j),p(i+1-gutter,j+1-gutter),p(i,j+1-gutter));
+   if(dots&&(i*7+j*3)%4===0)panel(dots,p(i+.14,j+.24,1.01),p(i+.33,j+.24,1.01),p(i+.33,j+.35,1.01),p(i+.14,j+.35,1.01))
+  }
+ }
+ function arch(a,h,d,w,H,c,trim){
+  panel(c,[a-w,h,d],[a+w,h,d],[a+w,h+H,d],[a-w,h+H,d]);
+  for(let i=0;i<6;i++){
+   const f=t=>[a+w*cos(t),h+H+w*sin(t),d];
+   tri(c,[a,h+H,d],f(i*PI/6),f((i+1)*PI/6))
+  }
+  if(trim)halo(trim,a,h+H,d+.03,w,w,w*.13,0,0,PI,8)
+ }
+ return {part,box,post,orb,tri,panel,spar,halo,loft,shell,arch}
 }
 
+// Each shore station grows out of an illustrated home. A street entrance
+// serves the habitat above. The heart shows the full multi-level colony.
 export function alienBuilding(B,b,x,y,z,angle,k,detail,grand=false,role='house'){
  const id=b.alien,[wall,ink,tile,trim,edge]=alienColors(id),glow=lights[id];
- const {part,box,post,orb,tri,panel,spar,halo,dome}=frame(B,x,y,z,angle,k);
- const shed=role==='shed',variant=floor(abs(sin(x*.131+z*.817))*4);
- const H=shed?8:grand?16:9+(variant%3)*1.55;
- const marine=b.wet||id==='thal';
- // Match the house foundations and the 21-unit clear plot of the survey.
- if(marine){
-  box(ink,0,.16,0,14.8,1.15,14.8);
-  for(const i of [-1,1])for(const j of [-1,1])box(ink,6*i,-2,6*j,1.65,5,1.65)
- }else box(ink,0,-1.25,0,14.6,3.7,14.6);
- // Each entry faces its assigned lane. Outbuildings have a wide loading bay.
- function portal(z,round=true){
+ const {part,box,post,orb,tri,panel,spar,halo,loft,shell,arch}=frame(B,x,y,z,angle,k);
+ const heart=role==='heart',shed=role==='shed',variant=floor(abs(sin(x*.131+z*.817))*4);
+ const H=heart?17:shed?7:grand?14:8+variant*1.41;
+ const n=heart?24:detail?10:7;
+ const sides=[-1,1],white='#fffce4',amber='#ffbd55',sun=new Color('#ffdb82').multiplyScalar(2.1);
+ const circ=(n,fn,offset=0)=>{for(let i=0;i<n;i++){
+  const t=i*tau/n+offset;fn(sin(t),cos(t),i,t)
+ }};
+ // As in the survey, the door faces local +z, with tide clearance below.
+ if(b.wet||id==='thal'){
+  post(ink,0,.12,0,8.3,1.07);
+  for(const i of sides)for(const j of sides)box(ink,5*i,-2,5*j,1.65,5,1.65)
+ }else post(ink,0,-1.25,0,8,3.7);
+ function gate(d,w=shed?3:1.72){
   if(!detail)return;
-  const w=shed?3.1:1.84;
-  box(ink,0,3,z,2*w,5.4,.69);
-  box(trim,0,5.8,z+.24,2*w+.7,.42,.92);
-  for(const s of [-1,1]){
-   box(trim,s*w,3,z+.29,.32,5.2,.51);
-   if(!shed)box(glow,s*.27,2.65,z+.39,.15,1.25,.17)
+  box(ink,0,2.05,d-1.78,w*2,3.6,3.51);
+  for(let i=0;i<6;i++){
+   const p=(j,t)=>[w*cos(j*PI/6),3.86+w*sin(j*PI/6),d-t];
+   panel(tile,p(i,0),p(i+1,0),p(i+1,3.47),p(i,3.47))
   }
-  if(round)halo(edge,0,5.86,z+.51,w,1.47,.23,0,0,PI,8);
-  box(wall,0,.27,z+.68,w*2+.85,.64,1.68)
- }
- function windows(r,h,n=10,color=glow){
-  if(!detail)return;
-  for(let j=0;j<n;j++){
-   const t=(j+.5)*tau/n;
-   box(color,r*sin(t),h,r*cos(t),1.1,1.74,.24,t)
+  arch(0,.42,d,w,3.44,ink,trim);
+  for(const s of sides){
+   spar(trim,[s*w,.36,d+.08],[s*w,3.94,d+.08],.22);
+   spar(glow,[s*.31,1.9,d+.07],[s*.31,3,d+.07],.072)
   }
+  box(wall,0,.31,d+.47,w*2+.9,.59,1.66)
  }
- function pennant(a,h,d,s){
-  box(ink,a,h,d,.24,9,.24);
-  panel(trim,[a,h+4,d],[a+3*s,h+3.2,d+.81],[a+3*s,h-.65,d+.65],[a,h-1,d]);
-  tri(edge,[a+.46*s,h+3,d+.15],[a+2.51*s,h+2.5,d+.78],[a+1.5*s,h+.46,d+.41])
+ function cradle(r=5.65){
+  loft(0,0,[[.4,r+1.4],[1,r+.5,tile],[5.2,r*.81,ink],[6.12,r+.4,trim],[6.51,r+.4,edge],[7,0,tile]],n);
+  gate(r+.5)
  }
  switch(id){
  case 'velshari':{
-  post(wall,0,H/2,0,7.15,H);post(trim,0,H,0,8,1.2);
-  dome(0,H+.52,0,8.3,5.4,tile,trim);orb(glow,0,H+6.5,0,1.4,2.66,1.4);
-  windows(6.88,H-1.96,10,tile);portal(7.02);
-  if(detail||grand)for(const s of [-1,1]){
-   const j=grand?6:variant;
-   spar(trim,[s*6,1,4],[s*8,H+2,3],.48);
-   spar(trim,[s*8,H+2,3],[s*5,H+9+j,1],.45);
-   orb(glow,s*5,H+9+j,1,.55,1.19,.55)
+  cradle();
+  const h=heart?15:H+1,r=heart?9:8.25;
+  loft(0,0,[[6,4],[7,2,wall],[h,1.24,tile]],n);
+  // Sea-glass world pierced by golden towers and suspended on blue spokes.
+  part(detail?'round':'ball','#198eaa',0,h,0,4,4,4);
+  circ(heart?37:detail?9:4,(u,v,i)=>{
+   const e=1.03*sin(i*2.46),m=cos(e),a=u*m,d=v*m,l=4.73+1.64*abs(cos(i*1.9));
+   if(detail)orb(i%2?'#64a978':'#acce86',3.65*a, h+3.65*sin(e),3.65*d,.88,.82,.89);
+   spar(i%3?amber:glow,[3.54*a,h+3.54*sin(e),3.54*d],[l*a,h+l*sin(e),l*d],.18)
+  });
+  function wheel(u,v,l,Y){return [u*l,h+v*l*.2+Y,v*l]}
+  const m=heart?64:detail?24:16;
+  circ(m,(u,v,i,t)=>{
+   const a=sin(t+tau/m),d=cos(t+tau/m),p=(l,Y)=>wheel(u,v,l,Y),q=(l,Y)=>wheel(a,d,l,Y);
+   panel('#6984a9',p(r,-.65),p(r,.65),q(r,.65),q(r,-.65));
+   panel('#c2d4ff',p(r,.65),p(r-1,.65),q(r-1,.65),q(r,.65));
+   panel(ink,p(r,-.65),p(r-1,-.65),q(r-1,-.65),q(r,-.65));
+   if(detail){
+    const f=Y=>wheel(sin(t+tau/m*.68),cos(t+tau/m*.68),r+.07,Y);
+    panel(sun,p(r+.07,-.4),p(r+.07,.27),f(.27),f(-.4))
+   }
+   if(!(i%(m/8)))spar('#b4ceff',p(3.7,0),p(r,0),.107)
+  });
+  for(const s of sides)if(heart||grand){
+   loft(s*5.37,-3,[[.45,2],[h*.59,1.2,tile],[h+.4,.71,trim],[h+1,.91,glow],[h+5.4,0,trim]],6)
+  }
+  if(heart)for(const s of sides){
+   halo('#a2d2ff',s*8,14+s*7,2,3.47,3.47,.051,.24,.35);
+   box(trim,s*8,14+s*7,2,2,.8,.89);
+   for(const t of sides)spar(wall,[s*8,14+s*7,2],[s*8+3.33*t,14+s*7,2-.8*t],.035)
   }
   break}
  case 'lumen':{
-  // The clouds hold the reef aloft. A lift column touches the street.
-  post(wall,0,H*.44,0,3.5,H*.88);
-  orb(trim,0,H,0,8.6,4.1,8.6);dome(0,H,0,8,H*.61,tile,wall);
-  portal(3.45);windows(3.37,6.93);
-  if(detail||grand)for(let j=0;j<6;j++){
-   const a=j*tau/6+.42,u=6.4*sin(a),v=6.4*cos(a),q=H*(.72+.19*sin(a*3));
-   orb(j%2?edge:tile,u,H+2,v,2.4,3.42,2.4);
-   spar(wall,[u,H,v],[u*.9,q,v*.9],.12);orb(glow,u*.9,q,v*.9,.47,.92,.47)
+  const h=heart?18:H+2,r=heart?12:8.78;
+  if(heart||grand){
+   shell(h-1,r*.73,'#384796','#c080da',.16,1.56,0,tau,heart?28:12,heart?6:3,0,glow);
+   halo(sun,0,h+.44,0,r*.75,r*.75,.131,0,1.54,tau,36)
   }
-  if(grand)halo(glow,0,H+4,0,9,9,.25,0,1.18);
+  loft(0,0,[[.46,4.5],[1.6,3,trim],[4,1.85,tile],[h-3,1.35,wall],[h,4,white]],n);
+  gate(4.3);
+  part(detail?'round':'ball',sun,0,h,0,3.6,2.32,3.6);
+  const M=heart?36:detail?11:5;
+  // Fine tension lines converge at a bright, suspended nursery.
+  circ(M,(u,v,i,t)=>{
+   const end=h-4.7+1.85*cos(t*3+variant),q=.7+.3*sin(t*7);
+   let last=[0,h+1,0];
+   for(let j=1;j<=4;j++){
+    const a=t+j*.135,p=[r*j*.25*sin(a),h+1+1.9*sin(PI*j*.25)+(end-h-1)*j*j/16,r*j*.25*cos(a)];
+    spar(white,last,p,.053);
+    if(detail&&j<4&&(heart||j===2))orb([wall,tile,glow][(j+i)%3],...p,.67*q,.95*q,.67*q);
+    if(heart||j===4){
+     const v=2*PI/M;
+     spar('#ffc3c9',p,[r*j*.25*sin(a+v),p[1]+1.85*(cos((t+v)*3+variant)-cos(t*3+variant))*j*j/16,r*j*.25*cos(a+v)],.031)
+    }
+    last=p
+   }
+   const base=Math.max(1,end-1.8-abs(cos(i*4))*6);
+   spar(trim,last,[last[0]*.97,base,last[2]*.97],.049);
+   if(detail)orb(sun,last[0]*.97,base,last[2]*.97,.22,.31,.22)
+  });
   break}
+ case 'skaari':
  case 'stone':{
-  // Layered basalt vault with a steel mineral hoist.
-  for(let j=0;j<3;j++)box(j===1?wall:tile,0,(j+.5)*H/3,0,14.9-j*.8,H/3,14.9-j*.8);
-  box(ink,0,H+.38,0,15,.78,15);
-  const apex=H+3+variant+(grand?5:0);
-  for(const s of [-1,1]){
-   spar(trim,[s*4,H,0],[-s*1.9,apex,0],.45);
-   if(detail){
-    box('#ff9740',s*4.8,5.25,7.12,1.4,1.05,.5);
-    box(ink,s*5.3,3.91,6.91,2,8,1.06);
-    part('cone',glow,s*6.1,H+1.64,4,1,3.48,1)
+  const rock=id==='stone',levels=heart?4:grand?3:H>10?2:1,step=5.25,roof=1+levels*step;
+  const r=rock?8.23:7.9,depth=5.79;
+  // Tapered escarpments, one continuous stratum per storey. In the
+  // mining district the lift cage is visible between paired galleries.
+  for(let j=0;j<levels;j++){
+   const y=1+step*j,w=r-j*(rock?.14:.71),z=depth-j*.47;
+   loft(0,0,[[y-.6,w,ink,0,-1,.68],[y+2.48,w-.24,j%2?ink:tile,0,-1,.68],[y+2.82,w-.09,wall,0,-1,.68],[y+step-.57,w-.6,j%2?tile:ink,0,-1,.68],[y+step-.55,0,wall,0,-1]],8,.042);
+   box(ink,0,y+2.17,z-.97,w*1.52,4.97,2.94);
+   box(wall,0,y,z+.38,w*1.74,.52,2.96);
+   if(rock){
+    for(const s of sides){
+     const a=s*3.52;
+     arch(a,y+.32,z+.58,2.26,1.44,'#ff9639','#6e3823');
+     if(detail){
+      arch(a,y+.32,z+.65,1.65,1,sun);
+      for(let i=-1;i<=1;i++)spar(ink,[a+i*1.45,y+.3,z+.71],[a+i*1.45,y+3.1,z+.71],.107);
+      spar(ink,[a-2.22,y+1.71,z+.74],[a+2.22,y+1.71,z+.74],.109)
+     }
+    }
+   }else{
+    for(let i=-2;i<=2;i++){
+     const a=w*.274*i;
+     arch(a,y+.32,z+.58,w*.105,2.42,i%2?sun:'#ff9039');
+    }
+    if(detail||grand){
+     const a=w*.61;
+     spar(ink,[a,y,z+1.65],[a,y+6.74,z+1.65],.105);
+     tri(trim,[a,y+6.73,z+1.65],[a+2.9,y+5.64,z+1],[a,y+4.76,z+1.65])
+    }
    }
   }
-  box(trim,0,apex,0,6,.92,2.5);box(ink,0,H+2,0,2,4,2);portal(7.42);
-  break}
+  if(rock){
+   for(const s of sides){
+    spar(ink,[s*1,1,7.45],[s*1,roof+4,5.5],.16);
+    spar(trim,[s*3,roof,1],[-s*.88,roof+5,1],.24)
+   }
+   box(trim,0,roof+5,1,3,.67,1.23);
+   const h=roof*.69+1.3;
+   box(ink,0,h,6.49,1.78,3.22,1.39);box(sun,0,h,7.21,1.34,1.26,.14)
+  }else{
+   loft(0,0,[[roof-.69,r-levels*.73],[roof+1,4.39,tile,-1,-1],[roof+3+variant,0,wall,-2,-2]],7,.1)
+  }
+  gate(7.41,rock?1.22:1.39);break}
  case 'myco':{
-  part('cliff',wall,0,H/2,0,6.7,H+1,6.7);
-  dome(0,H,0,8.95,4+variant,tile,trim);
-  post(glow,0,H,0,8.84,.58);windows(5.52,H-1.56);portal(6.35);
-  if(detail||grand)for(let j=0;j<5;j++){
-   const a=1.07+j*1.06,u=6*sin(a),v=6*cos(a),h=H*(.34+.43*(j%3)/2);
-   orb(glow,u,h,v,3.29,.57,3.29);orb(j%2?tile:trim,u,h+.53,v,3.36,.82,3.36)
+  const h=1.32*H;
+  function fan(a,d,h,r,main){
+   const m=main?n:8;
+   loft(a,d,[[.32,r*.72],[h*.27,r*.39,ink],[h*.61,r*.2,tile,.4],[h*.83,r*.43,wall],[h*.92,r*.84,tile],[h,r,ink],[h+.31,r,glow],[h+r*.24,r*.66,'#873ed9'],[h+r*.34,0,ink]],m,.073);
+   if(main&&detail)circ(heart?24:9,(u,v,i,t)=>{
+    const p=[u*1.92,h*.58,v*1.92],q=[u*4.26,h*.84,v*4.26],e=[u*8.04,h+.09,v*8.04];
+    spar(i%2?trim:ink,p,q,.179);
+    spar(ink,q,e,.18);
+    const v2=i%2?glow:'#36e6ff';
+    spar(v2,q,[sin(t+.28)*7.76,h,cos(t+.28)*7.76],.064);
+    orb(v2,u*5.92,h*.9,v*5.92,.21,.45,.21);
+    if(heart){
+     const t2=t+1.43;
+     spar(trim,[u*2,h*.32,v*2],[sin(t2)*2.58,h*.73,cos(t2)*2.58],.123);
+     spar('#8dfdff',[u*6.55,1,v*6.55],[u*2.4,h*.5,v*2.4],.054)
+    }
+   })
+  }
+  fan(0,0,h,7.8,true);
+  circ(heart?6:detail?3:2,(u,v,i)=>{
+   const q=h*(.3+.13*(i%3)),r=heart?8:5.38;
+   fan(u*r,v*r,q,heart?4:2.85,false);
+   if(heart){
+    const t=(i+.5)*PI/3+1;
+    const mid=[sin(t)*7,q*.86,cos(t)*7];
+    spar(glow,[u*r,q,v*r],mid,.068);
+    spar(glow,mid,[sin(t+.524)*r,h*(.3+.13*((i+1)%3)),cos(t+.524)*r],.068)
+   }
+  },1);
+  gate(5.83);break}
+ case 'thal':{
+  const h=H*1.42;
+  function vent(a,d,h,r,m){
+   loft(a,d,[[0,r],[1,r,'#fa6232'],[2,r*.95,ink],[h*.47,r*.66,'#173a51'],[h*.59,r*.57,ink],[h*.61,r*.61,wall],[h*.86,r*.33,ink],[h,r*.22,tile],[h+.5,0,trim]],m,.106);
+   if(detail&&m>8){
+    for(let j=1;j<=3;j++)circ(heart?9:3,(u,v,i)=>{
+     const h1=h*.23*j,s=r*(1-.19*j),c=i%2?glow:sun;
+     orb('#2181c5',u*s,h1,v*s,s*.56,s*.43,s*.56);
+     orb(c,u*s*1.47,h1+.11,v*s*1.47,.34,.33,.34)
+    },j*1.1)
+   }
+  }
+  vent(0,-1,h,5.43,n);
+  for(const s of sides)vent(s*5.34,-2,h*(.6+.19*s),2.93,7);
+  if(detail)circ(heart?30:14,(u,v,i,t)=>{
+   if(v>.93)return;
+   const a=u*7.26,d=v*7.26,j=2.45+1.84*sin(i*1.74);
+   spar('#f2d9bb',[a,0,d],[a+.39,j,d],.08);spar('#f2d9bb',[a+.39,j,d],[a+.18,j+.58,d+.2],.08);
+   orb('#ff455d',a+.18,j+.57,d+.2,.28,.54,.28)
+  });
+  gate(5.12);
+  if(heart)for(let j=0;j<3;j++)halo(glow,0,h+j*1.35,0,3+j*1.5,3+j*1.5,.067,0,1.43);
+  break}
+ case 'arb':{
+  // Blade buttresses meet in a crown around the green-white court.
+  const h=H+4;
+  loft(0,0,[[.32,7.7],[2,6.64,trim],[6,5.71,'#33415b'],[h*.8,1.76,ink],[h,0,wall]],n);
+  const m=heart?18:detail?9:5;
+  circ(m,(u,v,i)=>{
+   const h1=h*(i%2?.92:1.4);
+   const a=[6.92*u,1,6.92*v],p=[4.81*u,h1*.63,4.81*v],e=[6.09*u,h1,6.09*v];
+   const L=[p[0]-v*1.11,p[1],p[2]+u*1.11],R=[p[0]+v*1.11,p[1],p[2]-u*1.11];
+   tri('#29334b',a,L,R);tri('#596889',L,R,e);spar(trim,a,p,.104);spar(trim,p,e,.095);
+   if(detail){
+    spar('#59cfff',[a[0],2,a[2]],L,.06);
+    orb(sun,...p,.28,.57,.28)
+   }
+  },PI/m);
+  gate(7.17);
+  part(detail?'round':'ball',glow,0,h,0,3.96,3.96,3.96);
+  for(const s of sides)shell(h,5.11+s*.55,'#15283a',ink,-.18,.18,.21,tau-.4,heart?30:14,2,.65*s,detail?glow:false);
+  if(heart)circ(6,(u,v,i)=>{
+   const r=8.19;
+   loft(r*u,r*v,[[1,1.4],[11,.78,ink],[12,1.1,trim],[12.4,.93,glow],[18,0,'#354466']],6)
+  },PI/6);
+  break}
+ case 'rem':{
+  // An excavated core in a broken, asymmetric shell of slag. Trace
+  // the ore lines across the exposed seams back to the furnace.
+  const h=H*.78;
+  loft(0,0,[[.5,6],[h*.49,7.47,'#363645',-.3,0,.86],[h*.78,7.26,wall,.55,0,.9],[h*1.19,6.38,tile,-.87],[h*1.49,4.58,'#484253',.46],[h*1.62,0,ink,2]],n,.143);
+  if(detail)circ(heart?18:9,(u,v,i,t)=>{
+   const p=[u*7.66,1,v*7.66],a=[u*8.2,h*.68,v*8.2],d=[u*5.3+.3,h*1.44,v*5.3];
+   spar(trim,p,a,.046);spar(trim,a,d,.054);
+   spar(trim,a,[sin(t+tau/(heart?18:9))*8.2,h*.68,cos(t+tau/(heart?18:9))*8.2],.057);
+   orb(glow,...a,.176,.19,.176);
+   orb(ink,6*u,h*(.69+.38*sin(i*5)),6*v,1.23,1.76,1.47)
+  });
+  const y=h*1.05+1.33;
+  orb(ink,0,y,6.31,3.01,3.05,1.42);orb('#e71c1b',0,y,7.28,2.26,2.24,.93);
+  orb(glow,0,y,7.94,1.4,1.33,.53);halo(trim,0,y,7.42,2.66,2.66,.19);
+  gate(7.84);
+  if(heart)for(let i=0;i<9;i++)for(let j=0;j<3;j++){
+   const a=i*1.26,d=j*1.65,h=22+i*.72+j*1.21;
+   orb(ink,a,h,d,.76,.5,.62);orb(glow,a,h,d+.52,.19);
+   for(const s of sides)spar(wall,[a,h,d],[a-.48,h-.58,d+s*.91],.063)
   }
   break}
- case 'thal':{
-  // Basalt thermal vents cradle pressure domes above tide level.
-  post(ink,0,3.32,0,7,6.4);dome(0,6.35,0,7.55,6.3,wall,tile);
-  post(glow,0,6.27,0,7.6,.47);portal(6.97,false);
-  for(const s of [-1,1]){
-   const h=H+4+(s===1?4:0);
-   part('cliff',ink,s*4.3,h/2,-3.9,2.96,h,2.96);
-   post(trim,s*4.3,h,-3.9,2.55,.8);
-   if(detail){
-    orb(glow,s*5.95,8.6,2.65,2.56,2.2,2.83);
-    for(let j=0;j<3;j++){
-     const q=3.8+j*.99,Y=2.77+1.4*sin(q*5);
-     spar(wall,[q*s,0,6.6],[q*s,Y,7.3],.26);orb(trim,q*s,Y,7.3,.43,.86,.43)
+ case 'choir':{
+  const h=H*.47;
+  loft(0,0,[[.5,7.56],[h,7.91,tile],[h+2,7.26,wall],[h+4.34,5.25,'#639dff'],[h+5.56,0,edge]],n);
+  gate(8);
+  const M=heart?9:detail?5:3;
+  for(let j=0;j<M;j++){
+   const angle=j*PI/M,height=H*(.73+.32*cos(j*2.44+variant)),r=6.93;
+   const pitch=.39*sin(j*1.65+variant);
+   const p=(t,w)=>[r*cos(t)*cos(angle)+w*sin(angle),h+height*sin(t),-r*cos(t)*sin(angle)+w*cos(angle)];
+   const steps=heart?32:detail?12:8;
+   let last;
+   for(let i=0;i<=steps;i++){
+    const t=i*PI/steps,a=height*sin(t)*pitch,q=p(t,a);
+    if(i)spar(j%2?glow:sun,last,q,heart?.21:.11);
+    if(detail&&i%3===0)orb(glow,...q,.19);
+    if(i&&detail)spar('#69beff',p(t-PI/steps,a-.45*cos(t*11)),p(t,a+.45*cos(t*11)),.06);
+    last=q
+   }
+  }
+  if(heart){
+   part('round',sun,0,h+6,0,1.84,1.94,1.84);
+   for(let i=0;i<7;i++){
+    let last;
+    for(let j=0;j<29;j++){
+     const r=j*.39,t=j*.19+i*tau/7,p=[r*sin(t),h+6+r*cos(t),2*sin(j*.41)];
+     if(j)spar(i%2?glow:sun,last,p,.081);
+     last=p
     }
    }
   }
   break}
- case 'skaari':{
-  post(wall,0,H*.55,0,7,H*1.1);post(ink,0,H,0,8.1,.97);
-  part('cone',tile,0,H+3,0,8.72,6.16,8.72);
-  windows(6.77,H-1.68);portal(6.91);
-  if(detail||grand)for(let j=0;j<6;j++){
-   const a=j*PI/3;
-   box(tile,sin(a)*7.3,H-3,cos(a)*7.3,3.35,.65,3.8,a)
-  }
-  pennant(0,H+7,0,variant%2?1:-1);
-  break}
- case 'arb':{
-  box(wall,0,H/2,0,13,H,13);
-  box(trim,0,H,0,14,.75,14);portal(6.48,false);
-  part('roof',tile,0,H+2,0,9.63,4,9.63);
-  for(const s of [-1,1]){
-   box(ink,s*5.53,H/2,6.51,1.17,H,1);
-   if(detail)box(glow,s*5.53,H/2,7.05,.52,H-.8,.24)
-  }
-  halo(trim,0,H+4,0,5.8,5.8,.56,0,.35,PI,10);
-  orb(glow,0,H+5,0,1.56,2.96,1.56);break}
- case 'rem':{
-  box(ink,0,H/2,0,14,H,14);box(tile,0,H,0,15,.8,14.6);
-  for(let j=-1;j<=1;j++){
-   const h=H+2+((j+4+variant)%3)*1.55;
-   box(wall,4.22*j,h-1.6,-2.7,3.27,4,6.96);
-   box(glow,4.22*j,h+.41,-2.7,2.74,.24,5.47);
-   if(detail)box(trim,4.22*j,H*.5,-7,1.26,H,.39)
-  }
-  box(glow,0,H-1,7,13.9,.38,.46);portal(7,false);
-  if(detail)for(const s of [-1,1]){
-   box(tile,s*5,H*.46,7,2.6,H*.92,1.1);
-   for(let j=0;j<3;j++)box(glow,s*5,3+j*1.35,7.59,2,.39,.18)
-  }
-  break}
- case 'choir':{
-  post(tile,0,3.2,0,6.4,6.41);dome(0,6.4,0,6.7,4.35,wall,ink);portal(6.3,false);
-  for(const s of [-1,1]){
-   post(ink,s*6.97,H/2,0,1.27,H);
-   if(detail)post(glow,s*6.97,H-1,0,1.4,.7)
-  }
-  halo(wall,0,H,0,7,H*.84,.8,0,0,PI,12);
-  if(detail)halo(glow,0,H,0,7,H*.84,.17,.06,.041,PI,12);
-  orb(glow,0,H+1,0,1.45,2,1.45);break}
  case 'arch':{
-  box(wall,0,H*.48,0,13.3,H,13.3);portal(6.7);
-  box(ink,0,H,0,14.6,1,14.6);
-  dome(0,H,0,7.38,7.35,wall,tile);
-  for(const s of [-1,1]){
-   box(ink,s*5.52,H*.59,6.21,2.11,H*1.18,2.7);
-   for(let j=0;j<3;j++)box(glow,s*5.52,H*.55+j*1.4,6.21,2.3,.44,2.91)
+  cradle(5.03);
+  const h=H+2,r=7.51;
+  if(heart){
+   halo(sun,0,8,0,4,4,.21,0,1.54);
+   circ(7,(u,v)=>spar('#83b7ff',[u*4,8,v*4],[u*1.6,h-6,v*1.6],.067))
   }
-  if(detail)halo(glow,0,3.4,7.47,3,5,.22,0,0,PI,10);
+  part(detail?'round':'ball',sun,0,h,0,3.78,3.78,3.78);
+  const m=heart?36:detail?12:8;
+  for(let j=0;j<(detail?2:1);j++){
+   const R=r-1.77*j,c=j?'#ba4327':'#631f23',w=.81-j*.39,t=j?.61:.32;
+   shell(h,R,c,j?'#ea7632':'#461629',-1.52,1.52,w,tau-w,m,heart?12:detail?7:4,t,detail?sun:false);
+   for(const s of sides)shell(h,R,c,trim,s*w*.85,s*1.52,-w,w,heart?9:4,heart?4:2,t)
+  }
+  halo(trim,0,h,0,8.92,8.92,.18,.18,1.33);
+  if(detail)halo('#80deff',0,h,0,8.47,8.47,.074,.18,1.33);
+  if(heart){
+   halo(ink,0,h+5,0,11,11,.61,0,1.48,tau,48);halo(sun,0,h+5,0,11,11,.12,0,1.45,tau,48);
+   circ(16,(u,v)=>spar(trim,[u*7,h+1,v*7],[u*11,h+5,v*11],.079))
+  }
   break}
  }
 }
 
-// Each island has one large public work. Ground-level elements stay inside
-// the common exclusion circle so the approach remains a continuous path.
 export function alienMonument(B,b,x,y,z){
- const id=b.alien,[wall,ink,tile,trim,edge]=alienColors(id),glow=lights[id];
- const {part,box,post,orb,tri,panel,spar,halo,dome}=frame(B,x,y,z,0,1);
  B.blocks.push([x,z,23]);
- post(ink,0,-1,0,21,6);post(trim,0,2,0,20,1.1);
- const ring=(count,fn)=>{for(let i=0;i<count;i++)fn(sin(tau*i/count),cos(tau*i/count),i)};
- switch(id){
- case 'velshari':
-  post(wall,0,9,0,16,14);dome(0,16,0,18,12,tile,trim,24);
-  halo(trim,0,46,0,34,34,2.4,.33,.42,tau,48);
-  halo(edge,0,46,0,32,32,.41,.33,.42,tau,48);
-  for(const sign of [-1,1]){
-   spar(trim,[sign*11,5,0],[sign*22,31,0],1.8);
-   spar(trim,[sign*22,31,0],[sign*8,50,0],1.36);
-   spar(trim,[sign*8,50,0],[0,66,0],.73);
-   orb(glow,sign*22,31,0,2.37,4,2.37)
-  }
-  ring(10,(u,v)=>{post(trim,16*u,11,16*v,1.34,17);orb(glow,16*u,20,16*v,1.63,3.1,1.63)});
-  halo(trim,0,8,16.75,4,5,.91,0,0,PI);
-  box(tile,0,5,16.32,8,6,1.03);
-  part('round',glow,0,46,0,6,12,6);break;
- case 'lumen':
-  post(wall,0,12,0,6,20);halo(glow,0,18,0,18,18,.8,0,1.32);
-  part('round',trim,0,38,0,21,17,21);
-  part('round',edge,0,55,0,13,17,13);
-  ring(15,(u,v,i)=>{
-   const h=38+11*sin(i*2.51),r=18+6*cos(i*2.51);
-   spar(wall,[0,14,0],[r*u,h,r*v],1);
-   orb(i%2?tile:wall,r*u,h,r*v,8,12,8);
-   spar(trim,[r*u,h,r*v],[r*u*.65,12+sin(i)*6,r*v*.65],.38);
-   orb(glow,r*u*.65,12+sin(i)*6,r*v*.65,1.22,2.43,1.22)
-  });
-  halo(edge,0,47,0,36,36,1.18,.22,1.35,tau,40);break;
- case 'stone':
-  post(ink,0,4,0,18,3.8);post('#ff8225',0,6,0,15,.64);post('#fff898',0,6.4,0,8,.36);
-  for(const side of [-1,1]){
-   for(const t of [-1,1]){
-    spar(tile,[t*14,2,side*10],[-t*6.6,51,side*6],2.71);
-    spar(trim,[t*14,2,side*10+.7],[-t*6.6,51,side*6+.7],.61)
-   }
-   halo(trim,0,54,side*5,10,10,1.82);
-   ring(8,(u,v)=>spar(wall,[0,54,side*5],[10*u,54+10*v,side*5],.65));
-   box(ink,side*4,36,0,.72,36,.72);
-   box(trim,side*4,14,0,.92,13,8)
-  }
-  box(tile,0,50,0,19,3,14);box(ink,0,11,0,11,2.28,10);
-  box(ink,0,20,0,11,2,10);box(glow,0,15,0,7,5,6);
-  for(let j=0;j<5;j++)box(trim,j*2-4,15,4.22,.5,8.1,.46);break;
- case 'myco':
-  part('cliff',wall,0,28,0,8,55,8);
-  dome(0,55,0,26,18,tile,wall,24);post(glow,0,55,0,25.7,1.8);
-  ring(12,(u,v,i)=>{
-   const h=14+i*3.3,r=12+4*sin(i*2.12);
-   spar(wall,[0,5,0],[r*u,h,r*v],2.5);
-   orb(glow,r*u,h,r*v,9.5,2.5,9.5);orb(i%2?trim:tile,r*u,h+2,r*v,10,3.36,10);
-   spar(edge,[r*u,h,r*v],[12*sin((i+1)*PI/6),h+4,12*cos((i+1)*PI/6)],.52);
-   spar(edge,[r*u,h,r*v],[u*20,2,v*20],.26)
-  });break;
- case 'thal':
-  part('cliff',ink,0,25,0,8,49,8);post(trim,0,50,0,7,3);
-  for(let j=0;j<3;j++)halo(glow,0,52+j*6,0,10+j*5,10+j*5,.83,0,1.37);
-  ring(9,(u,v,i)=>{
-   const h=21+16*sin(i*2.46);
-   part('cliff',ink,u*12,h/2+1,v*12,4.66,h,4.66);
-   post(trim,u*12,h+1,v*12,3.79,1.5);
-   orb(tile,u*14,h*.72,v*14,6.24,5,6.24);
-   dome(u*14,h*.72,v*14,6.4,5.25,wall,glow,10);
-   spar(wall,[18*u,1,18*v],[21*u,11+6*cos(i),21*v],.63);
-   orb(trim,21*u,11+6*cos(i),21*v,1.21,2.4,1.21)
-  });break;
- case 'skaari':
-  post(ink,0,26,0,13,51);part('cone',tile,0,60,0,19,19,19);
-  for(let j=0;j<4;j++)post(wall,0,12+j*12,0,14.53,2);
-  ring(8,(u,v,i)=>{
-   const h=i%2?37:25;
-   box(wall,15*u,h,15*v,11,2.5,14,i*PI/4);
-   spar(trim,[10*u,h-13,10*v],[21*u,h,21*v],1);
-   post(ink,17*u,h+10,17*v,.49,21);
-   orb(glow,17*u,h+20,17*v,1.26);
-   const p=(s,t)=>[17*u+s*v,h+t,17*v-s*u];
-   panel(trim,p(-3,18),p(3,18),p(3,7),p(-3,7));
-   tri(trim,p(-3,7),p(3,7),p(0,4));tri(edge,p(-2,16),p(2,16),p(0,9))
-  });
-  orb('#ff4b36',0,70,0,2.17,4,2.17);break;
- case 'arb':
-  post(wall,0,6,0,16,7);post(ink,0,10,0,14,2);
-  part('roof',trim,0,34,0,13,48,13);
-  for(let i=0;i<3;i++){
-   const tilt=i*PI/3;
-   halo(i===1?glow:wall,0,48,0,30,30,1.36,tilt,.38+i*.4,tau,40);
-   halo(trim,0,48,0,32,32,.46,tilt,.38+i*.4,tau,40)
-  }
-  part('round',glow,0,48,0,10,10,10);break;
- case 'rem':
-  box(ink,0,13,0,29,23,29);
-  for(let j=0;j<5;j++){
-   const k=14-j*1.5;
-   box(tile,0,26+j*7,0,k*2,6.8,k*2);
-   box(glow,0,29+j*7,0,k*2+.48,.67,k*2+.48)
-  }
-  for(const s of [-1,1]){
-   box(wall,s*9,14,14,5,21,3);
-   box(glow,s*9,14,15.6,1,17,.34)
-  }
-  box(ink,0,58,0,16,5,16);box(glow,0,61,0,10,2,10);
-  for(let j=0;j<9;j++){
-   const a=j*4.3,h=67+j*2.8;
-   box(ink,a,h,0,4,3,4);box(glow,a,h,2,1.9,.86,.17);
-   for(const s of [-1,1])box(wall,a,h,s*3.4,1.8,1.4,2.74)
-  }break;
- case 'choir':
-  part('round',wall,0,9,0,16,12,16);
-  ring(10,(u,v,i)=>{
-   const h=12+4*(i%4);
-   post(tile,15*u,h/2,15*v,2.21,h);post(glow,15*u,h,15*v,2.53,1.58)
-  });
-  for(let j=-2;j<=2;j++){
-   const h=61-13*abs(j),a=j*.71;
-   halo(wall,0,9,0,17,h,1.58,a,0,PI,28);
-   halo(glow,0,9,0,17,h,.64,a+.083,0,PI,28);
-   for(let i=1;i<12;i++){
-    const x=17*cos(i*PI/12);
-    orb(i%3?glow:trim,x*cos(a),9+h*sin(i*PI/12),-x*sin(a),1.62)
-   }
-  }break;
- case 'arch':
-  post(tile,0,8,0,12,13);part('round',glow,0,41,0,10,10,10);
-  for(let i=0;i<3;i++){
-   const r=16+i*6;
-   halo(edge,0,41,0,r,r,1.05,0,0,tau,36);
-   for(let j=0;j<20;j++){
-    const a=j*tau/20+i*.19,d=tau/20-.03;
-    const p=(t,f)=>[r*cos(t)*cos(f),41+r*sin(t),r*cos(t)*sin(f)];
-    for(let m=0;m<5;m++){
-     const u=m*.39-.39;
-     panel(m%2?wall:tile,p(a,u),p(a+d,u),p(a+d,u+.36),p(a,u+.36))
-    }
-   }
-  }
-  for(const s of [-1,1]){
-   box(ink,s*11,11,10,4.5,19,4.5);
-   for(let j=0;j<3;j++)box(glow,s*11,13+2.6*j,10,5,.78,5)
-  }
-  halo(glow,0,4,14,8,11,.81,0,0,PI);break;
- }
+ alienBuilding(B,b,x,y,z,0,2.6,true,true,'heart')
 }

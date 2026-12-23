@@ -1,5 +1,13 @@
 # Pirate World
 
+## Portraits and home worlds
+
+Open the [atlas](https://aycooper1-png.github.io/Pirate-World/contact/) and use **Residents → Previous version** to compare the original and redesigned characters. The comparison photos load only here. In the game, use Chart → Field guide → Alien civilizations. The gate guard stays near the inlaid dial while the other residents go about their routes.
+
+The design references are the owner's **What they look like** paintings in the [Game-Trial catalogue](https://github.com/aycooper1-png/Game-Trial/tree/73c1130d34b350cfcad6f03df936df5498a00daa/aliens/ref) and the home and technology illustrations. Geometry and lighting run in real time. The paintings are not loaded as game assets.
+
+[Review of the ten redesigned civilizations](ART-REVIEW.md)
+
 ## First Contact
 
 [Browse the atlas](https://aycooper1-png.github.io/Pirate-World/contact/) or open Chart → Field guide → Alien civilizations. Each of the ten non-monster entries in the [Game-Trial roster](https://github.com/aycooper1-png/Game-Trial/blob/73c1130d34b350cfcad6f03df936df5498a00daa/aliens/README.md) has a dedicated island. The seven peoples include proposed cultures. The three other intelligences have shore stations. Select the third destination and use its action button for a brief technology demonstration. These exhibits leave combat and progression unchanged.

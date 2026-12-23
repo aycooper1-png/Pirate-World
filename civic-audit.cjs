@@ -26,7 +26,7 @@ function building(B,b,x,y,z,yaw,k,detail,civic=false,role='house'){
  B.lots.push({x,z,y,yaw,k,civic,role})
 }
 const scope={...mod('heritage'),...mod('waterfront'),Batch,rand,elevation,building,coastDistance,roadDistance,
- alienMonument(){},wonder:()=>true,monument(){},wonderSite(){},plaza(){}};
+ dial(){},alienMonument(){},wonder:()=>true,monument(){},wonderSite(){},plaza(){}};
 for(const [file,names] of [['settlements','settlement,wardBuildings'],['districts','buildDistrict']]){
  const body=src(file).replace(/^import .*$/gm,'').replace(/export function /g,'function ');
  Object.assign(scope,new Function(...Object.keys(scope),body+'; return {'+names+'}')( ...Object.values(scope)))

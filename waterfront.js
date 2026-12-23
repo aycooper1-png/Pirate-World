@@ -1,3 +1,4 @@
+import {illuminate} from './starlight.js';
 import {alienResident} from './envoys.js';
 import {Group,Float32BufferAttribute} from 'three';
 import {colors} from './heritage.js';
@@ -550,7 +551,7 @@ export function crowdSize(b,s){
 // turns and walk phase use one analytical clock, with no background AI.
 export function streetLife(scene,Batch,at,quality='balanced'){
  let people=[],home,wide,mode;
- return (t,b,X,Z,preset=quality)=>{
+ return (t,b,X,Z,preset=quality,guard)=>{
   let s,best=Infinity;
   if(b)for(const d of b.districts){
    if(!trades[d.kind])continue;
@@ -572,6 +573,7 @@ export function streetLife(scene,Batch,at,quality='balanced'){
   const count=preset==='lite'?Math.max(3,Math.ceil(full*.64)):full;
   while(people.length<count){
    const g=b.alien?alienResident(Batch,people.length,b,preset):resident(Batch,people.length,b,population(b),null,s,preset);
+   if(b.alien)illuminate(g.children[0],b.alien);
    people.push(g);scene.add(g)
   }
   for(let i=0;i<count;i++){
@@ -606,11 +608,16 @@ export function streetLife(scene,Batch,at,quality='balanced'){
    if(ward)[x,z]=s.point(L+6+v,u);
    if(cap){if(cross)z+=i%3===1?-24:104;else z+=43}
    if(farm)z+=21;
-   const stride=sin(5.2*t/g.scale.x+i)*(.11+.37*Math.abs(cos(a)))*(1-pause);
+   // A sentinel at the gate, free of the traffic on the cross street.
+   const sentinel=b.alien&&i===0&&s.kind==='town';
+   if(sentinel){x=s.x;z=s.z+45}
+   const stride=sentinel?0:sin(5.2*t/g.scale.x+i)*(.11+.37*Math.abs(cos(a)))*(1-pause);
    const facing=cross?Math.atan2(L*cos(a),-4*sin(a)):Math.atan2(-4*sin(a),L*cos(a))+(ward?Math.atan2(s.dx,s.dz):0);
    const target=pair?-Math.sign(u)*PI/2+(ward?Math.atan2(s.dx,s.dz):0):shopper?Math.sign(u)*PI/2:facing+.83;
    g.position.set(b.x+x,at(b,x,z)+.14,b.y+z);
    g.rotation.y=facing+pause*Math.atan2(sin(target-facing),cos(target-facing));
+   if(sentinel&&guard)guard.copy(g.position);
+   if(sentinel)g.rotation.y=({velshari:1.13,skaari:-1.14,stone:1.04,rem:.39,thal:.23,arb:.22}[b.alien]||0)+.105*sin(.68*t);
    g.children[0].position.y=.075*Math.abs(stride);
    data.stride.value=stride;
    if(data.clock)data.clock.value=t;

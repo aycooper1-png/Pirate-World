@@ -34,5 +34,29 @@ const capture=process.argv.includes('--capture');
    }
    console.log(name,'passed')
   }
+  await p.goto('http://127.0.0.1:8765/contact/');
+  for(const width of [390,1280]){
+   await p.setViewportSize({width,height:844});
+   const counts=await p.evaluate(async()=>{
+    const urls=new Set(),shots=new Set();
+    for(const x of document.querySelectorAll('nav button')){
+     x.click();
+     for(const y of document.querySelectorAll('#views button')){
+      y.click();
+      const choices=document.querySelector('#compare').hidden?[null]:document.querySelectorAll('#compare button');
+      for(const edition of choices){
+       edition?.click();
+       const img=document.images[0];
+       await img.decode();
+       if(document.documentElement.scrollWidth>innerWidth)throw Error('Atlas overflow');
+       urls.add(document.links[0].href);shots.add(img.src)
+      }
+     }
+    }
+    return [urls.size,shots.size]
+   });
+   assert.deepEqual(counts,[30,40]);assert.deepEqual(errors,[]);
+   console.log('Atlas passed at',width)
+  }
  }finally{await browser.close()}
 })()

@@ -30,7 +30,7 @@ const finish=`
 varying vec2 uvPaper;
 uniform sampler2D picture,zMap;
 uniform vec2 pixel;
-uniform float dusk,night;
+uniform float dusk,night,other;
 float depthAt(vec2 p){return .34/(1.00005231-texture2D(zMap,p).r);}
 float brightness(vec3 c){return dot(c,vec3(.26,.59,.15));}
 void main(){
@@ -62,16 +62,25 @@ void main(){
  c=mix(vec3(brightness(c)),c,1.09);
  c+=vec3(.016,.014,.043)*(1.-light)+vec3(.035,.012,-.043)*light*light;
  c*=1.025-.16*dot(p-.5,p-.5);
+ if(other>0.){
+  // Preserve jewel-like highlights while easing distant contrasts.
+  float farLayer=smoothstep(18.,90.,z);
+  vec3 veil=mix(c,haze,.31*farLayer);
+  veil=mix(veil,vec3(.046,.069,.15),farLayer*.17);
+  veil+=max(haze-.49,vec3(0.))*.44;
+  veil*=1.06-.54*dot(p-.5,p-.5);
+  c=mix(c,veil,other);
+ }
  gl_FragColor=vec4(c,1.);
 }`;
-export function paintFrame(renderer,scene,cam,dusk,night){
+export function paintFrame(renderer,scene,cam,dusk,night,other){
  installPaint();
  renderer.info.autoReset=false;
  const zMap=new T.DepthTexture(1,1,T.UnsignedIntType);
  const layer=new T.WebGLRenderTarget(1,1,{depthTexture:zMap});
  const screen=new T.Scene(),camera=new T.Camera(),pixel=new T.Vector2();
  const mat=new T.ShaderMaterial({
-  uniforms:{picture:{value:layer.texture},zMap:{value:zMap},pixel:{value:pixel},dusk,night},
+  uniforms:{picture:{value:layer.texture},zMap:{value:zMap},pixel:{value:pixel},dusk,night,other},
   vertexShader:'varying vec2 uvPaper;void main(){uvPaper=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:finish,depthWrite:false,depthTest:false
  });

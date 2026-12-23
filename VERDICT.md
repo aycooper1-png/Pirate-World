@@ -1,5 +1,7 @@
 # Independent comparison of the island revisions
 
+[Review of the ten redesigned civilizations](ART-REVIEW.md)
+
 See [the ten new islands and independent civic and visual grades](ALIEN-REVIEW.md) for the First Contact expansion.
 
 Read the [v19 review of daily life, wildlife and performance](LIFE-REVIEW.md).

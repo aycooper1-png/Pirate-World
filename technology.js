@@ -56,12 +56,18 @@ function display(Batch,id){
   for(const v of [-16,18]){
    const x=side*17;
    base.part('cylinder',ink,x,1,v,3,4,3);
+   for(let i=0;i<6;i++){
+    const a=tau*i/6,u=cos(a),w=sin(a);
+    base.bar(wall,[x+3.2*u,.25,v+3.2*w],[x+1.48*u,4.4,v+1.48*w],.29);
+    base.bar(trim,[x+1.48*u,4.4,v+1.48*w],[x+.43*u,6.2,v+.43*w],.11)
+   }
    base.part('cylinder',trim,x,3,v,3.3,.7,3.3);
    orb(base,light,x,4.2,v,1.25,1.8,1.25)
   }
  }
  switch(id){
  case 'velshari':
+  for(const R of [18.7,19.4,19.7])band(moving,R>19?blue:trim,(a,r)=>[(R+r)*cos(a),(R+r)*sin(a)*.68,.38*sin(6*a)],.068,88);
   hoop(moving,blue,19,0,11);hoop(moving,trim,18.4,0,10.5);
   for(let j=0;j<12;j++){
    const a=j*tau/12;
@@ -72,6 +78,11 @@ function display(Batch,id){
   extra.part('cone',blue,0,0,0,2.2,6,2.2);
   animate=(m,e,p,t,f)=>{put(m,6*sin(p*tau),22+3*sin(t),-2,1+.25*f);m.rotation.y=.63*sin(p*tau);put(e,0,9,13,1+.5*f);e.rotation.y=t};break;
  case 'lumen':
+  for(let i=0;i<16;i++){
+   const a=i*tau/16;
+   moving.bar(trim,[0,0,0],[10*cos(a),4,10*sin(a)],.059);
+   moving.bar(wall,[0,7,0],[10*cos(a),4,10*sin(a)],.079)
+  }
   for(let j=-5;j<=5;j++){
    const at=(u,y)=>[u*2,y+u*u*.15,cos(u*.3)*3];
    moving.tri(at(j,0),at(j+1,0),[0,9,0],j%2?wall:'#fffce9');
@@ -82,6 +93,11 @@ function display(Batch,id){
   animate=(m,e,p,t,f)=>{put(m,0,14+23*p*p,-3,1-.64*p**8);m.rotation.z=.16*sin(t);put(e,0,8,3,1+.2*f);e.rotation.y=.22*sin(t)};break;
  case 'stone':
   for(const s of [-1,1]){
+   for(let i=0;i<10;i++){
+    const x=-15+i*3,h=6+(x+16)*24/29;
+    base.bar(tile,[x,0,s*2],[x,h,s*2],.31);
+    base.bar(trim,[x,h-1,s*2],[x+3,0,s*2],.13)
+   }
    base.bar(ink,[-16,6,s*2],[13,30,s*2],1);
    for(let j=0;j<12;j++)orb(base,blue,-16+2.6*j,6.8+2.15*j,s*2,.57);
    base.bar(trim,[s*13,0,0],[s*13,18+s*10.76,0],1.1)
@@ -92,6 +108,11 @@ function display(Batch,id){
  case 'myco':
   for(let i=0;i<12;i++){
    const x=14*cos(i*2.4),z=10*sin(i*2.4);
+   for(let j=0;j<5;j++){
+    const p=k=>[x*k/5,.45+.23*sin(k*1.7+i),z*k/5+sin(k*1.6+i)];
+    moving.bar(trim,p(j),p(j+1),.12);
+    moving.bar(light,p(j),[p(j)[0]+sin(j),.4,p(j)[2]+1.1],.049)
+   }
    moving.bar('#ffe1ac',[0,0,0],[x,1,z],.28);
    moving.bar(wall,[x,0,z],[x,5+i%4,z],.5);
    orb(moving,i%2?tile:light,x,5+i%4,z,2.2,1.2,2.2);
@@ -104,10 +125,19 @@ function display(Batch,id){
    const a=i*tau/3;
    base.bar(tile,[cos(a)*7,0,sin(a)*7],[cos(a)*4,11,sin(a)*4],.9)
   }
+  for(let j=0;j<8;j++)band(base,j%2?blue:trim,(a,r)=>[(5.4+r)*cos(a)*cos(j*.39),12+(5.4+r)*sin(a),(5.4+r)*cos(a)*sin(j*.39)],.063);
   orb(base,tile,0,12,0,5);hoop(base,light,5.6,12);
   for(const B of [moving,extra]){hoop(B,blue,14,0);disc(B,light,14,0)}
   animate=(m,e,p,t,f)=>{for(const [q,k] of [[m,0],[e,.5]]){const u=(3*p+k)%1;put(q,0,12,3+15*u,.19+u);q.rotation.y=.36*sin(t)}};break;
  case 'skaari':
+  for(const s of [-1,1]){
+   for(let i=-5;i<=5;i++){
+    const w=3.16-.043*i*i;
+    box(moving,i===-2?'#be3737':'#8a99ba',i*1.9,0,w*s,1.76,2.52,.52);
+    box(moving,blue,i*1.9,.55,(w+.3)*s,.72,.21,.16)
+   }
+   for(let j=0;j<4;j++)moving.part('cone',j%2?sun:'#d05531',-11-j,0,s*2,1-.21*j,1.2,1-.21*j);
+  }
   orb(moving,ink,0,0,0,13,2.4,3);box(moving,trim,-2,1,0,13,2,6);
   box(moving,blue,1,2,2,26,.56,.7);
   for(const s of [-1,1]){
@@ -117,6 +147,8 @@ function display(Batch,id){
   orb(extra,blue,0,0,0,5,.47,.47);
   animate=(m,e,p,t,f)=>{const x=50*p-25;put(m,x,22+2*sin(t),0);m.rotation.x=.3*sin(t);put(e,x+14+33*p,24+2*sin(t),2,p<.6?1:.04)};break;
  case 'arb':
+  for(let j=0;j<8;j++)band(extra,j%2?sun:trim,(a,r)=>[(5.35+j*.43+r)*cos(a),.16*sin(4*a+j), (5.35+j*.43+r)*sin(a)],.114,68);
+  hoop(base,sun,5.33,18);
   orb(base,'#09061d',0,18,0,5.1);
   for(let j=0;j<6;j++){
    const a=j*tau/6;
@@ -135,9 +167,14 @@ function display(Batch,id){
    moving.bar(wall,[3*s,0,j*2],[s*8,-4,j*6],.48);
    moving.bar(ink,[s*8,-4,j*6],[s*9,-9,j*7],.39)
   }
+  for(let i=-4;i<=4;i++)for(let j=-2;j<=2;j++)if(i*i+j*j<18)
+   box(moving,(i+j)%4?'#576477':light,i*.93,j*.97,4.4-.088*i*i,.81,.86,.62);
   orb(moving,light,0,1,5,1.4);
   animate=(m,e,p,t,f)=>{put(m,0,10+p**4*24,0,min(1,.12+2*p));put(e,0,12,0,1.7-p);e.rotation.y=t*2;m.rotation.y=.41*sin(t)};break;
  case 'choir':
+  for(let j=0;j<9;j++){
+   band(moving,j%3?'#ff721c':sun,(a,r)=>[(8+j*.67+r)*cos(a),(7+.58*j+r)*sin(a)+.5*sin(6*a+j*.41),sin(a*2+j*.53)*5],.12,72)
+  }
   orb(base,sun,0,16,0,6.8);
   for(let j=-4;j<=4;j++)box(base,tile,4*j,29-j*j*.28,-3,3.1,4,1,.15*j);
   for(const s of [-1,1])band(moving,sun,(a,r)=>[12*cos(a)+r,8*sin(a)+2*sin(6*a+s)+r,2*cos(6*a+s)],.45,84);
@@ -149,6 +186,10 @@ function display(Batch,id){
    moving.tri(pt(i),pt(i+1),[0,8,0],i%2?trim:sun);
    moving.tri(pt(i+1),pt(i),[0,-8,0],i%2?'#dc8030':sun);
    orb(extra,i%2?edge:blue,12*cos(i*PI/3),12*sin(i*PI/3),0,1.3)
+  }
+  for(let j=0;j<3;j++){
+   const k=j*1.047;
+   band(extra,sun,(a,r)=>[(13+r)*cos(a),(13+r)*sin(a)*cos(k),(13+r)*sin(a)*sin(k)],.097,64)
   }
   hoop(extra,light,12,0);disc(extra,trim,15,0);
   animate=(m,e,p,t,f)=>{put(m,0,17+2*sin(t),0,1+.28*f);m.rotation.y=t;put(e,0,17,0);e.rotation.set(.3,p*tau,t*.27)};break

@@ -74,9 +74,11 @@ $('contact').onchange=()=>{
 function visitColony(b,view,travel){
  const people=view==='people',heart=view==='heart';
  const s=people?townView(b):b.sites.find(s=>s.kind===(heart?'center':'farm'));
- const x=b.x+s.x,z=b.y+s.z+(people?54:heart?128:54);
+ const broad=['stone','velshari','skaari','choir','arch','rem','thal'].includes(b.alien);
+ const distance=(broad?10:8)*Math.max(1,.98*innerHeight/innerWidth);
+ const x=b.x+s.x,z=b.y+s.z+(people?45+distance:heart?96:54);
  if(travel)arrive(x,z);else{player.x=x;player.y=z}
- yaw=0;pitch=people?.39:heart?.018:.045;dir=-Math.PI/2;eyes=!!vista;
+ yaw=0;pitch=people?.28+Math.atan((5.5-({stone:2,rem:2.6,thal:2.8}[b.alien]||3.4))/distance):heart?-.045:.045;dir=-Math.PI/2;eyes=!!vista;
  $('look').setAttribute('aria-pressed',String(eyes));$('look').title=eyes?'Third person (V)':'First person (V)'
 }
 function colonyPage(b){

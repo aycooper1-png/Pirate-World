@@ -1,3 +1,4 @@
+import {lightShore} from './starlight.js';
 import {alienMonument} from './alien-cities.js';
 import {technology} from './technology.js';
 import {travelers} from './visitors.js';
@@ -28,13 +29,13 @@ const solid=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T
 // Give the ground a continuous trail and sunlit flecks, independent of triangle size.
 const ground=solid.clone();ground.flatShading=false;
 // Fade scenery between the camera and the explorer, without moving the camera.
-const wind={value:0};
+const wind={value:0},watch={value:vec(0,-10000,0)};
 const scenery=solid.clone(),focus={value:vec()};
 scenery.onBeforeCompile=shader=>{
- shader.uniforms.focus=focus;shader.uniforms.brushMap=grain;
+ shader.uniforms.guard=watch;shader.uniforms.focus=focus;shader.uniforms.brushMap=grain;
  shader.uniforms.clock=wind;
  shader.vertexShader='varying vec3 surface;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n surface=(modelMatrix*vec4(position,1.)).xyz;');
- shader.fragmentShader='uniform sampler2D brushMap; uniform float clock; uniform vec3 focus; varying vec3 surface;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader='uniform sampler2D brushMap; uniform float clock; uniform vec3 guard,focus; varying vec3 surface;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec3 ray=focus-cameraPosition;
  float t=dot(surface-cameraPosition,ray)/max(.001,dot(ray,ray));
@@ -69,6 +70,10 @@ scenery.onBeforeCompile=shader=>{
  if(max(max(pigment.r,pigment.g),pigment.b)>1.08)totalEmissiveRadiance+=pigment*(.55+.18*sin(clock*1.6+surface.x));
  if(pigment.r>.86&&pigment.g>.23&&pigment.g<.74&&pigment.b<.15){
   totalEmissiveRadiance+=pigment*.58;
+ }
+ if(abs(guard.y-surface.y)<1.3){
+  vec2 gap=(surface.xz-guard.xz)*vec2(.28,.53);
+  diffuseColor.rgb*=1.-.77*(1.-smoothstep(.08,1.45,dot(gap,gap)));
  }
  if(t<1. && edge<3.5 && fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))>smoothstep(2.,3.5,edge))discard;
  `);
@@ -608,7 +613,7 @@ function wonder(B,b,x,y,z,r,detail){
 const leaves=solid.clone();
 leaves.onBeforeCompile=shader=>{
  shader.uniforms.breeze=wind;shader.uniforms.washMap=grain;
- shader.uniforms.focus=focus;
+ shader.uniforms.guard=watch;shader.uniforms.focus=focus;
  shader.vertexShader='varying vec3 foliage; uniform float breeze;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
   #include <begin_vertex>
   vec3 origin=instanceMatrix[3].xyz;
@@ -628,7 +633,7 @@ leaves.onBeforeCompile=shader=>{
   vColor.xyz=mix(vColor.xyz,vec3(.9,.29,.47),instanceColor.b*.29*canopy);
   vColor.xyz*=vec3(1.)-instanceColor.r*vec3(.68,.82,.73);
  `);
- shader.fragmentShader='uniform sampler2D washMap; varying vec3 foliage; uniform vec3 focus;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader='uniform sampler2D washMap; varying vec3 foliage; uniform vec3 guard,focus;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec3 r=focus-cameraPosition,rel=foliage-cameraPosition;
  float d=dot(rel,r)/max(dot(r,r),.001);
@@ -992,7 +997,7 @@ function pinnacles(b){
 // Small paved streets connect doorways, with parallel stone gutters and
 // painted paving blocks. Sample the ground along both axes on hillsides.
 function plaza(B,x,z,at,b){
- const [cobble,light,trim]=[
+ const [cobble,light,trim]=b.alien?['#323349','#424659','#93724b']:[
   b.cold?['#a6b2c8','#c9d6de','#676f87']:['#be905f','#c39664','#ad8056'],
   ['#e3b568','#efc882','#b6783c'],
   b.culture==='loft'?['#706776','#988a85','#423f4b']:['#aba79d','#d4cec2','#787069'],
@@ -1537,7 +1542,7 @@ window.makeVista=function(canvas){
  const lantern=new T.PointLight(0xffc681,0,47,1.5);
  scene.add(light,light.target,ambient,lantern);
  const dusk={value:0},night={value:0},animate=wildlife(scene);
- const illustrate=paintFrame(renderer,scene,cam,dusk,night);
+ const other={value:0},illustrate=paintFrame(renderer,scene,cam,dusk,night,other);
  const dayFog=color(0xcde9f4),rose=color(0xffaa7a),indigo=color(0x384f89);
  const sunlight=color(0xffeed0),moonlight=color(0x91cfff),evening=color(0xff9751);
  const rainFX=rainfall(scene),atmosphere={grain,cloudRoll:cloudStrip(rand(819)),solar:{value:vec()},luna:{value:vec()},
@@ -1648,9 +1653,16 @@ window.makeVista=function(canvas){
   atmosphere.t.value=t;
   atmosphere.curtain.value=polar*(.56+.44*n);
   atmosphere.bow.value=(1-dark)*(weather==='bloom'||weather==='rain'?k:0)*(1-n);
+  other.value=zone?.alien?influence:0;
+  if(other.value){
+   lightShore(zone.alien,influence,scene,ambient,light,atmosphere,n);
+   atmosphere.horizonTint.value.copy(scene.fog.color).convertLinearToSRGB();
+   atmosphere.fogfall.value=scene.fog.density
+  }
   rainFX(t,wet);
   stream(x,z);
-  residents(t,land,x,z,settings.mode);
+  watch.value.y=-10000;
+  residents(t,land,x,z,settings.mode,watch.value);
   render.visitor=visitors.update(t,land,x,z,settings.mode);
   legends(t,land,x,y,z);
   spirits(t,land,x,z);
