@@ -1,5 +1,7 @@
 # Independent comparison of the island revisions
 
+Read the [v18 character and wildlife verdict](CHARACTER-REVIEW.md).
+
 See the [v17 independent review of people, animals and trees](LIVING-REVIEW.md).
 
 For the later artwork pass see the [illustration grades](ART-VERDICT.md).

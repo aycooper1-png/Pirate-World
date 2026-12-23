@@ -1,3 +1,4 @@
+import {travelers} from './visitors.js';
 import {painted,spray,uvFor} from './botany.js';
 import {paintFrame,cloudStrip} from './illustration.js';
 import {pageant} from './pageant.js';
@@ -1585,6 +1586,7 @@ window.makeVista=function(canvas){
  const {nearby,stream}=districtCache(scene);
  const spirits=pageant(scene,Batch,elevation);
  const legends=bestiary(scene,Batch,elevation,worlds,climateAt);
+ const visitors=travelers(scene,Batch,elevation,worlds);
  const residents=streetLife(scene,Batch,elevation);
  const roam=encounters(scene,Batch,elevation);
  const fauna=regionalWildlife(Batch,scene,elevation,nearby);
@@ -1639,6 +1641,7 @@ window.makeVista=function(canvas){
   rainFX(t,wet);
   stream(x,z);
   residents(t,land,x,z);
+  render.visitor=visitors.update(t,land,x,z);
   legends(t,land,x,y,z);
   spirits(t,land,x,z);
   for(const entry of nearby.values())entry.fleet.forEach((ship,i)=>ship.position.y=.26*sin(t*1.6+i*2));
@@ -1660,7 +1663,7 @@ window.makeVista=function(canvas){
    g.position.set(x+sin(a)*(90+12*i),38+y+sin(i*5)*12,z+cos(a)*131);
    g.rotation.y=a;g.children[0].rotation.z=sin(t*4+i)*.4;g.children[1].rotation.z=-g.children[0].rotation.z
   }
-  wind.value=t;hero.group.userData.tick(t,walking);boat.userData.tick(t,walking);
+  wind.value=t;hero.group.userData.tick(t,walking,gait);boat.userData.tick(t,walking);
   if(walking||dir===-PI/2)lastAngle=PI/2-dir;
   hero.group.visible=!!land&&!eyes;boat.visible=!land&&!eyes;
   hero.group.position.set(x,y+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.y=lastAngle;
@@ -1727,6 +1730,7 @@ window.makeVista=function(canvas){
   return false
  };
  render.legend=legend;render.sightings=legends.sites;
+ render.visitors=visitors;
  render.population=b=>[peopleName(b),legend(b)].filter(Boolean).join(' · ');
  render.realm=realm;render.routeNames=routeNames;
  return render

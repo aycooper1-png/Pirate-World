@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101e32">
+<title>Pirate World · Character studies</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:clamp(12px,3vw,32px);max-width:1150px;background:#101e32;color:#fef3dd;font:16px/1.4 system-ui}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h1{font:normal clamp(25px,5vw,39px)/1.1 Georgia,serif;margin:.25em 0}
+a{color:#ffda90;text-decoration-thickness:1px;text-underline-offset:4px}
+nav{margin:18px 0 13px;justify-content:flex-start;gap:6px}
+button{font:600 14px system-ui;min-height:40px;background:#19344f;color:#ecf4fb;border:1px solid #45607a;border-radius:30px;padding:6px 14px;cursor:pointer}
+button[aria-pressed=true]{background:#fdcf87;color:#14233a;border-color:transparent}
+figure{margin:0;position:relative;overflow:hidden;border-radius:12px;aspect-ratio:1080/660;--cut:50%;background:#183554}
+img,input{display:block;position:absolute;inset:0;width:100%;height:100%}
+#old{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#split{position:absolute;top:0;bottom:0;left:var(--cut);border-left:2px solid #fff3d9;filter:drop-shadow(0 1px 3px #102039)}
+#split:after{content:'◀  ▶';white-space:pre;position:absolute;top:50%;left:0;transform:translate(-50%,-50%);background:#122338c9;padding:10px;border:1px solid;border-radius:18px;font-size:12px}
+span{position:absolute;bottom:7px;padding:5px 10px;background:#102039dc;font-size:12px;border-radius:6px}
+#prior{left:8px}#current{right:8px}
+input{opacity:0;margin:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:2px solid #ffe1aa;outline-offset:4px}
+p{margin:.65em 0;color:#c6d8e4;font-size:14px}
+@media(max-width:540px){button{font-size:13px;padding:6px 10px}span{font-size:11px}}
+</style>
+<header><h1>Pirate World · Character studies</h1><a href="../">Play Pirate World</a></header>
+<nav id="choices" aria-label="View"></nav>
+<figure id="scene">
+<img id="fresh" alt="New artwork"><img id="old" alt="Original artwork">
+<span id="prior">Before · 17</span><span id="current">After · 18</span><div id="split"></div>
+<input aria-label="Compare artwork, left for new and right for old" type="range" value="50" id="handle">
+</figure>
+<footer><p>Drag the divider to compare the two game builds at the same moment.</p><a id="travel">Visit this island</a></footer>
+<p id="caption" aria-live="polite"></p>
+<p>Visit a wanderer in 3D · <a href="../?island=Petalwind&amp;site=visitor">Rin Vale</a> · <a href="../?island=Green%20Cathedral&amp;site=visitor">Linden</a> · <a href="../?island=Little%20Pearl&amp;site=visitor">Golden Oriole</a></p>
+<script>
+const by=id=>document.getElementById(id);
+const scenes=[
+ ['people','Market','Petalwind','people','Compare the proportions of the head and shoulders, the embroidered tunic and the arms.'],
+ ['hero','Traveler','Glass Harbor','lane','The new traveler wears a half cape, with longer boots and a smaller feathered hat.'],
+ ['local','Deer','Petalwind','people','The deer has a tapered muzzle, spotted flanks and bent hind legs.'],
+ ['unicorn','Unicorn','Petalwind','legend','Follow the curve of the neck through the mane, then look at the tail.'],
+ ['panda','Panda','Orchid House','people','Look at the shape of the shoulder, paws and muzzle.'],
+ ['reef','Reef folk','Greenhook','people','The new silhouette carries through to the fins and the fall of the robe.'],
+ ['folk','Centaurs','Brasshorn','people','The human torso and face have new proportions above the four-legged body.']
+];
+function choose(button,[key,title,island,site,note]){
+ for(const b of by('choices').children)b.setAttribute('aria-pressed',String(button===b));
+ by('old').src=key+'-v17.jpg';by('fresh').src=key+'-pirate.jpg';
+ by('caption').textContent=island+' · '+note;
+ by('travel').href='../?'+new URLSearchParams({island,site})
+}
+for(const row of scenes){
+ const b=document.createElement('button');b.textContent=row[1];
+ b.onclick=()=>choose(b,row);by('choices').append(b)
+}
+by('choices').firstChild.click();
+by('handle').oninput=e=>by('scene').style.setProperty('--cut',e.target.value+'%');
+</script></html>

@@ -1,5 +1,11 @@
 # Pirate World
 
+## Characters and wildlife
+
+[Compare seven matched views](https://aycooper1-png.github.io/Pirate-World/portraits/) or open **Chart → Field guide → Visit a wanderer** in 3D. The 24 original travelers each follow one market route. The Golden Oriole sails off Little Pearl. The guide puts you near the traveler in first person. Use the eye button or V to return to third person.
+
+The game uses original geometry. No external model files or gallery images load during play. See the [character review](CHARACTER-REVIEW.md). Run `node visitors-test.cjs` with the game served on port 8765 to verify guide arrivals. For comparison screenshots, place commit c33430a in a sibling directory named `v17`, serve the parent on localhost port 8721 and run `node portraits.cjs` from `pirate` with CHROME set.
+
 [Compare people, animals and trees](https://aycooper1-png.github.io/Pirate-World/living/) across six matched camera views. Read the [independent review](LIVING-REVIEW.md). The comparison images load only in the gallery. To reproduce these views with the setup below, put commit 078ecfd in the sibling directory `v16` and run `node living.cjs`.
 
 [Play Pirate World](https://aycooper1-png.github.io/Pirate-World/) or [open the illustrated title screen](https://aycooper1-png.github.io/Pirate-World/title.html).

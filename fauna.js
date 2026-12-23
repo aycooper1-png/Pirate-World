@@ -38,6 +38,24 @@ const residents={
 };
 const ink='#201d32',cream='#fff1cb',gold='#ffb436';
 const {sin,cos,hypot,PI}=Math;
+// Loft a single skin through oval sections. Each section specifies a center,
+// two radii, and optionally the coat for the band leading into that section.
+// Lower panels can carry a continuous ventral stripe.
+export function pelt(B,axis,rows,n,coat,belly){
+ let prior;
+ for(const [x,y,z,w,h,hue] of rows){
+  const ring=[];
+  for(let i=0;i<n;i++){
+   const a=2*PI*i/n,u=w*cos(a),v=h*sin(a);
+   ring.push(axis==='x'?[x,y+v,z+u]:axis==='y'?[x+u,y,z+v]:[x+u,y+v,z])
+  }
+  if(prior)for(let i=0;i<n;i++){
+   const j=(i+1)%n,c=belly&&sin((i+.5)*2*PI/n)<-.66?belly:hue||coat;
+   B.tri(prior[i],ring[i],ring[j],c);B.tri(prior[i],ring[j],prior[j],c)
+  }
+  prior=ring
+ }
+}
 function model(Batch,entry,air){
  const [name,hex]=entry.split(':'),coat='#'+hex,is=(...names)=>names.includes(name);
  const group=new Group(),body=new Batch(),pair=[new Batch(),new Batch()];
@@ -49,10 +67,8 @@ function model(Batch,entry,air){
   const wader=is('ibis','crane','heron'),bill=is('hornbill','macaw','puffin');
   const neck=wader?1.8:.69;
   const moth=is('glowmoth'),flash=moth?'#6fffe0':is('macaw','jay','roller')?'#1648a0':is('eagle','owl','pigeon')?cream:ink;
-  soft(coat,0,0,0,.95,.39,.41);
-  ball(cream,.19,-.15,0,.72,.29,.36);
-  line(coat,[.34,0,0],[neck,.31,0],.16);
-  ball(coat,neck,.31,0,.39,.36,.35);
+  pelt(body,'x',[[-1.2,.08,0,.01,.01],[-.71,0,0,.22,.19],[-.14,0,0,.42,.37],[.31,-.03,0,.46,.43],[.6,.03,0,.34,.29],[neck,.31,0,.17,.17]],10,coat,cream);
+  soft(coat,neck,.31,0,.39,.36,.35);
   if(!moth)ball(bill?gold:wader?'#e34928':ink,neck+.44,.26,0,wader||bill?.57:.27,bill?.29:.11,.15);
   ball(is('macaw')?'#277fe6':coat,-.96,0,0,.65,.13,.39);
   for(const side of [-1,1]){
@@ -91,31 +107,51 @@ function model(Batch,entry,air){
   const dark=is('panda','fox','raccoon','horse','yak')?ink:coat;
   const slender=is('deer','gazelle','elk','fox','cat','coyote'),hoof=tall||is('goat','ibex','longhorn','sheep','bison','yak','muskox');
   const head=low?.76:1,belly=low?.45:trunk||fluffy?1.03:slender?.66:.83;
-  soft(coat,0,h,0,1.48,belly,.79);
-  if(slender||is('hare','dog','redpanda','raccoon','snowhare','sunhare')){
-   soft(cream,.16,h-belly*.49,0,1.09,belly*.61,.64);
-   ball(cream,X-.14,H-.49,0,.42,.56,.49)
-  }
-  line(coat,[.61,h,0],[X,H,0],tall?.42:.52);
-  soft(coat,X,H,0,.73,.69*head,.68);
-  ball(is('lion','fox','cat','dog','horse','panda','llama')?cream:coat,X+.48,H-.17,0,.48,.35,.44);
-  if(!trunk)ball(ink,X+.87,H-.11,0,.14,.13,.23);
+  const pale=slender||is('hare','dog','redpanda','raccoon','snowhare','sunhare','llama','horse','donkey');
+  const width=slender?.635:.79;
+  // Scapula, waist and hip reflect the animal's stance.
+  pelt(body,'x',[
+   [-1.48,h,0,.01,.02],[-1.32,h+.02,0,width*.64,belly*.68],[-.99,h+.05,0,width*.94,belly],
+   [-.61,h+.05,0,width*.98,belly*.9],[-.28,h+.06,0,width*.91,belly*.82],
+   [.26,h-.02,0,width,belly*.98],[.73,h,0,width,belly*1.05],[1.13,h,0,width*.76,belly*.78],[1.37,h,0,.04,.03]
+  ],12,coat,pale?cream:null);
+  if(!low)pelt(body,'y',[
+   [.69,h-belly*.38,0,.58,width*.79],[.77,h+.22,0,.66,width*.91],
+   [X-.39,h+(H-h)*.49,0,tall?.51:.52,.43],[X-.22,H-.12,0,.4,.4],[X,H+.21,0,.29,.3]
+  ],10,coat);
+  const snout=hoof?.34:is('cat','hare','snowhare','sunhare')?.19:.24;
+  pelt(body,'x',[
+   [X-.63,H,0,.025,.025],[X-.48,H+.03,0,.44,.47*head],
+   [X-.22,H+.04,0,.62,.63*head],[X+.13,H+.02,0,.67,.68*head],
+   [X+.37,H-.01,0,.61,.58*head],[X+.54,H-.11,0,.5,.43*head],
+   [X+.72,H-snout+.015,0,.35,.27],[X+.92,H-snout,0,.26,.19,pale?cream:coat],
+   [X+1,H-snout,0,.02,.02,pale?cream:coat]
+  ],12,coat,pale?cream:null);
+  if(!trunk)soft(ink,X+.94,H-snout+.085,0,.095,.103,.19);
   for(const s of [-1,1]){
    for(const j of [-1,1]){
     const leg=pair[+(s*j>0)],x=j*(low?1.02:.82),z=s*(low?.66:.39);
-    // Shaped haunches and a separate hock preserve the diagonal gait.
-    const knee=x+(j<0?-.13:.08),r=low?.15:trunk?.32:tall?.13:.2;
-    leg.part('ball',dark,x,h*.74,z,r*1.75,h*.48,r*1.5);
-    leg.bar(dark,[knee,h*.64,z],[x,.13,z],r);
-    if(hoof&&!low)leg.part('ball',cream,x,.31,z,r*1.19,.19,r*1.19);
-    leg.part('ball',ink,x+.05,.13,z,trunk?.33:.24,.16,trunk?.34:.2)
+    const r=low?.15:trunk?.32:tall?.13:.2,bend=trunk||low?.22:1;
+    const station=(dx,t,q,color)=>[x+dx*bend,h*t,z,q*r,q*r*.87,color];
+    const sock=hoof&&!low?cream:dark;
+    pelt(leg,'y',[
+     station(0,1.19,1.06),station(j<0?-.06:0,.98,tall?2.6:1.65),
+     station(j<0?.08:-.08,.74,tall?2.08:1.48),station(j<0?.12:-.06,.62,1.5),
+     station(j<0?-.18:.03,.44,1.02),station(j<0?-.16:.02,.37,1.14,dark),
+     station(-.06,.21,.77,sock),station(-.06,.14,.9,sock),
+     [x+.04,.16,z,trunk?.34:.19,trunk?.34:.15,ink],
+     [x+.06,.02,z,trunk?.35:.22,trunk?.34:.17,ink],[x+.06,.015,z,.01,.01,ink]
+    ],7,coat)
    }
    if(is('raccoon','panda','badger'))ball(ink,X+.27,H+.09,s*.49,.31,.26,.18);
    const iris=is('fox','cat','lion','monitor','gecko')?'#ee9d2e':is('snowhare','dog','redpanda')?'#4abfc3':'#b76b36';
-   ball(ink,X+.43,H+.11,s*.52,.17,.215,.148);
-   ball(iris,X+.49,H+.08,s*.599,.118,.154,.085);
-   ball(ink,X+.51,H+.12,s*.619,.09,.13,.079);
-   ball('#ffffff',X+.568,H+.183,s*.676,.055,.055,.046);
+   soft(ink,X+.43,H+.11,s*.52,.181,.223,.148);
+   body.tri([X+.57,H+.23,s*.56],[X+.39,H+.31,s*.601],[X+.13,H+.39,s*.665],ink);
+   body.tri([X+.31,H+.16,s*.651],[X+.41,H+.32,s*.598],[X+.13,H+.39,s*.665],ink);
+   soft(iris,X+.49,H+.08,s*.599,.143,.168,.094);
+   ball(ink,X+.51,H+.12,s*.633,.095,.12,.083);
+   ball('#ffffff',X+.568,H+.183,s*.698,.062,.062,.046);
+   ball('#fff4bd',X+.45,H-.003,s*.688,.037,.035,.024);
    if(!low&&!trunk){
     ball(cream,X+.39,H-.112,s*.504,.224,.115,.122);
     body.tri([X+.65,H-.095,s*.525],[X+.12,H-.01,s*.627],[X+.26,H-.21,s*.638],cream)
@@ -125,7 +161,11 @@ function model(Batch,entry,air){
     line(cream,[1.48,H-.28,s*.41],[2.38,H-.64,s*.52],.12);
     line(cream,[2.38,H-.64,s*.52],[2.67,H-.36,s*.56],.08)
    }else if(!low){
-    if(is('fox','cat','dog','coyote','horse','donkey','hare')){
+    if(is('deer','gazelle','elk','llama','alpaca')){
+     const tip=[X-.49,H+.84,s*1.05],a=[X-.19,H+.36,s*.29],b=[X-.15,H+.38,s*.88],c=[X-.26,H+.77,s*.63],d=[X-.54,H+.54,s*.66];
+     body.tri(a,b,c,coat);body.tri(b,c,tip,coat);body.tri(d,tip,b,coat);body.tri(d,c,tip,coat);
+     body.tri([X-.14,H+.44,s*.53],[X-.15,H+.45,s*.79],[X-.38,H+.762,s*.959],'#e99583')
+    }else if(is('fox','cat','dog','coyote','horse','donkey','hare')){
      const l=is('hare')?1.25:is('donkey')?.86:.62;
      const tip=[X-.19,H+.38+l*.89,s*.56],a=[X+.1,H+.46,s*.18],b=[X+.05,H+.37,s*.61],c=[X-.38,H+.36,s*.37];
      body.tri(a,b,tip,coat);body.tri(b,c,tip,dark);body.tri(c,a,tip,coat);
@@ -138,11 +178,15 @@ function model(Batch,entry,air){
     if(out||is('deer','elk'))line(cream,tip,[X-.16,tip[1]+.52,tip[2]+s*.18],.074);
     if(is('deer','elk'))for(let i=0;i<2;i++)line(cream,[X-.18,H+.81+i*.27,s*.54],[X+.21,H+1.19+i*.31,s*.65],.074)
    }
-   if(is('gazelle','deer','longhorn','gecko','monitor','boar'))for(let i=0;i<4;i++)ball(cream,i*.46-.75,h+.2*(i%2),s*.7,.15,.13,.1)
+   if(is('gazelle','deer','longhorn','gecko','monitor','boar'))for(let i=0;i<9;i++){
+    const t=i%2?.43:.19;
+    ball(cream,i*.205-1.02,h+belly*t,s*width*(.966-.43*t*t),.115,.079,.05)
+   }
   }
   if(trunk){
    line(coat,[1.7,H,0],[2,.36,0],.25);line(coat,[2,.36,0],[2.49,.47,0],.19)
   }
+  if(is('deer','elk','gazelle'))pelt(body,'x',[[-1.08,h+.34,0,.19,.22],[-1.49,h+.16,0,.24,.18],[-1.66,h-.21,0,.01,.01]],8,coat,cream);
   if(is('sunhare','snowhare')){
    for(const s of [-1,1]){
     ball(coat,X-.13,H+.97,s*.38,.25,.86,.24);
@@ -187,11 +231,14 @@ function model(Batch,entry,air){
   if(is('horse','donkey'))line(ink,[.24,h+.55,0],[1,H+.36,0],.28);
   if(is('fox','raccoon','cat','monkey','dog','coyote','gecko','monitor','horse','donkey','lion')){
    const end=low?.22:is('horse','donkey')?.54:h+1.02;
-   for(let i=0;i<6;i++){
+   const tail=[];
+   for(let i=0;i<8;i++){
     const color=is('raccoon')&&i%2?ink:is('fox')&&i>3?cream:is('horse','donkey')?dark:coat;
     const radius=is('fox','raccoon')?.21+.21*sin(i*.6):.19;
-    ball(color,-1.18-i*.25,h+(end-h)*i/5-.31*sin(i*.63),.17*sin(i*.7),.35,radius,radius)
+    const q=i===7?.012:i===6?.12:radius;
+    tail.push([-1.18-i*.23,h+(end-h)*i/7-.31*sin(i*.5),.17*sin(i*.7),q,q,color])
    }
+   pelt(body,'x',tail,8,coat)
   }
  }
  group.add(body.finish(),pair[0].finish(),pair[1].finish());

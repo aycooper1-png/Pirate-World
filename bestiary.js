@@ -1,3 +1,4 @@
+import {pelt} from './fauna.js';
 import {Group} from 'three';
 const {sin,cos,PI,hypot,atan2}=Math;
 const gold='#ffbd35',milk='#fff5cb',ink='#132039',surf='#83ffed',wine='#a52e46';
@@ -147,20 +148,37 @@ function mount(Batch,kind){
  const g=new Group(),B=new Batch(),dragon=kind==='dragon',lion=kind==='griffin',pony=kind==='unicorn';
  const coat=dragon?'#a53243':lion?'#cb712e':'#fff6dd',mane=pony?'#ab76e1':dragon?gold:milk;
  const ball=(c,...p)=>B.part('round',c,...p);
- ball(coat,0,0,0,1.38,1.58,3.29);
- B.bar(coat,[0,0,1.4],[0,2.61,3],1);
- ball(mane,0,1.53,1.83,1.13,2.08,.84);
- ball(lion?milk:coat,0,2.85,3.15,1.14,1.26,1.57);
+ const bib=dragon?'#f89943':lion?'#ffd078':'#ffe0da';
+ pelt(B,'z',[[0,0,-3.29,.02,.04],[0,.06,-2.95,.94,1.01],[0,.11,-2.25,1.32,1.58],
+  [0,.07,-1.54,1.24,1.45],[0,.02,-.85,1.13,1.36],[0,-.05,.15,1.37,1.57],
+  [0,.06,1.13,1.45,1.66],[0,.16,1.96,1.28,1.54],[0,.22,2.52,.84,1.08],[0,.22,2.94,.04,.03]
+ ],14,coat,bib);
+ pelt(B,'y',[[0,-.38,1.73,1.08,1],[0,.64,1.9,1.14,1.23],[0,1.28,2.03,.98,1.13],[0,2,2.34,.81,.93],[0,2.86,2.73,.76,.8],[0,3.41,3.02,.58,.49]],12,coat);
+ pelt(B,'z',[[0,2.83,1.86,.03,.03],[0,2.9,2.27,.93,.93],[0,2.91,2.97,1.14,1.19],
+  [0,2.91,3.48,1.13,1.18],[0,2.76,3.96,.974,1.04],[0,2.54,4.47,.79,.76],
+  [0,2.28,4.93,.78,.66,pony?'#f7d5cc':coat],[0,2.25,5.31,.62,.5,pony?'#efb7bd':coat],[0,2.25,5.47,.05,.03,pony?'#efb7bd':coat]
+ ],14,lion?milk:coat);
  if(lion){
   B.part('ball',gold,0,2.57,4.61,.89,.7,1.17);
   B.part('cone',gold,0,2.19,5.21,.38,1.22,.43)
- }else ball(pony?'#f5cfcf':coat,0,2.33,4.41,.87,.78,1.14);
+ }
  if(pony){
-  B.part('cone',gold,0,5.12,3.8,.34,3,.37);
-  for(let i=0;i<5;i++)B.part('cylinder',milk,0,4.15+.44*i,3.8,.31-.049*i,.08,.33-.051*i)
+  const horn=[];
+  for(let i=0;i<=24;i++){
+   const q=.36*(1-i/24)*(i%4===1?.79:1);
+   horn.push([0,3.84+i*.12,3.74+i*.031,q,q,i%4===1?milk:i%4===2?'#e68532':gold])
+  }
+  pelt(B,'y',horn,8,gold);
+  // Long curved locks grow from the poll and sweep down past the shoulder.
+  for(const side of [-1,1])for(let i=0;i<6;i++){
+   const a=3.88-i*.44,z=2.5-i*.364,w=side*(.66-.035*i);
+   pelt(B,'z',[[0,a-.23,z+.43,.45,.38],[w,a,z,.54,.51],[w*1.36,a-.15,z-.55,.51,.45],
+    [w*1.25,a-.57,z-1.05,.42,.34],[w*.91,a-1.06,z-1.33,.26,.26],[w*.89,a-1.4,z-1.97,.012,.012]
+   ],7,['#9561d1','#c882ea','#5bc3f3'][i%3],'#6451b1')
+  }
  }
  // Layered locks, vanes and neck spines run behind the crest of the head.
- for(let j=0;j<6;j++){
+ if(!pony)for(let j=0;j<6;j++){
   const y=3.88-j*.58,z=2.56-j*.39;
   const hue=pony?['#9f6eff','#44b9ed','#f692bb'][j%3]:dragon?gold:milk;
   for(const s of [-1,1]){
@@ -185,12 +203,15 @@ function mount(Batch,kind){
    B.bar(milk,[s*1.56,4.79,1.39],[s*1.88,5.63,.24],.174);
    for(let i=0;i<4;i++)B.tri([s*.93,3-i*.36,2.94],[s*.83,3.56-i*.36,2.16],[s*2.43,3.94-i*.69,1.48],i%2?gold:'#e55736')
   }
-  B.part('cone',dragon?milk:coat,s*.67,4,2.64,.41,1.79,.52);
+  pelt(B,'y',[[s*.67,3.49,2.64,.4,.45],[s*.72,4,2.68,.39,.29],[s*.88,4.64,2.61,.22,.21],[s*.99,4.98,2.58,.01,.01]],8,dragon?milk:coat);
+  B.tri([s*.56,3.94,2.98],[s*.94,3.93,2.97],[s*.942,4.78,2.75],dragon?ink:'#ef9a90');
   for(let j=0;j<2;j++){
    const L=new Batch();
-   L.bar(coat,[0,0,0],[0,-1.7,j?-.34:.31],.41);
-   L.bar(coat,[0,-1.7,j?-.34:.31],[0,-3.05,0],.27);
-   L.part('ball',dragon?ink:gold,0,-3.12,.19,.42,.33,.54);
+   const hoof=dragon?ink:gold;
+   pelt(L,'y',[[0,.88,0,.29,.39],[0,.27,0,.58,.83],[0,-.49,j?-.13:.21,.51,.68],
+    [0,-1.16,j?-.11:.33,.396,.44],[0,-1.7,j?.09:-.24,.289,.36],[0,-1.91,j?.071:-.28,.32,.347],
+    [0,-2.56,-.05,.222,.229],[0,-2.78,-.03,.294,.26,mane],[0,-2.94,.048,.33,.33,bib],
+    [0,-3.1,.16,.392,.43,hoof],[0,-3.37,.24,.44,.57,hoof],[0,-3.38,.23,.02,.02,hoof]],9,coat);
    const leg=mesh(g,L);leg.position.set(s*.84,-.4,j?1.94:-1.96);
    joints.push(t=>leg.rotation.x=pony?s*(j?1:-1)*.36*sin(t*3):.91+.12*sin(t*2+j))
   }
@@ -216,7 +237,12 @@ function mount(Batch,kind){
   }
  }
  const tail=new Batch();
- for(let j=0;j<(dragon?12:6);j++){
+ if(pony)for(let j=-1;j<=1;j++){
+  const x=.41*j;
+  pelt(tail,'y',[[0,.78,0,.36,.43],[x,.57,-.63,.44,.49],[1.4*x,.15,-1.04,.46,.56],
+   [1.56*x,-.74,-1.37,.46,.6],[1.45*x,-1.6,-1.41,.43,.56],[x,-2.18,-1.71,.36,.514],
+   [x,-2.55,-2.22,.26,.33],[1.5*x,-2.43,-2.91,.01,.01]],9,['#5bc3f3','#9661d9','#f18fc4'][j+1])
+ }else for(let j=0;j<(dragon?12:6);j++){
   const w=.85-j*(dragon?.052:.09);
   tail.part('ball',pony?['#9f6eff','#44b9ed','#f692bb'][j%3]:coat,0,pony?-j*.51:.19*j,-j*(pony?.27:.78),w,w,.98);
   if(dragon)tail.part('cone',gold,0,.19*j+w,-j*.78,.47,1.42,.47)
