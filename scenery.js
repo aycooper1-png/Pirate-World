@@ -4,6 +4,9 @@ import {technology} from './technology.js';
 import {travelers} from './visitors.js';
 import {painted,spray,uvFor} from './botany.js';
 import {paintFrame,cloudStrip} from './illustration.js';
+import {REAL,photoFrame,material,surfaces,reliefs,cost} from './realism.js';
+import {realSurfaces,realSky,realSea} from './realism-world.js';
+import {photoTree,photoCrown,photoGrass,foliage} from './photo-trees.js';
 import {pageant} from './pageant.js';
 import {bestiary,legend} from './bestiary.js';
 import {peopleName} from './waterfront.js';
@@ -164,13 +167,16 @@ ground.onBeforeCompile=function(shader){
  }
  `);
 };
+// The realistic look swaps the shaders and keeps every shape, place and rule.
+const real=REAL?realSurfaces({watch,focus,wind,grain,blankRoad}):null;
+if(REAL){scenery.onBeforeCompile=real.built();stoneFace.onBeforeCompile=real.cliffs;ground.onBeforeCompile=real.land}
 const tmp=new T.Object3D(),up=vec(0,1,0),point=vec();
 const palette=new Map();
 function tint(hex){if(hex.isColor)return hex;if(!palette.has(hex))palette.set(hex,color(hex));return palette.get(hex)}
 // Bake static geometry together by island, including vertex tints.
 class Batch{
- constructor(){this.p=[];this.c=[]}
- push(x,y,z,t){this.p.push(x,y,z);this.c.push(t.r,t.g,t.b)}
+ constructor(){this.p=[];this.c=[];this.m=[]}
+ push(x,y,z,t){this.p.push(x,y,z);this.c.push(t.r,t.g,t.b);if(REAL)this.m.push(t.mat??material(t))}
  tri(a,b,c,s){const t=tint(s);for(const v of [a,b,c])this.push(...v,t)}
  part(form,s,x,y,z,a,b,d,angle=0){
   const g=geometry[form],idx=g.index,attr=g.attributes.position,t=tint(s);
@@ -184,7 +190,7 @@ class Batch{
   }
  }
  bar(s,a,b,r){const q=vec(...b).sub(vec(...a)),l=q.length();this.part('cylinder',s,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,l,r,new T.Quaternion().setFromUnitVectors(up,q.normalize()))}
- finish(mat=solid){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));g.setAttribute('color',new T.Float32BufferAttribute(this.c,3));if(this.sprays){
+ finish(mat=solid){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));g.setAttribute('color',new T.Float32BufferAttribute(this.c,3));if(REAL)g.setAttribute('mat',new T.Float32BufferAttribute(this.m,1));if(this.sprays){
    g.setAttribute('uv',new T.BufferAttribute(uvFor(this),2));mat=painted(mat)
   }
   g.computeVertexNormals();const mesh=new T.Mesh(g,mat);mesh.castShadow=mesh.receiveShadow=true;return mesh}
@@ -329,7 +335,7 @@ function terrainTile(b,I,J,fine){
   c.lerp(m.stone,m.power*(.24+.23*f)).multiplyScalar(1-.67*m.dark);
   if(m.red>.01)c.lerp(m.glow,.3*m.red*smooth((sin(x*.031+sin(.019*z)+z*.023)-.88)*9));
   c.lerp(coast,1-smooth((d-32)/41));
-  pos.push(x,y,z);col.push(c.r,c.g,c.b);uv.push(d,b.paving);
+  pos.push(x,y,z);col.push(c.r,c.g,c.b);uv.push(d,b.paving+(REAL?icyLand(b)?8:aridLand(b)?16:0:0));
   if(i&&j){const k=i+j*stride;idx.push(k-stride-1,k-1,k,k,k-stride,k-stride-1)}
  }
  if(highest<=0)return null;
@@ -450,6 +456,9 @@ function monument(B,b,x,y,z,r){
   const inks=haunted?['#322041','#63274d','#ad3651','#ff8759']:
    alpine?['#18354e','#295a66','#438d88','#99dec2']:
    orchard?['#923851','#dd5362','#ff9367','#ffdf87']:['#14404a','#137452','#52ad53','#b9ea62'];
+  // Photographed boughs on the giant's own limbs.
+  const clump=['clump:'+(haunted?'aspen':orchard?'blossom':alpine?'pine':'oak'),haunted?'#e8a58a':orchard?'#ffd9d2':alpine?'#c6dcd4':'#d3e2bd'];
+  const leafy=(p,w,h,d,a)=>REAL?(B.photo??=[]).push([clump[0],...p,[w/25,h/19,d/25],a,clump[1]]):crown(B,inks,...p,w,h,d,a,true,orchard);
   const base=[x,y-5,z],fork=[x-3,y+34,z+1],bend=[x+5,y+54,z-2];
   B.bar(bark,base,fork,9);B.bar(bark,fork,bend,6);
   for(let i=0;i<10;i++){
@@ -457,7 +466,7 @@ function monument(B,b,x,y,z,r){
    const root=[x+u*13,y+6,z+v*13],knee=[x+u*r*.64,y+h-15,z+v*r*.64],tip=[x+u*r,y+h,z+v*r];
    B.bar(bark,[x,y+19,z],root,4);B.bar(bark,root,[x+u*30,y-6,z+v*30],2.5);
    B.bar(bark,i<4?fork:bend,knee,3.7);B.bar(bark,knee,tip,2.4);
-   crown(B,inks,...tip,25,alpine?10:16,23,a,true,orchard);
+   leafy(tip,25,alpine?10:16,23,a);
    if(haunted||!alpine&&i%2===0){
     const end=[tip[0]+v*9,tip[1]-22-i,tip[2]-u*9];
     B.bar(bark,tip,end,.44);
@@ -465,14 +474,17 @@ function monument(B,b,x,y,z,r){
    }
   }
   const top=[x-6,y+(alpine?109:haunted?71:91),z];
-  B.bar(bark,bend,top,4);crown(B,inks,...top,alpine?15:32,19,28,b.id,true,orchard);
+  B.bar(bark,bend,top,4);leafy(top,alpine?15:32,19,28,b.id);
   break}
  default:
   building(B,b,x,y,z,0,3.4,true,true);
   B.blocks.push([x,z,36])
  }
 }
+// REAL: planted as photographed trees when the district is finished. The random numbers are
+// still drawn, so everything after them stands where it always did.
 function blossom(B,x,y,z,k,r,full){
+ if(REAL){for(let i=0;i<253;i++)r();(B.photo??=[]).push(['blossom',x,y,z,k*(.6+.12*Math.abs(sin(x*3.1+z))),x*1.7+z]);return}
  const bark='#5f3240',tilt=(r()-.5)*7*k;
  const heart=[x+tilt*.81,y+7*k,z-1],bud=[x+tilt*.35,y+10*k,z];
  const palette=['#bd567f','#fd92ae','#ffced4','#fff3de'];
@@ -647,6 +659,45 @@ leaves.onBeforeCompile=shader=>{
  diffuseColor.rgb*=vec3(.73,.68,.87)+pool*vec3(.34,.39,.24)+sunspot*vec3(.34,.33,.15);
  diffuseColor.rgb+=vec3(.11,.088,.03)*sunspot;
   `).replace('#include <dithering_fragment>','gl_FragColor.a=.28;');
+};
+if(REAL)leaves.onBeforeCompile=real.greens();
+const sprigs=leaves.clone();
+if(REAL){sprigs.onBeforeCompile=real.greens(true);sprigs.customProgramCacheKey=()=>'photo-sprigs';sprigs.map=foliage;sprigs.alphaTest=.42}
+// Which photographed tree stands in for each painted one.
+const icyLand=b=>b.cold||['snow','crystal'].includes(b.type)||b.biome==='snow'||b.biome==='crystal';
+const aridLand=b=>!icyLand(b)&&(b.dry||['cactus','desert','ridge','volcano'].includes(b.type)||['cactus','desert','mesa','savanna'].includes(b.biome));
+const acacia=[.62,.58,.2],bluegum=[.36,.60,.56];
+function realTree(type,style,near,icy=false){
+ const seed=style*77+type.length*13+5;
+ if(type==='sakura')return photoTree('blossom',seed,near,{size:.86,tint:['#ffffff','#fff4f6','#ffd9e0'][style%3]});
+ if(type==='pine'||type==='snow'||type==='tundra')return photoTree('pine',seed,near,{size:type==='snow'?.8:.9,snow:type==='snow'||icy,tint:['#d8e4d0','#e6efdc','#c9dcd6','#f0e2c4','#cfe0d2'][style]});
+ if(type==='cypress')return photoTree('column',seed,near,{size:.86,tint:'#a9bb9a'});
+ if(type==='savanna')return photoTree('spread',seed,near,{size:.92,tint:acacia,dye:true,flat:.36});
+ if(type==='marsh')return photoTree('spread',seed,near,{size:.72,tint:'#b9cbb0'});
+ if(type==='cloudwood')return photoTree('oak',seed,near,{size:1.28,tint:'#b4cdb0'});
+ if(type==='sky')return photoTree('ash',seed,near,{size:.9,tint:'#d5f0dc'});
+ if(['town','forest'].includes(type)){
+  const k=type==='forest'?1.32:.88;
+  return photoTree(style===2?'aspen':style%2?'ash':'oak',seed,near,{size:k,tint:['#dfe9cf','#e2efd2','#ffffff','#f2f5d6','#cfe3d4'][style]})
+ }
+ return null
+}
+function plantPhotos(m,B,near){
+ const groups=new Map();
+ for(const p of B.photo||[]){if(!groups.has(p[0]))groups.set(p[0],[]);groups.get(p[0]).push(p)}
+ for(const [kind,list] of groups){
+  const key='planted:'+kind+near;
+  if(!orchard.has(key))orchard.set(key,kind.startsWith('clump:')?photoCrown(kind.slice(6),near,list[0][6]):photoTree(kind,21,near,{tint:'#fff2f5'}));
+  const it=new T.InstancedMesh(orchard.get(key),sprigs,list.length);
+  list.forEach(([,x,y,z,k,a],i)=>{tmp.position.set(x,y,z);tmp.rotation.set(0,a,0);if(Array.isArray(k))tmp.scale.set(...k);else tmp.scale.setScalar(k);tmp.updateMatrix();it.setMatrixAt(i,tmp.matrix)});
+  it.instanceColor=new T.InstancedBufferAttribute(new Float32Array(list.length*3),3);
+  it.castShadow=it.receiveShadow=near;m.add(it)
+ }
+}
+const realGrass=b=>{
+ const snow=icyLand(b),arid=aridLand(b)||b.biome==='prairie';
+ return photoGrass(rand(571+b.style),{dye:snow||arid,tint:snow?[.66,.62,.52]:arid?[.80,.58,.24]:b.biome==='marsh'?'#c5d3a0':'#e9f2c4',tall:b.biome==='prairie'?1.7:snow?.7:1,
+  flower:arid||snow?null:b.type==='sakura'?'#f2c3d2':['#e8c544','#efeade','#c8604f','#8f7bc0','#e0a04a'][b.style]})
 };
 const orchard=new Map();
 // A scalloped crown is built in nested rings around the tip of each
@@ -918,9 +969,16 @@ function grove(b,I,J,level){
  const zone=realm(b,(I+.5)*side,(J+.5)*side);
  const alt=!grassOnly&&rand(Math.imul(I,187169)+Math.imul(J,281947)+b.id*7919+89611)()<zone.power*.78;
  const kind=zone.play>.48?'candy':zone.dark>.39?'thorn':'gem';
- const key=alt?kind+level:b.biome+':'+b.style+':'+level;
+ const icy=REAL&&icyLand(b),arid=REAL&&aridLand(b);
+ const key=alt?kind+level+(icy?'ice':arid?'dry':''):b.biome+':'+b.style+':'+level+(icy?'ice':arid?'dry':'');
+ if(REAL&&!orchard.has(key)){
+  const near=level===2,g=alt&&icy&&kind!=='thorn'?photoTree('pine',61,near,{size:.86,snow:true,tint:'#c9dcd8'}):alt?(kind==='thorn'?photoTree('bare',91,near,{size:.95}):kind==='candy'?photoTree('blossom',37,near,{size:1.05}):arid?photoTree('spread',53,near,{size:.8,tint:[.50,.56,.36],dye:true,flat:.42}):photoTree('ash',53,near,{size:.95,tint:bluegum,dye:true})):
+   grassOnly?realGrass(b):realTree(b.biome,b.style,near,icy);
+  if(g)orchard.set(key,g)
+ }
  if(!orchard.has(key))orchard.set(key,alt?strangeTree(kind,level===2):grassOnly?grass(b,rand(571)):flora(b.biome,b.style,rand(159+b.style),level===2));
- const geo=orchard.get(key),m=new T.InstancedMesh(geo,geo.attributes.uv?painted(leaves):leaves,list.length/16);m.instanceMatrix.array.set(list);
+ if(REAL&&!alt&&!grassOnly&&b.biome==='spore')orchard.get(key).attributes.mat?.array.fill(14); // mushrooms keep their colours
+ const geo=orchard.get(key),m=new T.InstancedMesh(geo,geo.userData.photo?sprigs:geo.attributes.uv?painted(leaves):leaves,list.length/16);m.instanceMatrix.array.set(list);
  m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(tones),3);
  m.castShadow=level===2;m.receiveShadow=level>=2;return m
 }
@@ -1066,6 +1124,7 @@ function district(b,s,i,detail){
  }
  else wonderSite(B,b,s.x,s.z,at,r,detail,s.kind);
  const m=B.finish(scenery);m.userData.blocks=B.blocks;
+ if(REAL)plantPhotos(m,B,detail);
  if(s.kind==='port'){
   m.userData.fleet=[];
   for(const dir of [-1,1]){
@@ -1131,7 +1190,7 @@ function districtCache(scene,settings){
   scene.remove(o);
   if(o.isInstancedMesh)o.dispose();else o.traverse(m=>{
    if(m.material.userData.routes){m.material.userData.routes.dispose();m.material.dispose()}
-   m.geometry.dispose()
+   if(m.isInstancedMesh)m.dispose();else m.geometry.dispose()
   })
  }
  function stream(x,z,force=false){
@@ -1423,6 +1482,7 @@ void main(){
  col+=gloom*mix(vec3(.34,.72,.68),vec3(1.,.28,.07),ember)*(eclipse+.32*exp(-22.*abs(moon-.085)))*(1.-.74*cover);
  gl_FragColor=vec4(col,1.);
 }`;
+const realLook=REAL?{sky:realSky(horizon),sea:realSea(horizon)}:null;
 // Denser geometry under the hull, long cells out at the horizon.
 const waterVertex=`
 uniform float t,storm;
@@ -1530,7 +1590,7 @@ function rainfall(scene){
 }
 window.makeVista=function(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=REAL?T.PCFSoftShadowMap:T.PCFShadowMap;
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(61,1,.34,6500);
  scene.fog=new T.FogExp2(0xcde9f4,.00057);
  const light=new T.DirectionalLight(0xffeed0,2.05);light.castShadow=true;
@@ -1542,16 +1602,16 @@ window.makeVista=function(canvas){
  const lantern=new T.PointLight(0xffc681,0,47,1.5);
  scene.add(light,light.target,ambient,lantern);
  const dusk={value:0},night={value:0},animate=wildlife(scene);
- const other={value:0},illustrate=paintFrame(renderer,scene,cam,dusk,night,other);
- const dayFog=color(0xcde9f4),rose=color(0xffaa7a),indigo=color(0x384f89);
+ const other={value:0},illustrate=(REAL?photoFrame:paintFrame)(renderer,scene,cam,dusk,night,other);
+ const dayFog=color(REAL?0xc3d3dd:0xcde9f4),rose=color(REAL?0xe0a582:0xffaa7a),indigo=color(REAL?0x26324f:0x384f89),tone=new T.Color();
  const sunlight=color(0xffeed0),moonlight=color(0x91cfff),evening=color(0xff9751);
- const rainFX=rainfall(scene),atmosphere={grain,cloudRoll:cloudStrip(rand(819)),solar:{value:vec()},luna:{value:vec()},
+ const rainFX=rainfall(scene),atmosphere={grain,surfaces,reliefs,cloudRoll:cloudStrip(rand(819)),solar:{value:vec()},luna:{value:vec()},
   gloom:{value:0},spell:{value:0},ember:{value:0},joy:{value:0},realmSky:{value:color(0xffffff)},
   t:{value:0},dusk,night,horizonTint:{value:color(0xffffff)},zenith:{value:color(0xffffff)},
   veil:{value:0},storm:{value:0},curtain:{value:0},bow:{value:0},fogfall:{value:fronts.clear[4]}
  };
- const sky=new T.Mesh(new T.SphereGeometry(5260,42,24),new T.ShaderMaterial({side:T.BackSide,vertexShader,fragmentShader:skyShader,uniforms:atmosphere,depthWrite:false}));
- const sea=new T.Mesh(new T.PlaneGeometry(2,2,96,96),new T.ShaderMaterial({vertexShader:waterVertex,fragmentShader:oceanShader,uniforms:atmosphere}));
+ const sky=new T.Mesh(new T.SphereGeometry(5260,42,24),new T.ShaderMaterial({side:T.BackSide,vertexShader,fragmentShader:REAL?realLook.sky:skyShader,uniforms:atmosphere,depthWrite:false}));
+ const sea=new T.Mesh(new T.PlaneGeometry(2,2,96,96),new T.ShaderMaterial({vertexShader:waterVertex,fragmentShader:REAL?realLook.sea:oceanShader,uniforms:atmosphere}));
  sea.frustumCulled=false;sea.rotation.x=-PI/2;scene.add(sky,sea);
  const r=rand(905);
  // Streaming foam behind the moving hull.
@@ -1561,6 +1621,8 @@ window.makeVista=function(canvas){
  const wake=new T.Points(wakeGeo,new T.PointsMaterial({size:.56,color:0xebffff,transparent:true,opacity:.82}));
  wake.frustumCulled=false;scene.add(wake);
  const hero=character(Batch,{Group:T.Group}),boat=ship(Batch,{Group:T.Group});scene.add(hero.group,boat);
+ // Sailcloth and planks for the ship.
+ if(REAL)boat.traverse(o=>{if(o.isMesh&&o.geometry.attributes.mat){o.material=solid.clone();o.material.onBeforeCompile=real.built(true);o.material.customProgramCacheKey=()=>'real-boat'}});
  // Distant, non-landable sky gardens catch the light above the cloud bank.
  const gardens=new Batch();
  for(let i=0;i<4;i++){
@@ -1638,8 +1700,8 @@ window.makeVista=function(canvas){
   animate(t,land,x,y,z,mood,influence);
   atmosphere.gloom.value=dark;atmosphere.spell.value=magic;
   atmosphere.joy.value=mood.play*influence;atmosphere.ember.value=mood.red*influence;
-  atmosphere.realmSky.value.copy(mood.sky).multiplyScalar(1-.83*n).convertLinearToSRGB();
-  scene.fog.color.lerp(mood.fog,power*.89).multiplyScalar(1-power*.66*n);
+  atmosphere.realmSky.value.copy(mood.sky).lerp(tint(0x8fa3b5),REAL?.45:0).multiplyScalar(1-.83*n).convertLinearToSRGB();
+  (REAL?scene.fog.color.lerp(tone.copy(mood.fog).lerp(tint(0xaebcc6),.5),power*.72):scene.fog.color.lerp(mood.fog,power*.89)).multiplyScalar(1-power*.66*n);
   scene.fog.density+=mood.mist*influence;
   light.intensity*=1-.63*dark+.17*magic;
   light.color.lerp(mood.glow,power*.31);
@@ -1755,7 +1817,7 @@ window.makeVista=function(canvas){
  render.legend=legend;render.sightings=legends.sites;
  render.quality=(mode)=>{
   if(!['lite','balanced','ultra'].includes(mode)||mode===settings.mode)return;
-  settings.mode=mode;interval=frameCount=0;
+  settings.mode=mode;interval=frameCount=0;cost.value=mode==='lite'?0:1;
   const size=mode==='ultra'?2048:mode==='lite'?512:1024;
   light.shadow.mapSize.set(size,size);
   if(light.shadow.map){light.shadow.map.dispose();light.shadow.map=null}

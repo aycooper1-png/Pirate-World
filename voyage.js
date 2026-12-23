@@ -155,7 +155,7 @@ $('chart').onclick=toggle;
 addEventListener('keydown',e=>{
  if(book.open)return;
  const k=e.key.toLowerCase();
- if(atlas&&(e.target===$('voyages')||e.target===$('quality'))&&k!=='escape')return;
+ if(atlas&&(e.target===$('voyages')||e.target===$('quality')||e.target===$('style'))&&k!=='escape')return;
  if(k==='m'||(k==='escape'&&atlas)){if(!e.repeat)toggle();return}
  if(atlas)return;
  if(['w','a','s','d','q','e','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();held.add(k)}
@@ -167,6 +167,13 @@ let yaw=0,pitch=.185,eyes=false,vista=null,drag=null;
 const canvas=$('vista');
 setTimeout(()=>{$('tip').hidden=true},6500);
 function fallback(){
+ // A phone that can't draw the realistic look goes back to the painted one before giving up on 3D.
+ try{
+  const link=new URLSearchParams(location.search),key='pirate-world.look';
+  if(!link.has('flat')&&(link.get('look')||localStorage.getItem(key))==='real'){
+   localStorage.setItem(key,'painted');save();link.set('look','painted');location.replace(location.pathname+'?'+link);return
+  }
+ }catch{}
  $('operate').hidden=true;$('guests').hidden=true;$('voice').hidden=true;vista=null;canvas.hidden=true;$('look').hidden=true;document.body.classList.remove('vista');
  $('tip').textContent='2D mode · Drag below to move';yaw=0;dirty=true
 }
@@ -188,6 +195,21 @@ if(vista){
   vista.quality(quality.value);
   try{localStorage.setItem(qualityKey,quality.value)}catch{}
   quality.blur()
+ }
+}
+// The look is chosen before the scenery is built, so a change reloads the page where you stand.
+const lookKey='pirate-world.look';
+const style=$('style');
+if(vista){
+ const link=new URLSearchParams(location.search);
+ try{style.value=(link.get('look')||localStorage.getItem(lookKey))==='real'?'real':'painted'}catch{}
+ style.onchange=()=>{
+  try{localStorage.setItem(lookKey,style.value)}catch{}
+  save();link.set('look',style.value);
+  // The link only needs to carry the look when the browser won't remember it.
+  try{if(localStorage.getItem(lookKey)===style.value)link.delete('look')}catch{}
+  const query=link.toString(),next=query?'?'+query:'';
+  if(next===location.search)location.reload();else location.replace(location.pathname+next)
  }
 }
 function refreshVisitors(){

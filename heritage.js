@@ -1,4 +1,5 @@
 import {realm} from './realms.js';
+import {REAL,SURF,wallOf} from './realism.js';
 import {Color} from 'three';
 // Island building kit. The same local coordinate frame serves harbor sheds,
 // houses and civic halls. The facade faces positive local Z.
@@ -40,6 +41,7 @@ export function building(B,b,X,Y,Z,yaw,k,detail,civic=false,role='house'){
   return i===4?base.lerp(mood.glow,mood.power*.88):
    base.lerp(mood.stone,mood.power*(i===1?.14:.42)).multiplyScalar(1-mood.dark*.68)
  });
+ if(REAL){wall.mat=wallOf(id);beam.mat=SURF.wood;roof.mat=SURF.tile}
  const dark='#28253a',sun=new Color('#ffb752').lerp(mood.glow,mood.power).multiplyScalar(1+mood.power*.65);
  const is=(...list)=>list.includes(id);
  const {sin,cos,PI}=Math,co=cos(yaw),si=sin(yaw);

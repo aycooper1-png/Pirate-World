@@ -69,7 +69,8 @@ svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke
 <div id="chartTools"><select aria-label="Travel to island" id="voyages"><option value="">Find an island…</option></select><button id="local" title="Center on your island or boat">Local</button><button id="less" aria-label="Zoom chart out">−</button><button id="fit">Fit</button><button id="more" aria-label="Zoom chart in">+</button></div>
 <style>
 #quality{display:none;position:absolute;left:var(--edge);top:calc(var(--top) + 56px);font:14px Georgia;color:#ffedc7;border:1px solid #cba764;border-radius:10px;background:#0b3042;padding:0 8px;height:38px;max-width:51vw}
-.vista.atlas #quality{display:block}
+#style{display:none;position:absolute;left:var(--edge);top:calc(var(--top) + 104px);font:14px Georgia;color:#ffedc7;border:1px solid #cba764;border-radius:10px;background:#0b3042;padding:0 8px;height:38px;max-width:51vw}
+.vista.atlas #quality,.vista.atlas #style{display:block}
 #voice{position:absolute;bottom:calc(var(--bottom) + 14px);left:50%;transform:translateX(-50%);max-width:calc(100vw - 154px);width:max-content;border-radius:14px;box-shadow:0 3px 14px #05132a55;background:#0c243de6;padding:10px 16px;pointer-events:none;text-align:center;font:italic 16px/1.3 Georgia;color:#fff6d6}
 .atlas #voice,body:has(#sail:not([hidden])) #voice{display:none}
 @media(max-width:550px){#voice{font-size:14px;padding:7px 10px}}
@@ -96,6 +97,10 @@ svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke
 <option value="balanced" selected>Graphics · Balanced</option>
 <option value="ultra">Graphics · Ultra</option>
 </select>
+<select id="style" aria-label="Look">
+<option value="painted" selected>Look · Painted</option>
+<option value="real">Look · Realistic</option>
+</select>
 <div hidden id="voice"></div>
 <button id="operate" hidden></button>
 <button id="guide">Field guide</button>
@@ -108,8 +113,8 @@ svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke
 <select id="guests" aria-label="Visit a wanderer" hidden style="margin-top:12px"><option value="">Visit a wanderer…</option></select>
 <footer>Select a stop to travel. Approach each landmark to record it. A star marks the wind spirit.</footer>
 </dialog>
-<script src="seas.js?v=21"></script>
-<script src="discoveries.js?v=21"></script>
-<script src="world.js?v=21"></script>
-<script src="voyage.js?v=21"></script>
+<script src="seas.js?v=22"></script>
+<script src="discoveries.js?v=22"></script>
+<script src="world.js?v=22"></script>
+<script src="voyage.js?v=22"></script>
 </html>

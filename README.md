@@ -1,5 +1,16 @@
 # Pirate World
 
+## Two looks
+
+Open **Chart → Look** to switch between **Painted** (the default) and **Realistic**. The page reloads and you stay where you were. The choice is remembered on this device when the browser allows it. Add `&look=real` or `&look=painted` to any link to show one look without changing the saved choice.
+
+Realistic adds photographed ground, brick, stone and bark, photographed leaves on grown trees, and a natural sky, sea and light. Geography, people, animals, boats and saves are the same in both looks. It costs roughly twice as much per frame as Painted, so choose **Graphics · Lite** if it stutters. Painted loads none of the new pictures. See the [independent review](REALISM-REVIEW.md).
+
+- realism.js holds the switch, the picture layers, the light and the finishing pass. realism-world.js paints the land, buildings, sky and sea. photo-trees.js grows the trees.
+- `textures/surface.jpg` stacks ten square pictures from top to bottom: grass, sand, cliff, paving, foliage, wood, roof tile, brick, sea and bark. `textures/normal.jpg` holds the matching relief. `textures/foliage.webp` holds the leaves, blossom and grass blades.
+
+Credits: ground, sand, cliff and brick photographs come from [ambientCG](https://ambientcg.com) (CC0). The tree generator, its leaf photographs and its bark come from [EZ-Tree](https://github.com/dgreenheck/ez-tree) by Daniel Greenheck (MIT, see vendor/ez-tree/LICENSE). The roof tile, wood, sea, blossom and grass pictures were made for this game.
+
 ## Portraits and home worlds
 
 Open the [atlas](https://aycooper1-png.github.io/Pirate-World/contact/) and use **Residents → Previous version** to compare the original and redesigned characters. The comparison photos load only here. In the game, use Chart → Field guide → Alien civilizations. The gate guard stays near the inlaid dial while the other residents go about their routes.
