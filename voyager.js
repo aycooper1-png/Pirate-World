@@ -30,74 +30,155 @@ function flutter(group,B,flag){
 }
 
 export function character(Batch,T){
- const group=new T.Group(),legs=[],arms=[];
- const B=new Batch();
- B.part('round',ink,0,5.3,0,1.08,1.08,1.07);
- B.part('cliff',blue,0,3.2,0,.83,2.23,.7);
- B.part('cliff',ink,0,2.39,0,.91,.88,.77);
- B.part('cylinder',gold,0,2,0,.9,.13,.77);
- B.part('cylinder',leather,0,2.8,0,.85,.37,.74);
- B.part('box',gold,0,2.8,.72,.51,.34,.16);
- B.part('box',leather,0,2.8,.82,.29,.17,.1);
- B.bar(leather,[-.55,4.1,-.48],[.71,2.84,-.58],.14);
- B.part('box',oak,.63,2.76,-.6,.78,.82,.54,-.34);
- B.part('box',leather,.63,2.95,-.65,.81,.4,.59,-.34);
- B.part('ball',gold,.74,2.8,-.94,.13,.13,.09);
- B.part('cylinder',silk,0,4.24,0,.94,.52,.91);
- B.part('cylinder','#c8152b',0,4.09,0,.95,.18,.91);
- B.part('round',silk,.6,4.29,-.7,.41,.39,.41);
- for(const s of [-1,1]){
-  B.part('round',sun,s*.4,5.29,.98,.135,.25,.095);
-  B.bar(gold,[s*.15,3.94,.68],[s*.31,3.06,.72],.037);
-  for(let j=0;j<3;j++)B.part('ball',gold,s*.22,3.81-j*.3,.72,.07,.07,.07);
-  B.part('ball',gold,s*.74,4,0,.39,.2,.44);
-  B.tri([s*.07,2.4,-.71],[s*.57,1.36,-1.01],[s*.85,2.53,-.39],blue);
-  const l=new Batch();
-  l.bar(ink,[0,0,0],[s*.16,-2.08,0],.268);
-  l.part('cylinder',leather,s*.15,-1.59,0,.32,.91,.34);
-  l.part('cylinder',gold,s*.15,-1.19,0,.36,.13,.37);
-  l.part('ball',leather,s*.16,-1.96,.18,.43,.34,.63);
-  l.part('ball',ink,s*.16,-2.14,.18,.43,.15,.64);
-  const leg=l.finish();leg.position.set(s*.34,2.26,0);legs.push(leg);group.add(leg);
-  const a=new Batch();
-  a.bar(blue,[0,0,0],[s*.55,-1.57,0],.286);
-  a.bar(gold,[s*.44,-1.25,0],[s*.5,-1.42,0],.334);
-  a.part('ball',leather,s*.57,-1.73,0,.36,.42,.38);
-  const arm=a.finish();arm.position.set(.55*s,4.05,0);arms.push(arm);group.add(arm)
- }
- // A curled three-corner brim edged in brass, with a kingfisher plume.
- B.part('cliff',ink,0,6.41,0,1.24,1.07,1.18);
- B.part('cylinder','#b31f30',0,6.17,0,1.24,.39,1.18);
- const brim=(a,f,h=0)=>{
-  const fold=.5+.5*cos(3*a);
-  const r=.86+f*(1.17-.48*fold);
-  return [r*sin(a),5.94+h+.68*f*f*fold,r*cos(a)]
- };
- for(let j=0;j<36;j++){
-  const a=tau*j/36,b=tau*(j+1)/36;
-  for(const f of [.5,1])quad(B,brim(a,f-.5),brim(b,f-.5),brim(b,f),brim(a,f),f<1?blue:ink);
-  quad(B,brim(a,1),brim(b,1),brim(b,1,.1),brim(a,1,.1),gold)
- }
- for(const s of [-1,1]){
-  B.part('ball',blue,0,6.38,s*1.37,.44,.47,.15);
-  compass(B,(x,y)=>[x,6.38+y,s*1.55],.42)
- }
- const stem=[-.81,6.24,-.68],tip=[-2.18,7.96,-.46],knee=[-1.37,7.35,-.59];
- B.bar(gold,stem,knee,.057);
- B.tri(stem,[-1.78,6.92,-.75],knee,'#18bdc4');
- B.tri(knee,[-1.93,7.31,-.8],tip,'#20ced1');
- B.tri(stem,[-1.15,7.48,-.44],knee,teal);
- B.tri(knee,[-1.15,7.48,-.44],tip,'#b0fff9');
- group.add(B.finish());
- const scarf=new Batch();
- for(const s of [-1,1]){
-  const at=(u,v)=>[.6+u*(s===1?2.66:.99),4.26-.98*u+.13*sin(u*7)+v*(1-u*.42)-(s<0?.38*u:0),-.68-u*(s===1?2.25:2.9)];
-  for(let i=0;i<10;i++){
-   const a=i/10,b=(i+1)/10;
-   quad(scarf,at(a,-.33),at(a,.33),at(b,.33),at(b,-.33),i===8?gold:s===1?silk:'#c8192a')
+ const group=new T.Group(),legs=[],arms=[],knees=[];
+ const body=new Batch(),head=new Batch(),eyes=new Batch(),cloth=new Batch();
+ const skin='#ffb888',shadow='#d36b55',hair='#221b38',lock='#493254',glint='#956080';
+ const navy='#15244a',lapel='#147a8c',aqua='#40dfd3',ruby='#d51a40',wine='#8d183e',cream='#ffefd4';
+ // The rows of each tailored piece give height, half width, half depth,
+ // forward offset and cloth color. Adjacent rows share the same seam.
+ function tailor(B,rows,n=10){
+  const at=([y,w,d,z],j)=>[w*sin(j*tau/n),y,z+d*cos(j*tau/n)];
+  for(let k=1;k<rows.length;k++)for(let j=0;j<n;j++){
+   const a=rows[k-1],b=rows[k];
+   quad(B,at(a,j),at(a,j+1),at(b,j+1),at(b,j),a[4])
   }
  }
- flutter(group,scarf,false);
+ function set(B,parent,x,y,z){
+  const mesh=B.finish();mesh.position.set(x,y,z);parent.add(mesh);return mesh
+ }
+ tailor(body,[[2.43,0,0,0,navy],[2.64,.61,.43,0,navy],[3,.56,.39,0,blue],
+  [3.27,.51,.38,0,navy],[4.13,.72,.46,0,blue],[4.48,.79,.39,0,navy],[4.6,.31,.27,0,skin],[5,.26,.26,0]],12);
+ for(const s of [-1,1]){
+  body.tri([0,3.38,.45],[s*.44,4.49,.4],[0,4.5,.5],cream);
+  body.tri([0,3.38,.45],[s*.66,4.11,.3],[s*.44,4.49,.4],lapel);
+  body.bar(gold,[0,3.38,.46],[s*.44,4.49,.41],.034);
+  body.part('round',lapel,s*.74,4.35,0,.36,.23,.38);
+  body.part('ball',gold,s*.74,4.45,.02,.35,.15,.39);
+  for(let j=0;j<3;j++)body.part('ball',gold,s*(.18+.09*j),3.49+.2*j,.425,.059,.064,.052);
+  // Separate knee and shoulder pivots keep the boots under the trousers.
+  const thigh=new Batch(),boot=new Batch(),arm=new Batch();
+  tailor(thigh,[[ -1.49,.19,.19,.04,ink],[-1.18,.24,.24,.04,blue],[-.61,.3,.33,0,navy],[-.23,.32,.33,0,ink],[.11,.22,.22,0]]);
+  tailor(boot,[[-1.37,.22,.23,0,leather],[-.94,.2,.22,0,leather],[-.47,.28,.27,-.02,oak],
+   [-.42,.3,.28,-.02,gold],[-.34,.31,.29,-.02,leather],[-.22,.33,.32,-.02,ink],[-.19,.22,.21,0,navy],[.09,.2,.19,0]]);
+  boot.part('round',leather,0,-1.27,.14,.279,.231,.485);
+  boot.part('ball',ink,0,-1.415,.14,.31,.113,.53);
+  boot.part('box',gold,s*.23,-.95,0,.071,.16,.22);
+  const leg=set(thigh,group,s*.32,2.84,0);
+  leg.rotation.z=s*.055;legs.push(leg);knees.push(set(boot,leg,0,-1.32,.04));
+  tailor(arm,[[-1.78,.146,.15,.23,ink],[-1.71,.19,.18,.22,gold],[-1.63,.214,.2,.21,lapel],
+   [-1.36,.25,.23,.12,gold],[-1.3,.26,.25,.11,navy],[-.94,.193,.2,0,blue],
+   [-.49,.269,.28,0,navy],[-.19,.315,.32,0,blue],[.02,.278,.28,0,navy],[.16,.15,.17,0]]);
+  arm.part('round',leather,0,-1.89,.24,.218,.274,.215);
+  arm.part('ball',skin,0,-2.04,.32,.18,.16,.197);
+  arm.part('ball',skin,-s*.13,-1.86,.44,.092,.18,.107);
+  const sleeve=set(arm,group,s*.765,4.31,0);
+  sleeve.rotation.z=s*.156;arms.push(sleeve)
+ }
+ // A double wrap belt and the compass brooch carry the sail's motif.
+ tailor(body,[[2.79,.65,.48,0,wine],[2.96,.662,.5,0,ruby],[3.15,.6,.48,0,leather],[3.38,.6,.46,0,gold],[3.42,.56,.44,0]]);
+ body.part('box',gold,.05,3.265,.5,.48,.27,.084);
+ body.part('box',leather,.05,3.265,.56,.31,.132,.06);
+ body.bar(leather,[-.57,4.41,-.39],[.52,3.15,-.41],.105);
+ body.part('box',leather,.55,2.99,-.39,.53,.54,.35,-.36);
+ body.part('box',oak,.55,3.12,-.41,.56,.29,.4,-.36);
+ body.part('ball',gold,.61,3.06,-.61,.076,.08,.053);
+ tailor(body,[[4.27,.49,.51,0,wine],[4.47,.74,.62,0,ruby],[4.61,.63,.58,0,'#fc4750'],[4.78,.56,.52,0,wine],[4.71,.25,.24,0]]);
+ body.part('ball',ruby,.46,4.57,-.49,.3,.28,.27);
+ body.part('ball',navy,-.26,4.48,.59,.26,.245,.13);
+ compass(body,(x,y)=>[x-.26,y+4.48,.74],.225);
+ const torso=set(body,group,0,0,0);
+ // Tapered jaw. The facial features sit on a shallow curved plane.
+ tailor(head,[[.03,.08,.1,.36,shadow],[.17,.36,.36,.29,skin],[.41,.638,.568,.16,skin],
+  [.8,.765,.702,.07,skin],[1.19,.739,.72,.02,skin],[1.5,.55,.5,0,hair],[1.66,0,0,0]],16);
+ head.part('round',hair,0,.964,-.191,.84,.911,.78);
+ const face=(x,y,d=0)=>[x,y,.783-.58*x*x+d];
+ for(const s of [-1,1]){
+  head.part('ball',skin,s*.716,.61,.047,.15,.215,.15);
+  head.part('ball',gold,s*.79,.437,.12,.088,.096,.086);
+  head.part('cliff',aqua,s*.79,.28,.12,.065,.21,.072);
+  const p=(x,y,d=0)=>face(s*x,y,d);
+  // The eye mesh has its own horizontal blink axis.
+  const eye=(x,y,d=0)=>p(x,y,d+.021);
+  quad(eyes,eye(.11,-.12),eye(.416,-.105),eye(.51,.166),eye(.153,.137),cream);
+  for(const [c,x,y,z,w,h] of [[ink,.292,.018,.044,.143,.188],['#006b77',.292,.005,.076,.125,.16],
+    [aqua,.292,-.071,.104,.1,.068],[ink,.292,.048,.126,.07,.134],['#fffdf1',.256,.114,.164,.045,.046]]){
+   eyes.part('ball',c,...eye(x,y,z),w,h,.035)
+  }
+  eyes.tri(eye(.09,.09,.075),eye(.48,.213,.08),eye(.565,.213,.052),ink);
+  eyes.bar(ink,eye(.133,.121,.078),eye(.47,.166,.081),.033);
+  head.tri(p(.107,.992,.028),p(.49,1.095,.027),p(.235,.982,.046),hair);
+  head.bar('#e37f66',p(.417,.57),p(.52,.614,-.04),.019)
+ }
+ head.tri([0,.681,.761],[-.041,.561,.785],[.037,.574,.813],shadow);
+ head.bar('#852f3e',[-.121,.372,.715],[.062,.366,.744],.016);
+ head.bar('#852f3e',[.062,.366,.744],[.156,.405,.732],.016);
+ // Each lock has a dark underside, a crest and a narrow painted highlight.
+ function strand(root,tip,w,dx,dz,c){
+  const [x,y,z]=root,mid=[x+(tip[0]-x)*.39+dx,y+(tip[1]-y)*.42,z+(tip[2]-z)*.39+dz];
+  const side=s=>[mid[0]+s*w*dz/.22,mid[1],mid[2]-s*w*dx/.22];
+  const l=side(-1),r=side(1),ridge=[mid[0]+dx*.43,mid[1],mid[2]+dz*.43];
+  head.tri(root,l,ridge,c);head.tri(root,ridge,r,hair);
+  head.tri(l,tip,ridge,hair);head.tri(ridge,tip,r,c);
+  head.tri(l,root,r,hair);head.tri(l,r,tip,hair)
+ }
+ for(let j=-5;j<=5;j++){
+  const a=PI+j*.324;
+  strand([.68*sin(a),1.42,.67*cos(a)-.13],[1.02*sin(a+.19),.13+.23*cos(j*2),1.05*cos(a+.19)-.09],.251,.213*sin(a),.213*cos(a),j%3?lock:glint)
+ }
+ for(const [x,u,h] of [[-.57,-.74,.36],[-.32,-.59,.84],[-.18,-.33,1.04],[.19,-.083,.85],[.31,.54,1.01],[.55,.733,.435]]){
+  strand([x,1.61,.51],[u,h,.86-.88*u*u],.191,.05,.226,lock)
+ }
+ // Crooked cocked hat with a raised rear rosette and split kingfisher quill.
+ tailor(head,[[1.37,.92,.85,0,wine],[1.64,.918,.86,0,ruby],[1.75,.89,.847,0,navy],[2.05,.808,.741,0,ink],[2.16,.04,.04,0]],14);
+ const brim=(a,f,h=0)=>{
+  const fold=.5+.5*cos(3*a),r=.73+f*(.94-.47*fold);
+  return [r*sin(a),1.371+h+.585*f*f*fold+.117*sin(a),r*cos(a)]
+ };
+ for(let j=0;j<30;j++){
+  const a=tau*j/30,b=tau*(j+1)/30;
+  for(const f of [.5,1])quad(head,brim(a,f-.5),brim(b,f-.5),brim(b,f),brim(a,f),f<1?blue:ink);
+  quad(head,brim(a,1),brim(b,1),brim(b,1,.08),brim(a,1,.08),gold)
+ }
+ for(const s of [-1,1]){
+  const z=s<0?-1.018:1.209;
+  head.part('round',lapel,0,1.864,z,.369,.345,.112);
+  compass(head,(x,y)=>[x,1.864+y,z+s*.128],.348)
+ }
+ const quill=(u,w)=>[-.69-1.446*u+.055*sin(u*PI)+w,1.626+1.89*u-.59*u*u+w*.67,-.476+.218*sin(u*PI)];
+ for(let j=0;j<9;j++){
+  const u=j/9,v=(j+1)/9;
+  head.bar(sun,quill(u,0),quill(v,0),.025);
+  for(const s of [-1,1]){
+   const a=.333*s*sin(u*PI),b=.333*s*sin(v*PI);
+   quad(head,quill(u,0),quill(v,0),quill(v,b),quill(u,j%3?a:a*.39),j>6?cream:s<0?lapel:aqua)
+  }
+ }
+ const skull=set(head,torso,0,4.621,0),gaze=set(eyes,skull,0,.766,0);
+ // A pair of split indigo coat panels with a chevron border under the scarf.
+ for(const s of [-1,1]){
+  const panel=(u,h)=>[s*(.057+u*(.581+.58*h)+h*.17),2.965-h*(1.59-.36*u),-.59-.54*h+u*u*.616];
+  for(let j=0;j<6;j++){
+   const u=j/6,v=(j+1)/6;
+   for(const [a,b,c] of [[0,.69,navy],[.69,.889,lapel],[.889,.942,gold],[.942,1,ink]])quad(cloth,panel(u,a),panel(v,a),panel(v,b),panel(u,b),c);
+   cloth.tri(panel(u,.69),panel(v,.69),panel((u+v)/2,.852),aqua)
+  }
+  const at=(u,v)=>[.46+u*(s===1?2.44:.85),4.558-.82*u+.16*sin(u*7)+v*(1-u*.36)-(s<0?.47*u:0),-.59-u*(s===1?2.4:2.93)];
+  for(let i=0;i<14;i++){
+   const a=i/14,b=(i+1)/14;
+   quad(cloth,at(a,-.26),at(a,.26),at(b,.26),at(b,-.26),i===12?gold:s===1?ruby:wine);
+   quad(cloth,at(a,.26),at(a,.31),at(b,.31),at(b,.26),i===12?cream:'#ff7151')
+  }
+ }
+ flutter(group,cloth,false);
+ const wave=group.userData.tick;
+ group.userData.tick=(t,walking)=>{
+  if(!group.visible)return;
+  wave(t,walking);
+  gaze.scale.y=1-.972*Math.max(0,1-Math.abs(t%4.38-3.91)*12);
+  skull.rotation.y=(walking?.036:.164)*sin(t*1.42);
+  torso.position.y=.029*sin(t*2.55);
+  for(let j=0;j<2;j++)knees[j].rotation.x=walking?Math.max(0,legs[j].rotation.x)*.52:0
+ };
  return {group,legs,arms}
 }
 

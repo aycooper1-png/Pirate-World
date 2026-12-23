@@ -1,5 +1,7 @@
 # Independent comparison of the island revisions
 
+For the later artwork pass see the [illustration grades](ART-VERDICT.md).
+
 **53 A · 66 B · 0 C/D/F in the revised candidate.** I would release the exploration changes, with the civic follow-ups below. The grades measure the change from [214ac91](https://github.com/aycooper1-png/Pirate-World/commit/214ac91857ea94fbd3bac5822890d228114dbe2b). They do not rate the finished islands as uniformly excellent. See [the original triage](CURATION.md) for what still merits a redesign.
 
 I set the threshold before reviewing the revision. An A requires several meaningful improvements. A B requires at least one. Cosmetic variations alone earn C, unchanged experiences D and regressions F. Return C through F to the designer. I count a coherent local encounter with a reachable viewpoint and recorded discovery as **one** improvement. A new name, color or unused pairing earns no credit. A grades additionally identify a connection to a working port or the Ring circuit, a repaired approach, or at least three corrected foundations. Each Ring stop now serves a common travel goal. Players can visit out of order. The circuit does not simulate navigation challenges.

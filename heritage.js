@@ -136,6 +136,10 @@ export function building(B,b,X,Y,Z,yaw,k,detail,civic=false,role='house'){
  box(wall,0,H/2,0,15,H,14);
  const overhang=b.wet?10.3:9;
  if(detail){
+  // Warm stone skirt and cool reflected soffit, wrapping all four walls.
+  box(beam,0,.72,0,15.45,1.44,14.44);
+  box(b.cold?'#dee9f5':edge,0,1.46,0,15.66,.22,14.67);
+  box(beam,0,H-.33,0,15.93,.49,14.83);
   for(let j=0;j<floors;j++){
    const h=j*8+4;
    if(j)box(beam,0,h-4,0,15.4,.55,14.4);
@@ -143,7 +147,31 @@ export function building(B,b,X,Y,Z,yaw,k,detail,civic=false,role='house'){
     const w=is('loft','white')?4.35:is('sahel','pueblo','nile','andean','sumer','babel')?1.5:3.1;
     box(beam,s*4.65,h,7.11,w+.6,4.45,.33);
     box(mood.power>.35?sun:b.dry?dark:(j+b.id)%2?sun:'#6fb5cf',s*4.65,h,7.34,w,3.9,.19);
-    box(beam,s*7.6,h,0,.4,4.5,w+.5);box(dark,s*7.85,h,0,.2,3.9,w);
+    // Recessed side bays. A pale sky reflected over the shaded lower
+    // pane, overhanging lintel, painted cross rail and deep sill.
+    const side=(a,r,t)=>[s*a,h+r,t];
+    const bay=(a,v0,v1,y0,y1,c)=>panel(c,side(a,y0,v0),side(a,y1,v0),side(a,y0,v1),side(a,y1,v1));
+    const span=w*.56;
+    box(beam,s*7.6,h,0,.4,4.5,w+.5);
+    const glass=b.cold?'#b8dceb':b.dry?'#364461':'#517796';
+    bay(7.83,-span,span,-1.94,1.94,dark);
+    bay(7.85,-span+.15,span-.15,-1.45,1.81,glass);
+    tri(b.dry?'#825943':'#b4d9e2',side(7.88,1.8,-span+.16),side(7.88,.16,-span+.16),side(7.88,1.8,span-.16));
+    bay(7.91,-.093,.093,-1.93,1.92,beam);
+    bay(7.91,-span,span,.45,.66,beam);
+    if(w>2){
+     box(b.cold?'#f2f4ff':edge,s*7.84,h-2.15,0,1.21,.28,w+1.31);
+     box(beam,s*7.81,h+2.28,0,.96,.43,w+1.1)
+    }
+    if(j===0&&!b.cold&&!b.dry&&is('edo','han','guild','tudor','paraty','salon','colonial','roma')){
+     box(beam,s*8,h-2.51,0,1.26,.76,w+.53);
+     for(let f=0;f<6;f++){
+      const t=(f-2.5)*.56,y=-1.97+sin(X+f)*.24;
+      tri(f%2?'#418457':'#65ad42',side(8.2,-2.12,t-.42),side(8.2,-2.15,t+.41),side(8.65,y+.59,t));
+      tri(f%3?'#ff6277':'#ffc358',side(8.73,y,t-.29),side(8.73,y+.37,t+.24),side(8.73,y-.24,t+.17))
+     }
+    }
+
     box(beam,s*4,h,-7.15,w,4,.45);
     if(w>2)box(beam,s*4.65,h,7.5,.25,4,.2);
     if(is('tudor','guild','edo','han','loft','rus','colonial','salon'))box(beam,s*7.2,h,7.12,.55,9,.62)

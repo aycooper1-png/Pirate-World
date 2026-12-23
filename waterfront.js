@@ -127,17 +127,71 @@ function resident(Batch,i,b,kind){
  const girth=kind==='broad'?1.62:kind==='slender'?.68:small?1.25:1;
  const legs=kind==='stride'?4.9:small?1.29:horse?2.65:1.8;
  const shift=legs-1.8+(horse?.65:0),arm=kind==='reach'?2.98:1.4;
- const put=(form,c,x,y,z,...dims)=>B.part(form,c,x,y+shift,z,...dims);
- put('cliff',coat,0,2.71,0,.93*girth,2.37,.72*girth);
- if(kind==='broad')put('round',coat,0,2.81,0,1.59,1.23,1.34);
- put('cylinder',timber,0,2.32,0,.98*girth,.28,.81*girth);
- put('ball',brass,0,2.32,.84*girth,.24,.19,.1);
- put('round',skin,0,4.57,0,.91,.97,.88);
- put('ball',fish?'#126c79':hair,0,5.12,-.15,1.08,.72,1.03);
- put('cylinder',cream,0,3.87,0,.83,.25,.75);
+ // Small front-facing marks use six triangles. Limbs share their ends
+ // with the shoulder, glove or boot, so the internal caps can be omitted.
+ const put=(shape,c,x,y,z,w,h,d)=>{
+  if(shape==='ball'&&z>.5&&w<.34&&d<.17){
+   const pt=a=>[x+w*cos(a),y+shift+h*sin(a),z];
+   for(let j=0;j<6;j++)B.tri([x,y+shift,z+d],pt(j*PI/3),pt((j+1)*PI/3),c)
+  }else B.part(shape,c,x,y+shift,z,w,h,d)
+ };
+ const tube=(c,a,b,r)=>{
+  let p=[a[0]+r,a[1],a[2]],q=[b[0]+r,b[1],b[2]];
+  for(let j=1;j<=6;j++){
+   const u=r*cos(j*PI/3),v=r*sin(j*PI/3);
+   const m=[a[0]+u,a[1],a[2]+v],n=[b[0]+u,b[1],b[2]+v];
+   B.tri(p,m,q,c);B.tri(q,m,n,c);p=m;q=n
+  }
+ };
+ // Tapered panels share the resident's single draw call, including the
+ // cloth trim. Each row gives height, half width, depth and next panel dye.
+ const dye=['#d4495e','#4677b4','#309588','#ec9051','#8063a7'][(i+b.id)%5];
+ const lining=['#512c51','#263969','#205561','#874248','#423567'][(i+b.id)%5];
+ const lock=fish?'#205167':hair;
+ const ribbon=['#ffbe60','#fff1c8','#f9ae9a','#acebee'][(i+b.style)%4];
+ const iris=fish?'#1a9898':b.cold?'#5585b9':i%2?'#3e908b':'#ab633c';
+ const form=(rows,n=8)=>{
+  for(let j=1;j<rows.length;j++){
+   const edge=([h,w,d],a)=>[w*sin(a),h+shift,d*cos(a)];
+   const lo=rows[j-1],hi=rows[j];
+   let a=edge(lo,0),b=edge(hi,0);
+   for(let l=1;l<=n;l++){
+    const angle=2*PI*l/n,c=edge(lo,angle),d=edge(hi,angle);
+    B.tri(a,c,b,lo[3]);B.tri(c,d,b,lo[3]);a=c;b=d
+   }
+  }
+ };
+ const fold=(c,a,m,e)=>B.tri([a[0],a[1]+shift,a[2]],[m[0],m[1]+shift,m[2]],[e[0],e[1]+shift,e[2]],c);
+ const hem=horse?2.1:small?1.65:b.cold?1.29:1.5;
+ const cut=girth*(i%3===1?1.13:1);
+ form([[hem,cut,.79*girth,lining],[hem+.11,cut,.8*girth,ribbon],
+  [hem+.19,.98*cut,.79*girth,dye],[2.22,.78*girth,.67*girth,lining],
+  [2.5,.76*girth,.66*girth,dye],[3.23,.93*girth,.71*girth,dye],[3.58,.74*girth,.5*girth,cream],
+  [3.84,.26,.27]]);
+ if(kind==='broad')put('round',dye,0,2.88,0,1.54,.91,1.2);
+ put('ball',brass,0,2.36,.69*girth,.21,.17,.12);
+ // A folded neckerchief, with a padded collar in cold regions.
+ put('ball',b.cold?cream:lining,0,3.64,0,b.cold?1.06:.85,b.cold?.37:.24,.77);
  for(const s of [-1,1]){
-  put('ball',ink,s*.31,4.56,.8,.092,.16,.086);
-  put('ball',cream,s*.29,4.61,.872,.042,.054,.032);
+  fold(ribbon,[s*.87*girth,3.58,.4],[s*.44*girth,3.67,.72],[0,3.13,.78*girth]);
+  fold(cream,[s*.44*girth,3.67,.72],[0,3.55,.79],[0,3.13,.78*girth]);
+  fold(ribbon,[0,3.22,.79*girth],[s*.25,2.77,.77*girth],[s*.07,2.87,.8*girth])
+ }
+ put('ball',brass,0,3.2,.84*girth,.17,.17,.12);
+ // Layered eye paintings sit just proud of the cheek. Off-center
+ // catchlights stay on the same side of both irises.
+ put('round',skin,0,4.61,.04,1.02,1,.97);
+ put('round',lock,0,5.18,-.22,1.15,.85,1.07);
+ for(const s of [-1,1]){
+  put('ball',skin,s*.96,4.44,0,.17,.26,.16);
+  put('ball',cream,s*.37,4.52,.92,.238,.241,.084);
+  put('ball','#282139',s*.349,4.54,.997,.165,.222,.058);
+  put('ball',iris,s*.349,4.456,1.032,.124,.113,.039);
+  put('ball','#fffdf0',s*.349-.047,4.623,1.054,.068,.079,.025);
+  fold('#291e30',[s*.15,4.675,1.042],[s*.66,4.73,.978],[s*.435,4.82,1.028]);
+  put('ball',palette===1?'#9d5257':'#e98c82',s*.61,4.275,.73,.132,.064,.053);
+  fold(lock,[s*.66,5.36,.65],[s*1.063,5.12,.27],[s*.865,4.24,.59]);
+  fold(lock,[s*.66,5.36,.65],[s*.865,4.24,.59],[s*.73,4.81,.76]);
   if(fish){
    for(let j=0;j<3;j++){
     const h=4.23+shift+j*.26;
@@ -148,6 +202,15 @@ function resident(Batch,i,b,kind){
    B.tri([0,2+shift,-2.1],[s*1.05,2.4+shift,-3.18],[0,2.06+shift,-2.93],skin)
   }
   if(big||small||horse)put('ball',brass,s*.89,3.55,0,.42,.29,.51)
+ }
+ if(!small&&!big){
+  fold('#773e50',[-.166,4.152,.907],[0,4.083,.913],[.166,4.152,.907]);
+  for(let j=-2;j<=2;j++){
+   const x=j*.345,tip=x-.19+i%3*.10,z=1.08-x*x*.54;
+   fold(lock,[x-.27,5.41,z-.13],[x+.28,5.41,z-.13],[tip,4.88+(j%2)*.075,z]);
+   fold(i%2?'#956962':'#977257',[x-.18,5.28,z-.052],[x+.02,5.28,z-.052],[tip,5.12,z+.02])
+  }
+  if(i%3===2&&!fish&&kind!=='plume')put('round',lock,0,4.51,-.85,1.05,1.21,.57)
  }
  if(kind==='plume'){
   for(const s of [-1,1])for(let j=0;j<5;j++){
@@ -174,15 +237,20 @@ function resident(Batch,i,b,kind){
   put('cone','#ed6345',0,5.65,0,.43,1.37,.65);
   put('ball',skin,0,2.16,-1.38,.49,.51,1.37)
  }else if(big||small){
-  put('ball',hair,0,4.08,.68,.78,.75,.41);
-  put('ball',skin,0,4.38,.91,.29,.22,.22);
+  put('round',hair,0,3.99,.66,.79,.62,.47);
+  put('ball',skin,0,4.26,.97,.23,.17,.19);
   put('cliff',small?'#344e6c':'#743957',0,5.39,0,1.08,.66,1.01);
   put('cylinder',brass,0,5.17,0,1.12,.15,1.08);
   if(big)for(const s of [-1,1])put('cone',cream,s*.85,5.83,0,.24,1.26,.24);
   else put('ball','#ffdd59',0,5.49,1,.28,.27,.16)
- }else if(i%2){
+ }else if(b.cold){
+  put('round',dye,0,5.56,-.13,1.14,.72,1.05);
+  put('ball',cream,0,6.22,-.13,.32,.35,.31);
+  put('cylinder',cream,0,5.23,0,1.17,.24,1.15)
+ }else if(i%2||b.dry){
   put('cylinder','#d49c4e',0,5.26,0,1.53,.16,1.53);
-  put('cone','#fabf63',0,5.75,0,1.18,1,1.18)
+  put('cone','#fabf63',0,5.94,0,1.38,1.4,1.38);
+  put('cylinder',dye,0,5.41,0,1.18,.16,1.18)
  }
  if(horse){
   B.part('round',hoof,0,2.78,-1.46,1.06,1.08,2.43);
@@ -197,15 +265,21 @@ function resident(Batch,i,b,kind){
  for(const s of [-1,1]){
   for(const z of horse?[0,-3]:[0]){
    const x=s*(horse?.64:.4*girth),c=horse?hoof:ink;
-   B.bar(c,[x,legs,z],[x,.31,z],.28);
+   tube(c,[x,legs,z],[x,.31,z],horse?.28:.265);
+   if(!horse){
+    tube(timber,[x,.20,z],[x,.79,z],.316);
+    B.part('ball',ribbon,x,.79,z,.346,.097,.351)
+   }
    B.part('ball',horse?ink:timber,x,.24,z+.1,.36,.28,.52);
    if(horse)B.part('ball',cream,x,.68,z,.3,.32,.32);
    mark(z?-s:s,legs,z)
   }
   const x=-s*girth,y=3.57+shift;
-  B.bar(coat,[x*.74,y,0],[x*1.13,y-arm*.72,0],.34);
-  B.bar(skin,[x*1.13,y-arm*.72,0],[x*1.15,y-arm,.2],.235);
-  B.part('ball',skin,x*1.15,y-arm,.2,.32,.34,.32);
+  B.part('ball',dye,x*.84,y-.24,0,.406,.408,.416);
+  tube(dye,[x*.81,y-.17,0],[x*1.13,y-arm*.72,0],.31);
+  B.part('ball',ribbon,x*1.11,y-arm*.7,0,.38,.151,.362);
+  tube(skin,[x*1.13,y-arm*.72,0],[x*1.15,y-arm,.2],.235);
+  B.part('ball',b.cold?lining:skin,x*1.15,y-arm,.2,.302,.357,.289);
   mark(s,y,0)
  }
  const mesh=B.finish(),mat=mesh.material.clone(),angle={value:0};

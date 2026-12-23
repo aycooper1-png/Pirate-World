@@ -2,6 +2,12 @@
 
 [Play Pirate World](https://aycooper1-png.github.io/Pirate-World/) or [open the illustrated title screen](https://aycooper1-png.github.io/Pirate-World/title.html).
 
+## Illustrated world
+
+[Drag the before-and-after slider](https://aycooper1-png.github.io/Pirate-World/gallery/) across five matched frames. The gallery loads separately from the game. Try Glass Harbor for the redesigned traveler, Brasshorn for centaur portraits and Little Pearl for moving sea foam. The 3D renderer uses cel shading, distance-sensitive ink, layered clouds and painted surfaces. The overhead fallback keeps its existing style.
+
+See the [design brief](ART-DIRECTION.md), [street review](ART-CIVIC.md) and [island grades](ART-VERDICT.md). To reproduce the gallery locally, place the original 6c22365 checkout in a sibling directory named `v15` and this version in `pirate`. Serve their parent on localhost port 8721, set `CHROME` as described below and run `node capture.cjs` from `pirate`.
+
 ## Wind spirits
 
 Open **Chart → Field guide**, choose an island and select a landmark to travel there. A star marks the island’s wind spirit. Approach the landmark on foot or by chart to record the stop. The ten Ring islands share one itinerary. The 119 sightings combine 16 spirit designs with different flight patterns. In the overhead fallback the guide records stops without 3D animation.

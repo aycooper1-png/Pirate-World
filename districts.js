@@ -96,6 +96,23 @@ export function buildDistrict(B,b,s,at,r,detail,settlement,plaza){
    for(const v of [-187,187])turret(side*187,v,42,13);
    turret(side*22,187,39,12)
   }
+  // Glazed capstones, raised guard piers and a woven gate crest.
+  if(detail){
+   for(const side of [-1,1]){
+    for(const h of [4,21,23]){
+     box(trim,side*105,base+h,191.1,153,h===21?.64:1.31,.94);
+     box(trim,side*191.1,base+h,0,.94,h===21?.64:1.31,362)
+    }
+    for(let j=0;j<4;j++){
+     const u=side*(48+j*36);
+     box(trim,u,base+10,191,4.7,26,3.5);
+     box(roof,u,base+22,191,6,1.38,4.52);
+     box(accent,u,base+16,192.95,2.76,9,.46);
+     B.tri([x+u-1.38,base+11.5,z+193.2],[x+u,base+8.44,z+193.2],[x+u+1.38,base+11.5,z+193.2],accent);
+     for(const s of [-1,1])B.tri([x+u,base+18,z+193.4],[x+u+s,base+15,z+193.4],[x+u,base+12,z+193.4],s>0?gold:edge)
+    }
+   }
+  }
   box(accent,0,base+24,187,33,14,10);
   box(gold,0,base+25,192,6,7,1)
  }else{

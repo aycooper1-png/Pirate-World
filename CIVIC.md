@@ -1,5 +1,7 @@
 # Civic review of Pirate World
 
+For the later artwork pass see the [street-level art review](ART-CIVIC.md).
+
 ## Findings
 
 | Measure | Before → after |
