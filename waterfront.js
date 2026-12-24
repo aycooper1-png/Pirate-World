@@ -1,3 +1,4 @@
+import {outfit as seaOutfit} from './real-cast/players.js';
 import {outfit} from './painted-cast/players.js';
 import {townBoot} from './outfitter.js';
 import {illuminate} from './starlight.js';
@@ -160,10 +161,11 @@ export function resident(Batch,i,b,kind,guest,site,quality='balanced'){
   [3,18,24,30,36,47,67,78,106].includes(b.id)?2:[1,10,15,22,38,50,54,66,94,98,117].includes(b.id)?1:0;
  const skin=palettes[palette][(i+b.id)%6],hair=guest?.hair||(elder?'#d4cfcc':['#4c2932','#201a34','#984132','#e4ac4d','#323f60','#8a5078'][seed%6]);
  const coat=cloth[(i+b.id)%5],hoof=['#713321','#b36b32','#e4c5a7'][i%3];
- if(Batch.paintedPeople&&!horse){
+ if((Batch.paintedPeople||Batch.realPeople)&&!horse){
+  const dress=Batch.paintedPeople?outfit:seaOutfit;
   const female=guest?!!(guest.style%2):((i+b.id)%2===0);
   const tint=elder?'#9590a1':guest?.hair||['#301e31','#3e2330','#8f4233','#b96b35','#22182c','#301a20'][seed%6];
-  return outfit({hero:false,i,seed,job,elder,youth,kind,guest,rank,east,draped,tailored,rain,rugged,rich,plain,b,base,leather,tile,local,edge,skin,hair:tint,coat,iris:b.cold?'#3178a3':i%2?'#33857a':'#9b5437',look:(seed+3*i)%7,female,quality}).group
+  return dress({hero:false,i,seed,job,elder,youth,kind,guest,rank,east,draped,tailored,rain,rugged,rich,plain,b,base,leather,tile,local,edge,skin,hair:tint,coat,iris:b.cold?'#3178a3':i%2?'#33857a':'#9b5437',look:(seed+3*i)%7,female,quality}).group
  }
  const group=new Group(),B=new Batch();
  const girth=kind==='broad'?1.62:kind==='slender'?.68:small?1.25:horse?1:guest?1:job==='porter'?1.26:job==='watch'?1.17:[.89,1,1.13,.96,1.24][seed%5];

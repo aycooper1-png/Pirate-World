@@ -1,3 +1,4 @@
+import {captain as seaCaptain} from './real-cast/players.js';
 import {captain} from './painted-cast/players.js';
 import {seaBoot} from './outfitter.js';
 // The wayfarer's gold compass is repeated on the stern and the sail.
@@ -33,6 +34,7 @@ function flutter(group,B,flag){
 
 export function character(Batch,T){
  if(Batch.paintedPeople)return captain();
+ if(Batch.realPeople)return seaCaptain();
  const group=new T.Group(),mantle=new T.Group(),legs=[],arms=[],knees=[],elbows=[];
  // Move the pelvis above the midpoint of the figure. Fit the hat and
  // the shoulders independently so the camera framing stays unchanged.

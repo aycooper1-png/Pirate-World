@@ -8,7 +8,7 @@ Painted trees use tapered branches and clusters of painted leaves and blossoms. 
 
 Painted uses the tricorn captain and fully rigged townspeople and travelers. The captain’s hat and hair turn with her head. Residents carry the tools and colors of their trades. The centaurs and alien envoys retain their own models.
 
-Realistic adds photographed ground, brick, stone and bark, photographed leaves on grown trees, and a natural sky, sea and light. It retains its existing character models. Geography, animals, boats and saves are the same in both looks. It costs roughly twice as much per frame as Painted, so choose **Graphics · Lite** if it stutters. Painted loads none of the new pictures. See the [independent review](REALISM-REVIEW.md).
+Realistic adds photographed ground, brick, stone and bark, photographed leaves on grown trees, and a natural sky, sea and light. The current Realistic graphics are a work in progress. This character draft adds a bearded captain and refines hair, clothing fit and proportions for residents and travelers. See [character notes](CAST.md#realistic-characters). Geography, animals, boats and saves are the same in both looks. It costs roughly twice as much per frame as Painted, so choose **Graphics · Lite** if it stutters. Painted loads none of the new pictures. See the [independent review](REALISM-REVIEW.md).
 Realistic vegetation includes jointed bamboo, palm fronds, ribbed cacti, gilled mushrooms, exposed roots and ground plants on the terrain slope. Compare [Orchid House before](gallery/bamboo-v23.jpg) and [after](gallery/bamboo-v24.jpg). Run `node vegetation-test.cjs` for mesh checks. See `wild-plants.js` for the procedural species.
 
 

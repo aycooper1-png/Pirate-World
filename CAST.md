@@ -25,6 +25,14 @@ node cast-test.cjs
 
 ## Painted characters
 
-The Painted captain and biped residents use original models from `painted-cast/`. The mesh, joints, garment construction and procedural face atlas are local. Each actor uses one skinned mesh. Hair and headwear share the head joint. The scene clock drives idle and travel poses. Centaurs, alien envoys and all Realistic actors retain their existing rendering path.
+The Painted captain and biped residents use original models from `painted-cast/`. The mesh, joints, garment construction and procedural face atlas are local. Each actor uses one skinned mesh. Hair and headwear share the head joint. The scene clock drives idle and travel poses. Centaurs and alien envoys retain their own rendering paths.
 
-Run `node painted-people-test.cjs` to check both look selections, finite geometry, skeleton indices and movement for the captain and 36 resident variants.
+Run `node painted-people-test.cjs` to check the Painted and fallback paths, finite geometry, skeleton indices and movement for the captain and 36 resident variants.
+
+## Realistic characters
+
+This is an interim release. The Realistic art direction and broader graphics updates remain open for further refinement. Use this draft as the baseline for the next visual review.
+
+The Realistic captain, townspeople and travelers use the models in `real-cast/`. Their tapered locks, beard, fitted headwear, layered sleeves and joint proportions were reviewed in motion. The alternate Corsair and the greeting study remain available for model tests. The live game uses the bearded captain.
+
+Run `node players-test.cjs` for both captain models and 36 resident variants. Check the green work shirt from behind during a stride and the hood and shoulder armor during greetings. The sampled views passed review. Frame rates on physical phones remain unmeasured for this draft.

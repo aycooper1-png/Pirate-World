@@ -58,7 +58,7 @@ function verify(g){
  m.geometry.dispose();m.material.dispose()
 }
 verify(character(B,{}).group);
-// Realistic and the specialized centaur must still use the old geometry.
+// Unflagged batches and specialized centaurs still use the legacy geometry.
 // Stop at the first Batch operation, before any legacy rendering is needed.
 const sentinel=new Error('legacy batch');
 class Probe{
@@ -66,9 +66,11 @@ class Probe{
  constructor(){throw sentinel}
 }
 class Horse extends Probe{static paintedPeople=true}
+class RealHorse extends Probe{static realPeople=true}
 const town={id:0,culture:'edo',style:0};
 assert.throws(()=>resident(Probe,0,town,'human'),e=>e===sentinel);
 assert.throws(()=>resident(Horse,1,town,'centaur'),e=>e===sentinel);
+assert.throws(()=>resident(RealHorse,1,town,'centaur'),e=>e===sentinel);
 assert.throws(()=>character(Probe,require('three')),e=>e===sentinel);
 for(const [j,kind] of families.entries())for(let k=0;k<3;k++){
  const b={id:j,culture:outfits[(j+k)%outfits.length],style:j,cold:j===3};
