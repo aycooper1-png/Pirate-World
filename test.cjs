@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await p.goto('http://127.0.0.1:8765/?flat=1');
   const place=name=>p.waitForFunction(name=>$('place').textContent===name,name,{timeout:6000});
   await place('Petalwind');
-  assert.equal(await p.isVisible('#pad'),false);
+  assert.ok(await p.isVisible('#pad'));
   // Start a short walk inland from the new coastline, whatever its scale.
   await p.evaluate(()=>{
    const b=worlds[0];let land=b.y,sea=b.y+b.h*1.4;
@@ -18,30 +18,37 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    player.x=b.x;player.y=land-90;dirty=true;
    if(islandAt(player.x,player.y)!==b)throw Error('Shore test must start on land')
   });
-  const x=Math.round(width*.64),y=Math.round(height*.62);
-  const client=await p.context().newCDPSession(p);
-  const touch=(type,yy)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:yy?[{x,y:yy}]:[]});
-  await touch('touchStart',y);await p.waitForSelector('#pad');
+  const physical=([x,y])=>height>width?[width-y,x]:[x,y];
   const box=await p.locator('#pad').boundingBox();
-  assert.ok(Math.hypot(box.x+box.width/2-x,box.y+box.height/2-y)<2);
-  await touch('touchMove',y+70);await place('Open water');await touch('touchEnd');
-  await p.waitForSelector('#pad',{state:'hidden'});
+  const x=box.x+box.width/2,y=box.y+box.height/2;
+  const client=await p.context().newCDPSession(p);
+  const touch=(type,d)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:d==null?[]:[{x:x-(height>width?d:0),y:y+(height>width?0:d)}]});
+  await p.click('#jump');await p.waitForFunction(()=>jumpTime>0);
+  await touch('touchStart',0);await touch('touchMove',60);
+  await place('Open water');await touch('touchEnd');
+  assert.ok(await p.isVisible('#pad'));assert.ok(!await p.isVisible('#jump'));
+  assert.deepEqual(await p.locator('#pad').boundingBox(),box);
   await p.keyboard.down('w');await place('Petalwind');await p.keyboard.up('w');
-  const chart=async()=>{await p.click('#chart');await p.waitForFunction(()=>atlas&&project)};
+  const chart=async()=>{await p.click('#chart');await p.waitForFunction(()=>atlas&&globe&&project?.r);
+   const before=await p.evaluate(()=>longitude);
+   await p.mouse.move(width/2,height/2);await p.mouse.down();
+   await p.mouse.move(width/2+42,height/2+42);await p.mouse.up();
+   await p.waitForFunction(lon=>atlas&&!dirty&&longitude!==lon,before);
+   await p.click('#projection');await p.waitForFunction(()=>!globe&&project?.z)};
   await chart();
   await p.click('#more');await p.waitForFunction(()=>!dirty&&mapZoom>1);
   await p.mouse.move(width/2,height/2);await p.mouse.down();await p.mouse.move(width/2+55,height/2+58);await p.mouse.up();
   assert.ok(await p.evaluate(()=>atlas&&(panX||panY)&&marks.length===worlds.length));
   await p.click('#fit');await p.waitForFunction(()=>!dirty&&mapZoom===1);
   const loc=await p.evaluate(()=>{const {u,v}=marks.find(m=>m.b.name==='Copperlight');return [u,v]});
-  await p.touchscreen.tap(...loc);await place('Copperlight');
+  await p.touchscreen.tap(...physical(loc));await place('Copperlight');
   await chart();
   const projectPoint=({x,y})=>{
    const {cx,cy,z,rotate}=project,u=(x-W/2)*z,v=(y-H/2)*z;
    return {x,y,z,screen:rotate?[cx-v,cy+u]:[cx+u,cy+v]}
   };
   const travel=async(point,name)=>{
-   await p.touchscreen.tap(...point.screen);
+   await p.touchscreen.tap(...physical(point.screen));
    await p.waitForFunction(()=>!atlas);await place(name);
    const error=await p.evaluate(({x,y,z})=>Math.hypot(player.x-x,player.y-y)*z,point);
    assert.ok(error<1.5,'Travel error '+error+' pixels')

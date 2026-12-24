@@ -23,10 +23,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  });
  assert.deepEqual(await advance(),[true,'Petalwind']);
  await p.evaluate(()=>{
-  const send=(type,id,x,y)=>canvas.dispatchEvent(new PointerEvent(type,{pointerId:id,clientX:x,clientY:y,pointerType:'touch'}));
+  const box=pad.getBoundingClientRect();pad.setPointerCapture=()=>{};
+  const send=(type,id,x,y)=>(id===1?pad:canvas).dispatchEvent(new PointerEvent(type,{pointerId:id,clientX:id===1?box.left+box.width/2:x,clientY:id===1?box.top+box.height/2+y-205:y,pointerType:'touch'}));
   const capture=canvas.setPointerCapture;canvas.setPointerCapture=()=>{};
   send('pointerdown',3,90,100);send('pointermove',3,130,240);
-  if(!pad.hidden||!yaw||pointer!==null)throw Error('Upper swipe spawned a stick');
+  if(pad.hidden||!yaw||pointer!==null)throw Error('Upper swipe spawned a stick');
   send('pointerdown',1,90,210);
   if(!drag||pad.hidden)throw Error('Camera-first multitouch failed');
   send('pointerup',3,130,240);send('pointerup',1,90,210);yaw=0;pitch=.185;hold=0;
@@ -41,7 +42,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   if(yaw<=before||yaw>2)throw Error('Automatic pan failed '+JSON.stringify({before,yaw,heading,hold,dx,dy,drag}));
   for(let i=0;i<190&&islandAt(player.x,player.y);i++)step(.05,1750+i*50);
   send('pointerup',1,90,190);canvas.setPointerCapture=capture;
-  if(!pad.hidden)throw Error('Joystick still visible')
+  if(pad.hidden||pointer!==null)throw Error('Fixed joystick lost')
  });
  assert.deepEqual(await advance(),[true,'Open water']);
  await p.keyboard.down('s');
@@ -50,7 +51,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.deepEqual(await advance(),[true,'Petalwind']);
  await p.keyboard.press('v');assert.equal(await p.evaluate(()=>eyes),true);
  await p.mouse.move(160,170);await p.mouse.down();await p.mouse.move(230,170);
- assert.ok(await p.evaluate(()=>dx>.9&&!pad.hidden));await p.mouse.up();
+ assert.ok(await p.evaluate(()=>drag&&dx===0&&!pad.hidden));await p.mouse.up();
  await p.keyboard.press('m');await advance();
  const pos=await p.evaluate(()=>{const {u,v}=marks[0];return [u,v]});
  await p.mouse.click(...pos);assert.deepEqual(await advance(),[true,'Petalwind']);
@@ -60,23 +61,22 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.ok(await p.isVisible('#sail'));
  // Test the stick over open water without obstacles or edge clamping.
  await p.evaluate(()=>{
-  const capture=canvas.setPointerCapture;canvas.setPointerCapture=()=>{};
-  const send=(type,x,y)=>canvas.dispatchEvent(new PointerEvent(type,{pointerType:'touch',pointerId:11,clientX:x,clientY:y}));
-  send('pointerdown',75,220);send('pointermove',79,222);
+  const box=pad.getBoundingClientRect(),x=box.left+box.width/2,y=box.top+box.height/2;
+  const send=(type,u,v)=>pad.dispatchEvent(new PointerEvent(type,{pointerType:'touch',pointerId:11,clientX:x+u,clientY:y+v}));
+  send('pointerdown',0,0);send('pointermove',4,2);
   if(dx||dy)throw Error('Resting thumb drift');
-  send('pointermove',92,220);
+  send('pointermove',13,0);
   if(!(dx>0&&dx<.35))throw Error('Missing fine speed control');
-  send('pointermove',320,220);
-  if(dx<.99||Math.abs(320-baseX-stickRadius)>1)throw Error('Base did not follow swipe');
+  send('pointermove',245,0);
+  if(dx<.99||Math.abs(x-baseX)>1)throw Error('Stick moved');
   for(let i=0;i<80;i++)step(.05,5000+i*50);
   if(Math.abs(yaw-Math.PI/2)>.01||Math.abs(dir)>.01)throw Error('Held sideways input turned continuously');
-  send('pointermove',baseX,160);step(.05,9100);
+  send('pointermove',0,-60);step(.05,9100);
   if(Math.abs(dir)>.02)throw Error('Forward did not follow new camera bearing');
-  send('pointermove',baseX,260);
+  send('pointermove',0,60);
   if(dy<.99)throw Error('Long swipe reversal failed');
   send('pointercancel',0,0);step(.05,9200);
-  if(walking||dx||dy||!pad.hidden)throw Error('Cancelled touch kept moving');
-  canvas.setPointerCapture=capture;
+  if(walking||dx||dy||pad.hidden)throw Error('Cancelled touch kept moving');
  });
  const speeds=await p.evaluate(()=>{
   held.add('w');

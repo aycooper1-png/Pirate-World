@@ -29,19 +29,41 @@ const ocean=document.createElement('canvas');ocean.width=ocean.height=512;
 const water=c.createPattern(ocean,'repeat');
 let dx=0,dy=0,pointer=null,dir=0,gait=0,walking=false,last=0,dirty=true,saveAt=0,touched=false;
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),pad=$('pad');
-function resize(){width=innerWidth;height=innerHeight;pixel=Math.min(2,devicePixelRatio||1);screenCanvas.width=width*pixel;screenCanvas.height=height*pixel;dirty=true}
-resize();addEventListener('resize',resize);
-let baseX=0,baseY=0,stickRadius=0,heading=0,priorInput=null,hold=0;
+const touchGame=typeof navigator!=='undefined'&&navigator.maxTouchPoints>0;
+let sideways=false,jumpTime=0,peekX=0,peekY=0;
+const airtime=.72;
+function jump(){
+ if(!atlas&&!book.open&&!jumpTime&&islandAt(player.x,player.y)){
+  jumpTime=airtime;dirty=true;$('tip').hidden=true
+ }
+}
+function jumpHeight(){
+ const t=jumpTime/airtime;
+ return 4*3.4*t*(1-t)
+}
+function resize(){
+ sideways=touchGame&&innerHeight>innerWidth;
+ document.body.classList.toggle('touchGame',touchGame);
+ document.body.classList.toggle('sideways',sideways);
+ width=sideways?innerHeight:innerWidth;height=sideways?innerWidth:innerHeight;
+ globalThis.pirateViewport={width,height};
+ pixel=Math.min(2,devicePixelRatio||1);screenCanvas.width=width*pixel;screenCanvas.height=height*pixel;dirty=true}
+resize();addEventListener('resize',()=>{stop();resize();project=null});
+function gamePoint(e){
+ if(!sideways)return e;
+ return {clientX:e.clientY,clientY:innerWidth-e.clientX,pointerId:e.pointerId,pointerType:e.pointerType,button:e.button,shiftKey:e.shiftKey,type:e.type}
+}
+let flatBearing=1,baseX=0,baseY=0,stickRadius=0,heading=0,priorInput=null,hold=0;
 const angleDelta=a=>Math.atan2(Math.sin(a),Math.cos(a));
-function releaseStick(){pointer=null;dx=dy=0;pad.hidden=true;priorInput=null;$('knob').style.transform=''}
-function stop(){held.clear();releaseStick();drag=null;walking=false;chartDrag=null;save();dirty=true}
+function releaseStick(){pointer=null;dx=dy=0;pad.hidden=!touchGame;priorInput=null;$('knob').style.transform=''}
+function stop(){flatBearing=1;jumpTime=peekX=peekY=0;held.clear();releaseStick();drag=null;walking=false;chartDrag=null;save();dirty=true}
 addEventListener('blur',stop);addEventListener('pagehide',stop);document.addEventListener('visibilitychange',stop);
 function steer(e){
  const x=e.clientX-baseX,y=e.clientY-baseY,r=stickRadius,l=Math.hypot(x,y);
  const dead=e.pointerType==='mouse'?3:7;
  // Follow an overextended thumb. Reversing never needs a trip back
  // to the original touch point, even after a long swipe.
- if(l>r){
+ if(!touchGame&&l>r){
   baseX=e.clientX-x*r/l;baseY=e.clientY-y*r/l;
   pad.style.left=baseX+'px';pad.style.top=baseY+'px'
  }
@@ -54,7 +76,7 @@ function steer(e){
  const scale=l>dead?Math.min(1,r/l):0;
  $('knob').style.transform='translate('+x*scale+'px,'+y*scale+'px)'
 }
-addEventListener('resize',stop);
+
 function changeZoom(f){zoom=clamp(zoom*f,.5,2);dirty=true}
 $('plus').onclick=()=>changeZoom(1.25);$('minus').onclick=()=>changeZoom(.8);
 // A shared Ring itinerary records the ten separate landfalls. Scenic
@@ -75,7 +97,7 @@ function visitColony(b,view,travel){
  const people=view==='people',heart=view==='heart';
  const s=people?townView(b):b.sites.find(s=>s.kind===(heart?'center':'farm'));
  const broad=['stone','velshari','skaari','choir','arch','rem','thal'].includes(b.alien);
- const distance=(broad?10:8)*Math.max(1,.98*innerHeight/innerWidth);
+ const distance=(broad?10:8)*Math.max(1,.98*height/width);
  const x=b.x+s.x,z=b.y+s.z+(people?45+distance:heart?96:54);
  if(travel)arrive(x,z);else{player.x=x;player.y=z}
  yaw=0;pitch=people?.28+Math.atan((5.5-({stone:2,rem:2.6,thal:2.8}[b.alien]||3.4))/distance):heart?-.045:.045;dir=-Math.PI/2;eyes=!!vista;
@@ -150,7 +172,7 @@ $('guide').onclick=()=>{
  if(vista?.visitors)refreshVisitors();
  $('guide').textContent='Field guide';book.showModal();book.scrollTop=0
 };
-function toggle(){stop();atlas=!atlas;project=null;resetMap();document.body.classList.toggle('atlas',atlas);$('chartlabel').textContent=atlas?'Close':'Chart';dirty=true}
+function toggle(){stop();atlas=!atlas;setProjection(true);document.body.classList.toggle('atlas',atlas);$('chartlabel').textContent=atlas?'Close':'Chart';dirty=true}
 $('chart').onclick=toggle;
 addEventListener('keydown',e=>{
  if(book.open)return;
@@ -158,6 +180,7 @@ addEventListener('keydown',e=>{
  if(atlas&&(e.target===$('voyages')||e.target===$('quality')||e.target===$('style'))&&k!=='escape')return;
  if(k==='m'||(k==='escape'&&atlas)){if(!e.repeat)toggle();return}
  if(atlas)return;
+ if(e.code==='Space'&&!book.open){e.preventDefault();if(!e.repeat)jump();return}
  if(['w','a','s','d','q','e','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();held.add(k)}
  if(k==='+'||k==='=')changeZoom(1.25);if(k==='-')changeZoom(.8);
 });
@@ -250,27 +273,52 @@ function changeView(){
 }
 $('look').onclick=changeView;
 addEventListener('keydown',e=>{if(!e.repeat&&e.key.toLowerCase()==='v')changeView()});
+pad.hidden=!touchGame;
+if(touchGame){
+ $('tip').textContent='Left stick to move · Swipe elsewhere to look';
+ pad.onpointerdown=event=>{
+  if(atlas||pointer!==null)return;
+  const e=gamePoint(event),box=pad.getBoundingClientRect();
+  const center=gamePoint({clientX:box.left+box.width/2,clientY:box.top+box.height/2});
+  baseX=center.clientX;baseY=center.clientY;stickRadius=pad.offsetWidth*.31;
+  pointer=e.pointerId;priorInput=null;pad.setPointerCapture(pointer);steer(e);
+  $('tip').hidden=true
+ };
+ pad.onpointermove=e=>{if(pointer===e.pointerId)steer(gamePoint(e))};
+ pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(pointer===e.pointerId)releaseStick()};
+ $('jump').onpointerdown=e=>{e.preventDefault();jump()};
+ $('jump').onclick=e=>{if(!e.detail)jump()}
+}
 canvas.addEventListener("contextmenu",e=>e.preventDefault());
 for(const surface of [canvas,screenCanvas]){
- surface.onpointerdown=e=>{
+ surface.onpointerdown=event=>{
+  const e=gamePoint(event);
   if(atlas){startMap(e);return}
   // Assign each contact once. Crossing the midpoint never changes its role.
-  const look=(e.pointerType==='touch'&&e.clientY<height/2)||e.button===2||e.button===1||pointer!==null||
+  const look=touchGame||e.pointerType==='touch'||e.button===2||e.button===1||pointer!==null||
     (e.pointerType==='mouse'&&(e.shiftKey||held.size>0));
-  if(look&&(!vista||drag))return;
+  if(look&&(drag||(!vista&&!touchGame)))return;
   surface.setPointerCapture(e.pointerId);$('tip').hidden=true;
   if(look){drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}
   pointer=e.pointerId;baseX=e.clientX;baseY=e.clientY;
   pad.style.left=baseX+'px';pad.style.top=baseY+'px';pad.hidden=false;stickRadius=pad.offsetWidth*.31;priorInput=null;steer(e)
  };
- surface.onpointermove=e=>{
+ surface.onpointermove=event=>{
+  const e=gamePoint(event);
   if(atlas){moveMap(e);return}
   if(e.pointerId===pointer)steer(e);
   if(drag?.id!==e.pointerId)return;
-  yaw+=(e.clientX-drag.x)*.006;pitch=clamp(pitch+(e.clientY-drag.y)*.005,-.58,1.39);
+  if(!vista){
+   peekX=clamp(peekX+e.clientX-drag.x,-width*.36,width*.36);
+   peekY=clamp(peekY+e.clientY-drag.y,-height*.32,height*.32);
+   dirty=true
+  }else{
+   yaw+=(e.clientX-drag.x)*.006;pitch=clamp(pitch+(e.clientY-drag.y)*.005,-.58,1.39);
+  }
   drag.x=e.clientX;drag.y=e.clientY;
  };
- surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=e=>{
+ surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=event=>{
+  const e=gamePoint(event);
   if(atlas){endMap(e);return}
   if(e.pointerId===pointer){releaseStick();dirty=true}
   if(e.pointerId===drag?.id){drag=null;hold=.45}
@@ -295,11 +343,19 @@ function travelFactor(b,x,y,dx,dy){
 }
 function step(dt,time){
  if(atlas)return;
+ if(!vista&&!drag&&(peekX||peekY)){
+  peekX*=Math.exp(-dt*8);peekY*=Math.exp(-dt*8);
+  if(Math.hypot(peekX,peekY)<.4)peekX=peekY=0;
+  dirty=true
+ }
+ if(jumpTime){
+  jumpTime=islandAt(player.x,player.y)?Math.max(0,jumpTime-dt):0;dirty=true
+ }
  let x=dx+down('d','arrowright')-down('a','arrowleft'),y=dy+down('s','arrowdown')-down('w','arrowup');
  const length=Math.hypot(x,y),turn=Number(held.has('e'))-Number(held.has('q'));
  hold=Math.max(0,hold-dt);
  if(vista&&turn){yaw+=dt*1.85*turn;hold=.45}
- if(!length){priorInput=null;if(walking){walking=false;save();dirty=true}return}
+ if(!length){flatBearing=1;priorInput=null;if(walking){walking=false;save();dirty=true}return}
  if(vista){
   // Reorient on intentional direction changes. A steady thumb keeps
   // its world bearing while the camera catches up, even with touch noise.
@@ -317,12 +373,21 @@ function step(dt,time){
    yaw+=clamp(delta*(1-Math.exp(-1.85*dt)),-cap,cap)
   }
  }
+ if(!vista){x*=flatBearing;y*=flatBearing}
  if(!touched){touched=true;$('tip').hidden=true}
  walking=true;dir=Math.atan2(y,x);gait+=dt*14*Math.min(1,length);dirty=true;
  const foot=islandAt(player.x,player.y);
  const boost=sailFast&&!foot?clamp((climateAt(player.x,player.y).offshore-180)/680,0,1):0;
  const v=dt*(foot?(vista?43:105)*travelFactor(foot,player.x,player.y,x/length,y/length):(vista?202:330)*(1+boost*4))/Math.max(1,length);
- const X=clamp(player.x+x*v,0,W),Y=clamp(player.y+y*v,0,H);
+ const next=seaPosition(player.x+x*v,player.y+y*v);
+ if(next.crossed){
+  if(!vista||!vista.blocked(next.x,next.y)){
+   player.x=next.x;player.y=next.y;dir+=PI;
+   if(vista){heading+=PI;yaw+=PI}else flatBearing*=-1
+  }
+  save();return
+ }
+ const X=next.x,Y=next.y;
  if(!vista||!vista.blocked(X,player.y))player.x=X;
  if(!vista||!vista.blocked(player.x,Y))player.y=Y;
  if(time>saveAt){save();saveAt=time+2000}
@@ -331,9 +396,9 @@ function stroke(color,w,...pts){c.beginPath();for(let i=0;i<pts.length;i+=2)c.li
 function fill(color,...pts){c.beginPath();for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.fillStyle=color;c.fill()}
 function oval(x,y,w,h,color){c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,0,0,TAU);c.fill()}
 function avatar(land){
- c.save();c.translate(width/2,height/2);c.lineCap=c.lineJoin='round';
+ c.save();c.translate(width/2+peekX,height/2+peekY);c.lineCap=c.lineJoin='round';
  if(land){
-  oval(0,1,15,5,'#06283466');const f=walking?Math.cos(gait):.72;
+  oval(0,1,15,5,'#06283466');c.translate(0,-jumpHeight()*10);const f=walking?Math.cos(gait):.72;
   for(const [color,w] of [['#fffada',7],['#172436',3.6]]){
    stroke(color,w,-9*f,0,0,-13,9*f,0);stroke(color,w,0,-13,0,-26);stroke(color,w,-10*f,-15,0,-23,10*f,-15)
   }
@@ -357,11 +422,13 @@ function label(s,x,y,size){
 }
 function scene(){
  const {x,y}=player,land=islandAt(x,y),z=zoom*clamp(Math.min(width,height)/610,.71,1.23);
- const left=x-width/2/z,top=y-height/2/z,right=x+width/2/z,bottom=y+height/2/z;
+ const left=x-(width/2+peekX)/z,top=y-(height/2+peekY)/z,right=x+width/2/z,bottom=y+height/2/z;
  c.save();c.scale(z,z);c.translate(-left,-top);
  c.fillStyle=water;c.fillRect(left,top,width/z+2,height/z+2);
- for(let yy of [432*unit,608*unit]){c.fillStyle='#92ebdb30';c.fillRect(0,yy-52,W,104)}
- c.strokeStyle='#ffefbc95';c.setLineDash([12,12]);c.lineWidth=3;c.strokeRect(0,0,W,H);c.setLineDash([]);
+ for(const {low,high} of belts){
+  c.fillStyle='#52ffcd55';c.fillRect(left,low,right-left,high-low);
+  for(const yy of [low,high])stroke('#fff1ab',4/z,left,yy,right,yy)
+ }
  const visible=worlds.filter(b=>b.x+1.24*b.w+90>left&&b.x-1.24*b.w-90<right&&b.y+1.24*b.h+90>top&&b.y-1.24*b.h-90<bottom);
  for(const b of visible){const t=paint(b);c.drawImage(t.img,b.x-t.w/2,b.y-t.h/2,t.w,t.h)}
  c.restore();
@@ -372,9 +439,13 @@ function scene(){
 $('operate').onclick=()=>{if(vista?.action)vista.operate()};
 function hud(x,y,land){
  $('sail').hidden=!!land;
+ $('jump').hidden=!touchGame||!land;
+ if(!land)jumpTime=0;
  if(land&&sailFast)sail(false);
  const sight=land?.sites.find(s=>Math.hypot(x-land.x-s.x,y-land.y-s.z)<(s.kind==='capital'?290:s.kind==='port'?225:158));
- const name=land?land.name:'Open water',region=(!atlas&&vista?.visitor)||(sight?sight.name:regionAt(x,y))+' · '+(land?'On foot':'Sailing');
+ const belt=!land&&beltAt(y);
+ $('location').classList.toggle('still',!!belt);
+ const name=land?land.name:belt?belt.name:'Open water',region=belt?'Still waters · Sailing':(!atlas&&vista?.visitor)||(sight?sight.name:regionAt(x,y))+' · '+(land?'On foot':'Sailing');
  if(vista&&!atlas){
   const button=$('operate');
   if(button.hidden===!!vista.action)button.hidden=!vista.action;
@@ -392,7 +463,13 @@ function hud(x,y,land){
  if(vista)$('compass').style.transform='rotate('+(-yaw)+'rad)';
 }
 let mapZoom=1,panX=0,panY=0,project,chartDrag=null;
+function setProjection(round){
+ globe=round;project=null;resetMap();
+ $('projection').textContent=globe?'Flat map':'Globe'
+}
+$('projection').onclick=()=>setProjection(!globe);
 function showLocal(){
+ setProjection(false);
  const b=islandAt(player.x,player.y),rotate=height>width*1.17;
  const aw=rotate?height-124:width-24,ah=rotate?width-24:height-124;
  const z=b?Math.min(aw/b.w,ah/b.h)/2.55:Math.min(aw,ah)/7500;
@@ -401,9 +478,11 @@ function showLocal(){
  panX=rotate?dy:-dx;panY=rotate?-dx:-dy;dirty=true
 }
 $('local').onclick=showLocal;
-function resetMap(){mapZoom=1;panX=panY=0;chartDrag=null;dirty=true}
+function resetMap(){
+ longitude=player.x/W*TAU;tilt=clamp(latitude(player.y)*.48,-.44,.44);
+ mapZoom=1;panX=panY=0;chartDrag=null;dirty=true}
 function zoomMap(m){
- const old=mapZoom;mapZoom=clamp(mapZoom*m,1,700);
+ const old=mapZoom;mapZoom=clamp(mapZoom*m,1,globe?12:700);
  panX*=mapZoom/old;panY*=mapZoom/old;dirty=true
 }
 $('fit').onclick=resetMap;$('more').onclick=()=>zoomMap(1.6);$('less').onclick=()=>zoomMap(1/1.6);
@@ -415,7 +494,7 @@ function arrive(x,y){
  yaw=b?.port?.sign===-1&&Math.abs(y-b.y-b.port.z)<150?Math.PI:0;pitch=.185;hold=0;dir=-Math.PI/2;
  toggle();
  const post=$('postcard');post.replaceChildren();
- const line=document.createElement('small');line.textContent=b?.culture?b.tradition+" · "+b.ecology:regionAt(x,y);
+ const line=document.createElement('small');line.textContent=b?.culture?b.tradition+" · "+b.ecology:beltAt(y)?.name||regionAt(x,y);
  post.append(line,b?b.name:'Open water');post.classList.remove('arrive');void post.offsetWidth;post.classList.add('arrive');
  $('tip').hidden=true
 }
@@ -437,18 +516,26 @@ $('voyages').onchange=e=>{
 function startMap(e){
  if(chartDrag||!project||e.clientY<59||e.clientY>height-49)return;
  screenCanvas.setPointerCapture(e.pointerId);
- chartDrag={id:e.pointerId,x:e.clientX,y:e.clientY,px:panX,py:panY,moved:false}
+ chartDrag={id:e.pointerId,x:e.clientX,y:e.clientY,px:panX,py:panY,longitude,tilt,moved:false}
 }
 function moveMap(e){
  const g=chartDrag;if(g?.id!==e.pointerId)return;
  let x=e.clientX-g.x,y=e.clientY-g.y;
  if(Math.hypot(x,y)>7)g.moved=true;
+ if(g.moved&&globe){
+  longitude=g.longitude-x/project.r;tilt=clamp(g.tilt+y/project.r,-PI/2,PI/2);dirty=true;return
+ }
  if(g.moved){panX=g.px+x;panY=g.py+y;dirty=true}
 }
 function endMap(e){
  if(chartDrag?.id!==e.pointerId)return;
  const g=chartDrag;chartDrag=null;
  if(g.moved||e.type!=='pointerup'||!project)return;
+ if(globe){
+  const point=globePick((g.x-project.cx)/project.r,(g.y-project.cy)/project.r);
+  if(point)arrive(...point);
+  return
+ }
  const {cx,cy,z,rotate}=project,u=(g.x-cx)/z,v=(g.y-cy)/z;
  const x=W/2+(rotate?v:u),y=H/2+(rotate?-u:v);
  // A labeled local icon is a scenic viewpoint. Bare chart stays exact.
@@ -463,6 +550,7 @@ function endMap(e){
 }
 function chart(){
  marks=[];
+ if(globe)return drawGlobe();
  c.fillStyle='#0a2c3b';c.fillRect(0,0,width,height);
  const rotate=height>width*1.17,aw=rotate?height-124:width-24,ah=rotate?width-24:height-124;
  const z=Math.min(aw/W,ah/H)*mapZoom;
@@ -475,7 +563,11 @@ function chart(){
  c.save();c.translate(cx,cy);if(rotate)c.rotate(PI/2);c.scale(z,z);c.translate(-W/2,-H/2);
  c.fillStyle='#edd19b';c.fillRect(0,0,W,H);c.strokeStyle='#b78b4c';c.lineWidth=5/z;c.strokeRect(0,0,W,H);
  c.beginPath();c.rect(0,0,W,H);c.clip();
- c.fillStyle='#c68e5145';c.fillRect(0,432*unit,W,176*unit);
+ c.fillStyle='#c68e5145';c.fillRect(0,belts[0].high,W,belts[1].low-belts[0].high);
+ for(const {low,high} of belts){
+  c.fillStyle='#65d6bf';c.fillRect(0,low,W,high-low);
+  for(const yy of [low,high])stroke('#176568',1.4/z,0,yy,W,yy)
+ }
  c.strokeStyle='#7e582826';c.lineWidth=.8/z;
  for(let i=0;i<W;i+=unit*70){c.beginPath();c.moveTo(i,0);c.lineTo(i,H);c.moveTo(0,i);c.lineTo(W,i);c.stroke()}
  for(const b of worlds){
@@ -515,7 +607,13 @@ function chart(){
   if(optional&&(used.some(q=>q[0]<rect[2]&&q[2]>rect[0]&&q[1]<rect[3]&&q[3]>rect[1])||rect[0]<10||rect[2]>width-10||rect[1]<55||rect[3]>height-32))return;
   used.push(rect);c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#f4ddad';c.strokeText(n,u,v);c.fillStyle='#56341f';c.fillText(n,u,v);
  }
- for(const [x,y,n] of [[295,404,'Boreal Sea'],[1070,404,'Dawn Sea'],[306,643,'Dusk Sea'],[1056,647,'Marigold Sea']]){
+ for(const {low,high,name} of belts){
+  const [u,v]=pos(W*.5,(low+high)/2);
+  c.save();c.translate(u,v);if(rotate)c.rotate(PI/2);
+  c.font='bold 12px Georgia';c.textBaseline='middle';c.fillStyle='#073e47';
+  c.lineWidth=3;c.strokeStyle='#adffed';c.strokeText(name,0,0);c.fillText(name,0,0);c.restore()
+ }
+ for(const [x,y,n] of [[295,382,'Boreal Sea'],[1070,382,'Dawn Sea'],[306,668,'Dusk Sea'],[1056,668,'Marigold Sea']]){
   const [u,v]=pos(x*unit,y*unit),size=clamp(z*3800,12,22);textAt(n,u,v,'italic bold '+size+'px Georgia',size)
  }
  for(const b of worlds){

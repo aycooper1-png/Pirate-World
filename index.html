@@ -103,6 +103,36 @@ svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke
 </select>
 <div hidden id="voice"></div>
 <button id="operate" hidden></button>
+<style>
+#projection{display:none;position:absolute;right:var(--edge);top:calc(var(--top) + 104px);font-size:14px;min-height:38px;padding:0 12px}
+.atlas #projection{display:flex}
+#location.still{background:#063d49ed;border-color:#91ffe2}
+.still #region{color:#94ffe3}
+</style>
+<style>
+#jump{display:none}
+.touchGame{--edge:max(16px,env(safe-area-inset-left),env(safe-area-inset-right));--stick:clamp(94px,32vmin,144px)}
+.touchGame:not(.atlas) #pad{pointer-events:auto;transform:none;left:calc(var(--edge) + 9px);bottom:calc(var(--bottom) + 7px);width:var(--stick);top:auto}
+.touchGame #pad svg{pointer-events:none}
+.touchGame:not(.atlas) #jump:not([hidden]){position:absolute;display:flex;flex-direction:column;gap:0;right:calc(var(--edge) + 10px);bottom:calc(var(--bottom) + 9px);width:clamp(68px,21vmin,94px);aspect-ratio:1;border-radius:50%;font-size:15px;background:radial-gradient(circle at 45% 22%,#347990,#0b3449 70%);touch-action:none}
+#jump:active{filter:brightness(1.4)}
+.touchGame #tools{bottom:calc(var(--bottom) + clamp(68px,21vmin,94px) + 22px);grid-auto-flow:column;gap:5px}
+.touchGame #sail{left:calc(var(--edge) + var(--stick) + 28px);font-size:14px}
+.touchGame #tip,.touchGame #voice,.touchGame #operate{max-width:calc(100vmax - 330px);pointer-events:none}
+.touchGame #operate{pointer-events:auto}
+.touchGame:has(#sail:not([hidden])) #tip{display:none}
+#location,#postcard,#voice,#tip{pointer-events:none}
+body.sideways{position:fixed;inset:0 auto auto 0;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);width:100dvh;height:100vw;--edge:max(16px,env(safe-area-inset-top),env(safe-area-inset-bottom));--bottom:14px}
+.sideways canvas{position:absolute;width:100%;height:100%}
+.sideways #location{max-width:46%}
+.sideways #chartTools{left:auto;right:12px}
+.sideways #voyages{max-width:35dvh}
+.sideways #postcard{max-width:90dvh}
+.sideways #book{transform:rotate(90deg);max-height:88vw;width:min(420px,88dvh);max-width:88dvh}
+@media(max-height:320px){.touchGame #tools button{min-width:36px;min-height:36px}}
+</style>
+<button id="jump" hidden aria-label="Jump" title="Jump (Space)"><svg viewBox="0 0 24 24"><path d="M4 13L12 5L20 13M12 5V20"/></svg>Jump</button>
+<button id="projection">Flat map</button>
 <button id="guide">Field guide</button>
 <dialog id="book" aria-label="Island field guide">
 <header><div><small id="tally"></small><h2 id="chapter"></h2></div><button id="shut" aria-label="Close field guide">✕</button></header>
@@ -115,6 +145,7 @@ svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke
 </dialog>
 <script src="seas.js?v=22"></script>
 <script src="discoveries.js?v=22"></script>
-<script src="world.js?v=33"></script>
-<script src="voyage.js?v=22"></script>
+<script src="world.js?v=34"></script>
+<script src="globe.js?v=1"></script>
+<script src="voyage.js?v=24"></script>
 </html>

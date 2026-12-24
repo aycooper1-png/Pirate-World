@@ -1,5 +1,11 @@
 # Pirate World
 
+## Globe and Stillwater Belts
+
+Open Chart (M) and drag to spin the globe. Tap the visible hemisphere to travel, use + and − to zoom, or Fit to return to your meridian. Flat map shows every island at once. Local opens the detailed chart. The mint bands with gold edges mark the North and South Stillwater Belts around the Gilded Run. Crossing a belt changes the sailing location display. Sail speeds are unchanged.
+
+East and west join. Crossing either pole turns the heading by half a turn and moves to the opposite meridian. The globe uses an orthographic projection of the original survey. Local terrain and distances still use the original planar coordinates. Run `node globe-test.cjs` for coordinate and boundary checks.
+
 ## Two looks
 
 Open **Chart → Look** to switch between **Painted** (the default) and **Realistic**. The page reloads and you stay where you were. The choice is remembered on this device when the browser allows it. Add `&look=real` or `&look=painted` to any link to show one look without changing the saved choice.
@@ -75,7 +81,7 @@ In 3D, each island has three regions. Open **Chart → Local** for the current r
 
 The gradients in realms.js use island coordinates. Their widths scale with island size. They affect sunlight, haze, the sky, plants, relief, architecture and wildlife. The update preserves the movement controls and saved locations.
 
-- On touchscreens, start a drag in the bottom half to move or the top half to look around. Each finger keeps its role until lifted. Release to hide the joystick. Hold a second finger to keep the camera steady or drag it to look around. As you travel, the camera eases back behind you after you let go.
+- Hold the phone sideways. If the browser stays in portrait, the game rotates clockwise inside it. Use the fixed lower-left stick to move. Drag anywhere else on the world to look around, including while steering. In overhead mode, drag to pan and release to recenter. Tap Jump at the lower right on land or use Space. Buildings remain solid during jumps.
 - On a computer, drag with the left mouse button or use WASD or the arrows. Right-drag to look around. Q and E turn the view. Use V or the eye button for first person.
 - Walk onto water to board the boat and sail ashore to disembark. Choose **Fast sail** or press F to sail up to five times faster offshore. The boat slows near shore and disembarking resets the toggle.
 - Open Chart or press M. Tap land or water to travel immediately. A solid landmark can shift your landing to the nearest clear ground. Zoom and drag the chart for precision or choose a name in Find an island. Choose **Local** for an island map. Tap a district or landmark dot for a view on approach, then explore on foot. **Fit** restores the world view. In portrait, north points right.
