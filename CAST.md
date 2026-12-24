@@ -22,3 +22,9 @@ node cast-export.mjs ../sourcepack/public/models > /tmp/parts.js
 cmp /tmp/parts.js cast-data.js
 node cast-test.cjs
 ```
+
+## Painted characters
+
+The Painted captain and biped residents use original models from `painted-cast/`. The mesh, joints, garment construction and procedural face atlas are local. Each actor uses one skinned mesh. Hair and headwear share the head joint. The scene clock drives idle and travel poses. Centaurs, alien envoys and all Realistic actors retain their existing rendering path.
+
+Run `node painted-people-test.cjs` to check both look selections, finite geometry, skeleton indices and movement for the captain and 36 resident variants.

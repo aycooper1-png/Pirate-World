@@ -214,6 +214,7 @@ class CastMaterial extends T.MeshLambertMaterial{
 }
 const castMaterial=new CastMaterial({vertexColors:true,side:T.DoubleSide});
 class ActorBatch extends Batch{
+ static paintedPeople=!REAL;
  finish(mat=castMaterial){
   const mesh=super.finish(mat),g=mesh.geometry;
   const p=g.attributes.position.array,n=g.attributes.normal.array;
@@ -1792,6 +1793,12 @@ window.makeVista=function(canvas){
   }
   wind.value=t;hero.group.userData.tick(t,walking,gait);boat.userData.tick(t,walking);
   if(walking||dir===-PI/2)lastAngle=PI/2-dir;
+  // At a high frontal camera angle the captain follows the viewer's gaze.
+  // Rotate the skull and its fitted hat around the same neck joint.
+  if(ActorBatch.paintedPeople&&!walking&&hero.group.userData.bones){
+   const front=max(0,cos(lastAngle+yaw));
+   hero.group.userData.bones.head.rotation.x-=front*min(.21,max(0,pitch-.11)*.54)
+  }
   hero.group.visible=!!land&&!eyes;boat.visible=!land&&!eyes;
   hero.group.position.set(x,y+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.y=lastAngle;
   for(let j=0;j<2;j++){const f=walking?sin(gait+j*PI):0;hero.legs[j].rotation.x=f*.69;hero.arms[j].rotation.x=-f*.52}

@@ -157,7 +157,8 @@ export function travelers(scene,Batch,at,islands){
    const greet=o===arriving&&t>=started&&t<started+7;
    passenger.userData.gesture.value=greet?1.6+.46*sin(t*6):p.rest?.47+.27*sin(t*3+o.style):0;
    passenger.userData.stride.value=sailing||p.rest||greet?0:.36*sin(4.4*t)*hypot(.14*sin(p.yaw),cos(p.yaw));
-   passenger.userData.blink.value=Math.max(0,1-Math.abs((t+o.style)%4.4-1.21)*13)
+   passenger.userData.blink.value=Math.max(0,1-Math.abs((t+o.style)%4.4-1.21)*13);
+   passenger.userData.move?.(t,4.4*t,sailing||p.rest||greet?0:.36*hypot(.14*sin(p.yaw),cos(p.yaw)))
   }
   return hypot(x-p.x,z-p.z)<(sailing?115:32)?o.name+' · '+o.role:''
  }
