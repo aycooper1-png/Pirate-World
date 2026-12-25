@@ -1,0 +1,123 @@
+// Only the Painted hero calls this. The chart pauses world rendering while fitting.
+import {Scene,OrthographicCamera,WebGLRenderer,HemisphereLight,DirectionalLight} from 'three';
+const key='pirate-next.captain.v1';
+const colors={
+ skin:['#f1a574','#ffdbbe','#cc8052','#995536','#603426'],
+ hair:['#492035','#211f30','#ad4826','#f0bb62','#e0e6ed'],
+ coat:['#194479','#87253e','#116354','#693d8c','#322f45']
+};
+const trims=['#188691','#eb9147','#76d5ba','#e6aeec','#e4c168'];
+const labels={skin:['Honey','Peach','Bronze','Chestnut','Umber'],hair:['Plum','Ink','Copper','Gold','Silver'],coat:['Ocean','Claret','Jade','Violet','Midnight']};
+function load(){
+ let s;
+ try{s=JSON.parse(localStorage.getItem(key))}catch{}
+ const profile={name:typeof s?.name==='string'?s.name.slice(0,20):'',face:[1,2].includes(s?.face)?s.face:0};
+ for(const k in colors)profile[k]=Number.isInteger(s?.[k])&&colors[k][s[k]]?s[k]:0;
+ return profile
+}
+function dispose(actor){
+ actor.group.removeFromParent();
+ actor.group.traverse(m=>{
+  if(m.isMesh){m.skeleton?.dispose();m.geometry.dispose();m.material.dispose()}
+ })
+}
+export function fitCaptain(make){
+ const build=p=>make({skin:colors.skin[p.skin],hair:colors.hair[p.hair],female:!p.face,seed:p.face===2?17:16,
+  uniform:[colors.coat[p.coat],trims[p.coat]]});
+ let saved=load();
+ const hero=build(saved);
+ if(typeof document==='undefined'||!document.getElementById('chart')||document.getElementById('fitHero'))return hero;
+ const style=document.createElement('style');
+ style.textContent=`
+ #fitHero{display:none;position:absolute;left:var(--edge);top:calc(var(--top) + 150px);min-height:42px;font-size:15px;padding:0 15px}
+ .atlas.vista #fitHero{display:flex}
+ #tailor{padding:10px;border:2px solid #dab36b;border-radius:17px;background:#102e40;color:#ffefce;width:min(624px,93vw);max-height:96dvh;touch-action:pan-y;overflow:auto}
+ #tailor[open]{display:grid;grid-template-columns:40% 1fr;gap:14px}
+ #tailor::backdrop{background:#041425be}
+ .sideways #tailor{position:fixed;inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%) rotate(90deg);width:min(624px,93dvh);max-width:93dvh;max-height:96vw}
+ #tailor section{display:grid;gap:5px;align-content:center;min-width:0}
+ #tailor .row{display:flex;align-items:center;gap:5px}
+ #tailor label,#tailor .label{width:50px;font-size:15px}
+ #tailor input{width:0;flex:1;min-width:0;font:16px Georgia;padding:8px;border-radius:7px;background:#fff1cd;color:#143043;user-select:text;-webkit-user-select:text}
+ #tailor button{min-height:42px;min-width:0;flex:1;font-size:15px}
+ #tailor button[aria-pressed=true]{color:white;box-shadow:inset 0 0 0 2px #041829,0 0 0 1px #ffe8a8}
+ #tailor [data-k=face] button[aria-pressed=true]{background:#ffdf94;color:#142e40}
+ #tailor button.tone{border:1px solid #967d59;box-shadow:none;border-radius:50%;text-shadow:0 1px 3px black}
+ #tailor button.tone[aria-pressed=true]{border:3px solid #ffdf94;box-shadow:inset 0 0 0 2px #102e40}
+ #tailor .portrait{position:relative;overflow:hidden;border-radius:10px;background:radial-gradient(ellipse at 48% 40%,#ffdd98,#46808a 58%,#14364a);border:1px solid #b7965e}
+ #tailor canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+ #tailor .portrait button{position:absolute;bottom:7px;left:9px;padding:0 14px}
+ #tailor strong{font:small-caps bold 22px Georgia;letter-spacing:1px}
+ #tailor .save{background:#ffe4a6;color:#122a3e}
+ #tailor [role=alert]:empty{display:none}
+ @media(max-height:345px),(orientation:portrait) and (max-width:345px){#tailor section{gap:2px}#tailor button{min-height:37px}}
+ `;
+ const open=document.createElement('button'),box=document.createElement('dialog');
+ open.id='fitHero';open.textContent='Captain';box.id='tailor';box.setAttribute('aria-label','Create your captain');
+ box.innerHTML=`<div class="portrait"><button>Full view</button></div><section>
+ <strong>Your captain</strong><div class="row"><label for="seaName">Name</label><input id="seaName" placeholder="Captain" maxlength="20" autocomplete="off" enterkeyhint="done"></div>
+ <div class="row" data-k="face"><span class="label">Face</span></div>
+ <div class="row" data-k="skin"><span class="label">Skin</span></div>
+ <div class="row" data-k="hair"><span class="label">Hair</span></div>
+ <div class="row" data-k="coat"><span class="label">Coat</span></div>
+ <div role="alert"></div><div class="row"><button class="cancel">Cancel</button><button class="save">Save</button></div></section>`;
+ document.head.append(style);document.body.append(open,box);
+ const name=box.querySelector('input'),warning=box.querySelector('[role=alert]'),zoom=box.querySelector('.portrait button');
+ const rows=box.querySelectorAll('[data-k]');
+ let draft,preview,renderer,full;
+ const scene=new Scene(),light=new DirectionalLight(0xffeac9,2);
+ light.position.set(4,7,6);scene.add(light,new HemisphereLight(0xffffff,0xcad9ff,1.85));
+ function draw(){
+  if(!renderer)return;
+  const h=full?4.1:2.03,y=full?3.72:5.34,w=h*.8;
+  const cam=new OrthographicCamera(-w,w,h,-h,.1,40);
+  cam.position.set(0,y,14);preview.group.rotation.y=full?-.47:-.18;
+  renderer.render(scene,cam)
+ }
+ function refresh(){
+  for(const row of rows)row.querySelectorAll('button').forEach((b,i)=>{
+   const active=draft[row.dataset.k]===i;
+   b.setAttribute('aria-pressed',String(active));if(b.className==='tone')b.textContent=active?'✓':''
+  });
+  if(preview)dispose(preview);
+  preview=build(draft);scene.add(preview.group);draw()
+ }
+ for(const row of rows){
+  const k=row.dataset.k;
+  (labels[k]||['A','B','C']).forEach((label,i)=>{
+   const b=document.createElement('button');
+   if(k==='face')b.textContent=label;
+   else{b.className='tone';b.style.background=colors[k][i];b.title=label}
+   b.setAttribute('aria-label',k+' '+label);
+   b.onclick=()=>{draft[k]=i;refresh()};row.append(b)
+  })
+ }
+ function caption(){open.textContent=saved.name?'Captain · '+saved.name.slice(0,10):'Captain'}
+ caption();
+ open.onclick=()=>{
+  draft={...saved};name.value=saved.name;warning.textContent='';full=false;zoom.textContent='Full view';
+  box.showModal();zoom.focus();
+  try{
+   renderer=new WebGLRenderer({alpha:true,antialias:true});renderer.setSize(400,500,false);
+   zoom.before(renderer.domElement)
+  }catch{warning.textContent='Preview unavailable. You can still save.'}
+  refresh()
+ };
+ zoom.onclick=()=>{full=!full;zoom.textContent=full?'Portrait':'Full view';draw()};
+ box.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&e.target===name)name.blur()};
+ box.querySelector('.cancel').onclick=()=>box.close();
+ box.querySelector('.save').onclick=()=>{
+  draft.name=name.value.trim();
+  try{localStorage.setItem(key,JSON.stringify(draft))}catch{warning.textContent='Could not save. Check browser storage.';return}
+  const parent=hero.group.parent;
+  preview.group.position.copy(hero.group.position);preview.group.rotation.copy(hero.group.rotation);
+  preview.group.visible=hero.group.visible;
+  dispose(hero);Object.assign(hero,preview);parent?.add(hero.group);
+  preview=null;saved=draft;caption();box.close()
+ };
+ box.onclose=()=>{
+  if(preview){dispose(preview);preview=null}
+  if(renderer){renderer.domElement.remove();renderer.dispose();renderer.forceContextLoss();renderer=null}
+ };
+ return hero
+}
