@@ -132,7 +132,8 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   if(beasts[o.kind])return buildBeast(o.kind,o.tint,o.tint2,o.eye);
   console.warn('Unknown actor',o.kind);return buildProp('crate')
  }
- function drop(a){group.remove(a.group);a.group.traverse(m=>{if(m.isMesh){m.geometry.dispose()}})}
+ // People carry a painted face each: let go of it too.
+ function drop(a){group.remove(a.group);a.group.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
  const height=(x,z)=>groundAt(islandAt(x,z),x,z);
  let below=null;
  function sync(list,t,at){
