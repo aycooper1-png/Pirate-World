@@ -1,0 +1,18 @@
+tale('Ravenport',{
+rule:{say:'Every quarrel is settled with swords, by six o’clock.',hour:'dusk',roam:{foe:'duelist',n:1,every:45}},
+rumour:'They’ll fight you there over the price of an egg, and then buy you the egg.',
+people:{
+ cass:{name:'Cass Ravel',role:'duelist, retired',at:'forge+20+24',look:{coat:'#3a2f3c',hair:'#b9b2a8',style:9,seed:181},idle:['No. I’m retired. …Your elbow’s too high.'],after:'You sail, I’ll sit in the bow and disapprove.'},
+ olaf:{name:'Olaf the Late',role:'runs the lists',at:'town+22+16',look:{coat:'#8a2f2f',hair:'#d9a45a',style:4,seed:182,body:'broad'},idle:['Did you look at me? No? Pity. Slow day.'],tie:'Rule one, first blood. Rule two, then breakfast.',loose:'They *talk* now. It’s awful. It goes on for hours.'}},
+steps:[
+ {do:'talk',who:'olaf',text:'You’ve been looked at. Go and see about it',lines:['You trod on my shadow! …That’ll do. Name your second. Haven’t got one? I’ll be your second. I’ll hold the coats.','It’s a civilised town. You draw, you bleed a bit, you shake hands. Keeps things from festering. We haven’t had a *grudge* since the ravens left.']},
+ {do:'fight',at:'town+20+70',foe:'duelist',n:1,text:'The price of an egg',shout:'“Eleven pence! ELEVEN!” Break the guard with your third blow.'},
+ {do:'fight',at:'kites',foe:'duelist',n:2,text:'A question of hats'},
+ {do:'talk',who:'cass',text:'Someone’s laughing at your footwork',lines:['Who taught you? A windmill? No, don’t tell me. Plant that foot.','I don’t fight. I fought one man, last, at the old ruins. My friend. It was over nothing. A song. He said it went up at the end, I said down. I felt it go in.','That was twelve years ago. It goes *up*, by the way. I looked it up, after.']},
+ {do:'still',at:'forge',time:7,text:'Learn to stand, from Cass',shout:'“Do nothing. No. *Properly* do nothing.”'},
+ {do:'follow',who:'cass',to:['ruins'],text:'Walk with her to the ruins',talk:['I come every year. I never go in.','He used to whistle it, just to annoy me.','…Can you hear that?'],v:50},
+ {do:'fight',at:'ruins',foe:'duelist',boss:'The Whistler',epithet:'Twelve years in the dark, waiting for a rematch',hp:20,look:{coat:'#d8d2c4',hair:'#e9e4de',style:2,seed:99},ways:['guard','charge','guard'],text:'Somebody’s in there, whistling. It goes *up*'},
+ {do:'talk',who:'cass',text:'Look at who it is',lines:['Ewan. You’re *alive*. You, you utter… Twelve *years*?','“I was sulking,” he says. “I thought you’d come and say you were sorry. And then it had been a year, and then it was… you know. A thing.”','…It goes up. It goes up at the end. I looked it up. All right?']}],
+strand:{at:'forge',tint:'#d9d4e8',text:'Every sword here is tempered on the strand',lines:['The forge quenches its blades on a coil of old rope. It’s why the quarrels here end. It ties off whatever’s cut.'],q:'Olaf is holding the coats. “It’s barbarous,” he says. “I know. But you should see what other places do *instead*.”',tieSay:'Tie it. Quick quarrels, clean wounds',looseSay:'Let it go. Let them learn to talk',tie:['You hand it back to the smith. By six, there have been four duels, four handshakes, and four eggs.'],loose:['The next two who draw find that it *hurts*, and goes on hurting. They look at the swords. They look at each other.','“What I *meant*,” says one of them, and all over Ravenport people put down what they’re doing and lean in, to see how this works.']},
+trace:{tie:'Ravenport settles things by six, with swords, and breakfasts together.',loose:'Ravenport has a debating society. There have been injuries.'},
+join:'cass',lead:[['Torii Reach','Ewan spent a year of his sulk at Torii Reach, he says, going through the wrong gate.'],['Jawbone','Cass has an old student at Jawbone. She’s worried about him. She won’t say so.']]});

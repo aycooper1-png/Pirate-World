@@ -29,7 +29,7 @@ P.at=(spec,b)=>{
  cache.set(key,p);return p
 };
 // Clear of walls: settled once, when you come near enough for the walls to exist.
-P.settle=(p,b)=>{if(p.raw&&!P.cave&&P.far(p.x,p.z)<300){p.raw=0;if(islandAt(p.x,p.z)===b){const q={x:p.x,y:p.z};vista.landAt(q);p.x=q.x;p.z=q.y}}return p};
+P.settle=(p,b)=>{if(p.raw&&!P.cave&&P.far(p.x,p.z)<300){p.raw=0;if(islandAt(p.x,p.z)===b){const q={x:p.x,y:p.z};vista.landAt(q);for(let i=0;i<14&&p.kin?.some(o=>o!==p&&!o.raw&&Math.hypot(o.x-q.x,o.z-q.y)<11);i++){const e={x:p.x+Math.sin(i*2.4)*(12+i*2),y:p.z+Math.cos(i*2.4)*(12+i*2)};if(islandAt(e.x,e.y)===b){vista.landAt(e);q.x=e.x;q.y=e.y}}p.x=q.x;p.z=q.y}}return p};
 // A way over dry land, on a coarse grid, for those who walk ahead of you.
 P.way=(b,p,q)=>{
  const s=Math.max(26,Math.max(b.w,b.h)/70),K=(i,j)=>i+','+j,ok=(i,j)=>islandAt(b.x+i*s,b.y+j*s)===b,cell=o=>{let i=Math.round((o.x-b.x)/s),j=Math.round((o.z-b.y)/s);for(let r=0;r<4;r++)for(let a=-r;a<=r;a++)for(let c=-r;c<=r;c++)if(ok(i+a,j+c))return [i+a,j+c];return [i,j]};
@@ -44,7 +44,7 @@ const near=(p,d=9)=>P.far(p.x,p.z)<d;
 const offer=(label,fn,d=0)=>{if(!P.near||P.near.d>d)P.near={label,fn,d}};
 const ring=(p,i,n,r)=>({x:p.x+Math.sin(i/n*6.283+.6)*r,z:p.z+Math.cos(i/n*6.283+.6)*r,raw:P.cave?0:1});
 const spots=(s,c,n)=>{// 'near' may be one place (scattered round it) or a list
- const l=[].concat(s.near||s.at||'wild');return Array.from({length:n},(_,i)=>{if(l.length>=n)return {...P.at(l[i],c.b)};const p=P.at(l[i%l.length],c.b),q=ring(p,i,n,s.spread||(P.cave?7+3*(i%2):26+16*(i%3)));if(P.cave&&P.cave.solid(q.x,q.z))return{...p,x:p.x+(i%2?3:-3),z:p.z+(i%3-1)*3};return q})
+ const l=[].concat(s.near||s.at||'wild');const all=Array.from({length:n},(_,i)=>{if(l.length>=n)return {...P.at(l[i],c.b)};const p=P.at(l[i%l.length],c.b),q=ring(p,i,n,s.spread||(P.cave?7+3*(i%2):26+16*(i%3)));if(P.cave&&P.cave.solid(q.x,q.z))return{...p,x:p.x+(i%2?3:-3),z:p.z+(i%3-1)*3};return q});for(const q of all)q.kin=all;return all
 };
 // ---- The kinds of step. Each returns {tick, draw, goal}; it calls c.next() when it is over.
 S.tell=(s,c)=>({tick(){c.say(s.lines||[s.text],c.next,s.who)}});
@@ -156,7 +156,7 @@ S.turn=(s,c)=>{// Turn mirrors, vanes or statues until each looks the right way.
   draw(l){ps.forEach((q,i)=>{const a=now[i]*Math.PI/4;l.push({id:'turn'+i,kind:s.prop||'mirror',tint:now[i]===want[i]?'#fff3a0':s.tint||'#7fb4c9',tint2:s.tint2,x:q.x,z:q.z,rot:a,size:s.size||1.1});const w=want[i]*Math.PI/4,k=now[i]===want[i];l.push({id:'ray'+i,kind:'line',tint:k?'#fff3a0':'#6b7f8a',x:q.x,z:q.z,x2:q.x+Math.sin(a)*(k?26:9),z2:q.z+Math.cos(a)*(k?26:9),lift:3.2,size:k?1.4:.7});if(!s.blind)l.push({id:'want'+i,kind:'post',tint:k?'#fff3a0':'#c96a4a',x:q.x+Math.sin(w)*11,z:q.z+Math.cos(w)*11,size:.8})})}}
 };
 S.listen=(s,c)=>{// Hot and cold: the closer, the quicker it beats.
- const at=P.at(s.at,c.b),r=P.seed(c.b.name+'hid'+(s.seed||'')),u=r()*6.28,p=P.cave?{...P.caveSpot(s.hid||'end')}:{x:at.x+Math.sin(u)*(s.range||52),z:at.z+Math.cos(u)*(s.range||52),raw:1};let beat=0,met=0;
+ const at=P.at(s.at,c.b),r=P.seed(c.b.name+'hid'+(s.seed||''));let u=r()*6.28;for(let i=0;i<12&&!P.cave&&islandAt(at.x+Math.sin(u)*(s.range||52)*1.1,at.z+Math.cos(u)*(s.range||52)*1.1)!==c.b;i++)u+=.55;const p=P.cave?{...P.caveSpot(s.hid||'end')}:{x:at.x+Math.sin(u)*(s.range||52),z:at.z+Math.cos(u)*(s.range||52),raw:1};let beat=0,met=0;
  return {bot:()=>met?p:at,goal:{text:s.text,x:at.x,z:at.z},tick(dt){P.settle(p,c.b);const d=P.far(p.x,p.z);if(!met){this.goal.x=at.x;if(P.far(at.x,at.z)<40||P.cave)met=1;else return}this.goal.x=P.worn('lantern')?p.x:null;this.goal.z=p.z;beat-=dt;if(beat<=0){beat=Math.max(.16,Math.min(1.8,d/38));P.sound(s.sound||'tap');const m=P.me();if(d<70)vista.stage.burst(m.x+(p.x-m.x)/d*5,P.ground(m.x,m.z)+3,m.z+(p.z-m.z)/d*5,2,s.tint||'#fff0a8',2,3,.4)}
   this.goal.count=d<12?'Here!':d<28?'Hot':d<48?'Warm':d<75?'Cool':'Cold';if(d<10)offer(s.label||'Dig here',()=>{P.sound('find');c.next()},-1)},draw(l){if(P.far(p.x,p.z)<13&&s.prop)l.push({id:'hid',kind:s.prop,tint:s.tint,tint2:s.tint2,x:p.x,z:p.z,size:.8,sink:.8})}}
 };
