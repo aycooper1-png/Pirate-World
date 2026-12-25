@@ -1,7 +1,7 @@
 # 001 · Review the plan
-- Status: open
+- Status: claimed
 - Who: GPT
-- Branch: none (writing only)
+- Branch: gpt/001-review-the-plan (writing only)
 - Files: next/board/001-review-the-plan.md
 
 ## What the player gets
