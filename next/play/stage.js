@@ -349,10 +349,11 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
  }
  const heroBlade=blade();heroBlade.visible=false;heroBlade.scale.setScalar(1.05);
  // The skinned captain holds it in the hand bone; the carved one on the body.
- const bones=hero.userData.bones;
- (bones?.['hand+']||hero).add(heroBlade);
- if(bones?.['hand+'])heroBlade.position.set(.03,-.2,.1);
+ // A newly dressed captain is a new figure, and gets the blade back.
+ let bones,held;
+ function arm(){if(held===hero.group)return;held=hero.group;bones=held.userData.bones;(bones?.['hand+']||held).add(heroBlade);if(bones?.['hand+'])heroBlade.position.set(.03,-.2,.1)}
  function sword(show,swing){
+  arm();
   heroBlade.visible=show;if(!show)return;
   const k=max(0,min(1,swing)),up=sin(k*PI);
   if(bones?.['hand+']){

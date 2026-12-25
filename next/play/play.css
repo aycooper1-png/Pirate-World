@@ -32,7 +32,7 @@
 #note{position:absolute;left:50%;top:27%;transform:translateX(-50%);max-width:min(520px,76%);background:#082634ec;border:1px solid #e8c987;border-radius:13px;padding:9px 17px;font:16px/1.35 Georgia;text-align:center;opacity:0;transition:opacity .35s;pointer-events:none;z-index:9}#note.on{opacity:1}
 dialog.log{background:#102e40;color:#ffeec9;border:2px solid #cc9e61;border-radius:16px;padding:14px 16px;width:min(560px,94vw);max-height:90dvh;touch-action:pan-y;overflow:auto;box-shadow:0 10px 60px #001b2e91}
 dialog.log::backdrop{background:#02111ea8}
-.sideways dialog.log{transform:rotate(90deg);max-height:90vw;width:min(560px,90dvh);max-width:90dvh}
+.sideways dialog.log{position:fixed;inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%) rotate(90deg);max-height:92vw;width:min(560px,90dvh);max-width:90dvh}
 .log header{display:flex;gap:6px;flex-wrap:wrap;align-items:center;position:sticky;top:-14px;background:#102e40;padding:4px 0 8px;z-index:2}
 .log header button{min-height:38px;font-size:14px;padding:0 11px;box-shadow:none;border-width:1px}.log header button[aria-pressed=true]{background:#8a5a22}
 .log header .x{margin-left:auto}

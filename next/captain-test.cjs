@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const open=async()=>{await tap('#chart');await tap('#fitHero')};
   const profile=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('pirate-next.captain.v1')));
   const snap=async name=>{if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/003-'+name+'.jpg',quality:90})};
-  await page.goto('http://127.0.0.1:8765/');
+  await page.goto('http://127.0.0.1:8765/?roam');
   await open();await snap('default');
   await tap('[aria-label="face B"]');await tap('#tailor .cancel');
   assert.equal(await profile(),null);

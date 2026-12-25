@@ -3,6 +3,7 @@
 {
 const P=Play,el=(tag,id,html='',parent=document.body)=>{const e=document.createElement(tag);if(id)e.id=id;e.innerHTML=html;parent.append(e);return e};
 const U=P.ui={};
+P.named=t=>t.replace(/\{name\}/g,P.save.name||'Captain').replace(/Captain Captain/g,'Captain');
 U.start=()=>{
  // Both ways of playing can be reached from the chart.
  const m=el('button','mode',P.on?'Free roam':'Start the voyage');m.title=P.on?'Look around the whole world without the adventure':'Play the adventure';
@@ -35,7 +36,7 @@ U.stats=()=>{
  h.innerHTML=at?'<i style="color:#8fd8ff">'+'▰'.repeat(Math.max(0,Math.ceil(s.hull)))+'<span style="opacity:.3">'+'▰'.repeat(Math.max(0,P.hullMax()-Math.ceil(s.hull)))+'</span></i><b>'+s.coins+' ◉</b>':'<i>'+full+'<span style="opacity:.3">'+'♥'.repeat(gone)+'</span></i><b>'+s.coins+' ◉</b>'
 };
 U.flash=(c,o=.4)=>{const w=$('wash');w.style.transition='none';w.style.background=c;w.style.opacity=o;requestAnimationFrame(()=>requestAnimationFrame(()=>{w.style.transition='opacity .6s';w.style.opacity=0}))};
-let noteT;U.note=(t,ms)=>{const n=$('note');if(!n)return;n.textContent=t.replace(/\{name\}/g,P.save.name||'Captain');n.classList.add('on');clearTimeout(noteT);noteT=setTimeout(()=>n.classList.remove('on'),ms||2200+t.length*42)};
+let noteT;U.note=(t,ms)=>{const n=$('note');if(!n)return;n.textContent=P.named(t);n.classList.add('on');clearTimeout(noteT);noteT=setTimeout(()=>n.classList.remove('on'),ms||2200+t.length*42)};
 U.title=(small,big)=>{const post=$('postcard');post.replaceChildren();const l=document.createElement('small');l.textContent=small;post.append(l,big);post.classList.remove('arrive');void post.offsetWidth;post.classList.add('arrive')};
 // ---- Talking. lines: ['text' or [who,'text']]; options: [{say,then,note,off}]
 let queue=[],after,options,name0;
@@ -51,7 +52,7 @@ U.next=first=>{
   let l=queue.shift(),who=name0;if(Array.isArray(l))[who,l]=l;
   const [n,role]=typeof who==='string'?[who,'']:[who?.name||'',who?.role||''];
   const h=$('say').querySelector('h3');h.textContent=n;if(role){const s=document.createElement('span');s.textContent=role;h.append(s)}
-  $('say').querySelector('p').textContent=l.replace(/\{name\}/g,P.save.name||'Captain');P.sound('blip');P.speaker=n;
+  $('say').querySelector('p').textContent=P.named(l);P.sound('blip');P.speaker=n;
   box.replaceChildren();
   if(!queue.length&&options){
    for(const o of options){

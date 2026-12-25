@@ -46,7 +46,7 @@ P.pages={
  rope(){const s=P.save,n=P.slots();return '<h2>'+s.strands+' strands</h2><p>A knot binds you to a thing. What is true of it becomes true of you, and every knot pulls both ways. You can wear '+(n===1?'one knot':n===2?'two knots':'three knots')+(n<3?'; at '+(n===1?12:45)+' strands, one more.':'.')+'</p>'+(s.knots.length?'':'<p class="dim">You know no knots yet. People teach them, on the islands.</p>')+Object.entries(P.knots).map(([k,o])=>s.knots.includes(k)?'<div class="row"><div><b>'+o.name+'</b><small>'+o.gives+' '+o.takes+'</small></div><button data-knot="'+k+'">'+(P.worn(k)?'Untie':'Tie')+'</button></div>':'').join('')},
  crew(){const s=P.save;return '<h2>'+(s.crew.length?s.crew.length+' aboard':'Only you, so far')+'</h2>'+(s.crew.length?s.crew.map(k=>{const c=P.crew[k];return '<div class="row"><div><b>'+c.name+'</b><small>'+c.role+', from '+c.from+'. '+c.does+'</small></div><button data-talk="'+k+'">Talk</button></div>'}).join(''):'<p class="dim">Ten people on ten islands would come along, if you gave them a reason.</p>')},
  ship(){return '<h2>Your ship</h2><p class="dim">Any harbour can do the work.'+(atPort()?'':' You are not in one now.')+'</p>'+shop()},
- you(){const s=P.save;return '<h2>'+esc(s.name||'Captain')+'</h2><p class="dim">Day '+(1+Math.floor(s.secs/360))+' · '+s.coins+' coins · '+(s.flags.kills||0)+' beaten · '+s.sunk+' sunk · washed ashore '+s.falls+(s.falls===1?' time':' times')+'</p><h4>Name</h4><input id="cname" maxlength="18" value="'+esc(s.name)+'"><button class="wide" data-mute>'+(s.mute?'Turn sound on':'Turn sound off')+'</button><button class="wide" data-roam>Free roam: look around without the adventure</button><button class="wide" data-new>Start the voyage over</button>'}
+ you(){const s=P.save;return '<h2>'+esc(s.name||'Captain')+'</h2><p class="dim">Day '+(1+Math.floor(s.secs/360))+' · '+s.coins+' coins · '+(s.flags.kills||0)+' beaten · '+s.sunk+' sunk · washed ashore '+s.falls+(s.falls===1?' time':' times')+'</p>'+(document.getElementById('fitHero')?'<button class="wide" data-look>Change how you look</button>':'')+'<h4>Name</h4><input id="cname" maxlength="18" value="'+esc(s.name)+'"><button class="wide" data-mute>'+(s.mute?'Turn sound on':'Turn sound off')+'</button><button class="wide" data-roam>Free roam: look around without the adventure</button><button class="wide" data-new>Start the voyage over</button>'}
 };
 const atPort=()=>{const b=islandAt(player.x,player.y);return b?.culture&&!P.cave&&((b.port&&Math.hypot(player.x-b.x-b.port.x,player.y-b.y-b.port.z)<190)||(!b.port&&P.far(b.x,b.y)<400))};
 const shop=()=>Object.entries(gear).map(([k,o])=>{const l=P.save.gear[k],c=o.cost[l];return '<div class="row"><div><b>'+o.name+' '+'●'.repeat(l)+'○'.repeat(o.cost.length-l)+'</b><small>'+o.of+'</small></div>'+(c==null?'<span class="dim">Finest there is</span>':'<button data-buy="'+k+'"'+(atPort()&&P.save.coins>=c?'':' disabled')+'>'+c+' ◉</button>')+'</div>'}).join('');
@@ -61,12 +61,18 @@ P.ui.log=tab=>{
   if(q.knot){const w=P.save.worn,i=w.indexOf(q.knot);if(i>=0)w.splice(i,1);else{if(w.length>=P.slots())w.shift();w.push(q.knot);P.sound('find')}P.keep();return P.ui.log('rope')}
   if(q.buy){const c=gear[q.buy].cost[P.save.gear[q.buy]];if(P.save.coins<c)return;P.coins(-c);P.save.gear[q.buy]++;if(q.buy==='hull')P.save.hull=P.hullMax();if(q.buy==='heart')P.save.hp=P.hearts();P.sound('win');P.ui.stats();P.keep();return P.ui.log('ship')}
   if(q.talk){P.ui.close();const c=P.crew[q.talk];return P.ui.say(c,[P.pick(P.story?.crewTalk?.(q.talk)||c.talk)])}
-  if('mute' in q){P.mute(!P.save.mute);return P.ui.log('you')}if('roam' in q)return P.setMode('roam');
+  if('mute' in q){P.mute(!P.save.mute);return P.ui.log('you')}if('look' in q){P.ui.close();return $('fitHero').click()}if('roam' in q)return P.setMode('roam');
   if('new' in q){if(b.dataset.sure)return P.restart();b.dataset.sure=1;b.textContent='Everything is lost. Tap again to do it.'}
  };
  const i=$('cname');if(i)i.onchange=()=>{P.save.name=i.value.trim();P.keep()}
 };
 P.ui.captain=first=>{
+ // GPT's fitting room asks for the name and the look in one go; without it, just the name.
+ const fit=$('fitHero'),box=$('tailor');
+ if(fit&&box){
+  P.panel=true;fit.click();box.querySelector('.cancel').textContent='As I am';box.querySelector('.save').textContent='Set out';
+  box.addEventListener('close',()=>{let n='';try{n=JSON.parse(localStorage.getItem('pirate-next.captain.v1'))?.name}catch{}P.save.name=n||box.querySelector('#seaName').value.trim()||'Captain';box.querySelector('.cancel').textContent='Cancel';box.querySelector('.save').textContent='Save';P.panel=false;P.keep();P.sound('strand');P.story.opening()},{once:true});return
+ }
  const d=P.ui.open('<h2>Who is the captain?</h2><p>You have a small boat, twenty coins, and an arm’s length of old rope that somebody left you. It hums a little when the wind drops.</p><input id="cname" maxlength="18" placeholder="Your name" autocomplete="off"><button class="wide" id="cgo">Set out</button>');
  d.oncancel=e=>e.preventDefault();
  $('cgo').onclick=()=>{P.save.name=$('cname').value.trim()||'Captain';d.oncancel=null;P.ui.close();P.keep();P.sound('strand');P.story.opening()}

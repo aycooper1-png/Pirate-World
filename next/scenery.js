@@ -1581,7 +1581,7 @@ window.makeVista=function(canvas){
  const residents=streetLife(scene,ActorBatch,elevation);
  const roam=encounters(scene,ActorBatch,elevation);
  const fauna=regionalWildlife(ActorBatch,scene,elevation,nearby);
- const theater=stage(scene,ActorBatch,Batch,groundAt,islandAt,hero.group);
+ const theater=stage(scene,ActorBatch,Batch,groundAt,islandAt,hero);
  // A cave, a hold or a crypt is drawn alone: everything of the open world rests until you're out.
  let resting=null;
  function under(time,yaw,pitch,eyes){
