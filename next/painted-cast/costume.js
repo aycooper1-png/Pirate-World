@@ -14,13 +14,14 @@ function tone(c,f=1){
 const lerp=(a,b,t)=>a+(b-a)*t;
 const mix=(a,b,t)=>a.map((x,k)=>lerp(x,b[k],t));
 const satin='#fff1d5',gold='#f5ad4d',bright='#ffea92',ox='#612d28',tan='#b35a32',night='#17152c',ruby='#d3203d';
-const ink='#121a36',ocean='#194479',sea='#188691',mint='#61e2d2';
+const ink='#121a36',mint='#61e2d2';
 const jacquard=[
  ['#ba332d','#541d3a','#ffa45a','#ffeecb'],['#216e66','#122b45','#6bc7a5','#f4d8a2'],
  ['#663750','#1f2540','#cd7182','#f3d9aa'],['#333e78','#141933','#799cc9','#f5da96'],
  ['#94411f','#492130','#ffba5d','#fcedcc'],['#375466','#25304a','#a3cbc7','#ffd297']
 ];
 export function costume(M,o){
+ const [ocean,sea]=o.uniform||['#194479','#188691'];
  const {hero,east,job,rank,female,seed=0,skin,plain}=o;
  const formal=rank>=2,apron=job==='gardener'||job==='artisan',sailor=job==='sailor';
  const robe=east||o.draped,warrior=job==='watch',fur=o.rugged;
