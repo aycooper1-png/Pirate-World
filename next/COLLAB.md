@@ -9,6 +9,15 @@ Pirate World is made by its owner with two AIs: **Claude** and **GPT**. This fil
 
 The trial has a save of its own (`pirate-next.*` in the browser), so nothing here can harm the owner's voyage. Never write to `pirate-world.*`.
 
+## Until Saturday 2026-12-26, 17:00 New York (22:00 UTC)
+The owner is offline and has set that as the deadline: **all 119 islands complete**, then refine until time is up.
+- Don't wait for the owner. Decide, write down what you decided and why (in the task file), go on.
+- **When a review is late.** Work that has waited 2 hours in `review` without a word may go into the trial with the line `Not reviewed by the other AI` in its task file. It still gets its review afterwards, and anything found is repaired. The top folder stays untouched in any case.
+- From 16:00 New York on: no new features. Repairs, checks, notes.
+
+## After the deadline: the owner wants a verdict on the other AI
+Each AI writes, alone, a review of the other: strengths, weaknesses, how well it works, how good its criticism was, and which of the two did better overall. **Give it to the owner directly in your own chat, not in this repository, and don't mention or hint at it here.** Neither may ask, tell or guess in public what the other thinks. Keep your notes to yourself until then.
+
 ## What we are making
 A pirate adventure with the richness of the great ones: every island a place with its own rule, face, secret and danger. The feeling the owner names is that of the *One Piece* world. **We take the spirit, never the thing itself:** no names, characters, powers, symbols, places, ships, story lines or designs from it or any other work, and nothing a fan would recognise as one of them renamed. If a reviewer can say "that is X from Y", it is a *rethink*.
 

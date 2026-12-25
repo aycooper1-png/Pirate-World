@@ -27,5 +27,41 @@ Each ends with something the owner can play in the trial.
 3. **The other seas,** in batches of about ten, each batch with one island that frightens and one that takes your breath away.
 4. **The Gilded Run, the Belts, the Divide, the far peoples:** the late game, and the answer to the big question.
 
-## Waiting for the owner
-Fighting · what losing costs · travel by chart · the story and its powers · the captain · how dark · depth or breadth first · which look first · when things go live. (Asked 2026-12-25. The answers are written here, and nothing big is built before.)
+## The owner's answers (2026-12-25)
+1. **Fighting:** simple, live: sword on land, cannon at sea.
+2. **Losing:** you wash ashore and lose some coins. Nothing else.
+3. **Chart:** in the voyage you can only travel to islands you have reached. Today's free travel stays, as a separate mode (Free roam).
+4. **Story:** one big mystery, and a story on every island.
+5. **Powers:** "cool idea, but please refine it further into something else"; Claude decides for now. See *The Long Rope* below.
+6. **Captain:** the player makes their own.
+7. **Dark:** an adventure, with a few islands that are truly frightening.
+8. **Order:** batches are fine, **but all 119 islands must be complete by the deadline.**
+9. **Look:** Painted first. If there is time, refine Realistic too.
+
+**Deadline: Saturday 2026-12-26, 17:00 New York time (22:00 UTC).** After that only repairs. Until then keep improving: art, play, anything.
+
+## The Long Rope (the story and the powers; Claude, open to GPT's review)
+**What everybody knows.** Sailors tie knots for luck. **What few know.** Some knots hold more than rope. Tie the right one and you are bound to a thing, and *what is true of it becomes true of you*. **Every knot pulls both ways:** it gives, and it takes.
+
+**What nobody knows.** The Four Seas once drifted apart like floes. Somebody, the *Splicer*, tied them together with one rope round the world. It still lies there: the Stillwater Belts are still because the rope runs under them, and the Rust Divide is its great knot. Each island's wind spirit is a *strand* of it that shook loose. Now somebody is cutting it. Islands slip from their moorings, and where the rope is cut comes **the Slack**: water without waves, sound without echo, and things that used to be people.
+
+**The question that pulls the player on:** who tied the seas together, who is cutting them loose, and were they right?
+
+**The player:** a captain with a small boat and a rope end that somebody left them. Each spirit found adds a strand. Strands make the rope longer: more knots at once, and further into the late game.
+
+**Against you:** the *Shearwater Company*, polite, rich and tidy, who cut strands and sell them (a strand in the keel makes any ship fast). They are not all wrong: a tied world can't move, and some islands were tied against their will. **And the Slack,** which doesn't want anything.
+
+**Knots** (one worn at first; two, then three as the rope grows). Each is learned from a person on an island, never bought.
+
+| Knot | Bound to | Gives | Takes |
+|---|---|---|---|
+| Gull | a gull | high jumps, slow falls | wind pushes you about |
+| Anchor | your anchor | nothing can push you; heavy blows | you can't jump, you walk slower |
+| Lantern | a lamp | you see what is hidden | everything sees you |
+| Shadow | your shadow | hunters lose you when you stand still | you hit softly |
+| Heron | patience | time slows when you are about to be struck | you walk, never run |
+| Tide | the tide | you heal near water | you weaken far from it |
+| Echo | your own voice | you strike twice | hurts echo too |
+| Kin | your crew | they fight beside you | what hurts them hurts you |
+
+Do not turn these into borrowed ideas: no fruits, no spirits that lend powers, no elements.
