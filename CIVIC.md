@@ -1,5 +1,9 @@
 # Civic review of Pirate World
 
+## Painted tree revision · v35
+
+Existing roads, districts, destinations and collision footprints are unchanged. The placement review checked the random draws for blossoms and palms and flagged low branches near paths. The revision raises lower pine branches and marsh crowns. Overhanging branches are decorative and can still extend over a road. No new buildings or island drafts are included.
+
 ## Rust Divide · full circuit
 
 The ridge is uninhabited. The civic review identified Farwatch and Ember Gate as the closest approaches to the new coast. The narrow section preserves open water off both. All 129 non-ridge records, including harbors, streets, sites and cultures, match the prior release. The former through passage now requires a land crossing or chart travel.

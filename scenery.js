@@ -2,7 +2,8 @@ import {lightShore} from './starlight.js';
 import {alienMonument} from './alien-cities.js';
 import {technology} from './technology.js';
 import {travelers} from './visitors.js';
-import {painted,spray,tuft,uvFor,offsetsFor} from './botany.js';
+import {growPainted} from './orchard.js';
+import {painted,uvFor} from './botany.js';
 import {paintFrame,cloudStrip} from './illustration.js';
 import {REAL,photoFrame,material,surfaces,reliefs,cost} from './realism.js';
 import {realSurfaces,realSky,realSea} from './realism-world.js';
@@ -192,7 +193,6 @@ class Batch{
  }
  bar(s,a,b,r){const q=vec(...b).sub(vec(...a)),l=q.length();this.part('cylinder',s,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,l,r,new T.Quaternion().setFromUnitVectors(up,q.normalize()))}
  finish(mat=solid){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));g.setAttribute('color',new T.Float32BufferAttribute(this.c,3));if(REAL)g.setAttribute('mat',new T.Float32BufferAttribute(this.m,1));if(this.sprays){
-   if(!REAL)g.setAttribute('leafOffset',new T.BufferAttribute(offsetsFor(this),4));
    g.setAttribute('uv',new T.BufferAttribute(uvFor(this),2));mat=painted(mat)
   }
   g.computeVertexNormals();const mesh=new T.Mesh(g,mat);mesh.castShadow=mesh.receiveShadow=true;return mesh}
@@ -413,7 +413,11 @@ function terrainTile(b,I,J,fine){
 function palm(B,x,y,z,k,r){
  const u=x+2*k,v=y+14*k;
  if(REAL){B.bar('#854728',[x,y-1,z],[x-.3*k,y+6*k,z],.78*k);B.bar('#a76735',[x-.3*k,y+6*k,z],[u,v,z],.61*k)}
- else limb(B,'#974625',[[x,y-1,z],[x-.48*k,y+k,z],[x-.7*k,y+5*k,z],[x+.2*k,y+9*k,z],[u,v,z]],[1.53*k,1.04*k,.74*k,.62*k,.48*k],7);
+ else{
+  growPainted(B,tint,'palm',0,true,[x,y,z],k,Math.floor(x+z));
+  for(let j=0;j<10;j++)r();
+  return
+ }
  for(let i=0;i<10;i++){
   const a=i*2.4,l=(7+r()*5)*k,h=(i%2?1:3.6)*k,mid=[u+cos(a)*l*.54,v+h,z+sin(a)*l*.54],tip=[u+cos(a)*l,v+h-3.8*k,z+sin(a)*l];
   for(const sign of [-1,1]){
@@ -535,21 +539,8 @@ function monument(B,b,x,y,z,r){
 // still drawn, so everything after them stands where it always did.
 function blossom(B,x,y,z,k,r,full){
  if(REAL){for(let i=0;i<253;i++)r();(B.photo??=[]).push(['blossom',x,y,z,k*(.6+.12*Math.abs(sin(x*3.1+z))),x*1.7+z]);return}
- const bark='#5f3240',tilt=(r()-.5)*7*k;
- const heart=[x+tilt*.81,y+7*k,z-1],bud=[x+tilt*.35,y+10*k,z];
- const palette=['#bd567f','#fd92ae','#ffced4','#fff3de'];
- limb(B,bark,[[x,y-2,z],[x,y+.55,z],heart,bud],[1.86*k,1.33*k,.91*k,.56*k],9);
- for(let j=0;j<6;j++){
-  const a=j*2.4,dx=cos(a)*k*5,dz=sin(a)*k*5,X=x+tilt+dx,Y=y+(11+r()*5)*k,Z=z+dz;
-  const crook=[X-.36*dx,Y-3*k,Z-.26*dz];
-  limb(B,bark,[j%2?heart:bud,crook,[X,Y,Z]],[.72*k,.47*k,.12*k]);
-  crown(B,palette,X,Y,Z,k*6.4,k*4.8,k*6,a,true,true);
-  // Preserve the lantern row's random stream.
-  for(let l=0;l<41;l++){
-   const A=l*2.4,R=2+r()*4;
-   if(l<3)crown(B,palette,X+cos(A)*R,Y-1.75+sin(l*7),Z+sin(A)*R,3.15,2.82,3.1,A,false,true)
-  }
- }
+ growPainted(B,tint,'sakura',0,full,[x,y,z],k*.88,Math.floor(100*r()));
+ for(let j=1;j<253;j++)r()
 }
 function arch(B,x,y,z,k){
  for(const s of [-1,1]){
@@ -747,99 +738,25 @@ function realGrass(b,patch){
   tall:prairie?1.34:snow?.68:arid?.88:.96})
 }
 const orchard=new Map();
-// Swept stems have flared roots and narrow tips. Share the bend and
-// branch endpoints at both distances so the grove doesn't jump on approach.
-function limb(B,ink,points,radii,n=6){
- const bark=tint(ink),warm=bark.clone().lerp(color('#d4884e'),.23);
- const rings=points.map((p,j)=>{
-  const tangent=vec(...points[min(j+1,points.length-1)]).sub(vec(...points[max(0,j-1)])).normalize();
-  const u=vec(0,0,1).cross(tangent).normalize(),v=tangent.clone().cross(u);
-  return Array.from({length:n},(_,i)=>{
-   const a=i*tau/n;
-   return [vec(...p).addScaledVector(u,radii[j]*cos(a)).addScaledVector(v,radii[j]*sin(a)).toArray(),
-    bark.clone().lerp(warm,(.5+.5*cos(a+.6))**2)]
-  })
- });
- for(let j=1;j<rings.length;j++)for(let i=0;i<n;i++){
-  const k=(i+1)%n,A=rings[j-1],D=rings[j];
-  for(const [p,t] of [A[i],A[k],D[i],D[i],A[k],D[k]])B.push(...p,t)
- }
-}
+// The elder tree carries lanterns on its established scaffolding.
 function crown(B,inks,x,y,z,w,h,d,seed,fine,flowers=false){
- const [shade,mid,sun,rim]=inks.map(tint);
- const radius=(w+d)*.5;
- tuft(B,x,y,z,seed,2.42*radius,2.22*h,shade,sun,flowers);
- if(!fine)return;
- for(let i=0;i<6;i++){
-  const a=seed+i*tau/6,u=cos(a),v=sin(a),s=sin(i*4+seed),k=.64+.08*s;
-  const top=i%2===0;
-  tuft(B,x+w*k*u,y+h*((top?.36:-.24)+s*.18),z+d*k*v,a+PI/2,
-   (1.31+.19*s)*radius,h*(1.25-.24*s),top?mid:shade,top?rim:sun,flowers)
- }
+ growPainted(B,tint,flowers?'sakura':'forest',0,true,[x,y,z],w/12,Math.floor(seed*51),inks,true)
 }
-function branching(B,inks,Y,style,detail,sakura){
- const bark=sakura?'#602e46':'#503344',elbow=[1.42,Y*.41,.35],fork=[-.52,Y*.68,.6];
- limb(B,bark,[[0,-3,0],[0,.45,0],elbow,fork,[0,Y+4,0]],[2.6,1.74,1.15,.84,.36],detail?9:5);
- if(detail)for(let i=0;i<5;i++){
-  const a=i*2.4;
-  limb(B,bark,[[.86,3.7,0],[1.9*cos(a),.67,1.9*sin(a)],[4.6*cos(a),-.55,4.6*sin(a)]],[.74,.66,.07],5)
- }
- for(let j=0;j<7;j++){
-  const a=j*2.4+style*.74,u=cos(a),v=sin(a),d=j===0?1:5.9+1.64*sin(j*5+style);
-  const x=u*d,z=v*d,y=Y+(j===0?6:1.6+3*sin(a*1.4));
-  const pivot=[x*.79-v,y-4.1,z*.77+u];
-  if(j)limb(B,bark,[j%2?elbow:fork,pivot,[x,y,z]],[.81,.51,.17],detail?6:3);
-  crown(B,inks,x,y,z,6.55,5.35,5.82,a,detail,sakura);
-  if(detail&&j%2){
-   limb(B,bark,[pivot,[x-3.6*v,y-1,z+3.6*u]],[.39,.11],4);
-   crown(B,inks,x-4*v,y-1.44,z+4*u,3.53,2.98,3.62,a+3,false,sakura)
-  }
- }
-}
-function flora(type,style,r,detail){
- const B=new Batch(),ice=type==='snow',sakura=type==='sakura',spore=type==='spore';
- const needles=ice||type==='pine',rock=type==='volcano'||type==='ridge';
- if(type==='bamboo'){
-  for(let i=0;i<(detail?6:3);i++){
-   const x=sin(i*2.4)*3,z=cos(i*2.4)*3,h=16+8*r();
-   B.part('cliff',i%2?'#447832':'#6a9d48',x,h/2-1,z,.49,h+2,.49);
-   if(detail)for(let j=2;j<h;j+=4)B.part('cylinder','#b5c360',x,j,z,.54,.23,.54);
-   for(let j=0;j<9;j++){
-    const a=j*2.4,H=h-j*.88;
-    B.tri([x,H,z],[x+5*cos(a),H+1.8,z+5*sin(a)],[x+1.9*cos(a)-sin(a),H+1.9,z+1.9*sin(a)+cos(a)],j%2?'#87b736':'#268259')
-   }
-  }
- }else if(type==='tundra'||type==='mesa'){
+function flora(type,style,r,detail,variant=0){
+ const B=new Batch(),spore=type==='spore';
+ const rock=type==='volcano'||type==='ridge';
+ if(type==='tundra'||type==='mesa'){
   const ice=type==='tundra';
   for(let i=0;i<4;i++){
    const h=(ice?4:18)*(1-i*.19);
    B.part('cliff',ice?'#71b4db':'#b74629',i*2,h*.39,sin(i)*3,3,h,3,i);
    B.part('cliff',ice?'#effbff':'#f78d51',i*2,h*.89,sin(i)*3,2.56,h*.18,2.6,i)
   }
- }else if(type==='cypress'){
-  limb(B,'#643b26',[[0,-2,0],[0,1,0],[.4,11,0]],[1.23,.9,.46]);
-  const greens=['#103e47','#186451','#42934b','#94ca52'];
-  for(let i=0;i<5;i++){
-   const k=3.65-.16*(i-1)**2;
-   crown(B,greens,.54*sin(i*2),7+i*4.18,.36*cos(i),k,4.88-i*.26,k,i*1.8,detail)
-  }
  }else if(type==='prairie'){
   for(let i=0;i<9;i++){
    const x=cos(i*2.4)*2,z=sin(i*2.4)*2,h=1+r()*3;
    B.tri([x-.25,-1,z],[x+.25,-1,z+.3],[x+1,h,z],'#bb8c29');
    B.part('ball','#ffda78',x+1,h,z,.25,.96,.29)
-  }
- }else if(['savanna','marsh','cloudwood'].includes(type)){
-  const wet=type==='marsh',mist=type==='cloudwood',h=wet?9:mist?25:16;
-  const tones=wet?['#124a45','#197758','#55b262','#abcd5b']:mist?['#133c49','#216858','#459458','#acd462']:['#77451b','#978028','#caa337','#fbdb63'];
-  const fork=[2,h*.66,0];
-  limb(B,'#613437',[[0,-3,0],[0,3,0],fork,[1,h,0]],[3,1.97,1.36,.69],detail?9:5);
-  for(let i=0;i<6;i++){
-   const a=i*2.4,x=cos(a)*7,z=sin(a)*7,Y=h+1.5*sin(a*3);
-   limb(B,'#744732',[fork,[x*.74,Y-3,z*.77],[x,Y,z]],[.95,.64,.21],detail?6:3);
-   if(wet)limb(B,'#6f4529',[[1,6,0],[x*.48,3,z*.48],[x*.64,-2,z*.64]],[.9,.67,.22],4);
-   crown(B,tones,x,Y+1,z,7.4,mist?8.9:3.6,7,a,detail);
-   if(detail&&mist)B.bar('#497236',[x,Y,z],[x+1,Y-3-r()*12,z+2],.18)
   }
  }else if(rock){
 
@@ -869,33 +786,7 @@ function flora(type,style,r,detail){
     B.part('ball','#ffedc3',cos(a)*k,14+4.85*sqrt(1-k*k/64),sin(a)*k,1,.45,1)
    }
   }
- }else if(needles){
-  const tone=ice?'#265174':['#135750','#21755e','#32587e','#b04925','#156162'][style];
-  limb(B,'#633831',[[0,-2,0],[0,1,0],[.29,12,0],[0,26,0]],[1.66,1.08,.66,.19]);
-  const shade=tint(tone),lit=shade.clone().lerp(color('#99ce69'),.31);
-  // Swept skirts with upturned ends and rounded, overlapping boughs.
-  for(let i=0;i<5;i++){
-   const k=7.35-i*1.31,Y=6+4.2*i,n=detail?9:5;
-   tuft(B,0,Y+1,0,i*2.4,2.14*k,9,shade,ice?color('#f1fcff'):lit);
-   for(let j=0;j<n;j++){
-    const a=j*tau/n+i*2.4,d=k*(.79+.1*sin(14*j+i));
-    tuft(B,d*cos(a),Y-.78+.66*sin(j*2+i),d*sin(a),a+PI/2,
-     k*(detail?.94:1.26),4.88-i*.42,ice?color('#7695aa'):shade,ice?color('#fffaff'):lit);
-    if(detail){
-     const pt=(t,l,h)=>[d*l*cos(a+t),Y+h,d*l*sin(a+t)];
-     const peak=pt(0,0,5),tip=pt(0,1,-1),L=pt(-.36,.74,.06),R=pt(.36,.74,.06);
-     B.tri(peak,L,tip,ice?'#e9f9ff':tone);B.tri(peak,tip,R,ice?'#b3d8e9':tone)
-    }
-   }
-  }
- }else if(['palm','canal','desert'].includes(type))palm(B,0,0,0,1.35,r);
- else{
-  const inks=sakura?[['#ac405f','#ff809e','#ffc0cf','#fff0e6'],['#a7497a','#ff90ae','#ffe2ea','#fff7db'],['#a83921','#fd603b','#ffb34c','#ffdf7f']][style%3]:
-   type==='sky'?['#1d5984','#1aa9a9','#72e5c1','#e0ffe2']:
-   type==='coral'?['#7741af','#ce4785','#fa8591','#ffc49f']:
-   [['#114c51','#2e8b56','#80bb3b','#c2df55'],['#154954','#19766b','#4ab86e','#99de70'],['#903929','#e16321','#ffa932','#ffe679'],['#154050','#38894c','#6eb631','#bcdc57'],['#20406a','#1a7176','#55b485','#b6ee75']][style];
-  branching(B,inks,type==='forest'?26:14,style,detail,sakura);
- }
+ }else growPainted(B,tint,type,style,detail,[0,0,0],1,variant);
  return B.finish(leaves).geometry
 }
 function grass(b,r){
@@ -933,31 +824,8 @@ function grass(b,r){
 // A second canopy silhouette appears in scattered stands rather than
 // switching a whole forest to one model at a region boundary.
 function strangeTree(kind,detail){
- const B=new Batch(),thorn=kind==='thorn',candy=kind==='candy';
- const bark=thorn?'#352136':candy?'#975349':'#384478';
- const trunk=[[0,-2,0],[-1,6,1],[2,10,-1],[1,15,0],[-2,20,1]];
- for(let i=1;i<5;i++)B.bar(bark,trunk[i-1],trunk[i],2.1-i*.36);
- for(let j=0;j<7;j++){
-  const a=j*2.4,h=11+j*1.82;
-  const p=trunk[1+Math.floor(j/2)],q=[cos(a)*6,h-3,sin(a)*6],v=[cos(a)*8,h,sin(a)*8];
-  B.bar(bark,p,q,.78);B.bar(bark,q,v,.44);
-  if(thorn){
-   B.bar(bark,q,[q[0]*1.56,h-2,q[2]*1.56],.27);
-   B.part('cone',bark,v[0],h+2,v[2],.52,5,.52);
-   if(detail){
-    B.bar('#443842',v,[v[0],h-4,v[2]],.08);
-    B.part('ball','#ffb879',v[0],h-4,v[2],.46,.94,.46)
-   }
-  }else{
-   const inks=candy?[['#ae3567','#e466a3','#ff98bf','#ffe3df'],['#c77942','#e9ad61','#ffe29a','#fffacd'],['#207680','#44bdba','#77edcd','#caffd9']][j%3]:
-    j%2?['#205097','#328db8','#5cd3df','#bdfcce']:['#37357d','#5d50ad','#897cec','#e0b8ff'];
-   crown(B,inks,v[0],h,v[2],5.9,candy?5:3.37,5.8,a,detail,candy)
-   if(detail)for(let n=0;n<3;n++){
-    const x=v[0]+n-1,z=v[2]+2*sin(n),y=h-3-n;
-    B.bar('#9fdfdf',[x,h,z],[x,y,z],.095);B.part('ball','#fff4a4',x,y,z,.42,.83,.42)
-   }
-  }
- }
+ const B=new Batch();
+ growPainted(B,tint,kind,0,detail);
  return B.finish(leaves).geometry
 }
 function grove(b,I,J,level){
@@ -1008,13 +876,16 @@ function grove(b,I,J,level){
  const alt=!grassOnly&&rand(Math.imul(I,187169)+Math.imul(J,281947)+b.id*7919+89611)()<zone.power*.78;
  const kind=zone.play>.48?'candy':zone.dark>.39?'thorn':'gem';
  const icy=REAL&&icyLand(b),arid=REAL&&aridLand(b);
- const key=slope?b.biome+":"+b.style+":under"+patch+":"+icy+":"+arid:alt?kind+level+(icy?'ice':arid?'dry':''):b.biome+':'+b.style+':'+level+(icy?'ice':arid?'dry':'');
+ // Alternate branching templates between stands without changing
+ // placement, instance count, or the choice on a detail transition.
+ const variant=REAL||grassOnly||alt||!['forest','town','sakura','sky','savanna','marsh','cloudwood'].includes(b.biome)?0:Math.abs(I*7+J*11+b.id)%3;
+ const key=slope?b.biome+":"+b.style+":under"+patch+":"+icy+":"+arid:alt?kind+level+(icy?'ice':arid?'dry':''):b.biome+':'+b.style+':'+level+':'+variant+(icy?'ice':arid?'dry':'');
  if(REAL&&!orchard.has(key)){
   const near=level===2,g=alt&&icy&&kind!=='thorn'?photoTree('pine',61,near,{size:.86,snow:true,tint:'#c9dcd8'}):alt?(kind==='thorn'?photoTree('bare',91,near,{size:.95}):kind==='candy'?photoTree('blossom',37,near,{size:1.05}):arid?photoTree('spread',53,near,{size:.8,tint:[.50,.56,.36],dye:true,flat:.42}):photoTree('ash',53,near,{size:.95,tint:bluegum,dye:true})):
    grassOnly?realGrass(b,patch):realTree(b.biome,b.style,near,icy);
   if(g)orchard.set(key,g)
  }
- if(!orchard.has(key))orchard.set(key,alt?strangeTree(kind,level===2):grassOnly?grass(b,rand(571)):flora(b.biome,b.style,rand(159+b.style),level===2));
+ if(!orchard.has(key))orchard.set(key,alt?strangeTree(kind,level===2):grassOnly?grass(b,rand(571)):flora(b.biome,b.style,rand(159+b.style),level===2,variant));
 
  const geo=orchard.get(key),m=new T.InstancedMesh(geo,geo.userData.solidPlant?solidPlant:geo.userData.photo?sprigs:geo.attributes.uv?painted(leaves):leaves,list.length/16);m.instanceMatrix.array.set(list);
  m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(tones),3);

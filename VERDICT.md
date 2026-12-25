@@ -1,5 +1,11 @@
 # Independent comparison of the island revisions
 
+## Painted tree revision · v35
+
+The initial comparison at player eye height showed overlapping round crowns on almost every broadleaf and evergreen. The first replacement had pink slivers when viewed from below. The second exposed angular branch junctions. The revised forks curve outward, and smaller sprays expose the scaffold through real gaps. A separate reviewer graded the shared generator A for resolving the blocky silhouette. The marsh prop roots received a further pass to bend them down into the bank.
+
+The comparison used matched renders of the same game geometry in simplified light. Forest trees and cherry trees showed the largest improvement. Palm fronds now separate into narrow leaflets. Cypress crowns taper and pine limbs overlap at varying angles. Close, edge-on blossom sprays can still reveal their thin surfaces. The detailed trees have more triangles. Phone frame time remains unmeasured.
+
 ## Rust Divide · full circuit
 
 Independent design and final reviews graded the continental extension **B**. The ridge provides a continuous overland route across the old chart cut and both poles. Its narrow waist leaves room for Farwatch’s coastal approaches and Ember Gate’s volcanic coast. Look for the mountain saddle between the former central channels. The sailing shortcut closes here.

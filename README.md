@@ -14,7 +14,7 @@ East and west join. Crossing either pole turns the heading by half a turn and mo
 
 Open **Chart → Look** to switch between **Painted** (the default) and **Realistic**. The page reloads and you stay where you were. The choice is remembered on this device when the browser allows it. Add `&look=real` or `&look=painted` to any link to show one look without changing the saved choice.
 
-Painted trees use tapered branches and clusters of painted leaves and blossoms. Compare the [Petalwind grove](gallery/grove-pirate.jpg) and [Glass Harbor cypresses](gallery/cypress-pirate.jpg) with the [previous version](VERDICT.md).
+Painted trees grow from tapered stems and forked branches. Leaf sprays have a fixed orientation in the world. Look through the flowering branches on [Petalwind](https://aycooper1-png.github.io/Pirate-World/?island=Petalwind&look=painted), or follow the shore on [Coconut Cay](https://aycooper1-png.github.io/Pirate-World/?island=Coconut%20Cay&look=painted). See orchard.js and botany.js for the geometry and textures. Run `node orchard-test.cjs` for geometry checks.
 
 Painted uses the tricorn captain and fully rigged townspeople and travelers. The captain’s hat and hair turn with her head. Residents carry the tools and colors of their trades. The centaurs and alien envoys retain their own models.
 
