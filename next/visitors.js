@@ -125,7 +125,7 @@ export function travelers(scene,Batch,at,islands){
 
   if(b){
    o=homes.get(b.id);
-   if(!o)return '';
+   if(!o||typeof Play!=='undefined'&&Play.on&&Play.hides(o.name))return '';
    p=route(o,moment(o,t));
    if(p.id!==b.id||hypot(x-p.x,z-p.z)>173)return ''
   }else{

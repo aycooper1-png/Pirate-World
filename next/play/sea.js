@@ -1,0 +1,132 @@
+'use strict';
+// The open water between islands. Mostly it's beautiful. Then something moves.
+{
+const P=Play,A=P.sea={storm:0,slack:0};let E=[],balls=[],loot=[],marks=[],n=0,reload=0,event=26,last='',calmFor=0,storm=null,maw=null,patch=null,first=true;
+const kinds={
+ cutter:{ship:'company',hp:5,v:62,keep:105,shot:3.1,pay:14,name:'Company cutter'},raider:{ship:'raider',hp:5,v:72,keep:85,shot:3.4,pay:18,name:'Wreckers'},
+ ghost:{ship:'ghost',hp:7,v:46,keep:75,shot:3.6,pay:22,name:'A ship with nobody aboard',scary:1},crown:{ship:'crown',hp:26,v:58,keep:115,shot:2.1,volley:3,pay:90,name:'Flagship'},
+ fin:{beast:'fin',hp:2,v:100,ram:1,pay:6,name:'A fin',size:1.2},serpent:{beast:'serpent',hp:9,v:78,lunge:1,pay:26,name:'Sea serpent',size:1.1,scary:1},
+ arms:{beast:'arms',hp:14,v:0,slam:1,pay:38,name:'Something with arms',size:1.7,scary:1},leviathan:{beast:'leviathan',hp:34,v:74,lunge:1,slam:1,pay:120,name:'Leviathan',size:1.4,scary:1}
+};
+A.canFire=()=>E.some(e=>P.far(e.x,e.z)<320)||loot.some(l=>l.mine&&P.far(l.x,l.z)<200);
+A.danger=()=>E.some(e=>P.far(e.x,e.z)<700)||!!storm||!!maw||!!patch;
+A.clear=()=>{E=[];balls=[];marks=[];loot=[];storm=maw=patch=null;A.storm=A.slack=0;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
+A.add=(kind,x,z,o={})=>{o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));const k=kinds[kind]||kinds.cutter,hp=o.hp||k.hp*(o.boss?1.7:1);const e={id:'e'+(++n),k,kind,x,z,rot:Math.random()*6,hp,max:hp,t:1.4+Math.random(),side:Math.random()<.5?1:-1,wind:0,...o};E.push(e);if(sailFast)sail(false);return e};
+const splash=(x,z,c='#dffaff',q=16)=>vista.stage.burst(x,1,z,q,c,9,15,.9);
+A.fire=()=>{
+ if(reload>0)return;
+ let best,bd=300;const m=P.me();
+ for(const e of [...E,...loot.filter(l=>l.mine)]){if(e.under)continue;const d=P.far(e.x,e.z);if(d<bd){bd=d;best=e}}
+ if(!best){P.ui.note('Nothing in range.',900);return}
+ reload=1.35-.14*P.save.gear.cannon;P.sound('cannon');P.shake=.5;const v=230,t=bd/v,lead=best.vx!=null?t*.9:0,tx=best.x+(best.vx||0)*lead,tz=best.z+(best.vz||0)*lead,d=Math.hypot(tx-m.x,tz-m.z)||1;
+ for(let i=0;i<1+(P.save.gear.cannon>2?1:0);i++){const a=Math.atan2(tx-m.x,tz-m.z)+(i?.05:0);balls.push({id:'b'+(++n),x:m.x+Math.sin(a)*6,z:m.z+Math.cos(a)*6,vx:Math.sin(a)*v,vz:Math.cos(a)*v,t:0,l:d/v})}
+ vista.stage.burst(m.x+(tx-m.x)/d*8,4,m.z+(tz-m.z)/d*8,9,'#ffd9a0',7,4,.4)
+};
+const lob=(x,z,r,wait,d=1,who)=>marks.push({id:'k'+(++n),x,z,r,t:0,w:wait,d,who});
+A.hurt=(d,why)=>{if(P.safe>0||P.busy())return;P.safe=1;P.save.hull-=d*(P.has('della')?.8:1);P.shake=1.2;P.sound('crack');P.ui.flash('#c4182b');P.ui.stats();const m=P.me();vista.stage.burst(m.x,3,m.z,16,'#c98f55',9,10,.8);if(P.save.hull<=0){P.save.hull=0;P.fall(why)}};
+const sunk=e=>{E.splice(E.indexOf(e),1);splash(e.x,e.z,'#ffd9a0',40);P.sound('crack');P.sound('splash');P.save.sunk++;const c=Math.round(e.k.pay*(e.boss?2:1)*(.8+Math.random()*.4));for(let i=0;i<3;i++)loot.push({id:'l'+(++n),kind:'crateSea',x:e.x+20*Math.sin(i*2.1),z:e.z+20*Math.cos(i*2.1),coins:Math.ceil(c/3),t:70});if(e.boss||e.k.ship)P.ui.note(e.boss?'She goes down.':'Down she goes. Pick up what floats.')};
+const ahead=(d,off=0)=>{const m=P.me(),a=walking?dir:yaw-Math.PI/2;return {x:m.x+Math.cos(a+off)*d,z:m.z+Math.sin(a+off)*d}};
+const open=(p,r=140)=>!islandAt(p.x,p.z)&&climateAt(p.x,p.z).offshore>r;
+// ---- What may happen on a crossing
+const events={
+ wakes(){const p=ahead(420,.25);if(!open(p))return;P.ui.note('Two wakes ahead. One of them runs against the waves. Steer wide, or fire when it closes in.',5200);A.add('fin',p.x,p.z);const q=ahead(470,-.5);loot.push({id:'l'+(++n),kind:'crateSea',x:q.x,z:q.z,coins:12,t:90});return 1},
+ fins(){for(let i=0;i<2+(P.save.strands>20?1:0);i++){const p=ahead(380,(i-1)*.5);A.add('fin',p.x,p.z)}P.ui.note('Fins!');return 1},
+ cutter(){const p=ahead(460,.4);if(!open(p))return;A.add('cutter',p.x,p.z);if(P.save.strands>18)A.add('cutter',p.x+90,p.z+30);P.ui.note(P.pick(['A white hull: Shearwater Company. They want to weigh your rope.','“Heave to, please. This is only an inspection.”']),3600);return 1},
+ raider(){const p=ahead(460,-.4);if(!open(p))return;A.add('raider',p.x,p.z);if(P.save.strands>12)A.add('raider',p.x-80,p.z+40);P.ui.note('Wreckers under a torn sail!');return 1},
+ ghost(){const p=ahead(420,.2);if(!open(p))return;A.add('ghost',p.x,p.z);P.sound('whisper');P.ui.note('A ship with no one at the wheel. It has seen you all the same.',3800);return 1},
+ serpent(){const p=ahead(480,.3);if(!open(p,400))return;A.add('serpent',p.x,p.z);P.sound('roar');P.ui.note('The water folds. Something is under it. Fire when the neck comes up!',4000);return 1},
+ arms(){const p=ahead(430);if(!open(p,500))return;A.add('arms',p.x,p.z);P.sound('roar');P.ui.note('Arms, taller than your mast. Watch the shadows on the water.',4000);return 1},
+ storm(){storm={t:0,l:26+Math.random()*12,s:3};P.sound('thunder');P.ui.note('Storm! Stay out of the bright rings on the water.',3600);if(sailFast)sail(false);return 1},
+ maw(){const p=ahead(330,.12);if(!open(p,300))return;maw={id:'maw'+(++n),x:p.x,z:p.z,t:0};P.sound('roar');P.ui.note('A maelstrom. Do not let it take you to the middle.',3600);if(sailFast)sail(false);return 1},
+ slack(){if(P.save.flags.ending)return;const m=P.me();patch={t:0,x:m.x,z:m.z,r:P.has('pip')?270:430,at:6};P.hush=1;P.sound('whisper');P.ui.note('No waves. No wind. No sound. This is the Slack: get out of it.',4600);if(sailFast)sail(false);return 1},
+ reef(){for(let i=0;i<9;i++){const p=ahead(300+i*70,Math.sin(i*2.4)*.35);if(open(p))loot.push({id:'r'+(++n),kind:/Boreal/.test(regionAt(p.x,p.z))?'berg':'spire',x:p.x,z:p.z,rock:1,t:70,size:1+Math.random()*.6})}P.ui.note(/Boreal/.test(regionAt(player.x,player.y))?'Ice!':'Rocks!');if(sailFast)sail(false);return 1},
+ mines(){for(let i=0;i<7;i++){const p=ahead(280+i*55,Math.sin(i*1.9)*.4);if(open(p))loot.push({id:'m'+(++n),kind:'mine',x:p.x,z:p.z,mine:1,hp:1,t:80,tint:'#ff5a3a'})}P.ui.note('Company mines. Shoot them, or thread between.');if(sailFast)sail(false);return 1},
+ // Kind ones
+ crates(){for(let i=0;i<4;i++){const p=ahead(260+i*40,.3*Math.sin(i*2));if(open(p,60))loot.push({id:'l'+(++n),kind:i%2?'barrel':'crateSea',x:p.x,z:p.z,coins:4+Math.floor(Math.random()*6),t:80,tint:'#e8b04a'})}P.ui.note('Salvage on the water.');return 1},
+ wreck(){const p=ahead(330,.3);if(!open(p,90))return;loot.push({id:'l'+(++n),kind:'wreck',x:p.x,z:p.z,wreck:1,t:140,size:1.6});P.ui.note('A wreck, still afloat.');return 1},
+ bottle(){const p=ahead(250,.2);if(!open(p,60))return;loot.push({id:'l'+(++n),kind:'bottle',x:p.x,z:p.z,bottle:1,t:90,size:3});P.ui.note('Something green is winking in the waves.');return 1},
+ whale(){const p=ahead(300,.45);if(!open(p,260))return;loot.push({id:'l'+(++n),kind:'whale',x:p.x,z:p.z,whale:1,t:40,a:dir+.3,size:1.8});P.ui.note('A whale, minding its own business.');return 1},
+ trader(){const p=ahead(300,.35);if(!open(p,90))return;loot.push({id:'l'+(++n),kind:'ship',tint:'trader',x:p.x,z:p.z,trader:1,t:110,a:dir+2.4});P.ui.note('A trader raises a hand.');return 1},
+ raft(){const p=ahead(270,.25);if(!open(p,60))return;loot.push({id:'l'+(++n),kind:'raft',x:p.x,z:p.z,raft:1,t:120,size:1.6,tint:'#f0e0b0'});P.ui.note('Somebody is waving a shirt.');return 1}
+};
+A.events=events;
+const choose=()=>{
+ const s=P.save.strands,reg=regionAt(player.x,player.y),belt=!!beltAt(player.y),b=[...worlds].filter(w=>w.culture).sort((u,v)=>Math.hypot(u.x-player.x,u.y-player.y)-Math.hypot(v.x-player.x,v.y-player.y))[0];
+ // Tied islands calm the water about them; islands let go stir it, and quicken it.
+ const wild=P.save.loosed.includes(b?.name)?1.5:P.save.tied.includes(b?.name)?.55:1,bad=calmFor?.0:(.42+Math.min(.26,s*.005))*wild;calmFor=0;
+ if(first&&!P.save.shown.wakes){P.save.shown.wakes=1;first=false;return 'wakes'}
+ const kind=Math.random()>bad;
+ let bag=kind?['crates','crates','bottle','whale','trader','raft','wreck']:['fins','raider','reef','storm',...(s>2?['cutter','cutter','maw']:[]),...(s>5?['serpent','ghost','slack']:[]),...(s>12?['arms','mines','slack','serpent']:[])];
+ if(belt)bag=kind?['bottle','whale','raft']:['slack','ghost','maw'];else if(/Boreal/.test(reg)&&!kind)bag.push('reef','reef','ghost');else if(/Dusk/.test(reg)&&!kind)bag.push('ghost','slack','arms');else if(/Marigold/.test(reg)&&!kind)bag.push('mines','cutter','cutter');else if(/Gilded/.test(reg)&&!kind)bag.push('raider','cutter','storm');
+ bag=bag.filter(k=>k!==last);return P.pick(bag)
+};
+const rumours=()=>{const m=P.me();return worlds.filter(w=>w.culture&&!P.save.reached[w.name]&&!P.save.leads[w.name]&&P.tales[w.name]).sort((a,b)=>P.far(a.x,a.y)-P.far(b.x,b.y)).slice(0,4)};
+A.rumour=()=>{const w=P.pick(rumours());if(!w)return null;const t=P.tales[w.name],why=t.rumour||t.rule?.say||w.tradition;P.save.leads[w.name]=why;return [w,why]};
+const bearing=w=>{const a=Math.atan2(w.x-player.x,-(w.y-player.y));return ['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(a/(Math.PI/4)+8)%8]};
+A.bearing=bearing;
+function take(l){
+ l.t=0;P.sound('find');
+ if(l.coins){if(P.has('maro'))l.coins=Math.ceil(l.coins*1.3);P.coins(l.coins);P.ui.note(l.coins+' coins’ worth.',900);return}
+ const word=r=>r?r[0].name+', to the '+bearing(r[0])+'. '+r[1]:null;
+ if(l.bottle){const r=word(A.rumour());P.ui.say({name:'A letter in a bottle'},[r?'“…if you find this, go to '+r+'”':P.pick(['“Tell Nan I found the good soup. The rest is weather.”','“I counted the waves for a year. One of them is missing.”']) ]);return}
+ if(l.raft){P.coins(10+Math.floor(Math.random()*10));const r=word(A.rumour());P.ui.say({name:P.pick(['A net-mender','A lost cook','A Company clerk, retired this morning']),role:'on a raft'},[P.pick(['Four days on this thing. You have the best face I ever saw.','I rowed out to look at a light. It looked back.','My ship stopped being a ship. I would rather not go into it.']),r?'For your trouble, a place: '+r:'Take this. I have nothing to spend it on out here.']);return}
+ if(l.wreck){if(Math.random()<.3&&P.save.strands>2){P.sound('whisper');P.ui.note('It was not empty.');A.add('ghost',l.x+60,l.z+60)}const c=20+Math.floor(Math.random()*25);P.coins(c);P.ui.say({name:'The wreck'},[P.pick(['The clock in the cabin stopped. So did everything else, at the same minute.','A table laid for six. The soup is still warm, which cannot be right.','Someone cut the anchor rope from the inside of the locker.','The log ends in the middle of a word. The word is “slack”.']),'You find '+c+' coins.']);return}
+ if(l.trader){const r=word(A.rumour());P.ui.say({name:P.pick(['Old Harrow','Bettine','The Two Brothers','Captain Osk']),role:'trader'},[P.pick(['Mind the white hulls. They ask politely the first time.','Water’s gone quiet east of here. I don’t like quiet water.','Two islands I used to sell to are not where I left them.']),r?'Heard about '+r:'You’ve been everywhere I know. Tell me something for once.'],null,[{say:'Mend my hull · 8 coins',off:P.save.coins<8,then:()=>{P.coins(-8);P.save.hull=P.hullMax();P.ui.stats()}},{say:'Fair winds'}])}
+}
+P.parts.push({tick(dt){
+ if(P.land()){if(E.length||loot.length||marks.length||storm||maw||patch){const keep=E.filter(e=>e.quest);E=keep;loot=[];marks=[];balls=[];storm=maw=patch=null;A.storm=A.slack=0;if(!P.rule?.hush)P.hush=0}P.seaSpeed=1;return}
+ const m=P.me(),off=climateAt(m.x,m.z).offshore;reload=Math.max(0,reload-dt);
+ P.goal=P.goal?.sea?P.goal:P.story?.pointer?.()||null;
+ P.sea.t=(P.sea.t||0)+dt;
+ // The next thing that happens
+ if(off>420&&!A.danger()&&walking){event-=dt*(sailFast?1.5:1);if(event<=0){const k=choose();if(events[k]()){last=k;event=17+Math.random()*20;if(['serpent','arms','slack','ghost'].includes(k))calmFor=1}else event=4}}
+ P.seaSpeed=patch?.45:1;if(P.save.loosed.length>P.save.tied.length+6)P.seaSpeed*=1.12;
+ let boss=null;
+ for(const e of E.slice()){
+  const k=e.k,d=P.far(e.x,e.z),to=Math.atan2(m.x-e.x,m.z-e.z),ox=e.x,oz=e.z;e.t-=dt;e.hurt=Math.max(0,(e.hurt||0)-dt*4);if(k.scary&&d<300)P.calm=Math.min(P.calm,1);if(d<500)P.calm=Math.min(P.calm,2);
+  if(d>900&&!e.quest){E.splice(E.indexOf(e),1);P.ui.note('You left it behind.');continue}if(d>420&&e.quest){e.vx=e.vz=0;continue}
+  if(d<340)boss=e;
+  const go=(a,v)=>{const x=e.x+Math.sin(a)*v*dt,z=e.z+Math.cos(a)*v*dt;if(!islandAt(x,z)){e.x=x;e.z=z}else e.side*=-1;e.rot+=P.turn(e.rot,a)*Math.min(1,dt*2.6)};
+  if(k.ship){
+   // Hold a distance, show the broadside, fire where you will be.
+   const a=d>k.keep*1.35?to:to+e.side*(Math.PI/2+(d<k.keep?.45:-.1));go(a,k.v*(e.boss?1:.95));
+   if(e.t<=0&&d<230){e.t=k.shot*(.85+Math.random()*.4);const vx=walking?Math.cos(dir)*170:0,vz=walking?Math.sin(dir)*170:0;for(let i=0;i<(k.volley||1);i++)lob(m.x+vx*(.55+i*.35)+(Math.random()-.5)*16,m.z+vz*(.55+i*.35)+(Math.random()-.5)*16,13,1.25+i*.22,1,e);P.sound('cannon')}
+  }else if(k.ram){go(to,e.dash>0?210:k.v);e.dash=(e.dash||0)-dt;if(d<130&&e.t<=0){e.t=3.4;e.dash=1.15;P.sound('warn')}if(d<11){A.hurt(1,'It had teeth.');e.dash=0;go(to+Math.PI,1500);e.t=3}
+  }else{
+   if(k.lunge){
+    if(e.up>0){e.up-=dt;e.under=false;e.wind=Math.min(1,e.up>.8?(1.6-e.up)*1.4:e.up)}
+    else{e.under=e.t>.0;e.wind=0;if(d>70)go(to,k.v*1.5);else go(to+1.3*e.side,k.v);if(e.t<=0&&d<130){e.up=k.slam?2.4:1.9;e.t=e.up+2.6;P.sound('roar');splash(e.x,e.z);const vx=walking?Math.cos(dir)*120:0,vz=walking?Math.sin(dir)*120:0;lob(m.x+vx*.7,m.z+vz*.7,17,1.15,1.5,e);if(e.boss||k.slam)for(let i=0;i<2;i++)lob(m.x+(Math.random()-.5)*90,m.z+(Math.random()-.5)*90,15,1.5+i*.3,1,e)}}
+   }else if(k.slam){e.wind=Math.max(0,e.wind-dt);if(d>330&&!e.quest){E.splice(E.indexOf(e),1);continue}if(e.t<=0&&d<260){e.t=1.7;e.wind=1;const vx=walking?Math.cos(dir)*150:0,vz=walking?Math.sin(dir)*150:0;lob(m.x+vx*.6,m.z+vz*.6,16,1.2,1,e);lob(m.x+(Math.random()-.5)*80,m.z+(Math.random()-.5)*80,14,1.5,1,e)}}
+  }
+  e.vx=(e.x-ox)/Math.max(dt,.001);e.vz=(e.z-oz)/Math.max(dt,.001);if(Math.abs(e.vx)>400)e.vx=e.vz=0
+ }
+ P.ui.bar(boss?boss.boss||boss.k.name:null,boss?boss.hp/boss.max:0);
+ for(const k of marks){k.t+=dt/k.w;if(k.t>=1&&!k.hit){k.hit=1;splash(k.x,k.z,k.bolt?'#ffffff':'#dffaff',22);P.sound(k.bolt?'thunder':'splash');if(P.far(k.x,k.z)<k.r)A.hurt(k.d,k.bolt?'Lightning took the mast.':'A direct hit.')}}
+ marks=marks.filter(k=>k.t<1);
+ for(const b of balls){b.x+=b.vx*dt;b.z+=b.vz*dt;b.t+=dt;b.y=4+26*(b.l*.4)*Math.sin(Math.min(1,b.t/b.l)*Math.PI);
+  for(const e of E.slice())if(!b.done&&!e.under&&Math.hypot(b.x-e.x,b.z-e.z)<(e.boss||e.k.slam?22:15)){b.done=1;e.hp-=1+.5*P.save.gear.cannon;e.hurt=1;P.sound('hit');P.shake=.4;vista.stage.burst(e.x,4,e.z,18,'#ffcf8a',10,9,.7);if(e.hp<=0)sunk(e)}
+  for(const l of loot)if(l.mine&&!b.done&&Math.hypot(b.x-l.x,b.z-l.z)<13){b.done=1;l.t=0;splash(l.x,l.z,'#ffb05a',30);P.sound('crack')}
+  if(b.t>b.l*1.25&&!b.done){b.done=1;splash(b.x,b.z,'#e8fbff',10)}}
+ balls=balls.filter(b=>!b.done);
+ for(const l of loot){l.t-=dt;const d=P.far(l.x,l.z);if(l.a!=null){l.x+=Math.cos(l.a)*14*dt;l.z+=Math.sin(l.a)*14*dt}
+  if(l.rock){if(d<9*l.size+3){A.hurt(1,'The rocks opened her.');const a=Math.atan2(m.z-l.z,m.x-l.x);P.shove(Math.cos(a)*14,Math.sin(a)*14)}continue}
+  if(l.mine){if(d<14){l.t=0;splash(l.x,l.z,'#ffb05a',30);A.hurt(2,'A mine.')}continue}
+  if(l.whale){if(d<60&&!l.sung){l.sung=1;P.sound('note',0);P.heal(1);P.ui.note('It sings one low note as you pass. Your chest hums for a mile.')}continue}
+  if(d<(l.wreck||l.trader?30:17)&&l.t>0)take(l)}
+ loot=loot.filter(l=>l.t>0);
+ if(storm){storm.t+=dt;A.storm=Math.min(1,storm.t/3,(storm.l-storm.t)/3);storm.s-=dt;if(storm.s<=0&&storm.t<storm.l-3){storm.s=1.1+Math.random();const vx=walking?Math.cos(dir)*180:0,vz=walking?Math.sin(dir)*180:0;marks.push({id:'k'+(++n),x:m.x+vx+(Math.random()-.5)*50,z:m.z+vz+(Math.random()-.5)*50,r:15,t:0,w:1.35,d:1,bolt:1})}if(storm.t>storm.l){storm=null;A.storm=0;P.ui.note('It blows itself out. The sea smells new.')}}
+ if(maw){maw.t+=dt;const dx=maw.x-m.x,dz=maw.z-m.z,d=Math.hypot(dx,dz)||1;if(d<210){const f=(1-d/210)*165;const x=m.x+(dx/d*f-dz/d*f*.6)*dt,z=m.z+(dz/d*f+dx/d*f*.6)*dt;if(!islandAt(x,z)){player.x=x;player.y=z}}if(d<13){A.hurt(2,'The maelstrom.');const a=Math.random()*7;player.x+=Math.sin(a)*150;player.y+=Math.cos(a)*150}if(maw.t>40||d>620){maw=null;P.ui.note('The water closes over the hole as if it had never been.')}}
+ if(patch){patch.t+=dt;A.slack=Math.min(1,patch.t/2);patch.at-=dt;P.calm=Math.min(P.calm,2);if(patch.at<=0&&patch.t<60){patch.at=8;const p=ahead(130,(Math.random()-.5)*2);E.length<2&&A.add('ghost',p.x,p.z,{hp:4});P.sound('whisper')}if(Math.hypot(m.x-patch.x,m.z-patch.z)>patch.r||patch.t>45){patch=null;A.slack=0;P.hush=0;P.ui.note('A wave. You never thought you would be glad of a wave.')}}
+ P.ui.tone(A.slack?'#aeb6bb':A.storm>.2?'#6f7f95':'',A.slack?.35:0)
+},draw(l){
+ if(P.land())return;
+ for(const e of E)if(P.far(e.x,e.z)<900)l.push({id:e.id,kind:e.k.ship?'ship':e.k.beast,tint:e.k.ship||undefined,x:e.x,z:e.z,y:0,lift:e.k.beast==='fin'?.2:e.under?-3:0,rot:e.rot,size:(e.k.size||1)*(e.boss?1.35:1),wind:e.wind,hurt:e.hurt,move:1});
+ for(const b of balls)l.push({id:b.id,kind:'ball',x:b.x,z:b.z,y:b.y,size:1.4});
+ for(const k of marks){l.push({id:k.id,kind:'mark',x:k.x,z:k.z,y:1,size:k.r,fill:k.t,tint:k.bolt?'#fff6a0':'#ff5a3a'});if(k.who&&k.who.k.ship)l.push({id:k.id+'b',kind:'ball',x:k.who.x+(k.x-k.who.x)*k.t,z:k.who.z+(k.z-k.who.z)*k.t,y:5+38*Math.sin(k.t*Math.PI),size:1.5})}
+ for(const o of loot)l.push({id:o.id,kind:o.kind,tint:o.tint,x:o.x,z:o.z,y:0,lift:o.rock?-1:.4*Math.sin(P.time*1.6+o.x),rot:o.a!=null?Math.PI/2-o.a:o.x,size:o.size||1.3,move:1});
+ if(maw)l.push({id:maw.id,kind:'maw',x:maw.x,z:maw.z,y:0,size:2.4});
+ const s=P.tale?.seaStep;s?.draw?.(l)
+}});
+A.bot=()=>{for(const e of E.slice()){e.hp=0;sunk(e)}};// tale-test.cjs only
+A.look=(w,t)=>{if(A.storm){w.light.intensity*=1-.6*A.storm;w.ambient.intensity*=1-.4*A.storm;w.fog.density+=.0012*A.storm}if(A.slack){w.fog.density+=.006*A.slack;w.fog.color.set('#b9c1c6');w.light.intensity*=1-.5*A.slack}};
+}

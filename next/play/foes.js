@@ -1,0 +1,145 @@
+'use strict';
+// The sword, and what it is for. One button; the jump gets you out of nearly everything.
+{
+const P=Play,TAU2=Math.PI*2;
+// hp, speed, reach, hurt, wind-up, rest, way of fighting. `scary` turns the music.
+const kinds=P.foeKinds={
+ hound:{hp:3,v:46,r:7,d:1,w:.5,s:1.1,ai:'rush',size:1.25},boar:{hp:4,v:30,r:7,d:1,w:.8,s:1.6,ai:'charge'},cat:{hp:4,v:40,r:22,d:1,w:.55,s:1.5,ai:'pounce'},
+ bull:{hp:7,v:26,r:8,d:2,w:1,s:1.8,ai:'charge',size:1.1},stag:{hp:5,v:34,r:8,d:1,w:.8,s:1.5,ai:'charge'},rat:{hp:1,v:44,r:5,d:.5,w:.35,s:.9,ai:'rush',size:1.5},
+ lizard:{hp:4,v:32,r:8,d:1,w:.6,s:1.2,ai:'rush'},crab:{hp:4,v:22,r:8,d:1,w:.7,s:1.2,ai:'guard',size:1.3},spider:{hp:3,v:34,r:20,d:1,w:.5,s:1.3,ai:'pounce',scary:1},
+ beetle:{hp:4,v:24,r:7,d:1,w:.7,s:1.2,ai:'guard'},crow:{hp:2,v:44,r:7,d:1,w:.6,s:1.7,ai:'swoop',size:1.4},moth:{hp:2,v:30,r:7,d:.5,w:.6,s:1.4,ai:'swoop',size:1.4},
+ bat:{hp:1,v:46,r:6,d:.5,w:.5,s:1.4,ai:'swoop',size:1.4},wasp:{hp:2,v:42,r:6,d:1,w:.5,s:1.4,ai:'swoop',size:1.7},ray:{hp:3,v:32,r:7,d:1,w:.7,s:1.6,ai:'swoop'},
+ jelly:{hp:2,v:12,r:30,d:1,w:.9,s:2,ai:'shoot',shot:'#8fe3ff'},wisp:{hp:1,v:24,r:34,d:1,w:.8,s:2,ai:'shoot',shot:'#ffb14a'},
+ slack:{hp:4,v:17,r:7,d:1,w:.9,s:1.4,ai:'drain',scary:1},drowned:{hp:4,v:19,r:7,d:1,w:.8,s:1.3,ai:'rush',scary:1},shade:{hp:3,v:60,r:7,d:1,w:.5,s:1.2,ai:'shy',scary:1},bride:{hp:6,v:42,r:8,d:1.5,w:.8,s:1.4,ai:'shy',scary:1},
+ golem:{hp:9,v:16,r:15,d:2,w:1.05,s:1.7,ai:'slam',size:1.35},brass:{hp:8,v:19,r:14,d:1.5,w:.9,s:1.5,ai:'slam',size:1.2},ice:{hp:7,v:18,r:14,d:1.5,w:.9,s:1.6,ai:'slam',size:1.25},
+ scarecrow:{hp:4,v:55,r:8,d:1,w:.6,s:1.2,ai:'shy',scary:1},puppet:{hp:3,v:30,r:7,d:1,w:.4,s:.8,ai:'rush',scary:1},mossman:{hp:8,v:16,r:13,d:1.5,w:1,s:1.6,ai:'slam',size:1.2},
+ snake:{hp:3,v:26,r:14,d:1,w:.5,s:1.4,ai:'pounce'},eel:{hp:3,v:30,r:16,d:1,w:.5,s:1.4,ai:'pounce'},worm:{hp:6,v:24,r:12,d:1.5,w:.9,s:2,ai:'lurk',size:1.4},
+ slime:{hp:4,v:18,r:7,d:.5,w:.6,s:1.1,ai:'split'},cap:{hp:3,v:20,r:9,d:1,w:.7,s:1.3,ai:'burst'},urchin:{hp:3,v:12,r:30,d:1,w:.9,s:1.9,ai:'shoot',shot:'#ffb0d0'},
+ // People who draw on you. Company cutters are tidy; wreckers are not.
+ cutter:{hp:4,v:30,r:8,d:1,w:.6,s:1.2,ai:'guard',man:{coat:'#dfe6e4',hair:'#2c3440'}},gunner:{hp:3,v:22,r:46,d:1,w:.9,s:2.1,ai:'shoot',shot:'#ffe9a0',man:{coat:'#b9c9ca',hair:'#6b4a2c'}},
+ wrecker:{hp:4,v:34,r:8,d:1,w:.55,s:1.1,ai:'rush',man:{coat:'#7a3340',hair:'#1c1620'}},brute:{hp:9,v:20,r:12,d:2,w:1,s:1.6,ai:'slam',size:1.25,man:{coat:'#4a3229',hair:'#a5432c'}},
+ duelist:{hp:7,v:36,r:9,d:1,w:.42,s:.9,ai:'guard',man:{coat:'#2a1d3a',hair:'#d8d4cf'}},guard:{hp:5,v:28,r:8,d:1,w:.6,s:1.2,ai:'guard',man:{coat:'#8a5a22',hair:'#22182c'}},
+ monk:{hp:5,v:33,r:8,d:1,w:.45,s:1,ai:'rush',man:{coat:'#c9732c',hair:'#111',body:'slender'}},hunter:{hp:4,v:36,r:40,d:1,w:.8,s:1.8,ai:'shoot',shot:'#c9ff8a',man:{coat:'#3d6a45',hair:'#5a3a26'}}
+};
+let n=0;
+// spawn('hound',x,z,{name,hp,size,boss,ways:['charge','slam'],tint,look})
+P.spawn=(kind,x,z,o={})=>{
+ o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));
+ const k=kinds[kind];if(!k){console.warn('No such foe',kind);return P.spawn('slack',x,z,o)}
+ if(!P.cave){const b=P.land(),m=P.me();if(b)for(let i=0;i<6&&islandAt(x,z)!==b;i++){x+=(m.x-x)*.4;z+=(m.z-z)*.4}}else for(let i=0;i<6&&P.cave.solid(x,z);i++){const m=P.me();x+=(m.x-x)*.35;z+=(m.z-z)*.35}
+ const hp=o.hp||(o.boss?k.hp*3+8:k.hp);
+ const f={id:'f'+(++n),kind,k,x,z,home:{x,z},rot:Math.random()*TAU2,hp,max:hp,t:.6+Math.random()*.7,state:'come',wind:0,size:(o.size||1)*(k.size||1)*(o.boss&&!o.size?1.5:1),born:0,ai:o.ai||k.ai,...o,seed:n};
+ if(k.man)f.look={seed:o.lookSeed??n%23,armed:k.ai!=='shoot',...k.man,...(o.look||{})};
+ if(f.boss)f.d=(k.d||1)+.5;f.scary=o.scary??k.scary;
+ if(f.ai==='lurk')f.state='under';
+ P.foes.push(f);P.calm=0;return f
+};
+P.clearFoes=who=>{P.foes=P.foes.filter(f=>who&&f.group!==who)};
+const damage=()=>(1+P.save.gear.blade*.5)*(P.worn('anchor')?1.7:1)*(P.worn('shadow')?.7:1)*(P.has('cass')?1.15:1);
+P.strike=()=>{
+ if(P.busy()||atlas)return;
+ if(!P.land()){P.sea.fire();return}
+ if(P.wait>0)return;
+ const m=P.me();let best,bd=17;
+ for(const f of P.foes){if(f.state==='under')continue;const d=P.far(f.x,f.z)-f.size;if(d<bd){bd=d;best=f}}
+ if(best)dir=Math.atan2(best.z-m.z,best.x-m.x);
+ P.facing=P.time+.35;
+ P.combo=P.time-(P.lastHit||0)<.95?(P.combo+1)%3:0;P.lastHit=P.time;
+ P.swing=.001;P.wait=P.combo===2?.5:.32;P.sound('swing');
+ const face=Math.PI/2-dir,heavy=P.combo===2;
+ vista.stage.slash(m.x,m.z,face,heavy?'#ffe9a0':'#e2fbff',heavy?1.25:1,3+jumpHeight());
+ if(best&&bd>5&&bd<13)P.shove(Math.cos(dir)*3,Math.sin(dir)*3);
+ const blows=()=>{
+  for(const f of P.foes.slice()){
+   if(f.state==='under')continue;
+   const a=P.me(),d=Math.hypot(f.x-a.x,f.z-a.z)-f.size*.8;if(d>(heavy?11:9.4))continue;
+   if(d>3&&Math.abs(P.turn(face,Math.atan2(f.x-a.x,f.z-a.z)))>1.35)continue;
+   P.wound(f,damage()*(heavy?1.6:1),heavy)
+  }
+  for(const p of P.parts)p.struck?.(m,face)
+ };
+ setTimeout(blows,70);if(P.worn('echo'))setTimeout(()=>{if(P.busy())return;const a=P.me();vista.stage.slash(a.x,a.z,face,'#c9a8ff',1,3);blows()},330)
+};
+P.wound=(f,d,heavy)=>{
+ if(f.hp<=0||f.safe>0)return;
+ const m=P.me(),front=Math.abs(P.turn(f.rot,Math.atan2(m.x-f.x,m.z-f.z)))<1.1;
+ if(f.ai==='guard'&&front&&f.state!=='rest'&&f.wind<=0&&!heavy&&!(f.guarded>1)){
+  f.guarded=(f.guarded||0)+1;P.sound('tap');vista.stage.burst(f.x,P.ground(f.x,f.z)+3.5,f.z,5,'#fff3b0',5,5,.35);
+  if(!P.save.shown.guard){P.save.shown.guard=1;P.ui.note('Blocked. Every third blow breaks a guard, or strike right after they do.')}return
+ }
+ f.guarded=0;f.hp-=d;f.hurt=1;f.safe=.12;P.calm=0;P.sound('hit');P.shake=Math.max(P.shake,heavy?.5:.25);
+ vista.stage.burst(f.x,P.ground(f.x,f.z)+2.6*f.size,f.z,heavy?12:7,f.spark||'#ffe1b0',8,7,.5);
+ if(!f.boss&&!['slam'].includes(f.ai)){const a=Math.atan2(f.x-m.x,f.z-m.z),k=heavy?9:4;f.x+=Math.sin(a)*k;f.z+=Math.cos(a)*k;if(heavy&&f.wind>0){f.wind=0;f.state='rest';f.t=.7}}
+ if(f.hp<=0){
+  P.foes.splice(P.foes.indexOf(f),1);P.sound('kill');vista.stage.burst(f.x,P.ground(f.x,f.z)+2.5,f.z,f.boss?40:16,f.spark||'#fff0c8',12,10,.8);
+  if(f.ai==='split'&&!f.small)for(const s of [-1,1])P.spawn(f.kind,f.x+s*5,f.z+2,{small:1,size:f.size*.62,hp:1.5,group:f.group,tint:f.tint});
+  const c=f.boss?0:Math.random()<.5?1+Math.floor(Math.random()*3):0;if(c)P.coins(c);
+  if(f.boss)P.shake=1.6;P.save.flags.kills=(P.save.flags.kills||0)+1;f.gone?.()
+ }
+};
+const seesMe=f=>{const m=P.me(),a=Math.atan2(f.x-m.x,-(f.z-m.z));return Math.abs(P.turn(yaw,a))<.72&&P.far(f.x,f.z)<110};
+P.shot=(x,z,tx,tz,o={})=>{const d=Math.hypot(tx-x,tz-z)||1,v=o.v||38;P.shots.push({id:'s'+(++n),x,z,vx:(tx-x)/d*v,vz:(tz-z)/d*v,t:o.t||2.2,d:o.d||1,tint:o.tint||'#ffb14a',y:o.y||3,r:o.r||2.6,kind:o.kind||'spit'})};
+const land=(f,d,r)=>{if(P.far(f.x,f.z)<r)P.hurt(f.d||d,(f.name||f.k.man?'You were struck down.':'Teeth and claws.'),{from:f})};
+P.parts.push({slow:1,tick(dt){
+ const m=P.me(),b=P.land(),hiding=P.worn('shadow')&&!walking&&P.calm>.8;
+ P.foes=P.foes.filter(f=>{if(P.far(f.x,f.z)<260)return true;if(f.stay)return true;f.lost=1;return false});
+ let boss=null;
+ for(const f of P.foes){
+  const k=f.k,d=P.far(f.x,f.z),to=Math.atan2(m.x-f.x,m.z-f.z),v=k.v*(f.quick||1);
+  f.t-=dt;f.hurt=Math.max(0,(f.hurt||0)-dt*5);f.safe=Math.max(0,(f.safe||0)-dt);f.born+=dt;f.move=0;f.swing=0;
+  if(f.boss&&d<120)boss=f;
+  if(d<70&&!hiding)P.calm=Math.min(P.calm,1);
+  if(f.asleep){if(d<(f.wake||16)&&!hiding){f.asleep=0;P.sound('warn')}else continue}
+  if(hiding){f.wind=0;if(f.state==='wind')f.state='come';f.x+=Math.sin(f.seed+P.time*.4)*dt*8;f.z+=Math.cos(f.seed+P.time*.4)*dt*8;f.rot+=dt;continue}
+  const go=(a,s)=>{const x=f.x+Math.sin(a)*s*dt,z=f.z+Math.cos(a)*s*dt;
+   if(P.cave?!P.cave.solid(x,z):!b||islandAt(x,z)===b){f.x=x;f.z=z}else if(P.cave){if(!P.cave.solid(x,f.z))f.x=x;else if(!P.cave.solid(f.x,z))f.z=z}f.move=1;f.rot+=P.turn(f.rot,a)*Math.min(1,dt*8)};
+  // Everyone keeps a little room, so a crowd is still a row of single enemies.
+  for(const o of P.foes)if(o!==f){const q=Math.hypot(o.x-f.x,o.z-f.z);if(q<4.2&&q>.01){f.x+=(f.x-o.x)/q*dt*9;f.z+=(f.z-o.z)/q*dt*9}}
+  let ai=f.ai;if(f.ways){const i=Math.min(f.ways.length-1,Math.floor((1-f.hp/f.max)*f.ways.length));ai=f.ways[i];if(f.phase!==i){if(f.phase!=null){P.sound('roar');P.shake=1.2;f.state='rest';f.t=1;f.wind=0;if(f.call){for(let j=0;j<f.call[1];j++)P.spawn(f.call[0],f.x+12*Math.sin(j*2.1),f.z+12*Math.cos(j*2.1),{group:f.group})}}f.phase=i}}
+  const hurt=k.d+(f.boss?.5:0),reach=k.r+f.size*1.2;
+  const windUp=()=>{f.state='wind';f.wind=.001;f.w=k.w*(f.boss?.9:1)*(P.has('sanna')?1.2:1);if(d<60)P.sound('warn')};
+  if(f.state==='wind'){
+   f.wind=Math.min(1,f.wind+dt/f.w);
+   if(ai!=='charge'&&ai!=='pounce'||f.wind<.6)f.rot+=P.turn(f.rot,to)*Math.min(1,dt*(ai==='slam'?2:6));
+   if(f.wind>=1){
+    f.state='rest';f.t=k.s*(f.boss?.8:1);f.wind=0;f.swing=1;
+    if(ai==='charge'||ai==='pounce'||ai==='swoop'){f.state='dash';f.t=ai==='charge'?.75:.42;f.dash=f.rot;f.v=ai==='charge'?88:ai==='swoop'?78:70}
+    else if(ai==='slam'){P.shake=Math.max(P.shake,.9);P.sound('crack');vista.stage.burst(f.x,P.ground(f.x,f.z)+.6,f.z,18,'#cbb9a0',16,5,.5);if(jumpHeight()<1)land(f,hurt,k.r*f.size*.85+2)}
+    else if(ai==='shoot'){const c=f.boss?3:1;for(let i=0;i<c;i++){const a=to+(i-(c-1)/2)*.32;P.shot(f.x,f.z,f.x+Math.sin(a)*20,f.z+Math.cos(a)*20,{tint:k.shot||'#ffb14a',d:hurt})}P.sound('swing')}
+    else if(ai==='burst'){P.sound('splash');vista.stage.burst(f.x,P.ground(f.x,f.z)+2,f.z,26,'#d9a8e8',11,6,1);if(P.far(f.x,f.z)<12){P.hurt(hurt,'Spores.',{from:f});P.slow=2}}
+    else land(f,hurt,reach+2.5);
+   }continue
+  }
+  if(f.state==='dash'){f.x+=Math.sin(f.dash)*f.v*dt;f.z+=Math.cos(f.dash)*f.v*dt;f.move=1;f.swing=1;
+   if(P.cave?.solid(f.x,f.z)){f.x-=Math.sin(f.dash)*f.v*dt*1.5;f.z-=Math.cos(f.dash)*f.v*dt*1.5;f.t=0;f.state='rest';f.t=1.6;P.sound('crack');continue}
+   if(P.far(f.x,f.z)<4+f.size*1.6)land(f,hurt,99);if(f.t<=0){f.state='rest';f.t=k.s}continue}
+  if(f.state==='rest'){if(ai==='swoop'){f.x+=Math.sin(f.rot)*v*.5*dt;f.z+=Math.cos(f.rot)*v*.5*dt}if(f.t<=0)f.state=ai==='lurk'?'under':'come';continue}
+  if(f.state==='under'){
+   f.hidden=true;if(d>9)go(to,v);if(f.t<-1.2&&d<13||f.t<-6){f.hidden=false;windUp();f.state='wind'}else if(d<40&&Math.random()<dt*6)vista.stage.burst(f.x,P.ground(f.x,f.z)+.5,f.z,3,'#c9a878',4,4,.4);continue
+  }
+  f.hidden=false;
+  if(ai==='shy'){// Moves only while nobody looks.
+   if(seesMe(f)){f.stare=1;continue}f.stare=0;if(d>reach)go(to,v*(f.boss?1.2:1));else windUp();continue}
+  if(ai==='drain'){if(d>5)go(to,v);if(d<9){f.sip=(f.sip||0)+dt;P.slow=.3;f.wind=Math.min(.95,f.sip/1.7);if(f.sip>1.7){f.sip=0;P.hurt(hurt,'The Slack closed over you.',{air:1,from:f});P.sound('whisper')}}else{f.sip=0;f.wind=0}continue}
+  if(ai==='swoop'){const a=P.time*.9+f.seed*2.1,x=m.x+Math.sin(a)*22,z=m.z+Math.cos(a)*22;go(Math.atan2(x-f.x,z-f.z),v);if(f.t<=0&&d<38&&!P.foes.some(o=>o!==f&&o.state==='wind'&&o.ai==='swoop')){f.rot=to;windUp()}continue}
+  if(ai==='shoot'){if(d<k.r*.45)go(to+Math.PI,v);else if(d>k.r)go(to,v);else f.rot+=P.turn(f.rot,to)*dt*5;if(f.t<=0&&d<k.r*1.3)windUp();continue}
+  const start=ai==='charge'?34:ai==='pounce'?k.r:ai==='slam'?k.r*f.size*.7:reach;
+  if(d>start*.92)go(to,v);else if(f.t<=0||d<4){f.rot=to;windUp()}else f.rot+=P.turn(f.rot,to)*dt*5
+ }
+ P.ui.bar(boss?boss.name||'':null,boss?boss.hp/boss.max:0);
+ for(const s of P.shots){s.x+=s.vx*dt;s.z+=s.vz*dt;s.t-=dt;if(P.cave?.solid(s.x,s.z))s.t=0;if(P.far(s.x,s.z)<s.r&&jumpHeight()<s.y-.4&&s.t>0){s.t=0;P.hurt(s.d,'Shot down.',{air:1})}
+  if(P.swing>0&&P.far(s.x,s.z)<7&&s.t>0&&!s.big){s.t=0;P.sound('tap');vista.stage.burst(s.x,P.ground(s.x,s.z)+3,s.z,5,s.tint,5,4,.3)}}
+ P.shots=P.shots.filter(s=>s.t>0)
+},draw(list){
+ for(const f of P.foes){
+  const g=Math.min(1,f.born*3),o={id:f.id,kind:f.k.man?'person':f.kind,x:f.x,z:f.z,rot:f.rot,size:f.size*g,tint:f.tint,tint2:f.tint2,eye:f.eye,look:f.look,move:f.move,wind:f.wind,hurt:f.hurt,swing:f.swing,hidden:f.hidden};
+  list.push(o);
+  if(f.wind>0&&!['drain'].includes(f.ai)){
+   const k=f.k,ai=f.ways?f.ways[f.phase||0]:f.ai,r=ai==='slam'?k.r*f.size*.85+2:ai==='burst'?12:k.r+f.size*1.2+1;
+   if(ai==='charge'||ai==='pounce'||ai==='swoop'||ai==='shoot'){const l=ai==='charge'?50:ai==='shoot'?k.r:32;list.push({id:f.id+'c',kind:'cone',arc:.16,x:f.x,z:f.z,rot:f.rot,size:l,tint:f.wind>.6?'#ff3a24':'#ffb03a'})}
+   else list.push({id:f.id+'m',kind:'mark',x:f.x,z:f.z,size:r,fill:f.wind})
+  }
+ }
+ for(const s of P.shots)list.push({id:s.id,kind:s.kind,x:s.x,z:s.z,lift:s.y,tint:s.tint,tint2:'#fff',size:s.size||1})
+}});
+}

@@ -66,7 +66,7 @@ If you find that you were wrong, say so in the file. If you didn't test somethin
 
 ## How the code is laid out
 - The world (coast, towns, plants, creatures, light) stays in the files it has: see [../README.md](../README.md), Development. Keep island numbers, saves and links as they are.
-- What you *do* in the world goes in `play/`, small files with one job each. Words and stories are data, one file for each island in `tales/`, so both can write at once. The first task builds this skeleton and describes it here. Until it is `done`, don't build on top of it.
+- What you *do* in the world goes in `play/`, small files with one job each. Words and stories are data, one file for each island in `tales/`, so both can write at once. The first task builds this skeleton and describes it here. It is described in [tales/README.md](tales/README.md) and in the first lines of each file in `play/`.
 - No new libraries and no paid services. Everything must run as plain files on GitHub Pages, on an iPhone.
 - Pictures and sounds: made by us, or free for any use (CC0), with the source in `CREDITS.md`.
 

@@ -20,7 +20,7 @@ try{let s=JSON.parse(localStorage.getItem(key));
 const viewLink=new URLSearchParams(location.search);
 const visit=worlds.find(b=>b.name===viewLink.get('island'));
 const shift=visit?(viewLink.get('light')==='sunset'?83500:viewLink.get('light')==='night'?180000:0):0;
-function save(){if(visit)return;try{localStorage.setItem(key,JSON.stringify(player))}catch{}}
+function save(){if(visit||Play.on)return;try{localStorage.setItem(key,JSON.stringify(player))}catch{}}
 const ocean=document.createElement('canvas');ocean.width=ocean.height=512;
 {
  const a=ocean.getContext('2d'),r=rand(3199);a.fillStyle='#107fa0';a.fillRect(0,0,512,512);
@@ -34,15 +34,15 @@ let dx=0,dy=0,pointer=null,dir=0,gait=0,walking=false,last=0,dirty=true,saveAt=0
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),pad=$('pad');
 const touchGame=typeof navigator!=='undefined'&&navigator.maxTouchPoints>0;
 let sideways=false,jumpTime=0,peekX=0,peekY=0;
-const airtime=.72;
+const airtime=.72;let airFor=airtime;
 function jump(){
- if(!atlas&&!book.open&&!jumpTime&&islandAt(player.x,player.y)){
-  jumpTime=airtime;dirty=true;$('tip').hidden=true
+ if(!atlas&&!book.open&&!jumpTime&&islandAt(player.x,player.y)&&(!Play.on||Play.canJump())){
+  airFor=airtime*(Play.on?Math.sqrt(Play.jumpScale())*(Play.jumpScale()>1?1.35:1):1);if(Play.on)Play.sound('jump');jumpTime=airFor;dirty=true;$('tip').hidden=true
  }
 }
 function jumpHeight(){
- const t=jumpTime/airtime;
- return 4*3.4*t*(1-t)
+ const t=jumpTime/airFor;
+ return 4*3.4*(Play.on?Play.jumpScale():1)*t*(1-t)
 }
 function resize(){
  sideways=touchGame&&innerHeight>innerWidth;
@@ -127,7 +127,8 @@ function record(b){
   const id=entryKey(b,s);
   if(seen.has(id))return;
   seen.add(id);
-  if(!visit)try{localStorage.setItem(ledger,JSON.stringify([...seen]))}catch{}
+  if(Play.on)Play.save.spirits=[...seen];
+  else if(!visit)try{localStorage.setItem(ledger,JSON.stringify([...seen]))}catch{}
   $('guide').textContent='Field guide ✓'
  }
 }
@@ -163,7 +164,7 @@ function chapter(b){
   btn.onclick=()=>{
    book.close();
    arrive(...lookout(o,s));faceWonder(o);
-   record(o)
+   if(!Play.on)record(o)
   }
  }
 }
@@ -346,6 +347,7 @@ function travelFactor(b,x,y,dx,dy){
 }
 function step(dt,time){
  if(atlas)return;
+ if(Play.on&&Play.busy()){walking=false;return}
  if(!vista&&!drag&&(peekX||peekY)){
   peekX*=Math.exp(-dt*8);peekY*=Math.exp(-dt*8);
   if(Math.hypot(peekX,peekY)<.4)peekX=peekY=0;
@@ -378,10 +380,13 @@ function step(dt,time){
  }
  if(!vista){x*=flatBearing;y*=flatBearing}
  if(!touched){touched=true;$('tip').hidden=true}
- walking=true;dir=Math.atan2(y,x);gait+=dt*14*Math.min(1,length);dirty=true;
- const foot=islandAt(player.x,player.y);
- const boost=sailFast&&!foot?clamp((climateAt(player.x,player.y).offshore-180)/680,0,1):0;
- const v=dt*(foot?(vista?43:105)*travelFactor(foot,player.x,player.y,x/length,y/length):(vista?202:330)*(1+boost*4))/Math.max(1,length);
+ if(Play.on)[x,y]=Play.steer([x,y]);
+ walking=true;dir=Math.atan2(y,x);dirty=true;
+ const foot=islandAt(player.x,player.y),pace=Play.on?Play.pace(foot,length):1;
+ gait+=dt*14*Math.min(1,length)*(foot?Math.min(1.7,Math.sqrt(pace)):1);
+ if(Play.on&&Play.cave){const u=43*pace/Math.max(1,length);Play.walkBelow(x*u,y*u,dt);return}
+ const boost=sailFast&&!foot&&!(Play.on&&Play.sea.danger())?clamp((climateAt(player.x,player.y).offshore-180)/680,0,1):0;
+ const v=dt*(foot?(vista?43:105)*travelFactor(foot,player.x,player.y,x/length,y/length):(vista?202:330)*(1+boost*4))*pace/Math.max(1,length);
  const next=seaPosition(player.x+x*v,player.y+y*v);
  if(next.crossed){
   if(!vista||!vista.blocked(next.x,next.y)){
@@ -491,6 +496,8 @@ function zoomMap(m){
 $('fit').onclick=resetMap;$('more').onclick=()=>zoomMap(1.6);$('less').onclick=()=>zoomMap(1/1.6);
 screenCanvas.onwheel=e=>{e.preventDefault();if(atlas)zoomMap(e.deltaY<0?1.23:1/1.23);else changeZoom(e.deltaY<0?1.1:.91)};
 function arrive(x,y){
+ if(!Play.mayTravel(x,y))return;
+ if(Play.on){const b=islandAt(x,y);Play.fade(()=>{Play.ashore(b)});toggle();return}
  player.x=x;player.y=y;
  if(vista)vista.landAt(player);
  const b=islandAt(player.x,player.y);
@@ -737,12 +744,15 @@ if(visit){
  $('tip').hidden=true;
 }
 if(vista)vista.landAt(player);
+Play.begin();
 function frame(time){
- step(Math.min(.05,(time-last)/1000),time);last=time;
- if(!atlas)record(islandAt(player.x,player.y));
+ if(Play.bot)return requestAnimationFrame(frame);
+ const dt=Math.min(.05,Math.max(0,(time-last)/1000));
+ step(dt,time);last=time;if(Play.on)Play.tick(dt,time);
+ if(!atlas&&!Play.cave)record(islandAt(player.x,player.y));
  if(vista&&!atlas){
   const land=islandAt(player.x,player.y);
-  try{vista(time+shift,land,yaw,pitch,eyes);hud(player.x,player.y,land)}
+  try{vista(Play.clock(time+shift,land),land,yaw,pitch,eyes);hud(player.x,player.y,land)}
   catch(err){console.error(err);fallback()}
  }else if(dirty){dirty=false;c.setTransform(pixel,0,0,pixel,0,0);if(atlas)chart();else scene()}
  requestAnimationFrame(frame)
