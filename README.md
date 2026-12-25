@@ -1,5 +1,9 @@
 # Pirate World
 
+## Rust Divide
+
+The mountains run over both poles and return along the joined left and right edges of the flat map. Drag the globe to follow the full circuit. The central channels are inlets. Cross the ridge on foot or tap the chart to reach the other sea.
+
 ## Globe and Stillwater Belts
 
 Open Chart (M) and drag to spin the globe. Tap the visible hemisphere to travel, use + and − to zoom, or Fit to return to your meridian. Flat map shows every island at once. Local opens the detailed chart. The mint bands with gold edges mark the North and South Stillwater Belts around the Gilded Run. Crossing a belt changes the sailing location display. Sail speeds are unchanged.

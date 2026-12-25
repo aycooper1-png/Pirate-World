@@ -1,5 +1,9 @@
 # Civic review of Pirate World
 
+## Rust Divide · full circuit
+
+The ridge is uninhabited. The civic review identified Farwatch and Ember Gate as the closest approaches to the new coast. The narrow section preserves open water off both. All 129 non-ridge records, including harbors, streets, sites and cultures, match the prior release. The former through passage now requires a land crossing or chart travel.
+
 [Review of the ten redesigned civilizations](ART-REVIEW.md)
 
 See [the ten new islands and independent civic and visual grades](ALIEN-REVIEW.md) for the First Contact expansion.

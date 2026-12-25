@@ -1,5 +1,11 @@
 # Independent comparison of the island revisions
 
+## Rust Divide · full circuit
+
+Independent design and final reviews graded the continental extension **B**. The ridge provides a continuous overland route across the old chart cut and both poles. Its narrow waist leaves room for Farwatch’s coastal approaches and Ember Gate’s volcanic coast. Look for the mountain saddle between the former central channels. The sailing shortcut closes here.
+
+Matched near, far and north-pole globe views at 390 × 740 and 740 × 390 showed the missing half before the revision and a connected ridge afterward. All 129 island records matched the parent. The globe test checks coastal separation and a continuous strip of land. Sampling the bundled 3D terrain every eight world units along both meridians confirmed positive elevation and matching heights across the chart cut. Physical phone traversal remains unverified.
+
 ## Characters and creatures · v25
 
 The design review compared the traveling captain on Wren Ring and Swan Ring, the equine residents of Brasshorn at Mill Road with Halcyon Rise and Stag Hill, and the Petalwind market approach to Ribbon Falls with Orchid House and Springtide. The aim was to keep each local silhouette readable as characters pass each other. The independent civic check against `32fd40b` found no changes to the 129 islands' geography, settlement access, supply routes or five capital gates.

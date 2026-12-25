@@ -93,13 +93,26 @@ function drawGlobe(){
   }
  }
  c.strokeStyle='#d1ffff45';c.lineWidth=.8/r;c.stroke();
+ const ridges=[];
  for(const b of worlds){
+  if(b.seamCopy)continue;
   const [x,y,d]=globePoint(b.x,b.y);
   if(d>=0)marks.push({b,u:cx+r*x,v:cy+r*y});
-  c.beginPath();face(b.points.map(([x,y])=>globePoint(b.x+x,b.y+y)));
+  const coast=b.points.map(([x,y])=>globePoint(b.x+x,b.y+y));
+  if(b.type==='ridge'){ridges.push(coast);continue}
+  c.beginPath();face(coast);
   c.strokeStyle='#092f44';c.lineWidth=3/r;c.stroke();
   c.strokeStyle='#ffe5a6';c.lineWidth=1.6/r;c.stroke();
-  c.fillStyle=({ridge:'#bb6240',snow:'#e3f6fb',desert:'#efb760',volcano:'#dc8155',sakura:'#f9b3ad',sky:'#c7dbe9'}[b.type]||'#9dc775');c.fill()
+  c.fillStyle=({snow:'#e3f6fb',desert:'#efb760',volcano:'#dc8155',sakura:'#f9b3ad',sky:'#c7dbe9'}[b.type]||'#9dc775');c.fill()
+ }
+ // Outline the continental coast once so overlapping peaks read as one landmass.
+ for(const coast of ridges){
+  c.beginPath();face(coast);
+  c.strokeStyle='#552b2b';c.lineWidth=3/r;c.stroke();
+  c.strokeStyle='#ffce85';c.lineWidth=1.7/r;c.stroke()
+ }
+ for(const coast of ridges){
+  c.beginPath();face(coast);c.fillStyle='#bd5435';c.fill()
  }
  const shade=c.createRadialGradient(-.26,-.32,.08,0,0,1);
  shade.addColorStop(0,'#8bfffa26');shade.addColorStop(.72,'#00123108');
@@ -117,12 +130,18 @@ function drawGlobe(){
   c.font='bold '+font+'px Georgia';
   const w=c.measureText(text).width/2+3,h=font/2+2;
   if(Math.hypot(Math.abs(x)+w,Math.abs(y)+h)>r||occupied.some(([a,b,i,j])=>Math.abs(a-x)<i+w&&Math.abs(b-y)<j+h))return;
-  caption(text,x,y,color,font);occupied.push([x,y,w,h])
+  caption(text,x,y,color,font);occupied.push([x,y,w,h]);return true
  }
  for(const [y,name] of [[equator,'The Gilded Run'],...belts.map(b=>[(b.low+b.high)/2,b.name])]){
   const [,v,d]=globePoint(longitude*W/TAU,y);
   if(d<.54||Math.abs(v*r)>base-9)continue;
   place(name,0,v*r,y===equator?'#ffda89':'#baffec',Math.min(size,Math.max(8,r*d*.09)))
+ }
+ for(const meridian of [0,W/2]){
+  for(const row of [335,710]){
+   const [u,v,d]=globePoint(meridian,row*unit);
+   if(d>.56&&place('Rust Divide',u*r,v*r,'#ffd3a0',size))break
+  }
  }
  for(const y of [250,775]){
   for(const x of [350,1050]){

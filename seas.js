@@ -73,6 +73,24 @@ const colonies=[
   "A distant civilization lives inside computers. Its light projections tend this shore library of memories and vanished songs."]
 ];
 for(const [,,name,type,x,y,w,h] of colonies)sea(type,[[name,x,y,w,h]]);
+// Finish the continental ring after all named islands to retain every save ID.
+// Narrow saddles join the old highlands. The four channels remain coastal inlets.
+for(const [y,w,h] of [[144,24,46],[431,26,66],[506,16,78],[594,22,87],[656,31,57]]){
+ sea('ridge',[['The Rust Divide',700,y,w,h]])
+}
+// The opposite meridian runs through the chart cut. Leave a strait beside
+// Farwatch and Ember Gate, with broader foothills towards the polar caps.
+for(const [y,w,h] of [[29,43,96],[137,35,95],[242,47,92],[343,52,97],
+ [430,32,78],[510,16,77],[588,21,73],[674,44,84],[776,54,98],[877,62,97],[974,70,91]]){
+ sea('ridge',[['The Rust Divide',0,y,w,h]])
+}
+// The chart stretches each pole across its full width. Overlapping cap
+// sections give the Divide a walkable neck there from every approach.
+const polarStart=islands.length;
+for(const y of [3,997])for(const x of [195,525,875,1205]){
+ sea('ridge',[['The Rust Divide',x,y,(x<300||x>1100)?184:224,23]])
+}
+const polarEnd=islands.length;
 const industries={
  velshari:['Magsail Loft','Caravan Docks','Prism Row','Gilded Berth','Watch a magnetic loop tow a cargo skiff. Blue contract crystals record promises between crews.'],
  lumen:['Light Sail Nursery','Storm Catchers','Membrane Reef','Cloud Mooring','Light moves between living cells. A bright lattice lifts a reflector sail from the floating nursery.'],
@@ -213,7 +231,9 @@ const worlds=islands.map(([name,x,y,w,h,type],id)=>{
  for(let i=0;i<100;i++){
   const a=i*TAU/100, c=Math.cos(a-a0);
   const bay=(relief==='lagoon'?.56:relief==='karst'?.29:.18)*Math.max(0,c)**(relief==='lagoon'?5:14);
-  const d=.94-bay+.115*Math.sin((3+id%3)*a+ph)+.08*Math.sin(6*a+fi)+.04*Math.cos(13*a+ph)+r()*.036;
+  const d=id>=polarStart&&id<polarEnd
+   ?.98+.036*Math.sin(7*a+ph)+.025*Math.cos(11*a+fi)
+   :.94-bay+.115*Math.sin((3+id%3)*a+ph)+.08*Math.sin(6*a+fi)+.04*Math.cos(13*a+ph)+r()*.036;
   points.push([w*d*Math.cos(a),h*d*Math.sin(a)])
  }
  const path=new Path2D();points.forEach(p=>path.lineTo(...p));path.closePath();
@@ -270,6 +290,11 @@ const worlds=islands.map(([name,x,y,w,h,type],id)=>{
  }
  return b
 });
+// The second chart edge renders the same terrain in local coordinates.
+// Reuse the seed, coast and sites so crossing the seam never rerolls a mountain.
+for(const b of worlds.filter(b=>b.type==='ridge'&&b.x===0)){
+ worlds.push({...b,x:W,seamCopy:true})
+}
 function riverX(b,r,z){
  return r.side*b.w*(.199+.033*Math.sin(z/b.h*9+r.phase)+.021*Math.cos(z/b.h*14))
 }
