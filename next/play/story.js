@@ -131,5 +131,10 @@ St.crewTalk=k=>{const c=P.save.chapter,out=P.crew[k].talk.slice();
  if(c>=4&&c<7)out.push({sol:'I keep thinking about the us in there. I hope they’re kinder than we are.',pip:'My bell sounds different near the Slack. Like it’s asking.',oru:'My mother sewed two of every kite, that year. She never knew who the other was for.'}[k]||'I had a dream it was Tuesday.');
  if(c>=7&&c<11)out.push({cass:'You were nine? I’d have let go.',della:'Everything needs a bit of give. Ask any lock gate.',bram:'I’ve a stack of letters with no address. All in my own hand.'}[k]||'Whatever you pick, Captain, I’ll haul on it.');return out};
 // Every landing with Oru aboard brings word of somewhere else.
-P.tale.after=()=>{if(P.has('oru'))P.sea.rumour()}
+P.tale.after=b=>{
+ if(P.has('oru'))P.sea.rumour();
+ const rings=worlds.filter(w=>/ Ring$/.test(w.name));
+ if(/ Ring$/.test(b.name)&&!P.save.flags.rings&&rings.every(w=>P.done(w.name))){P.save.flags.rings=1;P.coins(200);P.log('The Ten Rings','A whole day, from bread to starlight, went round by hand.');
+  P.ui.say({name:'The Ten Rings'},['Ten rings, ten hours. When the last strand’s settled, something goes round them, like a finger round the rim of a glass.','For one moment it’s dawn and noon and midnight all at once, and ten people who’ve never met look up, and *wave*.','There’s a purse on your deck. It’s got ten sorts of knot in the string.'])}
+}
 }

@@ -87,7 +87,7 @@ S.race=(s,c)=>{
 S.order=(s,c)=>{// Touch them in the right order. The clue is in the words.
  const n=s.names.length,ps=spots({near:s.near||s.at,spread:s.spread||(P.cave?8:20)},c,n),right=s.answer||s.names.map((_,i)=>i);let k=0,lit=new Set(),wrong=0;
  return {bot:()=>ps[right[k]],goal:{text:s.text,count:s.clue},beam:null,tick(dt){let cx=0,cz=0;ps.forEach((p,i)=>{P.settle(p,c.b);cx+=p.x/n;cz+=p.z/n;if(!lit.has(i)&&near(p,8))offer((s.verb||'Touch')+' '+s.names[i],()=>{
-   if(right[k]===i){lit.add(i);k++;P.sound('note',k);vista.stage.burst(p.x,P.ground(p.x,p.z)+4,p.z,12,'#fff0a8',5,8);if(k===n)c.next()}
+   if(right[k]===i){lit.add(i);k++;P.sound('note',k);vista.stage.burst(p.x,P.ground(p.x,p.z)+4,p.z,12,'#fff0a8',5,8);if(k===right.length)c.next()}
    else{k=0;lit.clear();wrong++;P.sound('no');P.ui.flash('#5a2030');if(s.foe)for(let j=0;j<(s.foes||1);j++)P.spawn(s.foe,p.x+16+j*4,p.z+8,{group:'step'});else P.hurt(s.sting??.5,'The wrong one.',{air:1});P.ui.note(wrong>1&&s.hint?s.hint:'Not that one. '+(s.clue||''))}},P.far(p.x,p.z)-9)});this.goal.x=cx;this.goal.z=cz},
   draw(l){ps.forEach((p,i)=>l.push({id:'ord'+i,kind:s.lit&&lit.has(i)?s.lit:s.prop||'stone',tint:lit.has(i)?'#fff6b0':s.tints?.[i]||s.tint||'#7fb4c9',tint2:s.tint2,x:p.x,z:p.z,size:s.size||1.2,rot:Math.atan2(P.me().x-p.x,P.me().z-p.z)}))}}
 };

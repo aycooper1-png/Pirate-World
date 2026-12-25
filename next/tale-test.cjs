@@ -31,7 +31,7 @@ const out=await p.evaluate(async({first,last,story})=>{
    if(i%6===0&&!Play.land()){const e=1;Play.sea.fire()}
    if(!Play.land()&&T?.def.do==='sink'){Play.sea.bot?.()}
    Play.tick(.05,now);
-   if(Play.near&&!Play.busy()&&!/Harbour|^Talk to/.test(Play.near.label))Play.act();else if(Play.near&&/^Talk/.test(Play.near.label)&&d==='talk')Play.act()
+   const aim=s?.bot?.();if(Play.near&&!Play.busy()&&!/Harbour|^Talk to/.test(Play.near.label)&&(!aim||Play.far(aim.x,aim.z)<5))Play.act();else if(Play.near&&/^Talk/.test(Play.near.label)&&d==='talk')Play.act()
    if(i%400===0){const l=[];for(const q of Play.parts)q.draw?.(l,now/1000);const bad=l.find(o=>o.x!=null&&!(isFinite(o.x)&&isFinite(o.z)));if(bad)return {ok:false,why:'bad place '+JSON.stringify(bad).slice(0,120),hist}}
   }
   return {ok:done(),why:i>=max?'too long at '+hist.pop():'',hist,sec:Math.round(i*.05)}
