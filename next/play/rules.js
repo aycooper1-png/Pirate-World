@@ -11,7 +11,7 @@ P.setRule=(rule,name)=>{
  const c=P.cave;P.ui.tone(r?.tone||'',r?.dark?(P.worn('lantern')?r.dark*.35:r.dark):0)
 };
 const nearHaven=(d=13)=>havens.some(h=>P.far(h.x,h.z)<d);
-P.haven=nearHaven;
+P.haven=nearHaven;P.ruleState=()=>({m,pulse,havens});
 function spread(b){
  // The same shelters stand in the same places every time.
  const a=P.me(),gap=r.haven.gap||62;if(Math.hypot(a.x-hx,a.z-hz)<gap*.5)return;hx=a.x;hz=a.z;havens=[];
@@ -24,11 +24,11 @@ function spread(b){
 const test=(k,b)=>{
  const a=P.me(),h=jumpHeight();
  switch(k){
-  case 'run':return walking&&(P.lastPace||0)>1.5;case 'move':return walking;case 'still':return !walking;case 'jump':return h>1;
+  case 'run':return walking&&P.effort>.72&&!P.softly;case 'move':return walking;case 'still':return !walking;case 'jump':return h>1;
   case 'away':return !nearHaven();case 'haven':return nearHaven();
   case 'open':return !b.sites.some(s=>Math.hypot(a.x-b.x-s.x,a.z-b.y-s.z)<70);case 'near':return b.sites.some(s=>Math.hypot(a.x-b.x-s.x,a.z-b.y-s.z)<70);
   case 'high':return P.ground(a.x,a.z)>(r.level||38);case 'low':return P.ground(a.x,a.z)<(r.level||18);
-  case 'loud':return walking||P.swing>0;case 'dark':return !nearHaven(16);case 'always':return true
+  case 'loud':return walking&&P.effort>.72&&!P.softly||P.swing>0;case 'dark':return !nearHaven(16);case 'always':return true
  }return false
 };
 P.parts.push({tick(dt){
@@ -45,9 +45,9 @@ P.parts.push({tick(dt){
  }
  if(r.ice){const s=43*(P.lastPace||1);const tx=walking?Math.cos(dir)*s:0,tz=walking?Math.sin(dir)*s:0,k=1-Math.exp(-dt*1.3);vx+=(tx-vx)*k;vz+=(tz-vz)*k;P.shove(vx*dt*.75,vz*dt*.75)}
  if(r.meter){
-  const q=r.meter,on=test(q.up,b)&&!(q.up==='away'&&P.worn('tide')&&P.ground(P.me().x,P.me().z)<14);
+  const q=r.meter,rest=['still','watch','listen','repeat','turn'].includes(P.tale.current?.def?.do)&&P.goal?.x!=null&&P.far(P.goal.x,P.goal.z)<30,on=!rest&&test(q.up,b)&&!(q.up==='away'&&P.worn('tide')&&P.ground(P.me().x,P.me().z)<14);
   m=Math.max(0,Math.min(1.02,m+dt*(on?(P.has('veya')?.75:1)/(q.rate||12):-1/(q.fall||4))));P.ui.meter(m>.04?q.name:null,m);
-  if(m>.55&&!told[isle]){told[isle]=1;if(q.warn)P.ui.note(q.warn)}
+  if(m>.55&&!told[isle]){told[isle]=1;if(q.warn)P.ui.note(q.warn+(['run','loud'].includes(q.up)&&!P.save.shown.soft?' (Push the stick only a little.)':''));if(['run','loud'].includes(q.up))P.save.shown.soft=1}
   if(m>=1){m=q.foe?.0:.55;if(q.hurt)P.hurt(q.hurt,q.say||'It wore you down.',{air:1});if(q.foe){const a=P.me(),u=Math.random()*7;P.spawn(q.foe,a.x+30*Math.sin(u),a.z+30*Math.cos(u),{group:'rule'});if(q.warn)P.ui.note(q.warn)}}
  }
  if(pulse){
@@ -77,6 +77,7 @@ P.weatherLook=(w,t)=>{
  if(!r)return;
  if(r.fog)w.fog.density+=r.fog*(P.worn('lantern')?.4:1);
  if(r.fogColor)w.fog.color.set(r.fogColor);
+ if(r.dread&&!r.dark||r.hour==='night'||r.hour==='dusk'){w.lantern.intensity=Math.max(w.lantern.intensity,58);w.ambient.intensity=Math.max(w.ambient.intensity,.95)}
  if(r.dark){w.light.intensity*=1-.7*r.dark;w.ambient.intensity*=1-.5*r.dark;w.lantern.intensity=Math.max(w.lantern.intensity,60*r.dark*(P.worn('lantern')?2:1))}
 };
 }

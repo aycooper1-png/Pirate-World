@@ -3,6 +3,8 @@
 {
 const P=Play,S=P.steps;
 const hash=s=>P.seed(s)();
+// ‘Oru’, but ‘Master Tao’.
+P.short=n=>/^(The|A|Master|Old|Mother|Granny|Grandmother|Grandfather|Aunt|Sister|Brother|Dame|Lady|Sir|Mrs\.?|Miss|Mistress|Monsieur|Doctor|Dr\.|Captain|General|Baron|Bosun|Sheriff|Private|Prefect|Vizier|Alderman|Abbot|Mama|His|Your|You,|Senior|Speaker|Packmother|Signaller|Under-Secretary|Head|Postmistress|Harbourmaster|Unit|Somebody|Mayor|Black-Hat|Tuan)\b/.test(n)?n.split(',')[0]:n.split(' ')[0];
 // ---- Where is it?
 const cache=new Map();
 P.at=(spec,b)=>{
@@ -44,12 +46,17 @@ const near=(p,d=9)=>P.far(p.x,p.z)<d;
 const offer=(label,fn,d=0)=>{if(!P.near||P.near.d>d)P.near={label,fn,d}};
 const ring=(p,i,n,r)=>({x:p.x+Math.sin(i/n*6.283+.6)*r,z:p.z+Math.cos(i/n*6.283+.6)*r,raw:P.cave?0:1});
 const spots=(s,c,n)=>{// 'near' may be one place (scattered round it) or a list
- const l=[].concat(s.near||s.at||'wild');const all=Array.from({length:n},(_,i)=>{if(l.length>=n)return {...P.at(l[i],c.b)};const p=P.at(l[i%l.length],c.b),q=ring(p,i,n,s.spread||(P.cave?7+3*(i%2):26+16*(i%3)));if(P.cave&&P.cave.solid(q.x,q.z))return{...p,x:p.x+(i%2?3:-3),z:p.z+(i%3-1)*3};return q});for(const q of all)q.kin=all;return all
+ const l=[].concat(s.near||s.at||'wild');const taken=[],all=Array.from({length:n},(_,i)=>{if(l.length>=n)return {...P.at(l[i],c.b)};const p=P.at(l[i%l.length],c.b);if(P.cave){// In a room: open floor, and as far from the others as it goes
+  let best=p,bd=-1;for(const r of [11,8,14,5])for(let k=0;k<16;k++){const x=p.x+Math.sin(k*.3927)*r,z=p.z+Math.cos(k*.3927)*r;if(P.cave.solid(x,z))continue;const d=Math.min(30,...taken.map(o=>Math.hypot(o.x-x,o.z-z)));if(d>bd+.5){bd=d;best={x,z}}}
+  const q={x:best.x,z:best.z,raw:0};taken.push(q);return q}
+ const q=ring(p,i,n,s.spread||26+16*(i%3));return q});for(const q of all)q.kin=all;return all
 };
+// Nobody carries a jar across a whole island: it's found on the way.
+const nearer=(a,z,max,b)=>{const d=Math.hypot(a.x-z.x,a.z-z.z);if(P.cave||d<=max)return a;for(let k=max/d;k<1;k+=.06){const x=z.x+(a.x-z.x)*k,y=z.z+(a.z-z.z)*k;if(islandAt(x,y)===b)return {x,z:y,raw:1}}return a};
 // ---- The kinds of step. Each returns {tick, draw, goal}; it calls c.next() when it is over.
 S.tell=(s,c)=>({tick(){c.say(s.lines||[s.text],c.next,s.who)}});
 S.talk=(s,c)=>{const p=c.person(s.who);let on=0;return {goal:{text:s.text||'Talk to '+p.name,x:p.x,z:p.z},tick(){if(on)return;p.raw&&P.settle(p,c.b);this.goal.x=p.x;this.goal.z=p.z;
- if(near(p,11))offer('Talk to '+p.name.split(' ')[0],()=>{on=1;c.say(s.lines,()=>{on=0;c.next()},s.who,s.ask&&s.ask.map(o=>({say:o.say,note:o.note,then:()=>{if(o.flag)c.rec.flags[o.flag]=1;if(o.pay)P.coins(o.pay);o.reply?c.say([].concat(o.reply),c.next,s.who):c.next()}})))},-1)}}};
+ if(near(p,11))offer('Talk to '+P.short(p.name),()=>{on=1;c.say(s.lines,()=>{on=0;c.next()},s.who,s.ask&&s.ask.map(o=>({say:o.say,note:o.note,then:()=>{if(o.flag)c.rec.flags[o.flag]=1;if(o.pay)P.coins(o.pay);o.reply?c.say([].concat(o.reply),c.next,s.who):c.next()}})))},-1)}}};
 S.go=(s,c)=>{const p=P.at(s.at,c.b);let left=s.within;return {goal:{text:s.text,x:p.x,z:p.z},beam:p,tick(dt){P.settle(p,c.b);this.goal.x=p.x;this.goal.z=p.z;if(left){if(this.off||walking)this.off=1;if(this.off)left-=dt;this.goal.count=Math.ceil(left)+' s';if(left<=0)return c.fail(s.late||'Too late.')}if(near(p,s.r||13))c.next()},draw(l){if(s.prop)l.push({id:'go',kind:s.prop,tint:s.tint,tint2:s.tint2,x:p.x,z:p.z,size:s.size||1,rot:s.rot||0})}}};
 S.use=(s,c)=>{const p=P.at(s.at,c.b);return {goal:{text:s.text,x:p.x,z:p.z},beam:p,tick(){P.settle(p,c.b);this.goal.x=p.x;this.goal.z=p.z;if(near(p,11))offer(s.label||'Use it',()=>{P.sound(s.sound||'find');c.next()},-1)},draw(l){l.push({id:'use',kind:s.prop||'chest',tint:s.tint,tint2:s.tint2,x:p.x,z:p.z,size:s.size||1})}}};
 S.find=(s,c)=>{
@@ -67,7 +74,7 @@ S.fight=(s,c)=>{
   const left=P.foes.filter(f=>f.group==='step');this.goal.count=(waves>1?'Wave '+wave+' of '+waves+' · ':'')+left.length+' left';const f=left[0];if(f){this.goal.x=f.x;this.goal.z=f.z;if(near(f,190)===false)return c.fail(s.fled||'You left the fight.')}else if(wave<waves)call();else c.next()}}
 };
 S.defend=(s,c)=>{
- const p=P.at(s.at,c.b);let on=0,t=0,hp=s.hp||10,callAt=0;const time=s.time||35;
+ const p=P.at(s.at,c.b);let on=0,t=0,hp=s.hp||14,callAt=0;const time=s.time||35;
  return {goal:{text:s.text,x:p.x,z:p.z},beam:p,tick(dt){P.settle(p,c.b);if(!on){this.goal.x=p.x;this.goal.z=p.z;if(near(p,16)){on=1;P.ui.note(s.shout||'Here they come!');P.sound('bell')}return}
   t+=dt;callAt-=dt;this.goal.count=Math.ceil(time-t)+' s · holds '+'▮'.repeat(Math.max(0,Math.ceil(hp/2)));
   if(callAt<=0&&t<time-5){callAt=s.every||9;for(let i=0;i<(s.n||2);i++){const q=ring(p,Math.random()*6,6,P.cave?16:48);P.spawn(s.foe,q.x,q.z,{group:'step',stay:1,look:s.look,tint:s.tint})}}
@@ -78,7 +85,8 @@ S.defend=(s,c)=>{
 S.race=(s,c)=>{
  const ps=(s.to||[]).map(a=>({...P.at(a,c.b)}));if(s.gates){// a course laid out from here
   const a=P.at(s.at||'here',c.b),r=P.seed(c.b.name+'race');let x=a.x,z=a.z,d=r()*6;for(let i=0;i<s.gates;i++){for(let k=0;k<12;k++){const e=d+(r()-.5)*1.6,u=x+Math.sin(e)*(s.gap||70),v=z+Math.cos(e)*(s.gap||70);if(islandAt(u,v)===c.b){x=u;z=v;d=e;break}d+=1}ps.push({x,z,raw:1})}}
- let i=0,on=0,t=s.time||30,rival=s.rival&&{...ps[0]},ri=0;const tot=t;
+ const long=(l,v)=>l.reduce((q,p,i)=>i?q+Math.hypot(p.x-l[i-1].x,p.z-l[i-1].z)/v:0,0);
+ let i=0,on=0,t=Math.max(s.time||30,long(ps,P.rule?.pulse||P.rule?.meter?45:60)+8),rival=s.rival&&{...ps[0]},ri=0;const tot=t,all=t;
  return {goal:{text:s.text},tick(dt){const p=ps[i];P.settle(p,c.b);this.goal.x=p.x;this.goal.z=p.z;this.goal.count=(i?i+' of '+(ps.length-1)+' · ':'')+(on?Math.ceil(t)+' s':'Go to the start');
   if(on){t-=dt;if(rival&&ri<ps.length-1){const q=ps[ri+1],d=Math.hypot(q.x-rival.x,q.z-rival.z),v=(s.gap||70)*(ps.length-1)/tot*1.12;if(d<4)ri++;else{rival.x+=(q.x-rival.x)/d*v*dt;rival.z+=(q.z-rival.z)/d*v*dt;rival.rot=Math.atan2(q.x-rival.x,q.z-rival.z)}}if(t<=0)return c.fail(s.late||'Too slow. Again from the start.')}
   if(near(p,on?11:10)){if(!on){on=1;P.sound('bell');P.ui.note(s.shout||'Go!')}else P.sound('note',i);i++;if(i===ps.length)c.next()}},
@@ -110,21 +118,21 @@ S.sneak=(s,c)=>{
   draw(l){ws?.forEach((w,i)=>{l.push({id:'w'+i,kind:s.eyes||'person',x:w.x,z:w.z,rot:w.a,tint:s.tint,look:s.look||{seed:i+3,coat:'#dfe6e4',hair:'#33262c',armed:1}});l.push({id:'wc'+i,kind:'cone',arc:.5,x:w.x,z:w.z,rot:w.a,size:P.cave?20:27})});if(s.prop)l.push({id:'sg',kind:s.prop,tint:s.tint2,x:goal.x,z:goal.z})}}
 };
 S.carry=(s,c)=>{
- const a=P.at(s.from,c.b),z=P.at(s.to,c.b);let have=0,t=s.time||0,hp0;
+ const z=P.at(s.to,c.b),a=nearer(P.at(s.from,c.b),z,s.care==='run'?800:1300,c.b),full=s.time&&Math.max(s.time,Math.hypot(a.x-z.x,a.z-z.z)/62+10);let have=0,t=full||0,hp0;
  return {goal:{text:s.text},tick(dt){P.settle(a,c.b);P.settle(z,c.b);const p=have?z:a;this.beam=p;this.goal.x=p.x;this.goal.z=p.z;
   if(!have){this.goal.count='';if(near(p,9))offer(s.grab||'Pick it up',()=>{have=1;hp0=P.save.hp;P.sound('find');if(s.warn)P.ui.note(s.warn)},-1);return}
   if(s.time){t-=dt;this.goal.count=Math.ceil(t)+' s'}else this.goal.count=s.care==='jump'?"Don't jump":s.care==='run'?'Walk softly':s.care==='hit'?"Don't get hit":'';
-  if(s.time&&t<=0||s.care==='jump'&&jumpHeight()>.4||P.save.hp<hp0&&s.care==='hit'){have=0;t=s.time||0;P.sound('crack');P.ui.note(s.drop||'It slipped away. Back to where it was.')}
-  if(s.care==='run'&&have)P.ruleSpeed=.62;
+  if(s.time&&t<=0||s.care==='jump'&&jumpHeight()>.4||P.save.hp<hp0&&s.care==='hit'){have=0;t=full||0;P.sound('crack');P.ui.note(s.drop||'It slipped away. Back to where it was.')}
+  if(s.care==='run'&&have){P.ruleSpeed=.72;P.softly=1}
   if(s.foe&&!P.foes.length&&Math.random()<dt*.12){const m=P.me(),u=Math.random()*6;P.spawn(s.foe,m.x+34*Math.sin(u),m.z+34*Math.cos(u),{group:'step'})}
-  if(near(z,11)){P.ruleSpeed=P.rule?.speed??1;c.next()}},stop(){P.ruleSpeed=P.rule?.speed??1},
+  if(near(z,11)){P.softly=0;P.ruleSpeed=P.rule?.speed??1;c.next()}},stop(){P.softly=0;P.ruleSpeed=P.rule?.speed??1},
   draw(l){const m=P.me(),f=Math.PI/2-dir;l.push(have?{id:'load',kind:s.prop||'jar',tint:s.tint,tint2:s.tint2,x:m.x+Math.sin(f)*1.6,z:m.z+Math.cos(f)*1.6,rot:f,lift:2.6+jumpHeight(),size:s.size||.8}:{id:'load',kind:s.prop||'jar',tint:s.tint,tint2:s.tint2,x:a.x,z:a.z,size:(s.size||.8)*1.3})}}
 };
 S.chase=(s,c)=>{
- const at=P.at(s.at,c.b);let n=0,q=null,a=0,t=0;const need=s.n||1,v=s.v||62;
+ const at=P.at(s.at,c.b);let n=0,q=null,a=0,t=0;const need=s.n||1,v=Math.min(s.v||62,P.cave?36:99);
  return {goal:{text:s.text},tick(dt){P.settle(at,c.b);if(!q)q={x:at.x,z:at.z};this.goal.x=q.x;this.goal.z=q.z;this.goal.count=need>1?n+' of '+need:'';
   const d=P.far(q.x,q.z),m=P.me();t+=dt;if(d<44){const away=Math.atan2(q.x-m.x,q.z-m.z);a+=P.turn(a,away+.9*Math.sin(t*1.7))*dt*3;const k=v*(d<14?1:.72)*(.72+.28*Math.sin(t*.8));const x=q.x+Math.sin(a)*k*dt,z=q.z+Math.cos(a)*k*dt;if(P.cave?!P.cave.solid(x,z):islandAt(x,z)===c.b&&Math.hypot(x-at.x,z-at.z)<(s.range||190)){q.x=x;q.z=z}else a+=2.2;q.move=1}else q.move=0;
-  if(d<5.5){n++;P.sound('find');vista.stage.burst(q.x,P.ground(q.x,q.z)+2,q.z,16,s.tint||'#ffe08a');if(s.each?.[n-1])P.ui.note(s.each[n-1]);if(n===need)return c.next();const e=ring(at,n,need+2,50);q={x:e.x,z:e.z}}},
+  if(d<5.5){n++;P.sound('find');vista.stage.burst(q.x,P.ground(q.x,q.z)+2,q.z,16,s.tint||'#ffe08a');if(s.each?.[n-1])P.ui.note(s.each[n-1]);if(n===need)return c.next();const e=P.cave?P.cave.rooms[(P.cave.rooms.indexOf(at)+n)%P.cave.rooms.length]:ring(at,n,need+2,50);q={x:e.x,z:e.z}}},
   draw(l){if(q){l.push({id:'prey',kind:s.what||'rat',tint:s.tint,tint2:s.tint2,look:s.look,x:q.x,z:q.z,rot:a,move:q.move,size:s.size||1,lift:s.lift||0});l.push({id:'preyb',kind:'beam',x:q.x,z:q.z,tint:s.tint})}}}
 };
 S.follow=(s,c)=>{
@@ -133,7 +141,7 @@ S.follow=(s,c)=>{
   const l=Math.hypot(q.x-p.x,q.z-p.z);if(d<36||s.wont){if(!this.way||this.to!==q){this.to=q;this.way=P.cave?[q]:P.way(c.b,p,q)}const h=this.way[0]||q;if(this.way.length>1&&Math.hypot(h.x-p.x,h.z-p.z)<7)this.way.shift();const a=Math.atan2(h.x-p.x,h.z-p.z);p.rot=a;p.move=1;p.x+=Math.sin(a)*v*dt*(d<12?1.35:1);p.z+=Math.cos(a)*v*dt*(d<12?1.35:1)}else p.move=0;
   if(s.secret){this.goal.count='Not too close';if(d<12){lost+=dt*2}else lost=Math.max(0,lost-dt);P.ui.meter(lost>0?'Noticed':null,lost/1.6);if(lost>1.6){P.ui.meter(null);return c.fail(s.caught||'They noticed you.')}if(d>90)return c.fail(s.gone||'You lost them.')}
   if(s.foe&&!P.foes.length&&Math.random()<dt*.1)P.spawn(s.foe,p.x+30*Math.sin(P.time),p.z+30*Math.cos(P.time),{group:'step'});
-  if(s.talk&&d<20&&Math.random()<dt*.16){this.k=(this.k||0);if(this.k<s.talk.length)P.ui.note(p.name.split(' ')[0]+': '+s.talk[this.k++],4200)}
+  if(s.talk&&d<20&&Math.random()<dt*.16){this.k=(this.k||0);if(this.k<s.talk.length)P.ui.note(P.short(p.name)+': '+s.talk[this.k++],4200)}
   if(l<5&&++i===to.length){p.move=0;c.rec.moved=c.rec.moved||{};c.rec.moved[s.who]=[].concat(s.to).pop();p.busy=0;P.ui.meter(null);c.next()}},stop(){p.busy=0;p.move=0}}
 };
 S.still=(s,c)=>{
@@ -143,7 +151,7 @@ S.still=(s,c)=>{
   draw(l){if(s.prop)l.push({id:'st',kind:s.prop,tint:s.tint,tint2:s.tint2,x:p.x,z:p.z-(s.back||6),size:s.size||1});if(this.vis)for(let i=0;i<(s.count||3);i++){const a=P.time*.3+i*2.1,r=(s.dist||34)*(1.2-this.vis);l.push({id:'vis'+i,kind:s.show,tint:s.tint,x:p.x+Math.sin(a)*r,z:p.z+Math.cos(a)*r,rot:a+Math.PI,move:.6,size:s.showSize||1})}}}
 };
 S.lure=(s,c)=>{// Bring a creature to a place: it comes after you, or shies away from you.
- const a=P.at(s.from,c.b),z=P.at(s.to,c.b);let q;const n=s.n||1;
+ const z=P.at(s.to,c.b),a=nearer(P.at(s.from,c.b),z,700,c.b);let q;const n=s.n||1;
  return {goal:{text:s.text},beam:z,tick(dt){P.settle(a,c.b);P.settle(z,c.b);if(!q)q=Array.from({length:n},(_,i)=>({...ring(a,i,n,n>1?12:0),a:i,in:0}));const m=P.me();let left=0,f;
   for(const o of q){if(o.in)continue;left++;f=o;const d=P.far(o.x,o.z);let v=0;if(s.herd){if(d<20){o.a=Math.atan2(o.x-m.x,o.z-m.z);v=44}else if(d<34)v=8}else if(d<48&&d>7){o.a=Math.atan2(m.x-o.x,m.z-o.z);v=s.v||44}o.move=v>4?1:0;const x=o.x+Math.sin(o.a)*v*dt,y=o.z+Math.cos(o.a)*v*dt;if(P.cave?!P.cave.solid(x,y):islandAt(x,y)===c.b){o.x=x;o.z=y}
    if(!s.herd&&s.bite&&d<8){o.w=(o.w||0)+dt;if(o.w>.7){o.w=0;P.hurt(1,'It caught you.',{from:o})}}else o.w=0;if(Math.hypot(o.x-z.x,o.z-z.z)<(s.r||13)){o.in=1;P.sound('find')}}
@@ -167,7 +175,7 @@ S.watch=(s,c)=>{// Look at something through your own eyes, for as long as it ta
 };
 S.answer=(s,c)=>{// A question with a right answer.
  const p=s.who?c.person(s.who):P.at(s.at,c.b),name=s.who?p.name:s.name||'The stone';let on=0;const right=s.right??0;
- return {goal:{text:s.text,x:p.x,z:p.z},beam:s.who?null:p,tick(){if(on)return;P.settle(p,c.b);this.goal.x=p.x;this.goal.z=p.z;if(near(p,11))offer(s.label||'Answer '+(s.who?name.split(' ')[0]:''),()=>{on=1;const o=s.options.map((t,i)=>({say:t,i}));for(let i=o.length;i--;){const k=Math.floor(Math.random()*(i+1));[o[i],o[k]]=[o[k],o[i]]}P.ui.say(name,[].concat(s.lines||[],s.q),null,o.map(a=>({say:a.say,then:()=>{on=0;if(s.free)return c.say([].concat(s.no),c.next,s.who||name);if(a.i===right)return s.yes?c.say([].concat(s.yes),c.next,s.who||name):c.next();P.sound('no');c.say([].concat(s.no||'No.'),()=>{if(s.foe)for(let i=0;i<(s.n||2);i++)P.spawn(s.foe,p.x+14*Math.sin(i*2),p.z+14*Math.cos(i*2),{group:'step'});else P.hurt(s.sting??.5,'A wrong answer.',{air:1})},s.who||name)}})))},-1)},
+ return {goal:{text:s.text,x:p.x,z:p.z},beam:s.who?null:p,tick(){if(on)return;P.settle(p,c.b);this.goal.x=p.x;this.goal.z=p.z;if(near(p,11))offer(s.label||'Answer '+(s.who?P.short(name):''),()=>{on=1;const o=s.options.map((t,i)=>({say:t,i}));for(let i=o.length;i--;){const k=Math.floor(Math.random()*(i+1));[o[i],o[k]]=[o[k],o[i]]}P.ui.say(name,[].concat(s.lines||[],s.q),null,o.map(a=>({say:a.say,then:()=>{on=0;if(s.free)return c.say([].concat(s.no),c.next,s.who||name);if(a.i===right)return s.yes?c.say([].concat(s.yes),c.next,s.who||name):c.next();P.sound('no');c.say([].concat(s.no||'No.'),()=>{if(s.foe)for(let i=0;i<(s.n||2);i++)P.spawn(s.foe,p.x+14*Math.sin(i*2),p.z+14*Math.cos(i*2),{group:'step'});else P.hurt(s.sting??.5,'A wrong answer.',{air:1})},s.who||name)}})))},-1)},
   draw(l){if(s.prop)l.push({id:'ans',kind:s.prop,tint:s.tint,tint2:s.tint2,x:p.x,z:p.z,size:s.size||1.3})}}
 };
 S.below=(s,c)=>{// Go under: its own steps happen in the dark, then you come up again.
@@ -178,8 +186,8 @@ S.wait=(s,c)=>{let t=s.time||2;return {goal:{text:s.text||''},tick(dt){t-=dt;if(
 S.hour=(s,c)=>({tick(){P.fade(()=>{P.hour=s.to==='free'?null:s.to;c.next()},s.lines||(s.text?[s.text]:null))}});
 S.give=(s,c)=>{const p=c.person(s.who);return {goal:{text:s.text||'Bring '+s.coins+' coins to '+p.name,x:p.x,z:p.z},tick(){P.settle(p,c.b);this.goal.x=p.x;this.goal.z=p.z;if(near(p,11))offer('Give '+s.coins+' coins',()=>{if(P.save.coins<s.coins){P.ui.note('You have '+P.save.coins+'. '+(s.poor||'Wild things, wrecks and errands pay.'));if(s.kind)c.say([].concat(s.kind),c.next,s.who);return}P.coins(-s.coins);c.next()},-1)}}};
 S.sail=(s,c)=>{// Out on the water: buoys, a wreck, a drifting thing.
- const ps=[].concat(s.to).map(a=>({...P.at(a,c.b)}));let i=0,t=s.time;
- return {sea:1,goal:{text:s.text},tick(dt){const p=ps[i];this.goal.x=p.x;this.goal.z=p.z;this.goal.count=(ps.length>1?i+' of '+ps.length:'')+(t&&i?' · '+Math.ceil(t)+' s':'');if(t&&i){t-=dt;if(t<=0){i=0;t=s.time;P.ui.note(s.late||'Too slow. From the first buoy again.')}}if(near(p,34)&&!P.land()){P.sound('note',i);if(s.each?.[i])P.ui.note(s.each[i]);if(++i===ps.length)c.next()}},
+ const ps=[].concat(s.to).map(a=>({...P.at(a,c.b)})),full=s.time&&Math.max(s.time,ps.reduce((q,p,i)=>i?q+Math.hypot(p.x-ps[i-1].x,p.z-ps[i-1].z)/150:0,12));let i=0,t=full;
+ return {sea:1,goal:{text:s.text},tick(dt){const p=ps[i];this.goal.x=p.x;this.goal.z=p.z;this.goal.count=(ps.length>1?i+' of '+ps.length:'')+(t&&i?' · '+Math.ceil(t)+' s':'');if(t&&i){t-=dt;if(t<=0){i=0;t=full;P.ui.note(s.late||'Too slow. From the first buoy again.')}}if(near(p,34)&&!P.land()){P.sound('note',i);if(s.each?.[i])P.ui.note(s.each[i]);if(++i===ps.length)c.next()}},
   draw(l){if(i<ps.length){const p=ps[i];l.push({id:'buoy'+i,kind:s.prop||'buoy',tint:s.tint||'#e8584a',tint2:s.tint2,x:p.x,z:p.z,y:0,size:s.size||1.5,rot:P.time*.2});l.push({id:'buoyb'+i,kind:'beam',x:p.x,z:p.z,y:0,size:3})}}}
 };
 S.sink=(s,c)=>{// A fight at sea. foe: cutter, raider, ghost, crown, serpent, arms, leviathan
@@ -270,7 +278,7 @@ P.parts.push({tick(dt){
  // People you know keep their places, and have something to say for as long as you ask.
  if(cur&&!P.cave)for(const p of Object.values(cur.people)){
   if(p.busy||p.gone)continue;if(P.far(p.x,p.z)<300)P.settle(p,b);
-  if(near(p,10)&&!(active?.def?.do==='talk'&&active.def.who===p.key)){const r=cur.rec,l=r.done?p[r.choice]||p.after||p.idle:p.idle;if(l)offer('Talk to '+p.name.split(' ')[0],()=>{const a=[].concat(l);p.n=(p.n||0);P.ui.say(p,[a[p.n++%a.length]])},2)}
+  if(near(p,10)&&!(active?.def?.do==='talk'&&active.def.who===p.key)){const r=cur.rec,l=r.done?p[r.choice]||p.after||p.idle:p.idle;if(l)offer('Talk to '+P.short(p.name),()=>{const a=[].concat(l);p.n=(p.n||0);P.ui.say(p,[a[p.n++%a.length]])},2)}
  }
 },draw(list,t){
  const c=P.tale.current;
@@ -278,9 +286,9 @@ P.parts.push({tick(dt){
   if(p.gone||p.from&&cur.rec.i<p.from||p.till&&cur.rec.i>=p.till)continue;if(P.far(p.x,p.z)>240)continue;const m=P.me(),d=P.far(p.x,p.z);
   if(!p.busy)p.rot=d<30?(p.rot||0)+P.turn(p.rot||0,Math.atan2(m.x-p.x,m.z-p.z))*.08:p.rot||0;
   list.push({id:'p'+p.key,kind:p.kind,look:p.look,tint:p.tint,tint2:p.tint2,x:p.x,z:p.z,rot:p.rot,move:p.move||0,size:p.size||1,talk:P.speaker===p.name});
-  if(c?.def?.do==='talk'&&c.def.who===p.key||c?.def?.do==='give'&&c.def.who===p.key||c?.def?.do==='answer'&&c.def.who===p.key)list.push({id:'pb',kind:'beam',x:p.x,z:p.z})
+  if(c?.def?.do==='talk'&&c.def.who===p.key||c?.def?.do==='give'&&c.def.who===p.key||c?.def?.do==='answer'&&c.def.who===p.key)if(d>13)list.push({id:'pb',kind:'beam',x:p.x,z:p.z})
  }
- if(c?.step){c.step.draw?.(list,t);const g=P.land()?c.step.beam:null;if(g&&P.far(g.x,g.z)>7)list.push({id:'goal',kind:P.cave?'mark':'beam',x:g.x,z:g.z,size:P.cave?3.5:1,fill:.6,tint:P.cave?'#ffd257':null})}
+ if(c?.step){c.step.draw?.(list,t);const g=P.land()?c.step.beam:null;if(g&&P.far(g.x,g.z)>(P.cave?5:15))list.push({id:'goal',kind:P.cave?'mark':'beam',x:g.x,z:g.z,size:P.cave?3.5:1,fill:.6,tint:P.cave?'#ffd257':null})}
 }});
 T.struck=()=>{};
 }

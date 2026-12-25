@@ -43,3 +43,5 @@ dialog.log::backdrop{background:#02111ea8}
 .log .wide{width:100%;margin-top:10px}
 @media(max-height:420px){#say p{font-size:16px;min-height:0}#say{padding:9px 15px 10px}#aim{font-size:13px}}
 .talking #pad,.talking #jump,.talking #tools,.talking #hit,.talking #act,.talking #sail,.talking #operate,.talking #voice,.talking #trial{display:none!important}
+.voyage #spot,.voyage #guests{display:none}
+.voyage.atlas #sail{display:none}

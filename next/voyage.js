@@ -114,7 +114,7 @@ function colonyPage(b){
  const farm=b.sites.find(s=>s.kind==='farm');
  for(const [key,title] of [['people','Meet the '+b.tradition],['heart',b.sites[0].name],['tech',farm.name]]){
   const button=document.createElement('button');button.textContent=title;
-  button.onclick=()=>{book.close();visitColony(b,key,true)};
+  button.onclick=()=>{book.close();if(Play.on)return Play.ui.note('On the voyage you go there on your own two feet.');visitColony(b,key,true)};
   area.append(button)
  }
  const exhibit=document.createElement('p');exhibit.textContent=b.tech;area.append(exhibit)
@@ -163,6 +163,7 @@ function chapter(b){
   btn.append(tag);$('entries').append(btn);
   btn.onclick=()=>{
    book.close();
+   if(Play.on){Play.ui.note('On the voyage you go there on your own two feet.');return}
    arrive(...lookout(o,s));faceWonder(o);
    if(!Play.on)record(o)
   }
@@ -185,7 +186,7 @@ addEventListener('keydown',e=>{
  if(k==='m'||(k==='escape'&&atlas)){if(!e.repeat)toggle();return}
  if(atlas)return;
  if(e.code==='Space'&&!book.open){e.preventDefault();if(!e.repeat)jump();return}
- if(['w','a','s','d','q','e','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();held.add(k)}
+ if(['w','a','s','d','q','e','shift','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();held.add(k)}
  if(k==='+'||k==='=')changeZoom(1.25);if(k==='-')changeZoom(.8);
 });
 addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));
@@ -497,7 +498,7 @@ $('fit').onclick=resetMap;$('more').onclick=()=>zoomMap(1.6);$('less').onclick=(
 screenCanvas.onwheel=e=>{e.preventDefault();if(atlas)zoomMap(e.deltaY<0?1.23:1/1.23);else changeZoom(e.deltaY<0?1.1:.91)};
 function arrive(x,y){
  if(!Play.mayTravel(x,y))return;
- if(Play.on){const b=islandAt(x,y);Play.fade(()=>{Play.ashore(b)});toggle();return}
+ if(Play.on){const b=islandAt(x,y);Play.fade(()=>{Play.ashore(b)});if(atlas)toggle();return}
  player.x=x;player.y=y;
  if(vista)vista.landAt(player);
  const b=islandAt(player.x,player.y);
@@ -683,7 +684,7 @@ function chart(){
  }
  c.textAlign='left';c.fillStyle='#ffe2a0';c.font='bold 20px Georgia';const folk=local&&vista?vista.population(local):'';
  c.fillText(local?local.name+(folk?' · '+folk:''):'The Four Seas',14,27,width-134);
- c.font='12px Arial';c.fillStyle='#ffebcb';c.fillText(local?local.tradition+' · '+local.ecology+' · '+local.road:'Tap to travel · Zoom and drag to explore',14,47,width-126);
+ c.font='12px Arial';c.fillStyle='#ffebcb';c.fillText(local?local.tradition+' · '+local.ecology+' · '+local.road:(Play.on?'Ring: settled · Dot: reached, tap to travel · ?: heard of':'Tap to travel · Zoom and drag to explore'),14,47,width-126);
 }
 if(visit){
  const stop=viewLink.get('site');
@@ -754,7 +755,7 @@ function frame(time){
   const land=islandAt(player.x,player.y);
   try{vista(Play.clock(time+shift,land),land,yaw,pitch,eyes);hud(player.x,player.y,land)}
   catch(err){console.error(err);fallback()}
- }else if(dirty){dirty=false;c.setTransform(pixel,0,0,pixel,0,0);if(atlas)chart();else scene()}
+ }else if(dirty){dirty=false;c.setTransform(pixel,0,0,pixel,0,0);if(atlas){chart();if(Play.on)Play.chartMarks()}else scene()}
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);

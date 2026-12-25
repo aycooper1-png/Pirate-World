@@ -87,4 +87,17 @@ P.parts.push({tick(dt){
 },draw(l){
  const k=P.kinAt;if(k&&P.time-k.t<.7){const i=Object.keys(P.crew).indexOf(k.who),m=P.me(),a=Math.atan2(k.x-m.x,k.z-m.z);l.push({id:'kin',kind:'person',x:k.x-Math.sin(a+1)*5,z:k.z-Math.cos(a+1)*5,rot:a+1,swing:1-(P.time-k.t)/.7,look:{seed:i*7+3,coat:['#c6315b','#703378','#2c7745','#5061bf','#3a2f3c','#326c82','#802435','#5c4f91','#b83f32','#2c5378'][i],hair:'#33262c',style:i,armed:1}})}
 }});
+// What you know of each island, drawn over the chart, and where the needle points.
+P.chartMarks=()=>{
+ const s=P.save,g=P.goal,seenAt=new Set(),aim=s.aim||P.story?.ready?.()&&P.story.chapters[s.chapter]?.at;
+ for(const {b,u,v} of marks){
+  if(!b.culture||seenAt.has(b.id)||u<4||v<62||u>width-4||v>height-46)continue;seenAt.add(b.id);
+  const done=P.done(b.name);
+  if(done){c.beginPath();c.arc(u,v,7,0,TAU);c.lineWidth=3;c.strokeStyle=s.tied.includes(b.name)?'#ffd257':'#8ff0e4';c.stroke();c.lineWidth=1;c.strokeStyle='#1c2430';c.stroke()}
+  else if(s.reached[b.name]){oval(u,v,5,5,'#1c2430');oval(u,v,3.6,3.6,'#fffbe8')}
+  else if(s.leads[b.name]){c.font='bold 15px Georgia';c.textAlign='center';c.textBaseline='middle';c.lineWidth=3.5;c.strokeStyle='#1c2430';c.strokeText('?',u,v);c.fillStyle='#ffd257';c.fillText('?',u,v)}
+  if(b.name===aim){c.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?6:14;c.lineTo(u+r*Math.cos(a),v-20+r*Math.sin(a))}c.closePath();c.fillStyle='#ff5a3a';c.fill();c.lineWidth=1.5;c.strokeStyle='#fff3cf';c.stroke()}
+ }
+ c.textAlign='left';c.textBaseline='alphabetic'
+};
 }

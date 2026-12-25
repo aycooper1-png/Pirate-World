@@ -1731,7 +1731,7 @@ window.makeVista=function(canvas){
   focus.value.set(x,y+3,z);illustrate();
   const dt=time-prev;prev=time;
   if(dt>0&&dt<2000){interval+=dt;if(++frameCount===25){
-   if(settings.mode!=='ultra'&&interval/25>32&&ratio>.77){ratio*=.83;renderer.setPixelRatio(ratio)}
+   if(settings.mode!=='ultra'&&interval/25>32&&ratio>.77){ratio*=.83;renderer.setPixelRatio(ratio);illustrate()}// resizing wipes the picture: draw it again at once
    interval=frameCount=0
   }}
  }

@@ -158,7 +158,7 @@ function drawGlobe(){
  if(pd>=0){oval(px*r,py*r,7,7,'#fff9db');oval(px*r,py*r,4.5,4.5,'#e2392c')}
  c.restore();
  c.fillStyle='#ffe2a0';c.font='bold 20px Georgia';c.fillText('The Four Seas',14,27,width-126);
- c.font='12px Arial';c.fillStyle='#ffebcb';c.fillText('Drag to spin · Tap to travel',14,47,width-126);
+ c.font='12px Arial';c.fillStyle='#ffebcb';c.fillText(typeof Play!=='undefined'&&Play.on?'Ring: settled · Dot: reached, tap to travel · ?: heard of':'Drag to spin · Tap to travel',14,47,width-126);
  if(height>480){
   c.save();c.textAlign='center';c.fillStyle='#a2ffe8';c.font='bold 12px Georgia';
   c.fillText('Stillwater Belts',cx,height-61);

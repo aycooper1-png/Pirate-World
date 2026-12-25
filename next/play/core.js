@@ -59,11 +59,12 @@ P.pace=(foot,length)=>{
   P.stride=clear&&length>.7?Math.min(1,(P.stride||0)+.012):0;
   v=P.cave?1.05:clear?1.7+P.stride*(g&&P.far(g.x,g.z)<160?.5:1.5):1.12;
   if(P.worn('anchor'))v*=.8;if(P.worn('heron'))v=Math.min(v,1.25);
+  if(length<=.72&&['run','loud'].includes(P.rule?.meter?.up))v*=1.5;// treading softly is slow enough
   v*=P.ruleSpeed??1;if(P.slow>0)v*=.5
  }else{v=(1+.13*P.save.gear.sail)*(P.has('sol')?1.05:1)*(P.seaSpeed??1)}
  return v
 };
-P.steer=v=>{if(P.rule?.flip)return[-v[0],-v[1]];return v};
+P.steer=v=>{P.effort=Math.min(1,Math.hypot(v[0],v[1]))*(held.has('shift')?.5:1);if(held.has('shift'))v=[v[0]*.5,v[1]*.5];if(P.rule?.flip)return[-v[0],-v[1]];return v};
 P.walkBelow=(vx,vz,dt)=>{const c=P.cave;if(!c.solid(c.x+vx*dt,c.z))c.x+=vx*dt;if(!c.solid(c.x,c.z+vz*dt))c.z+=vz*dt};
 P.jumpScale=()=>(P.rule?.light?2.6:1)*(P.worn('gull')?1.75:1);
 P.canJump=()=>!P.worn('anchor')&&!P.rule?.heavy&&!P.busy();
@@ -128,6 +129,15 @@ P.pose=(t,stage,world)=>{
  stage.sword(!!land&&(P.calm<4||P.swing>0||P.foes.length>0),P.swing);
  world&&P.weatherLook?.(world,t)
 };
+// Push against a wall or a hedge for a moment, and the captain climbs over it. Nobody should have to hunt for a gap with a thumb.
+let vault=null,leanT=0,lean={x:0,y:0};
+P.parts.push({tick(dt){
+ if(vault){vault.t=Math.min(1,vault.t+dt*2.4);player.x=vault.x+(vault.u-vault.x)*vault.t;player.y=vault.z+(vault.v-vault.z)*vault.t;if(vault.t>=1){vault=null;leanT=0}return}
+ const b=P.land();if(P.cave||!b||!walking){leanT=0;lean={x:player.x,y:player.y};return}
+ const moved=Math.hypot(player.x-lean.x,player.y-lean.y);lean={x:player.x,y:player.y};
+ leanT=moved<dt*17?leanT+dt:Math.max(0,leanT-dt*3);
+ if(leanT>1.1){leanT=.3;for(let d=5;d<62;d+=3)for(const e of [0,.35,-.35]){const x=player.x+Math.cos(dir+e)*d,y=player.y+Math.sin(dir+e)*d;if(islandAt(x,y)===b&&vista.free(x,y)&&!vista.blocked(x+Math.cos(dir+e)*2,y+Math.sin(dir+e)*2)){vault={x:player.x,z:player.y,u:x,v:y,t:0};airFor=.62;jumpTime=.62;P.sound('jump');return}}}
+}});
 P.act=()=>{if(P.near&&!P.busy()){P.sound('tap');P.near.fn()}};
 P.time0=0;
 P.clock=(time,land)=>{

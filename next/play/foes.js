@@ -22,6 +22,7 @@ const kinds=P.foeKinds={
  monk:{hp:5,v:33,r:8,d:1,w:.45,s:1,ai:'rush',man:{coat:'#c9732c',hair:'#111',body:'slender'}},hunter:{hp:4,v:36,r:40,d:1,w:.8,s:1.8,ai:'shoot',shot:'#c9ff8a',man:{coat:'#3d6a45',hair:'#5a3a26'}}
 };
 let n=0;
+const slamR=f=>Math.min(21,f.k.r*f.size*.85+2);
 // spawn('hound',x,z,{name,hp,size,boss,ways:['charge','slam'],tint,look})
 P.spawn=(kind,x,z,o={})=>{
  o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));
@@ -69,7 +70,7 @@ P.wound=(f,d,heavy)=>{
  }
  f.guarded=0;f.hp-=d;f.hurt=1;f.safe=.12;P.calm=0;P.sound('hit');P.shake=Math.max(P.shake,heavy?.5:.25);
  vista.stage.burst(f.x,P.ground(f.x,f.z)+2.6*f.size,f.z,heavy?12:7,f.spark||'#ffe1b0',8,7,.5);
- if(!f.boss&&!['slam'].includes(f.ai)){const a=Math.atan2(f.x-m.x,f.z-m.z),k=heavy?9:4;f.x+=Math.sin(a)*k;f.z+=Math.cos(a)*k;if(heavy&&f.wind>0){f.wind=0;f.state='rest';f.t=.7}}
+ if(!f.boss&&!['slam'].includes(f.ai)){const a=Math.atan2(f.x-m.x,f.z-m.z),k=heavy?9:4,x=f.x+Math.sin(a)*k,z=f.z+Math.cos(a)*k;if(P.cave?!P.cave.solid(x,z):islandAt(x,z)===P.land()){f.x=x;f.z=z}if(heavy&&f.wind>0){f.wind=0;f.state='rest';f.t=.7}}
  if(f.hp<=0){
   P.foes.splice(P.foes.indexOf(f),1);P.sound('kill');vista.stage.burst(f.x,P.ground(f.x,f.z)+2.5,f.z,f.boss?40:16,f.spark||'#fff0c8',12,10,.8);
   if(f.ai==='split'&&!f.small)for(const s of [-1,1])P.spawn(f.kind,f.x+s*5,f.z+2,{small:1,size:f.size*.62,hp:1.5,group:f.group,tint:f.tint});
@@ -95,6 +96,7 @@ P.parts.push({slow:1,tick(dt){
    if(P.cave?!P.cave.solid(x,z):!b||islandAt(x,z)===b){f.x=x;f.z=z}else if(P.cave){if(!P.cave.solid(x,f.z))f.x=x;else if(!P.cave.solid(f.x,z))f.z=z}f.move=1;f.rot+=P.turn(f.rot,a)*Math.min(1,dt*8)};
   // Everyone keeps a little room, so a crowd is still a row of single enemies.
   for(const o of P.foes)if(o!==f){const q=Math.hypot(o.x-f.x,o.z-f.z);if(q<4.2&&q>.01){f.x+=(f.x-o.x)/q*dt*9;f.z+=(f.z-o.z)/q*dt*9}}
+  if(P.cave&&P.cave.solid(f.x,f.z)){const c=P.cave.rooms.slice().sort((a,b)=>Math.hypot(a.x-f.x,a.z-f.z)-Math.hypot(b.x-f.x,b.z-f.z))[0],l=Math.hypot(c.x-f.x,c.z-f.z)||1;f.x+=(c.x-f.x)/l*30*dt;f.z+=(c.z-f.z)/l*30*dt}
   let ai=f.ai;if(f.ways){const i=Math.min(f.ways.length-1,Math.floor((1-f.hp/f.max)*f.ways.length));ai=f.ways[i];if(f.phase!==i){if(f.phase!=null){P.sound('roar');P.shake=1.2;f.state='rest';f.t=1;f.wind=0;if(f.call){for(let j=0;j<f.call[1];j++)P.spawn(f.call[0],f.x+12*Math.sin(j*2.1),f.z+12*Math.cos(j*2.1),{group:f.group})}}f.phase=i}}
   const hurt=k.d+(f.boss?.5:0),reach=k.r+f.size*1.2;
   const windUp=()=>{f.state='wind';f.wind=.001;f.w=k.w*(f.boss?.9:1)*(P.has('sanna')?1.2:1);if(d<60)P.sound('warn')};
@@ -104,7 +106,7 @@ P.parts.push({slow:1,tick(dt){
    if(f.wind>=1){
     f.state='rest';f.t=k.s*(f.boss?.8:1);f.wind=0;f.swing=1;
     if(ai==='charge'||ai==='pounce'||ai==='swoop'){f.state='dash';f.t=ai==='charge'?.75:.42;f.dash=f.rot;f.v=ai==='charge'?88:ai==='swoop'?78:70}
-    else if(ai==='slam'){P.shake=Math.max(P.shake,.9);P.sound('crack');vista.stage.burst(f.x,P.ground(f.x,f.z)+.6,f.z,18,'#cbb9a0',16,5,.5);if(jumpHeight()<1)land(f,hurt,k.r*f.size*.85+2)}
+    else if(ai==='slam'){P.shake=Math.max(P.shake,.9);P.sound('crack');vista.stage.burst(f.x,P.ground(f.x,f.z)+.6,f.z,18,'#cbb9a0',16,5,.5);if(jumpHeight()<1)land(f,hurt,slamR(f))}
     else if(ai==='shoot'){const c=f.boss?3:1;for(let i=0;i<c;i++){const a=to+(i-(c-1)/2)*.32;P.shot(f.x,f.z,f.x+Math.sin(a)*20,f.z+Math.cos(a)*20,{tint:k.shot||'#ffb14a',d:hurt})}P.sound('swing')}
     else if(ai==='burst'){P.sound('splash');vista.stage.burst(f.x,P.ground(f.x,f.z)+2,f.z,26,'#d9a8e8',11,6,1);if(P.far(f.x,f.z)<12){P.hurt(hurt,'Spores.',{from:f});P.slow=2}}
     else land(f,hurt,reach+2.5);
@@ -122,8 +124,8 @@ P.parts.push({slow:1,tick(dt){
    if(seesMe(f)){f.stare=1;continue}f.stare=0;if(d>reach)go(to,v*(f.boss?1.2:1));else windUp();continue}
   if(ai==='drain'){if(d>5)go(to,v);if(d<9){f.sip=(f.sip||0)+dt;P.slow=.3;f.wind=Math.min(.95,f.sip/1.7);if(f.sip>1.7){f.sip=0;P.hurt(hurt,'The Slack closed over you.',{air:1,from:f});P.sound('whisper')}}else{f.sip=0;f.wind=0}continue}
   if(ai==='swoop'){const a=P.time*.9+f.seed*2.1,x=m.x+Math.sin(a)*22,z=m.z+Math.cos(a)*22;go(Math.atan2(x-f.x,z-f.z),v);if(f.t<=0&&d<38&&!P.foes.some(o=>o!==f&&o.state==='wind'&&o.ai==='swoop')){f.rot=to;windUp()}continue}
-  if(ai==='shoot'){if(d<k.r*.45)go(to+Math.PI,v);else if(d>k.r)go(to,v);else f.rot+=P.turn(f.rot,to)*dt*5;if(f.t<=0&&d<k.r*1.3)windUp();continue}
-  const start=ai==='charge'?34:ai==='pounce'?k.r:ai==='slam'?k.r*f.size*.7:reach;
+  if(ai==='shoot'){if(d<k.r*.4)go(to+Math.PI,v*.6);else if(d>k.r)go(to,v);else f.rot+=P.turn(f.rot,to)*dt*5;if(f.t<=0&&d<k.r*1.3)windUp();continue}
+  const start=ai==='charge'?34:ai==='pounce'?k.r:ai==='slam'?slamR(f)*.8:reach;
   if(d>start*.92)go(to,v);else if(f.t<=0||d<4){f.rot=to;windUp()}else f.rot+=P.turn(f.rot,to)*dt*5
  }
  P.ui.bar(boss?boss.name||'':null,boss?boss.hp/boss.max:0);
@@ -135,7 +137,7 @@ P.parts.push({slow:1,tick(dt){
   const g=Math.min(1,f.born*3),o={id:f.id,kind:f.k.man?'person':f.kind,x:f.x,z:f.z,rot:f.rot,size:f.size*g,tint:f.tint,tint2:f.tint2,eye:f.eye,look:f.look,move:f.move,wind:f.wind,hurt:f.hurt,swing:f.swing,hidden:f.hidden};
   list.push(o);
   if(f.wind>0&&!['drain'].includes(f.ai)){
-   const k=f.k,ai=f.ways?f.ways[f.phase||0]:f.ai,r=ai==='slam'?k.r*f.size*.85+2:ai==='burst'?12:k.r+f.size*1.2+1;
+   const k=f.k,ai=f.ways?f.ways[f.phase||0]:f.ai,r=ai==='slam'?slamR(f):ai==='burst'?12:k.r+f.size*1.2+1;
    if(ai==='charge'||ai==='pounce'||ai==='swoop'||ai==='shoot'){const l=ai==='charge'?50:ai==='shoot'?k.r:32;list.push({id:f.id+'c',kind:'cone',arc:.16,x:f.x,z:f.z,rot:f.rot,size:l,tint:f.wind>.6?'#ff3a24':'#ffb03a'})}
    else list.push({id:f.id+'m',kind:'mark',x:f.x,z:f.z,size:r,fill:f.wind})
   }
