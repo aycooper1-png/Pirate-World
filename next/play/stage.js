@@ -4,6 +4,7 @@
 import * as T from 'three';
 import {resident} from '../waterfront.js';
 import {ship} from '../voyager.js';
+import {alienResident} from '../envoys.js';
 const {sin,cos,PI,abs,max,min,hypot}=Math,tau=PI*2;
 
 // ---- Props. One line each: shape colour x y z w h d [turn]; T is the tint, U the second.
@@ -240,7 +241,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
  function buildPerson(o){
   const L=o.look||{},b=L.home||{id:3,culture:'colonial',tradition:'',biome:''},i=L.seed??7;
   let g;
-  try{g=resident(ActorBatch,i,b,L.body||'human',L.coat?{coat:L.coat,hair:L.hair||'#33262c',style:L.style??i}:null,L.job?{kind:L.job,x:i*3,z:i}:{kind:'town',x:i*3,z:i},'balanced')}
+  try{g=b.alien&&!L.body&&!L.coat?alienResident(ActorBatch,i%7,b,'balanced'):resident(ActorBatch,i,b,L.body||'human',L.coat?{coat:L.coat,hair:L.hair||'#33262c',style:L.style??i}:null,L.job?{kind:L.job,x:i*3,z:i}:{kind:'town',x:i*3,z:i},'balanced')}
   catch(err){console.warn('person',err);g=resident(ActorBatch,1,b,'human',null,{kind:'town',x:0,z:0},'lite')}
   const wrap=new T.Group();wrap.add(g);
   if(L.armed){const s=blade();s.position.set(1.15,2.9,.4);s.rotation.x=-.5;wrap.add(s);wrap.userData.sword=s}
