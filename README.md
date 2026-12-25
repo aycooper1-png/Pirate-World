@@ -1,5 +1,7 @@
 # Pirate World
 
+[Trial version](https://aycooper1-png.github.io/Pirate-World/next/), where new things are tried first, with a save of its own · [how it is made](next/COLLAB.md) · [plan](next/PLAN.md) · [board](next/board/)
+
 ## Rust Divide
 
 The mountains run over both poles and return along the joined left and right edges of the flat map. Drag the globe to follow the full circuit. The central channels are inlets. Cross the ridge on foot or tap the chart to reach the other sea.

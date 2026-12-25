@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#082b3a">
+<title>Pirate World · Trial</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#106c87;color:#fff5d5;font:16px Georgia,serif;overflow:hidden;touch-action:none;--edge:max(16px,env(safe-area-inset-left));--top:max(16px,env(safe-area-inset-top));--bottom:max(20px,env(safe-area-inset-bottom))}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+button,.panel,a{background:linear-gradient(#153f4c,#082634);box-shadow:inset 0 0 0 3px #082634,inset 0 0 0 4px #a7874d,0 3px 0 #051e2a,0 5px 10px #092a3c47;border:2px solid #ffdd93;color:inherit;border-radius:13px;display:flex;align-items:center;justify-content:center}
+button,a{font: bold 16px Georgia;cursor:pointer;min-height:48px;min-width:48px;gap:8px;text-decoration:none}
+button:active,a:active{transform:translateY(2px)}button:hover,a:hover{color:#ffce62}
+#location{position:absolute;top:var(--top);left:var(--edge);padding:8px 18px 8px 10px;gap:10px;pointer-events:none}
+small{display:block;font: bold 10px Arial;letter-spacing:1.7px;text-transform:uppercase;color:#f3c46f}
+strong{font-size:21px;display:block;margin:2px 0}
+nav{position:absolute;right:var(--edge);top:var(--top);display:flex;gap:9px}
+#chart{padding:0 16px}
+svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.7}
+#compass{width:42px;height:42px;stroke-width:1}
+#pad{position:absolute;left:calc(var(--edge) + 10px);bottom:calc(var(--bottom) + 10px);width:clamp(136px,21vmin,168px);aspect-ratio:1;border-radius:50%;background:#05263466;border:2px solid #ffebaece;box-shadow:0 0 0 5px #072c3880,inset 0 0 0 5px #072c3870;display:grid;place-items:center;touch-action:none}
+#pad svg{width:94%;height:94%;position:absolute;opacity:.86}
+#knob{width:36%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 24%,#fff3bc,#e7a845 65%,#965621);border:2px solid #fff1c0;box-shadow:0 3px 0 1px #5d371c,0 6px 10px #042330aa;pointer-events:none}
+#tools{position:absolute;bottom:var(--bottom);right:var(--edge);display:grid;gap:10px}
+#tools button{font:26px Georgia}
+#tip{position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);border-radius:30px;background:#052734e8;padding:10px 20px;font: bold 13px Arial;white-space:nowrap;pointer-events:none}
+#target{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--top) + 75px);padding:0 14px;min-height:40px;font: bold 13px Arial}
+[hidden],.atlas #pad,.atlas #tools,.atlas #tip,.atlas #target,.atlas #location,.atlas nav a{display:none}
+@media(max-width:660px),(max-height:500px){body{--edge: max(10px,env(safe-area-inset-left));--top:max(12px,env(safe-area-inset-top));--bottom:max(14px,env(safe-area-inset-bottom))}strong{font-size:16px}small{font-size:9px}#compass{width:30px;height:30px}#location{padding:6px 11px;gap:5px}#chart{padding:0 9px;font-size:14px}#tip{bottom:calc(var(--bottom) + 153px);font-size:12px}nav{gap:6px}#target{top:calc(var(--top) + 54px)}}
+@media(max-width:380px){#compass,nav a{display:none}}
+@media(max-height:500px){#tip{bottom:12px}}
+
+#vista{touch-action:none;cursor:grab}#vista:active{cursor:grabbing}
+.vista:not(.atlas) #view,.atlas #vista{display:none}
+#look[aria-pressed=true]{background:#85522a}
+#tip{max-width:88vw;text-align:center;white-space:normal;width:max-content}
+@media(max-height:490px){#tools{gap:4px}#tools button{min-height:41px;min-width:41px}#tip{max-width:46vw}}
+#pad{pointer-events:none;bottom:auto;transform:translate(-50%,-50%);z-index:4}
+#pad[hidden]{display:none}
+#tip{bottom:max(20px,env(safe-area-inset-bottom));font-weight:500}
+#location{max-width:calc(100vw - 173px)}
+#location strong{overflow-wrap:anywhere}
+#tools button,#location,nav>*{box-shadow:inset 0 0 0 2px #173744,inset 0 0 0 3px #b7a37177,0 4px 15px #0823343b;background:linear-gradient(125deg,#102f41ed,#0b2332d4);border:1px solid #f9dc94}
+#postcard{position:absolute;top:22%;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;color:white;text-align:center;font:italic clamp(25px,5vw,54px) Georgia;text-shadow:0 2px 8px #112637;pointer-events:none;opacity:0}
+#postcard.arrive{animation:arrival 2.8s ease both}
+#postcard small{letter-spacing:4px;color:#fff1c2;text-shadow:0 1px 3px #16313e;margin-bottom:5px}
+@keyframes arrival{0%,100%{opacity:0}15%,68%{opacity:1}}
+#view{touch-action:none}
+#chartTools{display:none}
+.atlas #chartTools{display:flex;position:absolute;bottom:8px;right:10px;gap:4px}
+#chartTools button{min-width:37px;min-height:37px}
+#voyages{max-width:40vw;font:14px Georgia;color:#ffe9b1;background:#102e3c;border-radius:9px;border:1px solid #c2a76f}
+@media(max-width:520px){.atlas #chartTools{left:10px;justify-content:space-between}#voyages{max-width:48vw}#tip{max-width:62vw}}
+#sail{position:absolute;left:var(--edge);bottom:var(--bottom);gap:6px;padding:0 13px;border-color:#f4cf84}
+#sail[aria-pressed=true]{background:#08666b;color:#fff4bd}
+#sail[hidden],.atlas #sail{display:none}
+#local{padding:0 10px}
+@media(max-width:520px){#voyages{max-width:calc(100vw - 214px)}#local{padding:0 5px}.atlas #chartTools{gap:2px}}
+</style>
+<canvas id="vista" hidden aria-label="Drag to look around the 3D world"></canvas>
+<canvas id="view" aria-label="Explore the islands with the joystick, arrow keys or WASD. Press M for the chart."></canvas>
+<a id="trial" href="../" title="This is the trial version, with a voyage of its own. Tap for the real game.">Trial</a>
+<style>#trial{position:absolute;z-index:3;top:calc(var(--top) + 58px);left:var(--edge);min-height:0;min-width:0;padding:2px 9px;font:bold 11px Arial;letter-spacing:1px;border-width:1px;box-shadow:none;border-radius:9px;color:#ffce62;background:#082634cc}.atlas #trial{display:none}</style>
+<div id="location" class="panel"><svg id="compass" viewBox="0 0 44 44"><circle cx="22" cy="22" r="16"/><circle cx="22" cy="22" r="19" stroke-dasharray="1 3"/><path d="M22 1L26 18 43 22 26 26 22 43 18 26 1 22 18 18Z" fill="#ffe493"/><path d="M22 22V1L18 18ZM22 22H43L26 18ZM22 22V43L26 26ZM22 22H1L18 26Z" fill="#c07134"/></svg><div><small id="region"></small><strong id="place"></strong></div></div>
+<nav><button id="chart"><svg viewBox="0 0 24 24"><path d="M2 5L9 2 15 5 22 2V19L15 22 9 19 2 22Z M9 2V19M15 5V22"/></svg><span id="chartlabel">Chart</span></button><a href="../title.html" aria-label="Pirate World title screen" title="Title screen"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><path d="M12 8V22M7 10H17M2 14Q4 21 12 22Q20 21 22 14M2 14L1 18M2 14L6 15M22 14L23 18M22 14L18 15"/></svg></a></nav>
+<div id="pad" hidden role="group" aria-label="Drag to walk or sail"><svg viewBox="0 0 100 100" style="fill:#ffe8b6;stroke:none"><path d="M45 12L50 5 55 12ZM45 88L50 95 55 88ZM12 45L5 50 12 55ZM88 45L95 50 88 55Z"/></svg><i id="knob"></i></div>
+<button hidden id="sail" aria-pressed="false" title="Toggle fast sail (F)"><svg viewBox="0 0 24 24"><path d="M3 17L13 2V17ZM16 7L21 17H16ZM2 20Q5 23 8 20Q12 23 16 20Q19 23 22 20"/></svg>Fast sail</button>
+<div id="tools"><button hidden id="look" title="First person (V)" aria-label="First person" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="4"/></svg></button><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div>
+<div id="tip">Drag the joystick to walk or sail</div>
+<div id="postcard"></div>
+<div id="chartTools"><select aria-label="Travel to island" id="voyages"><option value="">Find an island…</option></select><button id="local" title="Center on your island or boat">Local</button><button id="less" aria-label="Zoom chart out">−</button><button id="fit">Fit</button><button id="more" aria-label="Zoom chart in">+</button></div>
+<style>
+#quality{display:none;position:absolute;left:var(--edge);top:calc(var(--top) + 56px);font:14px Georgia;color:#ffedc7;border:1px solid #cba764;border-radius:10px;background:#0b3042;padding:0 8px;height:38px;max-width:51vw}
+#style{display:none;position:absolute;left:var(--edge);top:calc(var(--top) + 104px);font:14px Georgia;color:#ffedc7;border:1px solid #cba764;border-radius:10px;background:#0b3042;padding:0 8px;height:38px;max-width:51vw}
+.vista.atlas #quality,.vista.atlas #style{display:block}
+#voice{position:absolute;bottom:calc(var(--bottom) + 14px);left:50%;transform:translateX(-50%);max-width:calc(100vw - 154px);width:max-content;border-radius:14px;box-shadow:0 3px 14px #05132a55;background:#0c243de6;padding:10px 16px;pointer-events:none;text-align:center;font:italic 16px/1.3 Georgia;color:#fff6d6}
+.atlas #voice,body:has(#sail:not([hidden])) #voice{display:none}
+@media(max-width:550px){#voice{font-size:14px;padding:7px 10px}}
+#operate{position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);font:600 14px Georgia;padding:9px 15px;max-width:calc(100vw - 136px)}
+.atlas #operate{display:none}
+#guide{display:none;position:absolute;right:var(--edge);top:calc(var(--top) + 56px);font-size:14px;min-height:38px;padding:0 12px}
+.atlas #guide{display:flex}
+#book{background:#102e40;color:#ffeec9;border:2px solid #cc9e61;border-radius:16px;padding:18px;width:min(420px,94vw);max-height:88dvh;touch-action:pan-y;box-shadow:0 10px 60px #001b2e91}
+#book::backdrop{background:#02111e90}
+#book header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#book h2{margin:6px 0;font-size:24px}
+#book p{line-height:1.38;margin:9px 0 15px}
+#book button{font-size:15px;min-height:42px}
+#book select{font:16px Georgia;background:#ffedbf;color:#14304b;border-radius:7px;width:100%;padding:7px}
+#colony button{width:100%;margin-top:6px;padding:5px 9px}#colony p{font-size:15px;color:#cdede6}
+#entries{display:grid;gap:5px}
+#entries button{justify-content:space-between;text-align:left;padding:6px 14px;border-width:1px}
+#entries span{color:#ffc967}
+#entries .seen span{color:#91f4cf}
+#book footer{font:13px Arial;color:#abced3;margin-top:10px}
+</style>
+<select id="quality" aria-label="Graphics quality">
+<option value="lite">Graphics · Lite</option>
+<option value="balanced" selected>Graphics · Balanced</option>
+<option value="ultra">Graphics · Ultra</option>
+</select>
+<select id="style" aria-label="Look">
+<option value="painted" selected>Look · Painted</option>
+<option value="real">Look · Realistic</option>
+</select>
+<div hidden id="voice"></div>
+<button id="operate" hidden></button>
+<style>
+#projection{display:none;position:absolute;right:var(--edge);top:calc(var(--top) + 104px);font-size:14px;min-height:38px;padding:0 12px}
+.atlas #projection{display:flex}
+#location.still{background:#063d49ed;border-color:#91ffe2}
+.still #region{color:#94ffe3}
+</style>
+<style>
+#jump{display:none}
+.touchGame{--edge:max(16px,env(safe-area-inset-left),env(safe-area-inset-right));--stick:clamp(94px,32vmin,144px)}
+.touchGame:not(.atlas) #pad{pointer-events:auto;transform:none;left:calc(var(--edge) + 9px);bottom:calc(var(--bottom) + 7px);width:var(--stick);top:auto}
+.touchGame #pad svg{pointer-events:none}
+.touchGame:not(.atlas) #jump:not([hidden]){position:absolute;display:flex;flex-direction:column;gap:0;right:calc(var(--edge) + 10px);bottom:calc(var(--bottom) + 9px);width:clamp(68px,21vmin,94px);aspect-ratio:1;border-radius:50%;font-size:15px;background:radial-gradient(circle at 45% 22%,#347990,#0b3449 70%);touch-action:none}
+#jump:active{filter:brightness(1.4)}
+.touchGame #tools{bottom:calc(var(--bottom) + clamp(68px,21vmin,94px) + 22px);grid-auto-flow:column;gap:5px}
+.touchGame #sail{left:calc(var(--edge) + var(--stick) + 28px);font-size:14px}
+.touchGame #tip,.touchGame #voice,.touchGame #operate{max-width:calc(100vmax - 330px);pointer-events:none}
+.touchGame #operate{pointer-events:auto}
+.touchGame:has(#sail:not([hidden])) #tip{display:none}
+#location,#postcard,#voice,#tip{pointer-events:none}
+body.sideways{position:fixed;inset:0 auto auto 0;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);width:100dvh;height:100vw;--edge:max(16px,env(safe-area-inset-top),env(safe-area-inset-bottom));--bottom:14px}
+.sideways canvas{position:absolute;width:100%;height:100%}
+.sideways #location{max-width:46%}
+.sideways #chartTools{left:auto;right:12px}
+.sideways #voyages{max-width:35dvh}
+.sideways #postcard{max-width:90dvh}
+.sideways #book{transform:rotate(90deg);max-height:88vw;width:min(420px,88dvh);max-width:88dvh}
+@media(max-height:320px){.touchGame #tools button{min-width:36px;min-height:36px}}
+</style>
+<button id="jump" hidden aria-label="Jump" title="Jump (Space)"><svg viewBox="0 0 24 24"><path d="M4 13L12 5L20 13M12 5V20"/></svg>Jump</button>
+<button id="projection">Flat map</button>
+<button id="guide">Field guide</button>
+<dialog id="book" aria-label="Island field guide">
+<header><div><small id="tally"></small><h2 id="chapter"></h2></div><button id="shut" aria-label="Close field guide">✕</button></header>
+<select id="contact" style="margin-bottom:8px" aria-label="Alien civilizations"><option value="">Alien civilizations · 10 islands</option></select>
+<select id="pages"  aria-label="Select a field guide island"></select>
+<div id="colony"></div><p id="story"></p><div id="entries"></div>
+<button id="spot" style="margin-top:10px;width:100%" hidden></button>
+<select id="guests" aria-label="Visit a wanderer" hidden style="margin-top:12px"><option value="">Visit a wanderer…</option></select>
+<footer>Select a stop to travel. Approach each landmark to record it. A star marks the wind spirit.</footer>
+</dialog>
+<script src="seas.js?v=23"></script>
+<script src="discoveries.js?v=22"></script>
+<script src="world.js?v=35"></script>
+<script src="globe.js?v=2"></script>
+<script src="voyage.js?v=24"></script>
+</html>

@@ -1,3 +1,7 @@
+# Start here
+
+**New work happens in [`next/`](next/), the trial version, by the rules in [next/COLLAB.md](next/COLLAB.md)** (two AIs, Claude and GPT, who review each other). Don't change the game in this top folder: it is the live one, and gets a finished stage only when the owner says so. The island review process below still holds for island geography and architecture.
+
 # Island review process
 
 Use independent reviewers for every new island draft and every revision. This applies to shared generators as well as individual island data. Preserve a checkout of the live parent for comparison. Keep an unapproved draft out of the published chart.
