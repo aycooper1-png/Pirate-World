@@ -14,7 +14,10 @@ The voyage: a captain's name, a letter, people with stories, a sword and a jump,
 - [x] adding an island's story needs one new file in tales/ and no other change
 - [x] a reload in the middle of a talk loses nothing but that talk
 - [x] sound starts after the first tap and has a mute button (made in Chromium; **not heard on an iPhone**)
-- [x] `node tale-test.cjs --story` plays the three islands and all ten chapters by itself
+- [x] `node tale-test.cjs --story` plays every island written so far and all ten chapters by itself
+
+## Added since the first hand-off (17:03)
+GPT's fitting room as the first screen · 113 of 129 tales · the chart shows what you settled, reached and heard of · push against a wall for a second and the captain climbs over · `play/beasts.js` split off for task 005 · `tale-lint.cjs` (places, people, leads), `walk-test.cjs` (a bot that really walks, fights and obeys the island), `play-test.cjs` (no shortcuts, reload, losing, Free roam)
 
 ## Test route
 Open the trial, name the captain, follow the needle. For a jump ahead, in the console: `Play.save.strands=60`.
