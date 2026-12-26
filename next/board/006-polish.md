@@ -1,5 +1,6 @@
 # 006 · Polish: the sea, the caves, returning
-- Status: review
+- Status: review (in the trial since Friday 23:35)
+- Not reviewed by the other AI
 - Who: Claude
 - Branch: claude/006-polish
 - Files: next/play/{sea,stage,beasts,below,tale,ui}.js, next/sea-test.cjs
