@@ -120,7 +120,7 @@ S.sneak=(s,c)=>{
 S.carry=(s,c)=>{
  const z=P.at(s.to,c.b),a=nearer(P.at(s.from,c.b),z,s.care==='run'?800:1300,c.b),full=s.time&&Math.max(s.time,Math.hypot(a.x-z.x,a.z-z.z)/62+10);let have=0,t=full||0,hp0;
  return {goal:{text:s.text},tick(dt){P.settle(a,c.b);P.settle(z,c.b);const p=have?z:a;this.beam=p;this.goal.x=p.x;this.goal.z=p.z;
-  if(!have){this.goal.count='';if(near(p,9))offer(s.grab||'Pick it up',()=>{have=1;hp0=P.save.hp;P.sound('find');if(s.warn)P.ui.note(s.warn)},-1);return}
+  if(!have){this.goal.count='';if(near(p,11))offer(s.grab||'Pick it up',()=>{have=1;hp0=P.save.hp;P.sound('find');if(s.warn)P.ui.note(s.warn)},-1);return}
   if(s.time){t-=dt;this.goal.count=Math.ceil(t)+' s'}else this.goal.count=s.care==='jump'?"Don't jump":s.care==='run'?'Walk softly':s.care==='hit'?"Don't get hit":'';
   if(s.time&&t<=0||s.care==='jump'&&jumpHeight()>.4||P.save.hp<hp0&&s.care==='hit'){have=0;t=full||0;P.sound('crack');P.ui.note(s.drop||'It slipped away. Back to where it was.')}
   if(s.care==='run'&&have){P.ruleSpeed=.72;P.softly=1}
