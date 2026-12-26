@@ -38,7 +38,7 @@ U.stats=()=>{
 };
 U.flash=(c,o=.4)=>{const w=$('wash');w.style.transition='none';w.style.background=c;w.style.opacity=o;requestAnimationFrame(()=>requestAnimationFrame(()=>{w.style.transition='opacity .6s';w.style.opacity=0}))};
 let noteT;U.note=(t,ms)=>{const n=$('note');if(!n)return;n.innerHTML=em(t);n.classList.add('on');clearTimeout(noteT);noteT=setTimeout(()=>n.classList.remove('on'),ms||2200+t.length*42)};
-U.title=(small,big)=>{const post=$('postcard');post.replaceChildren();const l=document.createElement('small');l.textContent=small;post.append(l,big);post.classList.remove('arrive');void post.offsetWidth;post.classList.add('arrive')};
+U.title=(small,big)=>{const post=$('postcard');post.replaceChildren();const l=document.createElement('small');l.innerHTML=em(small);const w=document.createElement('span');w.innerHTML=em(big);post.append(l,...w.childNodes);post.classList.remove('arrive');void post.offsetWidth;post.classList.add('arrive')};
 // ---- Talking. lines: ['text' or [who,'text']]; options: [{say,then,note,off}]
 let queue=[],after,options,name0;
 U.say=(who,lines,then,opts)=>{
@@ -57,7 +57,7 @@ U.next=first=>{
   box.replaceChildren();
   if(!queue.length&&options){
    for(const o of options){
-    const b=document.createElement('button');b.textContent=o.say;if(o.note){const s=document.createElement('small');s.textContent=o.note;b.append(s)}
+    const b=document.createElement('button');b.innerHTML=em(o.say);if(o.note){const s=document.createElement('small');s.innerHTML=em(o.note);b.append(s)}
     if(o.off)b.disabled=true;
     b.onclick=e=>{e.stopPropagation();if(performance.now()-shownAt<350)return;P.sound('tap');close();o.then?.()};box.append(b)
    }
@@ -81,7 +81,7 @@ U.tick=()=>{
   const s=aim.querySelector('span'),d=g.x!=null?P.far(g.x,g.z):0;
   const far=g.x==null?'':d<14?'here':P.land()||P.cave?Math.round(d/2.2)+' steps':(d/2200).toFixed(1)+' leagues';
   const text=g.text+'|'+(g.count||'')+'|'+far;
-  if(s.dataset.t!==text){s.dataset.t=text;s.textContent=g.text;const k=document.createElement('small');k.textContent=[g.count,far].filter(Boolean).join(' · ');s.append(k)}
+  if(s.dataset.t!==text){s.dataset.t=text;s.innerHTML=em(g.text);const k=document.createElement('small');k.textContent=[g.count,far].filter(Boolean).join(' · ');s.append(k)}
   const n=aim.querySelector('svg');n.style.opacity=g.x==null?.25:1;if(g.x!=null){const m=P.me();n.style.transform='rotate('+(Math.atan2(g.x-m.x,-(g.z-m.z))-yaw)+'rad)'}
  }
  const a=$('act'),show=P.near&&!P.busy();a.hidden=!show;if(show&&a.textContent!==P.near.label)a.textContent=P.near.label;
