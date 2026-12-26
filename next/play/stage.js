@@ -136,6 +136,8 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
  function drop(a){group.remove(a.group);a.group.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
  const height=(x,z)=>groundAt(islandAt(x,z),x,z);
  let below=null;
+ // A beam is for finding somebody. Close by it steps aside, so that you can see them.
+ const play0=()=>typeof Play!=='undefined'&&Play.on?Play.me():null;
  function sync(list,t,at){
   const used=new Set();
   for(const o of list){
@@ -164,7 +166,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
     if(d.blink)d.blink.value=max(0,.95-abs((u%4)-2)*11);
     const w=g.userData.sword;if(w){w.rotation.x=-.5-wind*1.5+(o.swing||0)*2.1;w.rotation.y=(o.swing||0)*.8}
    }
-   if(a.beam){a.beam.material.opacity=.2+.1*sin(t*3);a.ring.scale.setScalar(1+.2*sin(t*3));a.beam.visible=!below}
+   if(a.beam){const c=play0(),k=c?max(.12,min(1,(hypot(c.x-o.x,c.z-o.z)-16)/60)):1;a.beam.material.opacity=(.2+.1*sin(t*3))*k;a.ring.scale.setScalar(1+.2*sin(t*3));a.beam.visible=!below}
    if(a.mark){g.scale.set(o.size,1,o.size);a.mark.scale.setScalar(max(.02,o.fill||0))}
    if(o.kind==='cone')g.scale.set(o.size,1,o.size);
    if(a.line){

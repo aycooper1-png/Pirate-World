@@ -74,6 +74,8 @@ P.parts.push({tick(dt){
 // Light and mist of the island's own rule, laid over its weather.
 P.weatherLook=(w,t)=>{
  if(!P.land()){if(P.sea?.look)P.sea.look(w,t);return}
+ // However black the night, you can see where you put your feet.
+ if(w.light.intensity<1.1){w.ambient.intensity=Math.max(w.ambient.intensity,.72);w.lantern.intensity=Math.max(w.lantern.intensity,44)}
  if(!r)return;
  if(r.fog)w.fog.density+=r.fog*(P.worn('lantern')?.4:1);
  if(r.fogColor)w.fog.color.set(r.fogColor);
