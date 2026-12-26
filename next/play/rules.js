@@ -36,7 +36,8 @@ P.parts.push({tick(dt){
  if(!r||!b||P.cave)return;
  if(r.haven)spread(b);
  // The wind holds its breath while a scene asks you to stand still.
- if(r.wind&&['still','watch','listen','repeat','turn'].includes(P.tale.current?.def?.do)&&P.goal?.x!=null&&P.far(P.goal.x,P.goal.z)<14)gust=null;
+ const quiet=['still','watch','listen','repeat','turn'].includes(P.tale.current?.def?.do)&&P.goal?.x!=null&&P.far(P.goal.x,P.goal.z)<14;
+ if(r.wind&&quiet)gust=null;
  else if(r.wind){
   const w=r.wind;
   if(!gust){gust={t:-(w.every||7)*(.5+Math.random()*.6),a:w.dir??Math.random()*7}}
@@ -66,7 +67,7 @@ P.parts.push({tick(dt){
   const a=P.me();trail.push([P.time,a.x,a.z,Math.PI/2-dir,walking]);const old=P.time-(r.echo.after||5);while(trail.length>1&&trail[0][0]<old)trail.shift();
   if(walking&&P.time-trail[0][0]>(r.echo.after||5)-.3&&P.far(trail[0][1],trail[0][2])<3.4)P.hurt(r.echo.hurt||1,'Your own steps caught up with you.')
  }
- if(r.roam){roamT-=dt;if(roamT<0&&P.foes.length<(r.roam.n||2)&&!P.tale?.calm){roamT=r.roam.every||22;const a=P.me(),u=yaw+(Math.random()-.5)*2;const x=a.x+Math.sin(u)*52,z=a.z-Math.cos(u)*52;if(islandAt(x,z)===b)P.spawn(r.roam.foe,x,z,{group:'rule'})}}
+ if(r.roam){roamT-=dt;if(roamT<0&&P.foes.length<(r.roam.n||2)&&!P.tale?.calm&&!quiet){roamT=r.roam.every||22;const a=P.me(),u=yaw+(Math.random()-.5)*2;const x=a.x+Math.sin(u)*52,z=a.z-Math.cos(u)*52;if(islandAt(x,z)===b)P.spawn(r.roam.foe,x,z,{group:'rule'})}}
 },draw(list,t){
  if(!r||P.cave)return;
  if(r.haven)for(const h of havens)if(P.far(h.x,h.z)<190)list.push({id:h.id,kind:r.haven.prop||'fire',x:h.x,z:h.z,tint:r.haven.tint,tint2:r.haven.tint2,size:r.haven.size||1});
