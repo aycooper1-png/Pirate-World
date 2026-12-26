@@ -698,7 +698,7 @@ strand:{at:'forge',tint:'#ff9a4a',text:'The strand is wound about the mountain�
 trace:{tie:'Firebell rings once a year. They say “Bless you”.',loose:'Firebell has a black beach that wasn’t there before, still warm.'},
 join:'veya',lead:[['Black Kettle','Veya eats at Black Kettle. The cook works straight off the lava.'],['Cinder Lock','Ash from Cinder Lock isn’t from a mountain, she says. It’s from *people*.']]});
 tale('Black Kettle',{
-rule:{say:'The soup has been on for four hundred years. It must never boil over.',tone:'#ffeeda',roam:{foe:'slime',n:2,every:26}},
+rule:{say:'The soup has been on for four hundred years. It must never boil over.',tone:'#ffeeda',roam:{foe:'slime',n:1,every:48}},
 rumour:'There’s a pot of soup there older than the kings. You may put in one thing.',
 people:{
  qori:{name:'Mama Qori',role:'cook, the fourteenth',at:'forge+22+24',look:{coat:'#c4452c',hair:'#1b1418',style:7,seed:111,body:'broad'},idle:['Taste. …More salt? *More salt?* Get out of my kitchen.'],tie:'I’m teaching a girl to stir. She’s hopeless. She’ll be wonderful.',loose:'Do you know what I’ve found? *Salad.*'},

@@ -68,7 +68,7 @@ P.wound=(f,d,heavy)=>{
   f.guarded=(f.guarded||0)+1;P.sound('tap');vista.stage.burst(f.x,P.ground(f.x,f.z)+3.5,f.z,5,'#fff3b0',5,5,.35);
   if(!P.save.shown.guard){P.save.shown.guard=1;P.ui.note('Blocked. Every third blow breaks a guard, or strike right after they do.')}return
  }
- f.guarded=0;f.idle=0;f.hp-=d;f.hurt=1;f.safe=.12;P.calm=0;P.sound('hit');P.shake=Math.max(P.shake,heavy?.5:.25);
+ f.guarded=0;f.idle=0;f.sip=Math.max(0,(f.sip||0)-.7);f.hp-=d;f.hurt=1;f.safe=.12;P.calm=0;P.sound('hit');P.shake=Math.max(P.shake,heavy?.5:.25);
  vista.stage.burst(f.x,P.ground(f.x,f.z)+2.6*f.size,f.z,heavy?12:7,f.spark||'#ffe1b0',8,7,.5);
  if(!f.boss&&!['slam'].includes(f.ai)){const a=Math.atan2(f.x-m.x,f.z-m.z),k=heavy?9:4,x=f.x+Math.sin(a)*k,z=f.z+Math.cos(a)*k;if(P.cave?!P.cave.solid(x,z):islandAt(x,z)===P.land()){f.x=x;f.z=z}if(heavy&&f.wind>0){f.wind=0;f.state='rest';f.t=.7}}
  if(f.hp<=0){
