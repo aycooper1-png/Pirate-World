@@ -176,6 +176,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    const m=a.moving;
    if(m){
     const d=g.userData;
+    if(a.warning!==(wind>0)){a.warning=wind>0;a.warn(a.warning)}
     if(d.coil)m.forEach((c,i)=>{c.position.x=.55*sin(u*5-i*.9)*(.3+move);c.position.y=.6+(i===0?wind*1.8:i===1?wind*1:0)});
     else if(a.o.hump)m.forEach((c,i)=>{if(i<m.length-1)c.position.y=(a.o.big?1.4:.7)*(1.4*sin(u*2-i*1.1)-1.2);else{c.position.y=-1+1.2*sin(u*1.6)+wind*3;c.rotation.x=wind*.5}});
     else if(a.o.arms)m.forEach((c,i)=>{c.rotation.x=.25*sin(u*1.5+i)+wind*.3;c.rotation.z=.25*cos(u*1.3+i*2)});
