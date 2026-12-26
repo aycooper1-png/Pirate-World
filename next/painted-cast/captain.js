@@ -1,4 +1,4 @@
-// Only the Painted hero calls this. The chart pauses world rendering while fitting.
+// Painted and Realistic heroes call this; Realistic brings its own skin and hair tones. The chart pauses world rendering while fitting.
 import {Scene,OrthographicCamera,WebGLRenderer,HemisphereLight,DirectionalLight} from 'three';
 const key='pirate-next.captain.v1';
 const colors={
@@ -13,16 +13,18 @@ function load(){
  try{s=JSON.parse(localStorage.getItem(key))}catch{}
  const profile={name:typeof s?.name==='string'?s.name.slice(0,20):'',face:[1,2].includes(s?.face)?s.face:0};
  for(const k in colors)profile[k]=Number.isInteger(s?.[k])&&colors[k][s[k]]?s[k]:0;
+ if(!s)Object.defineProperty(profile,'none',{value:true});
  return profile
 }
 function dispose(actor){
  actor.group.removeFromParent();
  actor.group.traverse(m=>{
-  if(m.isMesh){m.skeleton?.dispose();m.geometry.dispose();m.material.dispose()}
+  if(m.isMesh){m.skeleton?.dispose();m.geometry.dispose();m.material.map?.dispose();m.material.dispose()}
  })
 }
-export function fitCaptain(make){
- const build=p=>make({skin:colors.skin[p.skin],hair:colors.hair[p.hair],female:!p.face,seed:p.face===2?17:16,
+export function fitCaptain(make,own){
+ const tones=own||colors;
+ const build=p=>make(own&&p.none?{}:{skin:tones.skin[p.skin],hair:tones.hair[p.hair],female:!p.face,seed:p.face===2?17:16,
   uniform:[colors.coat[p.coat],trims[p.coat]]});
  let saved=load();
  const hero=build(saved);

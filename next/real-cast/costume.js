@@ -15,13 +15,15 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 const mix=(a,b,t)=>a.map((x,k)=>lerp(x,b[k],t));
 
 const night='#211b1b',gold='#b48b54',bright='#e0bd83',linen='#dbc99f',ox='#472920',hide='#694130';
-const ink='#191a27',slate='#34384f',edge='#596078',teal='#1d5156',saddle='#915b34',shadow='#291c20';
+const ink='#191a27',SLATE='#34384f',edge='#596078',TEAL='#1d5156',saddle='#915b34',shadow='#291c20';
 const market=[
  ['#61343a','#633d2e','#dcb782'],['#27585c','#272e3e','#b09e79'],
  ['#49354b','#214044','#b88049'],['#243658','#302638','#997854'],
  ['#7e4636','#443431','#c9a572'],['#434f36','#523326','#c9a777']
 ];
 export function costume(M,o){
+ // Your own captain's coat colour, taken down to wool and sea light. Without one, the first captain's cloth.
+ const cloth=(c,to,t)=>'#'+new Color(c).lerp(new Color(to),t).getHexString(),slate=o.uniform?cloth(o.uniform[0],'#23242e',.34):SLATE,teal=o.uniform?cloth(o.uniform[1],'#2a2620',.42):TEAL;
  const {hero,job,female,skin,seed=0,plain,kind,b}=o;
  const armed=hero||job==='watch',trader=job==='trader',canal=trader&&b.culture==='roma';
  const field=job==='gardener',craft=field||job==='artisan'||job==='porter',bare=(craft||job==='sailor')&&!o.rugged;
@@ -279,7 +281,7 @@ export function costume(M,o){
   const cape=(u,t,d=0)=>[(u-.5)*((hero?1.286:1.227)+.186*t)-.044*t,
     4.956-.126*(2*u-1)**2-t*((hero?2.093:.992)-.31*abs(u-.5)+.103*sin(u*9))+.396*max(0,1-abs(u-.5)*9)*t**7,
     -.325-(hero?.923:.456)*t-(trader?.05*abs(u-.5):0)-.023*t*sin(u*33+1.74*t)-.063*sin(t*PI)-(.024+.085*t)*cos(u*PI*6+t)-d];
-  const sun='#ffdc91',lit='#fff1ba',brass='#c38b44',sea='#126d71';
+  const sun='#ffdc91',lit='#fff1ba',brass='#c38b44',sea=o.uniform?cloth(o.uniform[0],'#ffffff',.05):'#126d71';
   const rows=[0,.16,.32,.49,.62,.78,.82,.86,.916,.954,.98,1];
   for(let j=0;j<22;j++){
    for(let k=1;k<rows.length;k++){
