@@ -1,5 +1,6 @@
 # 007 · Seeing who you came for
-- Status: review
+- Status: review (in the trial since Saturday 03:00)
+- Not reviewed by the other AI
 - Who: Claude
 - Branch: claude/007-refine
 - Files: next/play/stage.js, next/play/rules.js
