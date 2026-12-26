@@ -244,10 +244,10 @@ function finish(c){
   c.say([].concat(k[how]||(how==='tie'?b.name+' holds.':b.name+' breathes out.')),T.resume,{name:b.name})
  }
 }
-// What an island owes you besides its strand and coins. Giving it twice gives nothing twice.
-function grant(b,spec){
+// What an island owes you besides its strand and coins. Giving it twice gives nothing twice. `old`: mending a save; knots spent on the splice stay spent.
+function grant(b,spec,old){
  const s=P.save,out=[];
- if(spec.knot&&!s.knots.includes(spec.knot)&&s.flags.ending!=='splice'){s.knots.push(spec.knot);if(s.worn.length<P.slots())s.worn.push(spec.knot);out.push('You learned the '+P.knots[spec.knot].name+'. '+P.knots[spec.knot].gives+' '+P.knots[spec.knot].takes)}
+ if(spec.knot&&!s.knots.includes(spec.knot)&&!(old&&s.flags.ending==='splice')){s.knots.push(spec.knot);if(s.worn.length<P.slots())s.worn.push(spec.knot);out.push('You learned the '+P.knots[spec.knot].name+'. '+P.knots[spec.knot].gives+' '+P.knots[spec.knot].takes)}
  if(spec.join&&!P.has(spec.join)){s.crew.push(spec.join);out.push(P.crew[spec.join].name+' joins your crew. '+P.crew[spec.join].does)}
  for(const [n,why] of [].concat(spec.lead?(Array.isArray(spec.lead[0])?spec.lead:[spec.lead]):[]))if(!P.done(n)&&!s.leads[n]){s.leads[n]=why;out.push('Heard of: '+n+'. '+why)}
  return out
@@ -263,7 +263,7 @@ T.mend=()=>{
  if(!(s.hp>0))s.hp=P.hearts();if(!(s.hull>0))s.hull=P.hullMax();
  for(const [n,rec] of Object.entries(s.tales)){
   const spec=P.tales[n],b=P.isle(n);if(!rec?.done||!rec.choice||!spec||!b)continue;
-  gains.push(...grant(b,spec));
+  gains.push(...grant(b,spec,1));
   if(s.log.length<150&&!s.log.some(l=>l.where===n&&/^(Tied fast|Let go)/.test(l.text)))P.log(n,(rec.choice==='tie'?'Tied fast. ':'Let go. ')+(spec.trace?.[rec.choice]||''))
  }
  const more=P.story?.mend?.()||[];
