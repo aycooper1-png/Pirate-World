@@ -117,7 +117,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    const g=new T.Group();g.add(m,r);return {group:g,beam:m,ring:r}
   }
   if(o.kind==='mark'){
-   const r=new T.Mesh(new T.RingGeometry(.86,1,34),new T.MeshBasicMaterial({color:o.tint||'#ff4a30',transparent:true,opacity:.9,depthWrite:false,depthTest:false,side:T.DoubleSide,fog:false}));
+   const r=new T.Mesh(new T.RingGeometry(.93,1,48),new T.MeshBasicMaterial({color:o.tint||'#ff4a30',transparent:true,opacity:.9,depthWrite:false,depthTest:false,side:T.DoubleSide,fog:false}));
    const d=new T.Mesh(new T.CircleGeometry(1,34),new T.MeshBasicMaterial({color:o.tint||'#ff4a30',transparent:true,opacity:.26,depthWrite:false,depthTest:false,side:T.DoubleSide,fog:false}));
    r.rotation.x=d.rotation.x=-PI/2;r.position.y=d.position.y=.4;const g=new T.Group();g.add(r,d);g.renderOrder=3;r.renderOrder=d.renderOrder=3;return {group:g,mark:d}
   }
@@ -238,6 +238,15 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   root:['#4a5a3a','#6d7a45','#33412c','#c9ff8a'],lava:['#4a3034','#6a3d38','#2d1f26','#ff7a3a'],library:['#6a4530','#8d5f3d','#45302a','#ffd9a0'],
   reef:['#3b6f7c','#5fa3a0','#28505e','#8affea'],slack:['#8d949c','#b4bbc1','#6c737c','#e8f4ff'],dream:['#6a4f8c','#9a74bd','#46356b','#ffc0f5']
  };
+ const decor={
+  cave:[['bones'],['mushroom','#8a7fc0','#fff'],['shard','#7a8fb0','#a8bcd8',.6],['stone','#6f8aa8','',.6]],mine:[['cart','#c98a3a'],['gear','#8f7a5a','#5a4a3a',.8],['crate'],['barrel','#5a4030'],['shard','#e0a04a','#ffd98a',.5]],
+  crypt:[['tomb','#8fa4c8','',.7],['grave','#5a6478'],['bones'],['jar','#7f8aa8','#4a5268'],['lamp','#8fc7ff','',.8]],hold:[['barrel','#8a4a2a'],['crate'],['rope','#b89a5f'],['chest'],['net'],['anchor','#6a7888','',.7]],
+  temple:[['statue','#ffd257','',.9],['jar','#c98a4a','#ffe0a0'],['statue','#8fd8c8','',.8],['book','#a5713c','#ffd257'],['stone','#ffd98a','',.7]],ice:[['shard','#cfeefa','#8fc8e8',.9],['shard','#a8d8f0','#ffffff',.6],['bones'],['boat','#b98048','',.5]],
+  root:[['mushroom','#c4486a','#fff'],['mushroom','#e0a13c','#fff',1.3],['flower','#c9ff8a','#ffe08a'],['seed','#c98a3a','#8fc46a',1.4],['bones']],lava:[['shard','#ff7a3a','#ffc06a',.7],['shard','#5a3a40','#ff8a4a',.9],['bones'],['stone','#ff8a3a','',.6]],
+  library:[['table','#ffd9a0','#c9905a'],['book','#b0413e','#ffd257',1.4],['book','#3d6d8c','#fff',1.4],['letter','#c4182b','',1.2],['clock','','',.8],['lamp','#ffd9a0','',.7]],
+  reef:[['shell','#ffb8a0','#fff',1.4],['shard','#ff8aa0','#ffc0c8',.7],['shard','#5fd8c8','#b0fff0',.7],['anchor','#4a6a78','',.8],['chest'],['jar','#6fa8a0','#d8c8a0']],
+  slack:[['boat','#8d949c','',.7],['clock','','',.9],['chest'],['sign'],['cage','','',.7],['grave','#aab2ba']],dream:[['mushroom','#ff8ac4','#fff',1.6],['clock','','',1.1],['egg','#c0f0ff','#ff9ad0',1.4],['flower','#ffd0f0','#ffe98a',1.6],['mirror','#ffc0f5','',.9]]
+ };
  function enter(map,theme,cell){
   leave();
   const [wall,wall2,floor,lampc]=looks[theme]||looks.cave,B=new Batch(),g=new T.Group();
@@ -252,8 +261,16 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
     if(theme!=='hold'&&theme!=='library'&&theme!=='temple')B.part('cliff',(i*3+j)%2?wall2:wall,x,h*.45,z,cell*.68,h*.95,cell*.68,i+j);
     if(theme==='library')for(let k=0;k<3;k++)B.part('box',['#b0413e','#3d6d8c','#d9a441','#4f8a5c'][abs(i+j+k)%4],x,1.4+k*2.1,z,cell*1.02,1.5,cell*1.02)
    }else{
-    B.part('box',(i+j)%2?floor:wall,x,-.5,z,cell,1,cell);
-    if((i*7+j*13)%5===0&&theme!=='hold'&&theme!=='library')B.part('cone',wall2,x+cell*.3,.8,z+cell*.3,.8,1.8,.8)
+    // A floor of slabs or planks, each a shade off its neighbour.
+    const shade=(c,k)=>'#'+new T.Color(c).multiplyScalar(k).getHexString(),r=(k)=>abs(sin(i*12.9+j*78.2+k*37.7)*43758.5)%1;
+    if(theme==='hold')for(let k=0;k<5;k++)B.part('box',shade(floor,1.15+.35*r(k)),x+(k-2)*cell/5,-.5,z,cell/5-.14,1,cell);
+    else for(let k=0;k<4;k++)B.part('box',shade(floor,1.12+.3*r(k)),x+(k%2-.5)*cell/2,-.5+.05*r(k+4),z+((k>>1)-.5)*cell/2,cell/2-.12,1,cell/2-.12);
+    B.part('box',shade(floor,.6),x,-.62,z,cell,1,cell);
+    // What has been left lying about, against the walls and out of the way.
+    const set=decor[theme]||decor.cave;
+    for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]])if(solid(i+u,j+v)&&r(u*3+v*7+9)<.5&&map[j][i]!=='*'){
+     const o=set[Math.floor(r(u+v*5+2)*set.length)],p=buildProp(o[0],o[1]||undefined,o[2]||undefined).group,q=r(u-v+5)-.5;p.position.set(x+u*4.6+v*q*6,0,z+v*4.6+u*q*6);p.rotation.y=Math.atan2(-u,-v)+q;p.scale.setScalar((o[3]||1)*(1.2+.6*r(u+11)));g.add(p)
+    }
    }
   }
   g.add(B.finish());

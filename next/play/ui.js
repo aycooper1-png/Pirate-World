@@ -87,6 +87,7 @@ U.tick=()=>{
  const a=$('act'),show=P.near&&!P.busy();a.hidden=!show;if(show&&a.textContent!==P.near.label)a.textContent=P.near.label;
  const atSea=!P.land();
  $('hit').hidden=P.busy()||(atSea&&!P.sea.canFire());$('hit').lastChild.textContent=atSea?'Fire':'Strike';
+ $('hit').querySelector('path').setAttribute('d',atSea?'M3 14L15 7L18 12L7 18ZM19 6l2-2M20 9h3M17 4V1M6 20a2 2 0 1 0 .1 0':'M4 20L8 16M6 14L10 18M8 16L20 3Q21 8 11 17');
  if(U.was!==atSea){U.was=atSea;U.stats()}
  if(P.cave){$('place').textContent=P.cave.name||'Below';$('region').textContent=P.cave.b.name+' · Below'}
 };
