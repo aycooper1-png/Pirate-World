@@ -207,14 +207,14 @@ function open(b,spec,rec,own){
  c.say=(lines,then,who)=>P.ui.say(typeof who==='string'&&(c.people[who]||cur?.people[who])?c.person(who):who||{name:b.name},lines.map(l=>Array.isArray(l)?[c.people[l[0]]?.name||l[0],l[1]]:l),then);
  c.next=()=>{const f=c.stack[c.stack.length-1];end(c);if(f){f.i++;begin(c);return}rec.i++;P.keep();begin(c)};
  c.push=(steps,then)=>{c.stack.push({steps,i:0,then,out:c.step,def:c.def});c.step=null;begin(c)};
- c.fail=why=>{P.sound('no');P.ui.note(why);end(c);P.foes=P.foes.filter(f=>f.group!=='step');begin(c)};
+ c.fail=why=>{P.sound('no');P.ui.note(why);end(c,1);P.foes=P.foes.filter(f=>f.group!=='step');begin(c)};
  return c
 }
-function end(c){c.step?.stop?.();const s=c.def;if(c.step&&s){if(s.flag)c.rec.flags[s.flag]=1;if(s.pay)P.coins(s.pay)}c.step=null;P.goal=null;if(P.ui.meter)P.ui.meter(null)}
+function end(c,failed){c.step?.stop?.();const s=c.def;if(c.step&&s&&!failed){if(s.flag)c.rec.flags[s.flag]=1;if(s.pay)P.coins(s.pay)}c.step=null;P.goal=null;if(P.ui.meter)P.ui.meter(null)}
 function begin(c){
  const f=c.stack[c.stack.length-1],list=f?f.steps:c.spec.steps||[],i=f?f.i:c.rec.i;
  if(i>=list.length){if(f){c.stack.pop();c.step=f.out;c.def=f.def;f.then();return}if(!c.rec.done)finish(c);return}
- const s=list[i];if(s.if&&!c.rec.flags[s.if]||s.unless&&c.rec.flags[s.unless]){f?f.i++:c.rec.i++;return begin(c)}
+ const s=list[i];if(s.if&&!c.rec.flags[s.if]||s.unless&&c.rec.flags[s.unless]||s.met&&!P.done(s.met)||s.unmet&&P.done(s.unmet)){f?f.i++:c.rec.i++;return begin(c)}
  const make=S[s.do];if(!make){console.warn('No such step',s.do);f?f.i++:c.rec.i++;return begin(c)}
  const go=()=>{c.def=s;c.step=make(s,c);if(s.rule!==undefined)P.setRule(s.rule,c.b.name)};
  if(s.lines&&!['talk','tell','answer','hour'].includes(s.do)){c.def=s;c.step={tick(){}};c.say(s.lines,go,s.who)}else go()
@@ -235,18 +235,40 @@ function finish(c){
   P.sound('strand');P.ui.flash('#ffe9a0',.6);vista.stage.burst(p.x,P.ground(p.x,p.z)+4,p.z,50,'#ffe9a0',14,16,1.6);
   c.step=null;P.goal=null;if(how==='loose'&&!spec.rule?.keep)P.setRule(null,b.name);
   const pay=spec.pay??40+10*Math.min(8,Math.floor(P.save.strands/8));P.coins(pay);
-  const out=[].concat(k[how]||(how==='tie'?b.name+' holds.':b.name+' breathes out.'));
-  c.say(out,()=>{
-   const gains=['A strand for your rope ('+P.save.strands+'), and '+pay+' coins.'];
-   if(spec.knot&&!P.save.knots.includes(spec.knot)){P.save.knots.push(spec.knot);if(P.save.worn.length<P.slots())P.save.worn.push(spec.knot);gains.push('You learned the '+P.knots[spec.knot].name+'. '+P.knots[spec.knot].gives+' '+P.knots[spec.knot].takes)}
-   if(P.save.strands===12||P.save.strands===45)gains.push('Your rope is long enough for '+(P.save.strands===12?'two':'three')+' knots at once.');
-   if(spec.join&&!P.has(spec.join)){P.save.crew.push(spec.join);gains.push(P.crew[spec.join].name+' joins your crew. '+P.crew[spec.join].does)}
-   for(const [n,why] of [].concat(spec.lead?(Array.isArray(spec.lead[0])?spec.lead:[spec.lead]):[]))if(!P.done(n)&&!P.save.leads[n]){P.save.leads[n]=why;gains.push('Heard of: '+n+'. '+why)}
-   P.log(b.name,(how==='tie'?'Tied fast. ':'Let go. ')+(spec.trace?.[how]||''));
-   P.ui.say({name:'Your log'},gains,()=>{P.keep();T.after?.(b)});P.save.leads[b.name]&&delete P.save.leads[b.name]
-  },{name:b.name})
+  // Everything the island gives is yours, and saved, before a word of it is shown. What you haven't read yet waits in `unread`.
+  const gains=['A strand for your rope ('+P.save.strands+'), and '+pay+' coins.'];
+  if(P.save.strands===12||P.save.strands===45)gains.push('Your rope is long enough for '+(P.save.strands===12?'two':'three')+' knots at once.');
+  gains.push(...grant(b,spec));
+  P.log(b.name,(how==='tie'?'Tied fast. ':'Let go. ')+(spec.trace?.[how]||''));delete P.save.leads[b.name];
+  const more=T.after?.(b)||[];P.save.unread={gains,more};P.keep();
+  c.say([].concat(k[how]||(how==='tie'?b.name+' holds.':b.name+' breathes out.')),T.resume,{name:b.name})
  }
 }
+// What an island owes you besides its strand and coins. Giving it twice gives nothing twice. `old`: mending a save; knots spent on the splice stay spent.
+function grant(b,spec,old){
+ const s=P.save,out=[];
+ if(spec.knot&&!s.knots.includes(spec.knot)&&!(old&&s.flags.ending==='splice')){s.knots.push(spec.knot);if(s.worn.length<P.slots())s.worn.push(spec.knot);out.push('You learned the '+P.knots[spec.knot].name+'. '+P.knots[spec.knot].gives+' '+P.knots[spec.knot].takes)}
+ if(spec.join&&!P.has(spec.join)){s.crew.push(spec.join);out.push(P.crew[spec.join].name+' joins your crew. '+P.crew[spec.join].does)}
+ for(const [n,why] of [].concat(spec.lead?(Array.isArray(spec.lead[0])?spec.lead:[spec.lead]):[]))if(!P.done(n)&&!s.leads[n]){s.leads[n]=why;out.push('Heard of: '+n+'. '+why)}
+ return out
+}
+// Show what hasn't been read yet, now or after the game was closed in the middle of it.
+T.resume=()=>{
+ const u=P.save.unread;if(!u)return P.story?.resume?.();
+ P.ui.say({name:'Your log'},u.gains,()=>{const last=()=>{P.save.unread=null;P.keep();P.story?.resume?.()};u.more?.length?P.ui.say({name:'The Ten Rings'},u.more,last):last()})
+};
+// Older saves could lose crew, knots, news or the end of the story when the game was closed at the wrong moment. Put that right, without paying twice.
+T.mend=()=>{
+ const s=P.save,gains=[];
+ if(!(s.hp>0))s.hp=P.hearts();if(!(s.hull>0))s.hull=P.hullMax();
+ for(const [n,rec] of Object.entries(s.tales)){
+  const spec=P.tales[n],b=P.isle(n);if(!rec?.done||!rec.choice||!spec||!b)continue;
+  gains.push(...grant(b,spec,1));
+  if(s.log.length<150&&!s.log.some(l=>l.where===n&&/^(Tied fast|Let go)/.test(l.text)))P.log(n,(rec.choice==='tie'?'Tied fast. ':'Let go. ')+(spec.trace?.[rec.choice]||''))
+ }
+ const more=P.story?.mend?.()||[];
+ if(gains.length||more.length){const u=s.unread||{gains:[],more:[]};s.unread={gains:u.gains.concat(gains.length||u.gains.length?gains:['Something was still owed to you.']),more:u.more.concat(more)}}
+};
 P.log=(where,text)=>{P.save.log.unshift({where,text,day:1+Math.floor(P.save.secs/360)});P.save.log.length=Math.min(P.save.log.length,160);$('logb')?.classList.add('new')};
 T.restart=()=>{for(const c of [cur,T.side])if(c){c.step?.stop?.();c.step=null;c.stack=[];P.foes=[]}P.goal=null;if(cur)setTimeout(()=>{if(cur&&!cur.step&&!cur.rec.done)begin(cur);if(T.side&&!T.side.step&&!T.side.over)begin(T.side)},900)};
 T.land=b=>{

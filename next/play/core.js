@@ -17,11 +17,20 @@ P.load=()=>{
 };
 P.keep=()=>{
  if(!P.on)return;
- if(!P.cave)P.save.pos={x:player.x,y:player.y};
+ if(!P.cave&&!P.falling)P.save.pos={x:player.x,y:player.y};
  try{localStorage.setItem(playKey,JSON.stringify(P.save))}catch{}
 };
 P.setMode=m=>{P.keep();try{localStorage.setItem(modeKey,m)}catch{}location.href=location.pathname};
 P.restart=()=>{try{localStorage.removeItem(playKey)}catch{}P.on=false;location.href=location.pathname};
+// One name for one captain: whoever changes it, here or in the fitting room, tells the other.
+P.rename=n=>{P.save.name=n;P.keep();dispatchEvent(new CustomEvent('captain-name',{detail:n}))};
+P.onName=()=>{
+ let kept;try{kept=JSON.parse(localStorage.getItem(playKey))}catch{}
+ if(kept?.name)dispatchEvent(new CustomEvent('captain-name',{detail:kept.name}));
+ addEventListener('captain-saved',e=>{P.save.name=e.detail;if(P.on)return P.keep();
+  // In Free roam the voyage lies still, but it is the same captain.
+  try{const s=JSON.parse(localStorage.getItem(playKey));if(s){s.name=e.detail;localStorage.setItem(playKey,JSON.stringify(s))}}catch{}})
+};
 // ---- Small tools
 P.seed=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}};
 P.me=()=>P.cave?{x:P.cave.x,z:P.cave.z}:{x:player.x,z:player.y};
@@ -81,19 +90,20 @@ P.hurt=(n,why,o={})=>{
 };
 P.heal=n=>{P.save.hp=Math.min(P.hearts(),P.save.hp+n);P.ui.stats()};
 P.fall=why=>{
- const b=P.land(),lost=Math.min(60,Math.ceil(P.save.coins*.15));
- P.save.falls++;P.sound('fall');
+ const b=P.land(),lost=Math.min(60,Math.ceil(P.save.coins*.15)),home=b?.culture?b:P.isle(P.save.last||'Petalwind');
+ // The whole loss is settled and saved at once; the fade only shows it. Close the game in the middle and you still wake up ashore, once.
+ P.save.falls++;P.save.coins-=lost;P.save.hp=P.hearts();P.save.hull=P.hullMax();P.save.pos=P.shore(home);P.falling=true;P.keep();P.sound('fall');
  P.fade(()=>{
-  P.foes=[];P.shots=[];P.leaveCave?.();P.sea?.clear?.();P.tale?.restart();
-  P.save.coins-=lost;P.save.hp=P.hearts();P.save.hull=P.hullMax();
-  const home=b?.culture?b:P.isle(P.save.last||'Petalwind');P.ashore(home);
+  P.falling=false;P.foes=[];P.shots=[];P.leaveCave?.();P.sea?.clear?.();P.tale?.restart();P.ashore(home);
   P.ui.stats();P.keep()
  },[(why||'The sea had you for a while.')+' You wash ashore'+(b?.name?' at '+(b.culture?b.name:P.save.last||'Petalwind'):'')+(lost?', '+lost+' coins lighter.':'.')])
 };
+P.shore=b=>{
+ if(b.port){const x=b.x+b.port.x+3,y=b.y+b.port.shore-b.port.sign*70;if(islandAt(x,y)===b)return {x,y}}
+ return {x:b.x,y:landing(b)}
+};
 P.ashore=b=>{
- let x=b.x,y=landing(b);
- if(b.port){x=b.x+b.port.x+3;y=b.y+b.port.shore-b.port.sign*70}
- player.x=x;player.y=y;if(islandAt(x,y)!==b){player.x=b.x;player.y=landing(b)}
+ const q=P.shore(b);player.x=q.x;player.y=q.y;
  vista?.landAt(player);yaw=b.port?.sign===-1?Math.PI:0;pitch=.185;dir=yaw-Math.PI/2;P.goalAge=0
 };
 P.fade=(middle,lines)=>{
@@ -150,13 +160,13 @@ P.begin=()=>{
  if(visit||!vista){P.mode='roam';return}
  P.on=P.mode==='voyage';
  document.body.classList.add(P.on?'voyage':'roam');
- P.ui.start();
+ P.ui.start();P.onName();
  if(!P.on)return;
  if(P.save.pos){player.x=P.save.pos.x;player.y=P.save.pos.y}else P.ashore(P.isle('Petalwind'));
- vista.landAt(player);
+ P.tale.mend();vista.landAt(player);
  seen.clear();for(const s of P.save.spirits)seen.add(s);
  addEventListener('pagehide',P.keep);document.addEventListener('visibilitychange',P.keep);
- if(!P.save.name)P.ui.captain(true)
+ if(!P.save.name)P.ui.captain(true);else P.tale.resume()
 };
 // In the voyage you travel only to islands you have reached yourself, and only from a quiet spot.
 P.mayTravel=(x,y)=>{

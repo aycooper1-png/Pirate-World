@@ -57,7 +57,7 @@ export function fitCaptain(make,own){
  const open=document.createElement('button'),box=document.createElement('dialog');
  open.id='fitHero';open.textContent='Captain';box.id='tailor';box.setAttribute('aria-label','Create your captain');
  box.innerHTML=`<div class="portrait"><button>Full view</button></div><section>
- <strong>Your captain</strong><div class="row"><label for="seaName">Name</label><input id="seaName" placeholder="Captain" maxlength="20" autocomplete="off" enterkeyhint="done"></div>
+ <strong>Your captain</strong><div class="row"><label for="seaName">Name</label><input id="seaName" placeholder="Captain" maxlength="18" autocomplete="off" enterkeyhint="done"></div>
  <div class="row" data-k="face"><span class="label">Face</span></div>
  <div class="row" data-k="skin"><span class="label">Skin</span></div>
  <div class="row" data-k="hair"><span class="label">Hair</span></div>
@@ -96,6 +96,8 @@ export function fitCaptain(make,own){
  }
  function caption(){open.textContent=saved.name?'Captain · '+saved.name.slice(0,10):'Captain'}
  caption();
+ // The voyage's log can change the name too. A captain nobody has dressed yet stays undressed.
+ addEventListener('captain-name',e=>{saved.name=e.detail;caption();try{if(localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(saved))}catch{}});
  open.onclick=()=>{
   draft={...saved};name.value=saved.name;warning.textContent='';full=false;zoom.textContent='Full view';
   box.showModal();zoom.focus();
@@ -109,13 +111,13 @@ export function fitCaptain(make,own){
  box.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&e.target===name)name.blur()};
  box.querySelector('.cancel').onclick=()=>box.close();
  box.querySelector('.save').onclick=()=>{
-  draft.name=name.value.trim();
+  draft.name=name.value.trim()||saved.name||'Captain';
   try{localStorage.setItem(key,JSON.stringify(draft))}catch{warning.textContent='Could not save. Check browser storage.';return}
   const parent=hero.group.parent;
   preview.group.position.copy(hero.group.position);preview.group.rotation.copy(hero.group.rotation);
   preview.group.visible=hero.group.visible;
   dispose(hero);Object.assign(hero,preview);parent?.add(hero.group);
-  preview=null;saved=draft;caption();box.close()
+  preview=null;saved=draft;caption();name.value=saved.name;dispatchEvent(new CustomEvent('captain-saved',{detail:saved.name}));box.close()
  };
  box.onclose=()=>{
   if(preview){dispose(preview);preview=null}

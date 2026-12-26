@@ -20,7 +20,7 @@ Without `body` people look like the island's own people. If the strand is let go
 
 **Places** (`at`): `center town town2 port capital manor farm falls lotus kites windmill orchid harp moth forge nautilus fossil ruins orrery icegate hourglass` (those the island has, see seas.js; a missing one becomes some other site), `shore1…9`, `wild1…9` (away from buildings), `high` (a high point), `sea1…9` (off the coast), each with an offset: `'falls+20-30'`. In a cave: `start a b c d end`.
 
-**Steps** (`do`), all with `text` (what the screen says; keep it short) and optionally `lines`+`who` said first, `pay`, `flag`, `if`/`unless` (a flag), `rule` (changes the island's rule from here on; `null` ends it):
+**Steps** (`do`), all with `text` (what the screen says; keep it short) and optionally `lines`+`who` said first, `pay`, `flag`, `if`/`unless` (a flag), `met`/`unmet` (another island's name: the step is only there if that island is settled, or only if it isn't), `rule` (changes the island's rule from here on; `null` ends it):
 | do | what | fields |
 |---|---|---|
 | talk | speak with someone | who, lines, ask:[{say,note,reply:[],flag,pay}] |
