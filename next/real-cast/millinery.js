@@ -12,9 +12,9 @@ export function millinery(M,o){
 
  const {width,side,beard,hood}=features(o);
  const silver=hood&&female;
- const tone=silver?'#c3b7a7':elder?'#958c83':hero?female?'#54242c':'#753824':mix(hair,'#46201b',.26);
+ const tone=silver?'#c3b7a7':elder?'#958c83':hero?o.uniform?mix(hair,'#46201b',.14):female?'#54242c':'#753824':mix(hair,'#46201b',.26);
  const base=mix(tone,'#140f1c',silver?.34:.45);
- const shine=mix(tone,silver?'#fff5ea':hero?female?'#b36140':'#e89250':'#bb794f',silver?.82:hero?.389:.224);
+ const shine=mix(tone,silver?'#fff5ea':hero?o.uniform?mix(hair,'#ffd9a8',.55):female?'#b36140':'#e89250':'#bb794f',silver?.82:hero?.389:.224);
  const part=f=>M.part(f,'head');
  // Swept radial sections, also used for the curls, the hat and the backs of ears.
  function grid(n,m,loc,dye){

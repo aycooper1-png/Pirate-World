@@ -1,3 +1,4 @@
+import {fitCaptain} from '../painted-cast/captain.js';
 import {folk} from './folk.js';
 import {cargo} from './cargo.js';
 import {atelier,enamel} from './character-mesh.js';
@@ -5,8 +6,11 @@ import {costume} from './costume.js';
 import {visage} from './likeness.js';
 import {millinery} from './millinery.js';
 import {bind} from './rig.js';
-export function captain(female=false){
- return outfit({hero:true,seed:16,kind:'human',i:0,b:{},job:'captain',skin:'#cc8862',hair:'#663522',iris:'#417b77',female,rich:true,look:3,quality:'ultra'})
+// The same creator and the same saved captain as in Painted, in natural colours.
+// Whoever has not made one yet still meets the first captain.
+const natural={skin:['#cc8862','#e6b594','#a9683f','#7d4a2e','#4f2f22'],hair:['#4a2733','#1d1a22','#8a3d20','#c99a52','#b9bcc0']};
+export function captain(){
+ return fitCaptain(c=>outfit({hero:true,seed:16,kind:'human',i:0,b:{},job:'captain',skin:'#cc8862',hair:'#663522',iris:'#417b77',female:false,rich:true,look:3,quality:'ultra',...c}),natural)
 }
 export function outfit(o){
  const {hero,elder,youth,i,seed,kind,job,female}=o;
