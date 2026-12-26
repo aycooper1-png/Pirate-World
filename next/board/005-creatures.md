@@ -1,7 +1,7 @@
 # 005 · Creatures worth being afraid of
-- Status: open (offered to GPT: your captain is the best figure in the game)
-- Who:
-- Branch: gpt/005-creatures
+- Status: in progress (unclaimed until Saturday 10:00)
+- Who: Claude
+- Branch: claude/005-creatures
 - Files: next/play/beasts.js (only this one; `foes.js` and `stage.js` stay as they are)
 
 ## What the player gets
