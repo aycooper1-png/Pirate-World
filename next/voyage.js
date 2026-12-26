@@ -30,7 +30,8 @@ const ocean=document.createElement('canvas');ocean.width=ocean.height=512;
  }
 }
 const water=c.createPattern(ocean,'repeat');
-let dx=0,dy=0,pointer=null,dir=0,gait=0,walking=false,last=0,dirty=true,saveAt=0,touched=false;
+let pinch=null,groundSpeed=0;
+let dx=0,dy=0,pointer=null,dir=-Math.PI/2,gait=0,walking=false,last=0,dirty=true,saveAt=0,touched=false;
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),pad=$('pad');
 const touchGame=typeof navigator!=='undefined'&&navigator.maxTouchPoints>0;
 let sideways=false,jumpTime=0,peekX=0,peekY=0;
@@ -58,8 +59,8 @@ function gamePoint(e){
 }
 let flatBearing=1,baseX=0,baseY=0,stickRadius=0,heading=0,priorInput=null,hold=0;
 const angleDelta=a=>Math.atan2(Math.sin(a),Math.cos(a));
-function releaseStick(){pointer=null;dx=dy=0;pad.hidden=!touchGame;priorInput=null;$('knob').style.transform=''}
-function stop(){flatBearing=1;jumpTime=peekX=peekY=0;held.clear();releaseStick();drag=null;walking=false;chartDrag=null;save();dirty=true}
+function releaseStick(){pointer=null;Play.stride=Play.effort=0;dx=dy=0;pad.hidden=!touchGame;priorInput=null;$('knob').style.transform=''}
+function stop(){flatBearing=1;jumpTime=peekX=peekY=0;held.clear();releaseStick();drag=pinch=null;walking=false;chartDrag=null;save();dirty=true}
 addEventListener('blur',stop);addEventListener('pagehide',stop);document.addEventListener('visibilitychange',stop);
 function steer(e){
  const x=e.clientX-baseX,y=e.clientY-baseY,r=stickRadius,l=Math.hypot(x,y);
@@ -280,7 +281,7 @@ $('look').onclick=changeView;
 addEventListener('keydown',e=>{if(!e.repeat&&e.key.toLowerCase()==='v')changeView()});
 pad.hidden=!touchGame;
 if(touchGame){
- $('tip').textContent='Left stick to move · Swipe elsewhere to look';
+ $('tip').textContent='Move with stick · Swipe to look · Pinch to zoom';
  pad.onpointerdown=event=>{
   if(atlas||pointer!==null)return;
   const e=gamePoint(event),box=pad.getBoundingClientRect();
@@ -302,6 +303,12 @@ for(const surface of [canvas,screenCanvas]){
   // Assign each contact once. Crossing the midpoint never changes its role.
   const look=touchGame||e.pointerType==='touch'||e.button===2||e.button===1||pointer!==null||
     (e.pointerType==='mouse'&&(e.shiftKey||held.size>0));
+  // Only contacts on the view count. A thumb steering on the pad stays independent.
+  if(drag&&e.pointerType==='touch'&&vista&&!eyes&&!pinch){
+   surface.setPointerCapture(e.pointerId);
+   pinch={id:e.pointerId,x:e.clientX,y:e.clientY,d:Math.hypot(drag.x-e.clientX,drag.y-e.clientY)};
+   return
+  }
   if(look&&(drag||(!vista&&!touchGame)))return;
   surface.setPointerCapture(e.pointerId);$('tip').hidden=true;
   if(look){drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}
@@ -312,6 +319,16 @@ for(const surface of [canvas,screenCanvas]){
   const e=gamePoint(event);
   if(atlas){moveMap(e);return}
   if(e.pointerId===pointer)steer(e);
+  if(pinch){
+   const point=e.pointerId===drag.id?drag:e.pointerId===pinch.id?pinch:null;
+   if(point){
+    point.x=e.clientX;point.y=e.clientY;
+    const d=Math.hypot(drag.x-pinch.x,drag.y-pinch.y);
+    if(d>12&&pinch.d>12)changeZoom(d/pinch.d);
+    pinch.d=d
+   }
+   return
+  }
   if(drag?.id!==e.pointerId)return;
   if(!vista){
    peekX=clamp(peekX+e.clientX-drag.x,-width*.36,width*.36);
@@ -326,7 +343,8 @@ for(const surface of [canvas,screenCanvas]){
   const e=gamePoint(event);
   if(atlas){endMap(e);return}
   if(e.pointerId===pointer){releaseStick();dirty=true}
-  if(e.pointerId===drag?.id){drag=null;hold=.45}
+  if(e.pointerId===pinch?.id){pinch=null;hold=.45}
+  else if(e.pointerId===drag?.id){drag=pinch;pinch=null;hold=.45}
  };
 }
 canvas.onwheel=e=>{e.preventDefault();changeZoom(e.deltaY<0?1.12:1/1.12)};
@@ -346,7 +364,14 @@ function travelFactor(b,x,y,dx,dy){
  const drag=b.biome==='marsh'?.23:b.cold?.17:b.dry?.14:b.wet?.12:b.biome==='bamboo'?.09:0;
  return Math.max(.55,1-drag-.35*slope)
 }
+// Phase follows distance actually covered, including wall slides and soft steps.
+function stride(distance,dt){
+ groundSpeed=dt?distance/dt:0;
+ const run=clamp((groundSpeed-7)/25,0,1);
+ gait+=TAU*Math.min(distance/(4.96+14.34*run),dt*2.72)
+}
 function step(dt,time){
+ groundSpeed=0;
  if(atlas)return;
  if(Play.on&&Play.busy()){walking=false;return}
  if(!vista&&!drag&&(peekX||peekY)){
@@ -361,7 +386,7 @@ function step(dt,time){
  const length=Math.hypot(x,y),turn=Number(held.has('e'))-Number(held.has('q'));
  hold=Math.max(0,hold-dt);
  if(vista&&turn){yaw+=dt*1.85*turn;hold=.45}
- if(!length){flatBearing=1;priorInput=null;if(walking){walking=false;save();dirty=true}return}
+ if(!length){Play.stride=Play.effort=0;flatBearing=1;priorInput=null;if(walking){walking=false;save();dirty=true}return}
  if(vista){
   // Reorient on intentional direction changes. A steady thumb keeps
   // its world bearing while the camera catches up, even with touch noise.
@@ -383,9 +408,13 @@ function step(dt,time){
  if(!touched){touched=true;$('tip').hidden=true}
  if(Play.on)[x,y]=Play.steer([x,y]);
  walking=true;dir=Math.atan2(y,x);dirty=true;
- const foot=islandAt(player.x,player.y),pace=Play.on?Play.pace(foot,length):1;
- gait+=dt*14*Math.min(1,length)*(foot?Math.min(1.7,Math.sqrt(pace)):1);
- if(Play.on&&Play.cave){const u=43*pace/Math.max(1,length);Play.walkBelow(x*u,y*u,dt);return}
+ const foot=islandAt(player.x,player.y),pace=Play.on?Play.pace(foot,Math.min(1,Math.hypot(x,y)),dt):1;
+ const ox=player.x,oy=player.y;
+ if(Play.on&&Play.cave){
+  const u=43*pace/Math.max(1,length),m=Play.me();
+  Play.walkBelow(x*u,y*u,dt);stride(Play.far(m.x,m.z),dt);return
+ }
+ if(!vista||!foot)gait+=dt*14*Math.min(1,length);
  const boost=sailFast&&!foot&&!(Play.on&&Play.sea.danger())?clamp((climateAt(player.x,player.y).offshore-180)/680,0,1):0;
  const v=dt*(foot?(vista?43:105)*travelFactor(foot,player.x,player.y,x/length,y/length):(vista?202:330)*(1+boost*4))*pace/Math.max(1,length);
  const next=seaPosition(player.x+x*v,player.y+y*v);
@@ -399,6 +428,7 @@ function step(dt,time){
  const X=next.x,Y=next.y;
  if(!vista||!vista.blocked(X,player.y))player.x=X;
  if(!vista||!vista.blocked(player.x,Y))player.y=Y;
+ if(vista&&foot)stride(Math.hypot(player.x-ox,player.y-oy),dt);
  if(time>saveAt){save();saveAt=time+2000}
 }
 function stroke(color,w,...pts){c.beginPath();for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.strokeStyle=color;c.lineWidth=w;c.stroke()}

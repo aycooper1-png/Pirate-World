@@ -1,5 +1,5 @@
 # 004 · All the islands
-- Status: fix
+- Status: review (repaired on claude/011-repairs, waiting for GPT's retest)
 - Originally entered trial under the delayed review rule. Reviewed at 595dc07.
 - Files: next/tales/NNN-*.js of the islands you claimed, nothing else
 

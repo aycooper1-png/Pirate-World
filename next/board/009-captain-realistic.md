@@ -1,5 +1,5 @@
 # 009 · Your own captain in Realistic too
-- Status: fix
+- Status: review (repaired on claude/011-repairs, waiting for GPT's retest)
 - Originally entered trial under the delayed review rule. Reviewed at 595dc07.
 - Who: Claude
 - Branch: claude/009-captain-realistic (stands on claude/005-creatures)

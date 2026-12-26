@@ -176,6 +176,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    const m=a.moving;
    if(m){
     const d=g.userData;
+    if(a.warning!==(wind>0)){a.warning=wind>0;a.warn(a.warning)}
     if(d.coil)m.forEach((c,i)=>{c.position.x=.55*sin(u*5-i*.9)*(.3+move);c.position.y=.6+(i===0?wind*1.8:i===1?wind*1:0)});
     else if(a.o.hump)m.forEach((c,i)=>{if(i<m.length-1)c.position.y=(a.o.big?1.4:.7)*(1.4*sin(u*2-i*1.1)-1.2);else{c.position.y=-1+1.2*sin(u*1.6)+wind*3;c.rotation.x=wind*.5}});
     else if(a.o.arms)m.forEach((c,i)=>{c.rotation.x=.25*sin(u*1.5+i)+wind*.3;c.rotation.z=.25*cos(u*1.3+i*2)});
@@ -209,9 +210,10 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
  const arcs=[];
  function slash(x,z,rot,color='#eaffff',size=1,lift=3){
   const m=new T.Mesh(new T.RingGeometry(3.4*size,6.4*size,22,1,PI/2-1.05,2.1),glow(color,.75));
-  m.rotation.set(-PI/2,0,0);const g=new T.Group();m.scale.y=-1;m.rotation.z=PI;g.add(m);g.rotation.set(.12,rot,.25*(Math.random()-.5),'YXZ');
+  m.rotation.set(-PI/2,0,0);const g=new T.Group();m.scale.y=-1;g.add(m);g.rotation.set(.12,rot,.25*(Math.random()-.5),'YXZ');
   g.position.set(x,(below?0:height(x,z))+lift,z);group.add(g);arcs.push({g,m,t:.2})
  }
+ const grip=new T.Quaternion(),sweep=new T.Euler();
  const heroBlade=blade();heroBlade.visible=false;heroBlade.scale.setScalar(1.05);
  // The skinned captain holds it in the hand bone; the carved one on the body.
  // A newly dressed captain is a new figure, and gets the blade back.
@@ -223,7 +225,12 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   const k=max(0,min(1,swing)),up=sin(k*PI);
   if(bones?.['hand+']){
    heroBlade.rotation.set(k?-.1:.75,0,0);
-   if(k){bones['upper+'].rotation.set(-1.5-.5*up,.9-2.3*k,.25,'YXZ');bones['forearm+'].rotation.set(-.25*(1-k),0,0);bones.chest.rotation.y+=.5-k}
+   if(k){bones['upper+'].rotation.set(-1.5-.5*up,.9-2.3*k,.25,'YXZ');bones['forearm+'].rotation.set(-.25*(1-k),0,0);bones.chest.rotation.y+=.5-k;
+    // Cancel the wrist and elbow tilt so the blade sweeps through local +Z.
+    bones['hand+'].getWorldQuaternion(grip).invert();
+    heroBlade.quaternion.copy(grip).multiply(held.quaternion).multiply(
+     grip.setFromEuler(sweep.set(.34*(k-.5),1.04-2.08*k,0,'YXZ')))
+   }
   }else{heroBlade.position.set(1.05-1.7*k,2.95+.6*up,.45+.9*up);heroBlade.rotation.set(k?.1:-.62,k?1.5-3*k:.12,0,'YXZ')}
  }
  function tick(t){
@@ -231,7 +238,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   for(let i=0;i<N;i++){const b=bits[i];if(b.life<=0)continue;b.life-=dt;if(b.life<=0){pos[i*3+1]=-9999;continue}
    b.v.y-=22*dt;pos[i*3]+=b.v.x*dt;pos[i*3+1]+=b.v.y*dt;pos[i*3+2]+=b.v.z*dt}
   pg.attributes.position.needsUpdate=true;pg.attributes.color.needsUpdate=true;
-  for(let i=arcs.length;i--;){const a=arcs[i];a.t-=dt;a.m.material.opacity=max(0,a.t*3.6);if(a.t<=0){group.remove(a.g);a.m.geometry.dispose();a.m.material.dispose();arcs.splice(i,1)}}
+  for(let i=arcs.length;i--;){const a=arcs[i],m=play0();if(m){a.g.position.x=m.x;a.g.position.z=m.z}a.t-=dt;a.m.material.opacity=max(0,a.t*3.6);if(a.t<=0){group.remove(a.g);a.m.geometry.dispose();a.m.material.dispose();arcs.splice(i,1)}}
  }
  // ---- Below: caves, holds, crypts. A grid of cells, drawn alone while you're inside.
  const looks={

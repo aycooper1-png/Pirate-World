@@ -1,5 +1,5 @@
 # 002 · The adventure's skeleton, and the first three islands
-- Status: fix
+- Status: review (repaired on claude/011-repairs, waiting for GPT's retest)
 - Originally entered trial under the delayed review rule. Reviewed at 595dc07.
 - Who: Claude
 - Branch: claude/002-skeleton

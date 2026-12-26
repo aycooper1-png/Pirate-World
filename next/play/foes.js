@@ -44,12 +44,15 @@ P.strike=()=>{
  const m=P.me();let best,bd=17;
  for(const f of P.foes){if(f.state==='under')continue;const d=P.far(f.x,f.z)-f.size;if(d<bd){bd=d;best=f}}
  if(best)dir=Math.atan2(best.z-m.z,best.x-m.x);
+ else if(eyes)dir=yaw-Math.PI/2;
  P.facing=P.time+.35;
  P.combo=P.time-(P.lastHit||0)<.95?(P.combo+1)%3:0;P.lastHit=P.time;
  P.swing=.001;P.wait=P.combo===2?.5:.32;P.sound('swing');
  const face=Math.PI/2-dir,heavy=P.combo===2;
- vista.stage.slash(m.x,m.z,face,heavy?'#ffe9a0':'#e2fbff',heavy?1.25:1,3+jumpHeight());
+ P.attackAngle=face;
  if(best&&bd>5&&bd<13)P.shove(Math.cos(dir)*3,Math.sin(dir)*3);
+ const start=P.me();
+ vista.stage.slash(start.x,start.z,face,heavy?'#ffe9a0':'#e2fbff',heavy?1.25:1,3+jumpHeight());
  const blows=()=>{
   for(const f of P.foes.slice()){
    if(f.state==='under')continue;

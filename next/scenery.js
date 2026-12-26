@@ -1594,8 +1594,8 @@ window.makeVista=function(canvas){
   light.intensity=.35;light.color.copy(moonlight);light.position.set(x+40,90,z+60);light.target.position.set(x,0,z);
   ambient.intensity=c.dark?.28:.85;ambient.color.set(b.lampc);
   lantern.color.set(0xffd9a0);lantern.position.set(x,6.5,z);lantern.intensity=c.dark?70:120;
-  hero.group.userData.tick(t,walking,gait);
-  if(walking||Play.facing>Play.time)lastAngle=PI/2-dir;
+  hero.group.userData.tick(t,walking,gait,groundSpeed);
+  if(Play.swing)lastAngle=Play.attackAngle;else if(walking||Play.facing>Play.time)lastAngle=PI/2-dir;
   const lift=jumpHeight();
   hero.group.visible=!eyes;boat.visible=false;wake.visible=false;
   hero.group.position.set(x,lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.y=lastAngle;
@@ -1693,8 +1693,8 @@ window.makeVista=function(canvas){
    g.position.set(x+sin(a)*(90+12*i),38+y+sin(i*5)*12,z+cos(a)*131);
    g.rotation.y=a;g.children[0].rotation.z=sin(t*4+i)*.4;g.children[1].rotation.z=-g.children[0].rotation.z
   }
-  wind.value=t;hero.group.userData.tick(t,walking,gait);boat.userData.tick(t,walking);
-  if(walking||dir===-PI/2||play&&Play.facing>Play.time)lastAngle=PI/2-dir;
+  wind.value=t;hero.group.userData.tick(t,walking,gait,groundSpeed);boat.userData.tick(t,walking);
+  if(play&&Play.swing)lastAngle=Play.attackAngle;else if(walking||dir===-PI/2||play&&Play.facing>Play.time)lastAngle=PI/2-dir;
   // At a high frontal camera angle the captain follows the viewer's gaze.
   // Rotate the skull and its fitted hat around the same neck joint.
   if(!walking&&hero.group.userData.bones){
@@ -1707,7 +1707,7 @@ window.makeVista=function(canvas){
   for(let j=0;j<2;j++){const f=walking?sin(gait+j*PI):0;hero.legs[j].rotation.x=f*.69+lift*(j?.15:-.2);hero.arms[j].rotation.x=-f*.52-lift*.26}
   const heave=sin(x*.086+z*.044+t*1.45)+.57*cos(x*.14-z*.094-t*1.93);
   boat.position.set(x,.16+heave*(.26+.23*wet),z);boat.rotation.set(.03*sin(t),lastAngle,.055*sin(1.5*t),'YXZ');
-  const dist=(land?25:42)/zoom,dy=land?5.5+lift*(eyes?1:.32):9;
+  const dist=land?max(12,20.5/zoom):42/zoom,dy=land?5.5+lift*(eyes?1:.32):9;
   wake.visible=walking&&!land;
   if(wake.visible){
    wake.position.set(x,0,z);wake.rotation.y=lastAngle;
@@ -1725,7 +1725,7 @@ window.makeVista=function(canvas){
    const cx=x-sin(yaw)*dist*cos(pitch),cz=z+cos(yaw)*dist*cos(pitch);
    const floor=islandAt(cx,cz);
    cam.position.set(cx,max(y+dy+sin(pitch)*dist,2+(groundAt(floor,cx,cz))),cz);
-   cam.lookAt(x,y+dy+dist*.173,z)
+   cam.lookAt(x,y+dy+(land?min(dist*.135,dist*.42-5.1):dist*.173),z)
   }
   if(play&&Play.shake>0){cam.position.x+=(Math.random()-.5)*Play.shake;cam.position.y+=(Math.random()-.5)*Play.shake}
   focus.value.set(x,y+3,z);illustrate();

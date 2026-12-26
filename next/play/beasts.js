@@ -60,10 +60,24 @@ const skin=(q,pts,rad,shade,n=8)=>{
 };
 const thorn=(q,c,a,b,r)=>{const v=V(...b).sub(V(...a)),l=v.length();q.part('cone',c,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,l,r,new T.Quaternion().setFromUnitVectors(V(0,1,0),v.normalize()))};
 export const beastMaker=(ActorBatch,glow)=>{
+ // A cool edge catches the sky even on dark fur. Warm the same edge during
+ // the existing attack warning. Both materials share a shader and geometry.
+ function peltLight(emissive){
+  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive});
+  mat.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    float rim=1.-abs(dot(normal,normalize(vViewPosition)));
+    vec3 edge=vec3(.18,.36,.51)+totalEmissiveRadiance*3.;
+    outgoingLight+=edge*rim*rim*rim*rim;
+    #include <opaque_fragment>`)
+  };
+  return mat
+ }
+ const quiet=peltLight(0),warning=peltLight(0x822e06);
  return function(kind,tint,tint2,eye){
   const o=beasts[kind],a=tint||o.c[0],b=tint2||o.c[1],e=eye||o.c[2],g=new T.Group(),B=new ActorBatch(),moving=[],pale=mix(a,'#fff2dc',o.legs===4?.2:.35),deep=mix(b,'#05060c',.45),bone='#f3e8cf';
   const pelt=(i,u)=>cos(u)>.55?b:cos(u)<-.6?pale:a;
-  const sub=(x,y,z,f)=>{const q=new ActorBatch();f(q);const m=q.finish();m.position.set(x,y,z);g.add(m);moving.push(m);return m};
+  const sub=(x,y,z,f)=>{const q=new ActorBatch();f(q);const m=q.finish(quiet);m.position.set(x,y,z);g.add(m);moving.push(m);return m};
   // An eye under a brow that has made up its mind.
   const stare=(q,s,x,y,z,r,cross=1)=>{q.part('ball',deep,s*x,y,z-r*.15,r*1.3,r*1.15,r*.9);q.part('ball',e,s*x,y,z+r*.25,r*.85,r*.75,r*.7);q.part('ball','#0b0a10',s*x*.97,y,z+r*.85,r*.2,r*.5,r*.18);if(cross)q.tri([s*(x-r*1.3),y+r*.35,z+r*1.1],[s*(x+r*1.6),y+r*1.5,z+r*.5],[s*(x-r*.6),y+r*1.7,z-r*.2],b)};
   if(o.legs===4){
@@ -78,6 +92,13 @@ export const beastMaker=(ActorBatch,glow)=>{
     stare(B,s,H*.5,Y+.34*H,Z+H*.5,H*.2,!['stag','rat'].includes(kind));
     if(m>.5||kind==='cat')for(const k of [.05,.32,.6]){const z=J-H*(.1+k*m),r=k<.1?.1:.06;thorn(B,bone,[s*H*(.16+.2*k),Y-.2*H,z],[s*H*(.15+.2*k),Y-(k<.1?.62:.42)*H,z],r*H);thorn(B,bone,[s*H*(.12+.2*k),Y-.5*H,z-.12*H],[s*H*(.13+.2*k),Y-.24*H,z-.12*H],r*.8*H)}
     if(o.ears){const u=kind==='rat'?1.25:1;B.tri([s*H*.25,Y+.85*H,Z-.1*H],[s*H*.85,Y+.55*H,Z-.35*H],[s*H*.72*u,Y+1.75*H,Z-.55*H],b);B.tri([s*H*.33,Y+.85*H,Z-.04*H],[s*H*.78,Y+.6*H,Z-.26*H],[s*H*.69*u,Y+1.55*H,Z-.46*H],kind==='rat'?'#d99a94':deep)}
+    if(kind==='hound'){
+     // Pale cheek tufts frame the dark muzzle at street scale.
+     const cheek=(x,y,z)=>[s*x*H,Y+y*H,Z+z*H];
+     B.tri(cheek(.34,.06,.78),cheek(.83,.52,.2),cheek(1.38,.04,-.36),bone);
+     B.tri(cheek(.34,.06,.78),cheek(1.38,.04,-.36),cheek(.72,-.65,.15),pale);
+     B.tri(cheek(.27,.75,.25),cheek(.98,.65,-.06),cheek(.75,1.65,-.39),e)
+    }
     if(o.tusks){let p=[s*H*.38,Y-.4*H,J-.3*H];for(const [x,yy,z,r] of [[.72,-.3,.02,.14],[.86,.12,.12,.1],[.74,.5,.02,.05]]){const v=[s*H*x,Y+yy*H,J+z*H];B.bar(bone,p,v,r*H);p=v}}
     if(kind==='bull'){let p=[s*H*.6,Y+.62*H,Z];for(const [x,yy,z,r] of [[1.25,.66,.1,.22],[1.75,1,.45,.16],[1.8,1.5,.85,.09]]){const v=[s*H*x,Y+yy*H,Z+z*H];B.bar(p[0]===s*H*.6?'#4b3a34':bone,p,v,r*H);p=v}thorn(B,bone,p,[p[0]-s*.1,p[1]+.35*H,p[2]+.3*H],.09*H)}
     if(kind==='stag'){// Antlers like a winter tree: they carry a little of the light.
@@ -85,7 +106,7 @@ export const beastMaker=(ActorBatch,glow)=>{
      for(const [f,t] of [[[.6,1.2,-.28],[.8,1.7,.7]],[[1,2,-.47],[1.9,2.5,.1]],[[1.25,2.8,-.35],[2.1,3.6,-.4]],[[1.12,3.4,-.18],[1.5,4.4,.1]]]){thorn(B,bone,Q(...f),Q(...t),.08);B.part('ball',e,s*H*t[0],Y+t[1]*H,Z+t[2]*H,.09,.09,.09)}
     }
    }
-   if(kind==='hound')for(let i=0;i<9;i++){const z=l*.95-i*l*.2,q=y+h*(1.02-.04*i)-(i===5||i===6?.2*h:0);thorn(B,i%2?deep:b,[0,q-.15,z],[0,q+.62-.045*i,z-.42],.17)}
+   if(kind==='hound')for(let i=0;i<9;i++){const z=l*.95-i*l*.2,q=y+h*(1.02-.04*i)-(i===5||i===6?.2*h:0);thorn(B,i<3?bone:i%2?deep:b,[0,q-.15,z],[0,q+.62-.045*i,z-.42],.17)}
    if(kind==='hound')for(const s of [-1,1])for(let i=0;i<4;i++)B.bar(mix(a,bone,.25),[s*w*.5,y+h*.62,l*(.3-.2*i)],[s*w*(.93-.09*i),y-h*.1,l*(.22-.2*i)],.05);
    if(kind==='boar')for(let i=0;i<11;i++){const z=l*.95-i*l*.15,q=y+h*(1.18-.04*Math.abs(i-3));thorn(B,i%2?deep:'#8a5a3e',[(i%3-1)*.1,q-.3,z],[(i%3-1)*.2,q+.45,z-.3],.13)}
    if(kind==='bull'){B.part('round',b,0,y+h*.85,l*.35,w*.72,h*.55,l*.42);B.part('round',deep,0,Y-.1*H,Z-.35*H,H*.95,H*1.05,H*.5);for(let i=0;i<5;i++)B.bar('#d8a83c',[.2*H*sin(i*1.05-2.1),Y-.42*H-.2*H*(1-cos(i*1.05-2.1)),J+.1],[.2*H*sin(i*1.05-1.05),Y-.42*H-.2*H*(1-cos(i*1.05-1.05)),J+.1],.04)}
@@ -262,7 +283,10 @@ export const beastMaker=(ActorBatch,glow)=>{
    for(let i=0;i<5;i++){const r=26-i*5;const m=new T.Mesh(new T.RingGeometry(r-2.6,r,40,1,0,tau*.82),glow(i%2?e:'#6fd6ea',.35));m.rotation.x=-PI/2;m.position.y=.5-.1*i;g.add(m);moving.push(m)}
    const d=new T.Mesh(new T.CircleGeometry(8,30),new T.MeshBasicMaterial({color:b}));d.rotation.x=-PI/2;d.position.y=.35;g.add(d);g.userData.spin=1
   }
-  if(B.p.length){const m=B.finish();g.add(m);g.userData.body=m}
-  return {group:g,moving,o}
+  if(B.p.length){const m=B.finish(quiet);g.add(m);g.userData.body=m}
+  function warn(on){
+   for(const m of g.children)if(m.material===quiet||m.material===warning)m.material=on?warning:quiet
+  }
+  return {group:g,moving,o,warn}
  }
 };

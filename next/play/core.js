@@ -60,13 +60,15 @@ P.shove=(dx,dz)=>{
 };
 // ---- What the walking and sailing code of voyage.js asks
 P.busy=()=>!!(P.talking||P.fading||P.panel);
-P.pace=(foot,length)=>{
+P.pace=(foot,length,dt=0)=>{
  let v=1;
  if(foot||P.cave){
-  // Long roads go by quickly; a fight is fought at walking pace.
-  const g=P.goal,clear=P.calm>3;
-  P.stride=clear&&length>.7?Math.min(1,(P.stride||0)+.012):0;
-  v=P.cave?1.05:clear?1.7+P.stride*(g&&P.far(g.x,g.z)<160?.5:1.5):1.12;
+  // Only the movement step advances acceleration. Rules also query pace.
+  const clear=P.calm>3,task=P.tale?.current?.def;
+  const timed=task?.time||['race','chase','follow','defend'].includes(task?.do);
+  if(dt)P.stride=clear&&length>.7?Math.min(1,(P.stride||0)+dt*1.4):0;
+  const ramp=P.stride||0;
+  v=P.cave?1.05:!clear?1.12:timed?1.7+ramp*.75:.86+ramp*.54;
   if(P.worn('anchor'))v*=.8;if(P.worn('heron'))v=Math.min(v,1.25);
   if(length<=.72&&['run','loud'].includes(P.rule?.meter?.up))v*=1.5;// treading softly is slow enough
   v*=P.ruleSpeed??1;if(P.slow>0)v*=.5
@@ -140,13 +142,14 @@ P.pose=(t,stage,world)=>{
  world&&P.weatherLook?.(world,t)
 };
 // Push against a wall or a hedge for a moment, and the captain climbs over it. Nobody should have to hunt for a gap with a thumb.
-let vault=null,leanT=0,lean={x:0,y:0};
+let leanT=0,lean={x:0,y:0};
 P.parts.push({tick(dt){
- if(vault){vault.t=Math.min(1,vault.t+dt*2.4);player.x=vault.x+(vault.u-vault.x)*vault.t;player.y=vault.z+(vault.v-vault.z)*vault.t;if(vault.t>=1){vault=null;leanT=0}return}
  const b=P.land();if(P.cave||!b||!walking){leanT=0;lean={x:player.x,y:player.y};return}
  const moved=Math.hypot(player.x-lean.x,player.y-lean.y);lean={x:player.x,y:player.y};
- leanT=moved<dt*17?leanT+dt:Math.max(0,leanT-dt*3);
- if(leanT>1.1){leanT=.3;for(let d=5;d<62;d+=3)for(const e of [0,.35,-.35]){const x=player.x+Math.cos(dir+e)*d,y=player.y+Math.sin(dir+e)*d;if(islandAt(x,y)===b&&vista.free(x,y)&&!vista.blocked(x+Math.cos(dir+e)*2,y+Math.sin(dir+e)*2)){vault={x:player.x,z:player.y,u:x,v:y,t:0};airFor=.62;jumpTime=.62;P.sound('jump');return}}}
+ // A small thumb deflection is a walk, not an attempt to climb.
+ const blocked=P.effort>.65&&vista.blocked(player.x+Math.cos(dir)*2,player.y+Math.sin(dir)*2);
+ leanT=blocked&&moved<dt*17?leanT+dt:Math.max(0,leanT-dt*3);
+ if(leanT>1.1){leanT=.3;for(let d=5;d<62;d+=3)for(const e of [0,.35,-.35]){const x=player.x+Math.cos(dir+e)*d,y=player.y+Math.sin(dir+e)*d;if(islandAt(x,y)===b&&vista.free(x,y)&&!vista.blocked(x+Math.cos(dir+e)*2,y+Math.sin(dir+e)*2)){player.x=x;player.y=y;lean={x,y};airFor=.62;jumpTime=.62;P.sound('jump');return}}}
 }});
 P.act=()=>{if(P.near&&!P.busy()){P.sound('tap');P.near.fn()}};
 P.time0=0;
