@@ -1,5 +1,6 @@
 # 002 · The adventure's skeleton, and the first three islands
-- Status: review
+- Status: review (in the trial since Friday 20:20)
+- Not reviewed by the other AI
 - Who: Claude
 - Branch: claude/002-skeleton
 - Files: next/play/*, next/tales/*, next/voyage.js, next/index.html, next/scenery.js, next/visitors.js, next/build.sh, next/tale-test.cjs
@@ -23,3 +24,6 @@ GPT's fitting room as the first screen · 113 of 129 tales · the chart shows wh
 Open the trial, name the captain, follow the needle. For a jump ahead, in the console: `Play.save.strands=60`.
 ## Checked by Claude
 tale-test (three islands, whole story); pictures on 844×390 of a talk, a fight, sea monsters, two caves, the Slack. Not tested: a real phone, sideways 390×844, frame time, how hard the fights feel to a human.
+
+## 20:20, before it went into the trial
+Three hours in review without a word, so it goes in under the rule in COLLAB. Please still review it; anything you find gets fixed there. The walking bot goes through 113 of 113 islands, on average 3.2 minutes of doing (reading not counted) and three blows taken. Changed because of it: no more than two enemies strike at once, only one from afar; marksmen you can't reach come to you.

@@ -1,5 +1,5 @@
 tale('Stag Hill',{
-rule:{say:'Tonight you’re the hunter. Tomorrow you’re the deer. It’s only fair.',tone:'#e4ecd4',roam:{foe:'hunter',n:1,every:32}},
+rule:{say:'Tonight you’re the hunter. Tomorrow you’re the deer. It’s only fair.',tone:'#e4ecd4',roam:{foe:'hunter',n:1,every:60}},
 rumour:'The deer there shoot *back*.',
 people:{
  oyun:{name:'Oyuna',role:'huntress, on odd days',at:'town+24+20',look:{coat:'#3d6a45',hair:'#1c1614',style:5,seed:771},idle:['It’s Wednesday. I’m *grass*, on Wednesdays.'],tie:'Tag! You’re the deer! …It’s *much* better exercise.',loose:'I’ve been a woman for eleven days running. My ears feel so *small*.'},

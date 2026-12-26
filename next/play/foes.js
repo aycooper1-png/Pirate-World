@@ -68,7 +68,7 @@ P.wound=(f,d,heavy)=>{
   f.guarded=(f.guarded||0)+1;P.sound('tap');vista.stage.burst(f.x,P.ground(f.x,f.z)+3.5,f.z,5,'#fff3b0',5,5,.35);
   if(!P.save.shown.guard){P.save.shown.guard=1;P.ui.note('Blocked. Every third blow breaks a guard, or strike right after they do.')}return
  }
- f.guarded=0;f.hp-=d;f.hurt=1;f.safe=.12;P.calm=0;P.sound('hit');P.shake=Math.max(P.shake,heavy?.5:.25);
+ f.guarded=0;f.idle=0;f.hp-=d;f.hurt=1;f.safe=.12;P.calm=0;P.sound('hit');P.shake=Math.max(P.shake,heavy?.5:.25);
  vista.stage.burst(f.x,P.ground(f.x,f.z)+2.6*f.size,f.z,heavy?12:7,f.spark||'#ffe1b0',8,7,.5);
  if(!f.boss&&!['slam'].includes(f.ai)){const a=Math.atan2(f.x-m.x,f.z-m.z),k=heavy?9:4,x=f.x+Math.sin(a)*k,z=f.z+Math.cos(a)*k;if(P.cave?!P.cave.solid(x,z):islandAt(x,z)===P.land()){f.x=x;f.z=z}if(heavy&&f.wind>0){f.wind=0;f.state='rest';f.t=.7}}
  if(f.hp<=0){
@@ -98,8 +98,10 @@ P.parts.push({slow:1,tick(dt){
   for(const o of P.foes)if(o!==f){const q=Math.hypot(o.x-f.x,o.z-f.z);if(q<4.2&&q>.01){f.x+=(f.x-o.x)/q*dt*9;f.z+=(f.z-o.z)/q*dt*9}}
   if(P.cave&&P.cave.solid(f.x,f.z)){const c=P.cave.rooms.slice().sort((a,b)=>Math.hypot(a.x-f.x,a.z-f.z)-Math.hypot(b.x-f.x,b.z-f.z))[0],l=Math.hypot(c.x-f.x,c.z-f.z)||1;f.x+=(c.x-f.x)/l*30*dt;f.z+=(c.z-f.z)/l*30*dt}
   let ai=f.ai;if(f.ways){const i=Math.min(f.ways.length-1,Math.floor((1-f.hp/f.max)*f.ways.length));ai=f.ways[i];if(f.phase!==i){if(f.phase!=null){P.sound('roar');P.shake=1.2;f.state='rest';f.t=1;f.wind=0;if(f.call){for(let j=0;j<f.call[1];j++)P.spawn(f.call[0],f.x+12*Math.sin(j*2.1),f.z+12*Math.cos(j*2.1),{group:f.group})}}f.phase=i}}
-  const hurt=k.d+(f.boss?.5:0),reach=k.r+f.size*1.2;
-  const windUp=()=>{f.state='wind';f.wind=.001;f.w=k.w*(f.boss?.9:1)*(P.has('sanna')?1.2:1);if(d<60)P.sound('warn')};
+  f.idle=(f.idle||0)+dt;if(ai==='shoot'&&f.idle>9)ai='rush';// someone you can't get at comes to you
+  const hurt=k.d+(f.boss?.5:0),reach=(k.ai==='shoot'?8:k.r)+f.size*1.2;
+  // Never more than two at you at once, and only one of them from afar.
+  const windUp=()=>{if(!f.boss){const busy=P.foes.filter(o=>o!==f&&(o.state==='wind'||o.state==='dash'));if(busy.length>1||ai==='shoot'&&busy.some(o=>o.ai==='shoot')){f.t=.4+Math.random()*.6;return}}f.state='wind';f.wind=.001;f.w=k.w*(f.boss?.9:1)*(P.has('sanna')?1.2:1);if(d<60)P.sound('warn')};
   if(f.state==='wind'){
    f.wind=Math.min(1,f.wind+dt/f.w);
    if(ai!=='charge'&&ai!=='pounce'||f.wind<.6)f.rot+=P.turn(f.rot,to)*Math.min(1,dt*(ai==='slam'?2:6));
@@ -117,7 +119,7 @@ P.parts.push({slow:1,tick(dt){
    if(P.far(f.x,f.z)<4+f.size*1.6)land(f,hurt,99);if(f.t<=0){f.state='rest';f.t=k.s}continue}
   if(f.state==='rest'){if(ai==='swoop'){f.x+=Math.sin(f.rot)*v*.5*dt;f.z+=Math.cos(f.rot)*v*.5*dt}if(f.t<=0)f.state=ai==='lurk'?'under':'come';continue}
   if(f.state==='under'){
-   f.hidden=true;if(d>9)go(to,v);if(f.t<-1.2&&d<13||f.t<-6){f.hidden=false;windUp();f.state='wind'}else if(d<40&&Math.random()<dt*6)vista.stage.burst(f.x,P.ground(f.x,f.z)+.5,f.z,3,'#c9a878',4,4,.4);continue
+   f.hidden=true;if(d>9)go(to,v);if(f.t<-1.2&&d<13||f.t<-6){f.hidden=false;windUp()}else if(d<40&&Math.random()<dt*6)vista.stage.burst(f.x,P.ground(f.x,f.z)+.5,f.z,3,'#c9a878',4,4,.4);continue
   }
   f.hidden=false;
   if(ai==='shy'){// Moves only while nobody looks.
