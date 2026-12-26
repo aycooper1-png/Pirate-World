@@ -1,12 +1,12 @@
 'use strict';
 // The open water between islands. Mostly it's beautiful. Then something moves.
 {
-const P=Play,A=P.sea={storm:0,slack:0};let E=[],balls=[],loot=[],marks=[],n=0,reload=0,event=26,last='',calmFor=0,storm=null,maw=null,patch=null,first=true;
+const P=Play,A=P.sea={storm:0,slack:0};let E=[],balls=[],loot=[],marks=[],n=0,reload=0,event=26,last='',calmFor=0,storm=null,maw=null,patch=null,first=true,ashore=1;
 const kinds={
- cutter:{ship:'company',hp:5,v:62,keep:105,shot:3.1,pay:14,name:'Company cutter'},raider:{ship:'raider',hp:5,v:72,keep:85,shot:3.4,pay:18,name:'Wreckers'},
- ghost:{ship:'ghost',hp:7,v:46,keep:75,shot:3.6,pay:22,name:'A ship with nobody aboard',scary:1},crown:{ship:'crown',hp:26,v:58,keep:115,shot:2.1,volley:3,pay:90,name:'Flagship'},
- fin:{beast:'fin',hp:2,v:100,ram:1,pay:6,name:'A fin',size:1.2},serpent:{beast:'serpent',hp:9,v:78,lunge:1,pay:26,name:'Sea serpent',size:1.1,scary:1},
- arms:{beast:'arms',hp:14,v:0,slam:1,pay:38,name:'Something with arms',size:1.7,scary:1},leviathan:{beast:'leviathan',hp:34,v:74,lunge:1,slam:1,pay:120,name:'Leviathan',size:1.4,scary:1}
+ cutter:{ship:'company',hp:5,v:158,keep:105,shot:3.1,pay:14,name:'Company cutter'},raider:{ship:'raider',hp:5,v:172,keep:85,shot:3.4,pay:18,name:'Wreckers'},
+ ghost:{ship:'ghost',hp:7,v:128,keep:75,shot:3.6,pay:22,name:'A ship with nobody aboard',scary:1},crown:{ship:'crown',hp:26,v:140,keep:115,shot:2.1,volley:3,pay:90,name:'Flagship'},
+ fin:{beast:'fin',hp:2,v:185,ram:1,pay:6,name:'A fin',size:1.2},serpent:{beast:'serpent',hp:9,v:165,lunge:1,pay:26,name:'Sea serpent',size:1.1,scary:1},
+ arms:{beast:'arms',hp:14,v:0,slam:1,pay:38,name:'Something with arms',size:1.7,scary:1},leviathan:{beast:'leviathan',hp:34,v:150,lunge:1,slam:1,pay:120,name:'Leviathan',size:1.4,scary:1}
 };
 A.canFire=()=>E.some(e=>P.far(e.x,e.z)<320)||loot.some(l=>l.mine&&P.far(l.x,l.z)<200);
 A.danger=()=>E.some(e=>P.far(e.x,e.z)<700)||!!storm||!!maw||!!patch;
@@ -74,11 +74,12 @@ function take(l){
  if(l.trader){const r=word(A.rumour());P.ui.say({name:P.pick(['Old Harrow','Bettine','The Two Brothers','Captain Osk']),role:'trader'},[P.pick(['Mind the white hulls. They ask politely the first time.','Water’s gone quiet east of here. I don’t like quiet water.','Two islands I used to sell to are not where I left them.']),r?'Heard about '+r:'You’ve been everywhere I know. Tell me something for once.'],null,[{say:'Mend my hull · 8 coins',off:P.save.coins<8,then:()=>{P.coins(-8);P.save.hull=P.hullMax();P.ui.stats()}},{say:'Fair winds'}])}
 }
 P.parts.push({tick(dt){
- if(P.land()){if(E.length||loot.length||marks.length||storm||maw||patch){const keep=E.filter(e=>e.quest);E=keep;loot=[];marks=[];balls=[];storm=maw=patch=null;A.storm=A.slack=0;if(!P.rule?.hush)P.hush=0}P.seaSpeed=1;return}
+ if(P.land()){ashore=1;if(E.length||loot.length||marks.length||storm||maw||patch){const keep=E.filter(e=>e.quest);E=keep;loot=[];marks=[];balls=[];storm=maw=patch=null;A.storm=A.slack=0;if(!P.rule?.hush)P.hush=0}P.seaSpeed=1;return}
  const m=P.me(),off=climateAt(m.x,m.z).offshore;reload=Math.max(0,reload-dt);
  P.goal=P.goal?.sea?P.goal:P.story?.pointer?.()||null;
  P.sea.t=(P.sea.t||0)+dt;
- // The next thing that happens
+ // The next thing that happens. Crossings are short: three in four of them have something in them.
+ if(ashore){ashore=0;event=!P.save.shown.wakes?1.2:Math.random()<.75?1+Math.random()*4:Math.max(event,8)}
  if(off>420&&!A.danger()&&walking){event-=dt*(sailFast?1.5:1);if(event<=0){const k=choose();if(events[k]()){last=k;event=17+Math.random()*20;if(['serpent','arms','slack','ghost'].includes(k))calmFor=1}else event=4}}
  P.seaSpeed=patch?.45:1;if(P.save.loosed.length>P.save.tied.length+6)P.seaSpeed*=1.12;
  let boss=null;
@@ -86,12 +87,12 @@ P.parts.push({tick(dt){
   const k=e.k,d=P.far(e.x,e.z),to=Math.atan2(m.x-e.x,m.z-e.z),ox=e.x,oz=e.z;e.t-=dt;e.hurt=Math.max(0,(e.hurt||0)-dt*4);if(k.scary&&d<300)P.calm=Math.min(P.calm,1);if(d<500)P.calm=Math.min(P.calm,2);
   if(d>900&&!e.quest){E.splice(E.indexOf(e),1);P.ui.note('You left it behind.');continue}if(d>420&&e.quest){e.vx=e.vz=0;continue}
   if(d<340)boss=e;
-  const go=(a,v)=>{const x=e.x+Math.sin(a)*v*dt,z=e.z+Math.cos(a)*v*dt;if(!islandAt(x,z)){e.x=x;e.z=z}else e.side*=-1;e.rot+=P.turn(e.rot,a)*Math.min(1,dt*2.6)};
+  const go=(a,v)=>{const x=e.x+Math.sin(a)*v*dt,z=e.z+Math.cos(a)*v*dt;if(!islandAt(x,z)){e.x=x;e.z=z}else e.side*=-1;e.rot+=P.turn(e.rot,a)*Math.min(1,dt*3.4)};
   if(k.ship){
    // Hold a distance, show the broadside, fire where you will be.
    const a=d>k.keep*1.35?to:to+e.side*(Math.PI/2+(d<k.keep?.45:-.1));go(a,k.v*(e.boss?1:.95));
    if(e.t<=0&&d<230){e.t=k.shot*(.85+Math.random()*.4);const vx=walking?Math.cos(dir)*170:0,vz=walking?Math.sin(dir)*170:0;for(let i=0;i<(k.volley||1);i++)lob(m.x+vx*(.55+i*.35)+(Math.random()-.5)*16,m.z+vz*(.55+i*.35)+(Math.random()-.5)*16,13,1.25+i*.22,1,e);P.sound('cannon')}
-  }else if(k.ram){go(to,e.dash>0?210:k.v);e.dash=(e.dash||0)-dt;if(d<130&&e.t<=0){e.t=3.4;e.dash=1.15;P.sound('warn')}if(d<11){A.hurt(1,'It had teeth.');e.dash=0;go(to+Math.PI,1500);e.t=3}
+  }else if(k.ram){go(to,e.dash>0?300:k.v);e.dash=(e.dash||0)-dt;if(d<130&&e.t<=0){e.t=3.4;e.dash=1.15;P.sound('warn')}if(d<11){A.hurt(1,'It had teeth.');e.dash=0;go(to+Math.PI,1500);e.t=3}
   }else{
    if(k.lunge){
     if(e.up>0){e.up-=dt;e.under=false;e.wind=Math.min(1,e.up>.8?(1.6-e.up)*1.4:e.up)}

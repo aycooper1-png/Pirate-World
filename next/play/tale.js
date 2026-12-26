@@ -256,7 +256,8 @@ T.land=b=>{
  cur=spec?open(b,spec,rec,true):null;T.now=cur;
  P.setRule(spec&&!(rec.choice==='loose'&&!spec.rule?.keep)?spec.rule:null,b.name);
  if(first){P.ui.title(b.tradition+' · '+b.ecology,b.name);if(spec?.come)setTimeout(()=>{if(P.land()===b)P.ui.say({name:'You come ashore'},[].concat(spec.come))},2300)}
- else P.ui.title(rec?.done?rec.choice==='tie'?'Tied fast':'Let go':'Again',b.name);
+ else if(rec?.done&&spec.trace?.[rec.choice])setTimeout(()=>{if(P.land()===b&&!P.talking)P.ui.note(spec.trace[rec.choice],5200)},2600);
+ if(!first)P.ui.title(rec?.done?rec.choice==='tie'?'Tied fast':'Let go':'Again',b.name);
  if(cur&&!rec.done)begin(cur);
  T.side=null;P.story?.land(b,(sp,rc)=>{T.side=open(b,sp,rc,false);if(!cur||cur.rec.done)begin(T.side)});P.keep()
 };

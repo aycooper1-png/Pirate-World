@@ -143,7 +143,7 @@ export const beastMaker=(ActorBatch,glow)=>{
   }else if(o.hump){
    const k=o.big?2:1;
    for(let i=0;i<o.hump;i++)sub(0,0,-i*7*k,q=>{const r=(2.4-.25*i)*k;q.part('round',i%2?a:b,0,0,0,r,r*1.5,r*1.6);q.part('cone',e,0,r*1.6,0,.3*k,1.8*k,.9*k)});
-   sub(0,0,6*k,q=>{q.bar(a,[0,-3,-3],[0,7*k,0],1.5*k);q.part('round',a,0,8.5*k,1.4*k,2*k,1.7*k,3*k);q.part('round',b,0,7.4*k,2.4*k,1.6*k,.7*k,2.6*k);
+   sub(0,0,6*k,q=>{for(let j=0;j<9;j++){const u=j/8,z=-3.4+3.4*sin(u*2.6)+.6*u,r=(1.9-.75*u)*k;q.part('round',j%2?b:a,0,(-3+10.4*u)*k,z*k*.9,r,r*1.15,r);if(j)q.part('cone',e,0,(-3+10.4*u)*k+.3,(z*.9-1.6+.5*u)*k,.22*k,1.1*k,.7*k)}q.part('round',a,0,8.5*k,1.4*k,2*k,1.7*k,3*k);q.part('round',b,0,7.4*k,2.4*k,1.6*k,.7*k,2.6*k);
     for(const s of [-1,1]){q.part('ball',e,s*1.5*k,9.3*k,2.6*k,.5*k,.5*k,.4*k);q.part('cone',e,s*1.2*k,10.8*k,0,.4*k,2.4*k,.4*k);for(let j=0;j<4;j++)q.part('cone','#fff6e2',s*(1.2-.15*j)*k,7.7*k,(2.2+.7*j)*k,.17*k,.9*k,.17*k)}})
   }else if(o.arms){
    for(let i=0;i<o.arms;i++)sub(sin(i*tau/o.arms)*8,0,cos(i*tau/o.arms)*8,q=>{let p=[0,-3,0];for(let j=1;j<8;j++){const v=[1.6*sin(j*.7+i),j*2.3-3,1.6*cos(j*.7+i)*.6];q.bar(j%2?a:b,p,v,1.15-.12*j);q.part('ball',e,v[0]+.6,v[1],v[2],.3,.3,.3);p=v}});
