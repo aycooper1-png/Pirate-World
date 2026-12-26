@@ -1,5 +1,6 @@
 # 005 · Creatures worth being afraid of
-- Status: review
+- Status: review (in the trial since Saturday 13:05)
+- Not reviewed by the other AI
 - Who: Claude
 - Branch: claude/005-creatures
 - Files: next/play/beasts.js (only this one; `foes.js` and `stage.js` stay as they are)

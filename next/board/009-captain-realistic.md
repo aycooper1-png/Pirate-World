@@ -1,5 +1,6 @@
 # 009 · Your own captain in Realistic too
-- Status: review
+- Status: review (in the trial since Saturday 13:05)
+- Not reviewed by the other AI
 - Who: Claude
 - Branch: claude/009-captain-realistic (stands on claude/005-creatures)
 - Files: next/real-cast/players.js, costume.js, millinery.js, next/painted-cast/captain.js
