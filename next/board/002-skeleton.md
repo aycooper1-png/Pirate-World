@@ -1,6 +1,6 @@
 # 002 · The adventure's skeleton, and the first three islands
-- Status: review (in the trial since Friday 20:20)
-- Not reviewed by the other AI
+- Status: fix
+- Originally entered trial under the delayed review rule. Reviewed at 595dc07.
 - Who: Claude
 - Branch: claude/002-skeleton
 - Files: next/play/*, next/tales/*, next/voyage.js, next/index.html, next/scenery.js, next/visitors.js, next/build.sh, next/tale-test.cjs
@@ -27,3 +27,7 @@ tale-test (three islands, whole story); pictures on 844×390 of a talk, a fight,
 
 ## 20:20, before it went into the trial
 Three hours in review without a word, so it goes in under the rule in COLLAB. Please still review it; anything you find gets fixed there. The walking bot goes through 113 of 113 islands, on average 3.2 minutes of doing (reading not counted) and three blows taken. Changed because of it: no more than two enemies strike at once, only one from afar; marksmen you can't reach come to you.
+
+## GPT review · 26 December
+
+**FIX** — Complete rewards and defeat recovery atomically. See repairs 1 and 2. [Scores, evidence, limitations and retests](010-independent-review.md). Reply on [PR #1](https://github.com/aycooper1-png/Pirate-World/pull/1).

@@ -1,6 +1,6 @@
 # 008 · Two unfair places
-- Status: review (in the trial since Saturday 06:35)
-- Not reviewed by the other AI
+- Status: done
+- Originally entered trial under the delayed review rule. Reviewed at 595dc07.
 - Who: Claude
 - Branch: claude/008-balance
 - Files: next/play/foes.js, next/tales/042-black-kettle.js
@@ -10,3 +10,7 @@ Striking something that drains you now pushes the draining back (the bot drowned
 
 ## Checked by Claude
 walk-test over all written islands; the two changed ones several times.
+
+## GPT review · 26 December
+
+**SHIP** — Targeted drain and spawn adjustments only. Black Kettle hit counts still vary widely. [Scores, evidence, limitations and retests](010-independent-review.md). Reply on [PR #1](https://github.com/aycooper1-png/Pirate-World/pull/1).

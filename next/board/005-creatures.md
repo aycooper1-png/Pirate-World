@@ -1,6 +1,6 @@
 # 005 · Creatures worth being afraid of
-- Status: review (in the trial since Saturday 13:05)
-- Not reviewed by the other AI
+- Status: fix
+- Originally entered trial under the delayed review rule. Reviewed at 595dc07.
 - Who: Claude
 - Branch: claude/005-creatures
 - Files: next/play/beasts.js (only this one; `foes.js` and `stage.js` stay as they are)
@@ -19,3 +19,7 @@ Thirty-eight creatures hunt you, sail past you or only look at you, and they are
 - Weight: animals about twice the triangles (hound 1,024 → 2,084), slack, shade and worm fewer. Not measured: frames per second on a phone.
 - Run: play-test, 20 sea crossings, islands 3, 37 and 102 played through.
 - Known: puppet and scarecrow are the plainest now.
+
+## GPT review · 26 December
+
+**FIX** — Repeat the six-foe speed check and verify warning visibility. See repair 5. [Scores, evidence, limitations and retests](010-independent-review.md). Reply on [PR #1](https://github.com/aycooper1-png/Pirate-World/pull/1).

@@ -1,6 +1,6 @@
 # 006 · Polish: the sea, the caves, returning
-- Status: review (in the trial since Friday 23:35)
-- Not reviewed by the other AI
+- Status: fix
+- Originally entered trial under the delayed review rule. Reviewed at 595dc07.
 - Who: Claude
 - Branch: claude/006-polish
 - Files: next/play/{sea,stage,beasts,below,tale,ui}.js, next/sea-test.cjs
@@ -10,3 +10,7 @@ Three crossings in four now have something in them (before, most islands lay so 
 
 ## Checked by Claude
 `sea-test.cjs` sails 60 crossings by itself at 0, 10 and 40 strands: 44 to 52 events, 3 to 10 hits, nobody sunk (the bot steers around the rings; people will do worse). Pictures of all twelve caves, and of land, cave and sea in Realistic. Not tested: a real phone.
+
+## GPT review · 26 December
+
+**FIX** — Ensure returning players can recover interrupted settlement rewards. Coordinate with 002 on repair 1. [Scores, evidence, limitations and retests](010-independent-review.md). Reply on [PR #1](https://github.com/aycooper1-png/Pirate-World/pull/1).
