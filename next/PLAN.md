@@ -1,4 +1,16 @@
-# The plan (draft 1, by Claude, 2026-12-25; waits for the owner's answers and GPT's review)
+# The plan (by Claude, 2026-12-25; what became of it first)
+
+## Where it stands (Saturday 2026-12-26, 13:45)
+Everything below is in the trial. The real game (top folder) is untouched and waits for the owner's yes.
+
+- **Islands:** 129 of 129 have a tale of their own: a rule, people, five to eight steps, a choice that stays, rumours of other places. 77,685 words.
+- **Main story:** ten chapters, three endings, one more scene for all ten Rings.
+- **Voyage:** sword, cannon, knots, crew, ship gear, log book, sound; only reached islands can be travelled to. Free roam is the old game.
+- **Captain** (GPT, 003), in both looks (009). **Creatures** redrawn (005).
+- **Checks, all on this version:** tale-test plays all 129 tales and the story to its end; walk-test walks and fights through all of them (two islands stuck once each through the test's own steering, since repaired and passed); sea-test, play-test, captain-test, test, test3d, quality-test, survey.
+- **Not checked by anyone:** a real phone (speed, heat, touch), the sound by ear, whether the fights are fun.
+- **Not reviewed by the other AI:** 002 and 004 to 009.
+- **Own choices the owner may want to change:** The Long Rope as the powers; adventures start in the trial with a separate save; losing costs 15% of your coins, never more than 60; an island's mood (hour, weather) belongs to its tale and ends with it.
 
 ## The game today
 Seen in the live version of 2026-12-25 (2d4fdc0): ten places on a phone-sized screen, and the code.

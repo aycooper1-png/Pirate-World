@@ -47,7 +47,7 @@ for(const id of ids){
      if(hit){let c=hit,prev=hit;while(from[c+'']&&!(from[c+''][0]===i0&&from[c+''][1]===j0)){c=from[c+'']}if(!(c[0]===i0&&c[1]===j0)&&!(hit[0]===i0&&hit[1]===j0)){const tx=c[0]*C,tz=c[1]*C;a=Math.atan2(tx-m.x,-(tz-m.z));if(Math.hypot(m.x-i0*C,m.z-j0*C)>4&&Math.abs(tx-m.x)>3&&Math.abs(tz-m.z)>3)a=Math.atan2(i0*C-m.x,-(j0*C-m.z))}}
     }
     if(t%20===0){if(Math.hypot(m.x-lx,m.z-lz)<6)stuck++;else stuck=Math.max(0,stuck-1);lx=m.x;lz=m.z;side=stuck>1?(Math.random()<.5?1:-1)*(1+Math.random()):0}
-    const flip=Play.rule?.flip&&!Play.cave?-1:1;if(!Play.cave){const free=e=>!vista.blocked(m.x+Math.sin(e)*3,m.z-Math.cos(e)*3)&&!vista.blocked(m.x+Math.sin(e)*7,m.z-Math.cos(e)*7);if(t%160===0&&stuck>2)hand=-hand;for(const k of [0,.35,.7,1.05,1.4,1.75,2.1,2.5])if(free(a+k*hand)){a+=k*hand;break}}yaw=a+side;priorInput=null;dx=0;dy=-(soft?.5:1)*flip}
+    const flip=Play.rule?.flip&&!Play.cave?-1:1;const lean=!Play.cave&&t-since>900&&t%500<90;if(lean)side=0;/* now and then push straight at the wall, as a person does: the captain climbs over */if(!Play.cave&&!lean){const free=e=>!vista.blocked(m.x+Math.sin(e)*3,m.z-Math.cos(e)*3)&&!vista.blocked(m.x+Math.sin(e)*7,m.z-Math.cos(e)*7);if(t%160===0&&stuck>2)hand=-hand;for(const k of [0,.35,.7,1.05,1.4,1.75,2.1,2.5])if(free(a+k*hand)){a+=k*hand;break}}yaw=a+side;priorInput=null;dx=0;dy=-(soft?.5:1)*flip}
    else{dx=dy=0}
    last=now;step(.05,now);Play.tick(.05,now);
    if(!Play.land()&&T?.def?.do==='sink'){Play.sea.fire();if(t%200===0)Play.save.hull=Play.hullMax()}
