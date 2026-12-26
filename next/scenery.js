@@ -1,3 +1,4 @@
+import {stage} from './play/stage.js';
 import {lightShore} from './starlight.js';
 import {alienMonument} from './alien-cities.js';
 import {technology} from './technology.js';
@@ -12,7 +13,7 @@ import {photoTree,photoCrown,photoGrass,foliage} from './photo-trees.js';
 import {pageant} from './pageant.js';
 import {bestiary,legend} from './bestiary.js';
 import {peopleName} from './waterfront.js';
-import {berth,streetLife} from './waterfront.js';
+import {berth,streetLife,population} from './waterfront.js';
 import {realm,routeNames,wild} from './realms.js';
 import {encounters} from './encounters.js';
 import {regionalWildlife,skySpecies} from './fauna.js';
@@ -1580,6 +1581,32 @@ window.makeVista=function(canvas){
  const residents=streetLife(scene,ActorBatch,elevation);
  const roam=encounters(scene,ActorBatch,elevation);
  const fauna=regionalWildlife(ActorBatch,scene,elevation,nearby);
+ const theater=stage(scene,ActorBatch,Batch,groundAt,islandAt,hero);
+ // A cave, a hold or a crypt is drawn alone: everything of the open world rests until you're out.
+ let resting=null;
+ function under(time,yaw,pitch,eyes){
+  const t=time/1000,c=Play.cave,x=c.x,z=c.z,b=theater.below;
+  if(!resting){
+   resting=scene.children.filter(o=>o.visible&&!o.isLight&&o!==theater.group&&o!==theater.points&&o!==b.g&&o!==hero.group&&o!==light.target);
+   for(const o of resting)o.visible=false
+  }
+  scene.background=b.color;scene.fog.color.copy(b.color);scene.fog.density=.0085;
+  light.intensity=.35;light.color.copy(moonlight);light.position.set(x+40,90,z+60);light.target.position.set(x,0,z);
+  ambient.intensity=c.dark?.28:.85;ambient.color.set(b.lampc);
+  lantern.color.set(0xffd9a0);lantern.position.set(x,6.5,z);lantern.intensity=c.dark?70:120;
+  hero.group.userData.tick(t,walking,gait);
+  if(walking||Play.facing>Play.time)lastAngle=PI/2-dir;
+  const lift=jumpHeight();
+  hero.group.visible=!eyes;boat.visible=false;wake.visible=false;
+  hero.group.position.set(x,lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.y=lastAngle;
+  Play.pose(t,theater);
+  // From above and behind, over the tops of the walls: you see the room, not the stone.
+  const P=max(.74,min(1.3,pitch+.45)),dist=30/zoom;
+  if(eyes){cam.position.set(x,5.5+lift,z);cam.lookAt(x+sin(yaw),5.5+lift+Math.tan(.28-pitch),z-cos(yaw))}
+  else{cam.position.set(x-sin(yaw)*dist*cos(P),3+sin(P)*dist,z+cos(yaw)*dist*cos(P));cam.lookAt(x+sin(yaw)*3,2.5,z-cos(yaw)*3)}
+  watch.value.y=-10000;focus.value.set(x,3,z);dusk.value=0;night.value=.4;wind.value=t;illustrate()
+ }
+ render.stage=theater;render.folk=population;
  let lastAngle=PI,ratio=1,prev=0,frameCount=0,interval=0;
  function resize(){
   const lite=settings.mode==='lite',ultra=settings.mode==='ultra';
@@ -1590,6 +1617,9 @@ window.makeVista=function(canvas){
  }
  resize();addEventListener('resize',resize);
  function render(time,land,yaw,pitch,eyes){
+  const play=typeof Play!=='undefined'&&Play.on;
+  if(play&&Play.cave&&theater.below)return under(time,yaw,pitch,eyes);
+  if(resting){for(const o of resting)o.visible=true;resting=null;scene.background=null;lantern.color.set(0xffc681)}
   const x=player.x,z=player.y,t=time/1000,y=groundAt(land,x,z);
 
   // Six-minute solar cycle and a coast-to-offshore blend of the nearest front.
@@ -1664,7 +1694,7 @@ window.makeVista=function(canvas){
    g.rotation.y=a;g.children[0].rotation.z=sin(t*4+i)*.4;g.children[1].rotation.z=-g.children[0].rotation.z
   }
   wind.value=t;hero.group.userData.tick(t,walking,gait);boat.userData.tick(t,walking);
-  if(walking||dir===-PI/2)lastAngle=PI/2-dir;
+  if(walking||dir===-PI/2||play&&Play.facing>Play.time)lastAngle=PI/2-dir;
   // At a high frontal camera angle the captain follows the viewer's gaze.
   // Rotate the skull and its fitted hat around the same neck joint.
   if(!walking&&hero.group.userData.bones){
@@ -1688,6 +1718,7 @@ window.makeVista=function(canvas){
    }
    p.needsUpdate=true
   }
+  if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat});
   if(eyes){
    cam.position.set(x,y+dy,z);cam.lookAt(x+sin(yaw),y+dy+Math.tan(.28-pitch),z-cos(yaw))
   }else{
@@ -1696,10 +1727,11 @@ window.makeVista=function(canvas){
    cam.position.set(cx,max(y+dy+sin(pitch)*dist,2+(groundAt(floor,cx,cz))),cz);
    cam.lookAt(x,y+dy+dist*.173,z)
   }
+  if(play&&Play.shake>0){cam.position.x+=(Math.random()-.5)*Play.shake;cam.position.y+=(Math.random()-.5)*Play.shake}
   focus.value.set(x,y+3,z);illustrate();
   const dt=time-prev;prev=time;
   if(dt>0&&dt<2000){interval+=dt;if(++frameCount===25){
-   if(settings.mode!=='ultra'&&interval/25>32&&ratio>.77){ratio*=.83;renderer.setPixelRatio(ratio)}
+   if(settings.mode!=='ultra'&&interval/25>32&&ratio>.77){ratio*=.83;renderer.setPixelRatio(ratio);illustrate()}// resizing wipes the picture: draw it again at once
    interval=frameCount=0
   }}
  }
@@ -1736,6 +1768,8 @@ window.makeVista=function(canvas){
   }
   return false
  };
+ render.free=(x,z)=>{const b=islandAt(x,z),e=nearby.get(b);return !!e&&!e.blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<(r+1.5)**2)};
+ render.height=(x,z)=>groundAt(islandAt(x,z),x,z);
  render.legend=legend;render.sightings=legends.sites;
  render.quality=(mode)=>{
   if(!['lite','balanced','ultra'].includes(mode)||mode===settings.mode)return;

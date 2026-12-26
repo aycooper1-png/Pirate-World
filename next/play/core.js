@@ -1,0 +1,169 @@
+'use strict';
+// The adventure: one object, Play, filled by the small files in this folder.
+// What the player keeps is in Play.save. What is on stage right now is not saved.
+const Play={on:false,mode:'voyage',tales:{},steps:{},rules:{},foes:[],shots:[],cave:null,shake:0,time:0,facing:false,
+ parts:[],// {tick(dt),draw(list),use()} of the files below
+ goal:null,near:null,face:0,swing:0,combo:0,wait:0,safe:0,calm:9,air:1,push:{x:0,z:0},slide:{x:0,z:0},hush:0};
+const playKey='pirate-next.play.v1',modeKey='pirate-next.mode';
+function tale(name,spec){Play.tales[name]=spec}
+{
+const P=Play,fresh=()=>({v:1,name:'',coins:20,hp:5,hull:6,strands:0,tied:[],loosed:[],knots:[],worn:[],reached:{},tales:{},crew:[],
+ gear:{heart:0,blade:0,hull:0,sail:0,cannon:0,lamp:0},chapter:0,chapterStep:0,flags:{},log:[],leads:{},items:{},spirits:[],pos:null,mute:false,shown:{},sunk:0,falls:0,secs:0});
+P.fresh=fresh;P.save=fresh();
+P.load=()=>{
+ try{P.mode=localStorage.getItem(modeKey)==='roam'?'roam':'voyage'}catch{}
+ if(new URLSearchParams(location.search).has('roam'))P.mode='roam';
+ try{const s=JSON.parse(localStorage.getItem(playKey));if(s&&s.v===1){P.save=Object.assign(fresh(),s);P.save.gear=Object.assign(fresh().gear,s.gear)}}catch{}
+};
+P.keep=()=>{
+ if(!P.on)return;
+ if(!P.cave)P.save.pos={x:player.x,y:player.y};
+ try{localStorage.setItem(playKey,JSON.stringify(P.save))}catch{}
+};
+P.setMode=m=>{P.keep();try{localStorage.setItem(modeKey,m)}catch{}location.href=location.pathname};
+P.restart=()=>{try{localStorage.removeItem(playKey)}catch{}P.on=false;location.href=location.pathname};
+// ---- Small tools
+P.seed=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}};
+P.me=()=>P.cave?{x:P.cave.x,z:P.cave.z}:{x:player.x,z:player.y};
+P.put=(x,z)=>{if(P.cave){P.cave.x=x;P.cave.z=z}else{player.x=x;player.y=z}};
+P.far=(x,z)=>{const m=P.me();return Math.hypot(m.x-x,m.z-z)};
+P.land=()=>P.cave?P.cave.b:islandAt(player.x,player.y);
+P.ground=(x,z)=>P.cave?0:Math.max(0,vista?.height?vista.height(x,z):0);
+P.turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+P.pick=(list,r=Math.random)=>list[Math.floor(r()*list.length)];
+P.isle=name=>worlds.find(b=>b.name===name);
+P.done=name=>!!P.save.tales[name]?.done;
+P.worn=k=>P.save.worn.includes(k);
+P.slots=()=>P.save.strands>=45?3:P.save.strands>=12?2:1;
+P.has=who=>P.save.crew.includes(who);
+P.hearts=()=>5+P.save.gear.heart;
+P.hullMax=()=>6+2*P.save.gear.hull;
+P.coins=n=>{P.save.coins=Math.max(0,P.save.coins+n);if(n>0)P.sound?.('coin');P.ui?.stats()};
+P.rot=(x,z)=>Math.atan2(x,z);
+// Move, but never through a wall and never off the island.
+P.shove=(dx,dz)=>{
+ const m=P.me();
+ if(P.cave){if(!P.cave.solid(m.x+dx,m.z))m.x+=dx;if(!P.cave.solid(m.x,m.z+dz))m.z+=dz;P.put(m.x,m.z);return}
+ const b=islandAt(m.x,m.z),x=m.x+dx,z=m.z+dz;
+ if(b&&islandAt(x,z)!==b)return;
+ if(b&&vista?.blocked(x,z))return;
+ player.x=x;player.y=z
+};
+// ---- What the walking and sailing code of voyage.js asks
+P.busy=()=>!!(P.talking||P.fading||P.panel);
+P.pace=(foot,length)=>{
+ let v=1;
+ if(foot||P.cave){
+  // Long roads go by quickly; a fight is fought at walking pace.
+  const g=P.goal,clear=P.calm>3;
+  P.stride=clear&&length>.7?Math.min(1,(P.stride||0)+.012):0;
+  v=P.cave?1.05:clear?1.7+P.stride*(g&&P.far(g.x,g.z)<160?.5:1.5):1.12;
+  if(P.worn('anchor'))v*=.8;if(P.worn('heron'))v=Math.min(v,1.25);
+  if(length<=.72&&['run','loud'].includes(P.rule?.meter?.up))v*=1.5;// treading softly is slow enough
+  v*=P.ruleSpeed??1;if(P.slow>0)v*=.5
+ }else{v=(1+.13*P.save.gear.sail)*(P.has('sol')?1.05:1)*(P.seaSpeed??1)}
+ return v
+};
+P.steer=v=>{P.effort=Math.min(1,Math.hypot(v[0],v[1]))*(held.has('shift')?.5:1);if(held.has('shift'))v=[v[0]*.5,v[1]*.5];if(P.rule?.flip)return[-v[0],-v[1]];return v};
+P.walkBelow=(vx,vz,dt)=>{const c=P.cave;if(!c.solid(c.x+vx*dt,c.z))c.x+=vx*dt;if(!c.solid(c.x,c.z+vz*dt))c.z+=vz*dt};
+P.jumpScale=()=>(P.rule?.light?2.6:1)*(P.worn('gull')?1.75:1);
+P.canJump=()=>!P.worn('anchor')&&!P.rule?.heavy&&!P.busy();
+// ---- Losing: you wash ashore, a little poorer.
+P.hurt=(n,why,o={})=>{
+ if(P.safe>0||P.busy()||P.save.hp<=0)return false;
+ if(!o.air&&typeof jumpHeight==='function'&&jumpHeight()>1.2)return false;
+ n=Math.max(.5,n*(P.worn('echo')?1.5:1)*(P.has('bram')&&Math.random()<.2?0:1));
+ P.save.hp-=n;P.safe=1.1;P.calm=0;P.shake=.9;P.sound('hurt');P.ui.flash('#c4182b');P.ui.stats();
+ const m=P.me();vista?.stage.burst(m.x,P.ground(m.x,m.z)+3.4,m.z,9,'#ff5a4a',7,7);
+ if(o.from&&!P.worn('anchor')){const a=Math.atan2(m.x-o.from.x,m.z-o.from.z);P.push.x+=Math.sin(a)*46;P.push.z+=Math.cos(a)*46}
+ if(P.save.hp<=0)P.fall(why);
+ return true
+};
+P.heal=n=>{P.save.hp=Math.min(P.hearts(),P.save.hp+n);P.ui.stats()};
+P.fall=why=>{
+ const b=P.land(),lost=Math.min(60,Math.ceil(P.save.coins*.15));
+ P.save.falls++;P.sound('fall');
+ P.fade(()=>{
+  P.foes=[];P.shots=[];P.leaveCave?.();P.sea?.clear?.();P.tale?.restart();
+  P.save.coins-=lost;P.save.hp=P.hearts();P.save.hull=P.hullMax();
+  const home=b?.culture?b:P.isle(P.save.last||'Petalwind');P.ashore(home);
+  P.ui.stats();P.keep()
+ },[(why||'The sea had you for a while.')+' You wash ashore'+(b?.name?' at '+(b.culture?b.name:P.save.last||'Petalwind'):'')+(lost?', '+lost+' coins lighter.':'.')])
+};
+P.ashore=b=>{
+ let x=b.x,y=landing(b);
+ if(b.port){x=b.x+b.port.x+3;y=b.y+b.port.shore-b.port.sign*70}
+ player.x=x;player.y=y;if(islandAt(x,y)!==b){player.x=b.x;player.y=landing(b)}
+ vista?.landAt(player);yaw=b.port?.sign===-1?Math.PI:0;pitch=.185;dir=yaw-Math.PI/2;P.goalAge=0
+};
+P.fade=(middle,lines)=>{
+ P.fading=true;stop();const f=$('fade');f.classList.add('on');
+ f.firstChild.textContent=lines?lines.join(' '):'';
+ setTimeout(()=>{try{middle()}catch(e){console.error(e)}setTimeout(()=>{f.classList.remove('on');P.fading=false},lines?1500:250)},550)
+};
+// ---- One step of the adventure, after the captain has moved
+P.tick=(dt,time)=>{
+ if(!P.on)return;
+ P.time=time/1000;P.save.secs+=dt;
+ const quiet=P.busy()||atlas||book.open;
+ P.safe=Math.max(0,P.safe-dt);P.shake=Math.max(0,P.shake-dt*2.4);P.wait=Math.max(0,P.wait-dt);P.slow=Math.max(0,(P.slow||0)-dt);
+ P.swing=P.swing>0?Math.min(1,P.swing+dt*4.6):0;if(P.swing>=1)P.swing=0;
+ if(!quiet){
+  P.calm+=dt;
+  // Between fights the captain gets their breath back.
+  if(P.calm>6&&P.save.hp<P.hearts()){P.breath=(P.breath||0)+dt*(P.has('linden')?1.6:1);if(P.breath>5){P.breath=0;P.heal(1)}}
+  const s=P.push,d=Math.exp(-dt*5);
+  if(Math.abs(s.x)+Math.abs(s.z)>1){P.shove(s.x*dt,s.z*dt)}s.x*=d;s.z*=d;
+  const w=P.worn('heron')&&P.foes.some(f=>f.wind>0&&P.far(f.x,f.z)<16)?.38:1;
+  P.near=null;
+  for(const p of P.parts)p.tick?.(dt*(p.slow?w:1))
+ }
+ if(!P.keepAt||time>P.keepAt){P.keepAt=time+4000;P.keep()}
+ P.ui.tick(dt)
+};
+P.pose=(t,stage,world)=>{
+ const list=[];
+ for(const p of P.parts)p.draw?.(list,t);
+ stage.sync(list,t);stage.tick(t);
+ const land=P.land();
+ stage.sword(!!land&&(P.calm<4||P.swing>0||P.foes.length>0),P.swing);
+ world&&P.weatherLook?.(world,t)
+};
+// Push against a wall or a hedge for a moment, and the captain climbs over it. Nobody should have to hunt for a gap with a thumb.
+let vault=null,leanT=0,lean={x:0,y:0};
+P.parts.push({tick(dt){
+ if(vault){vault.t=Math.min(1,vault.t+dt*2.4);player.x=vault.x+(vault.u-vault.x)*vault.t;player.y=vault.z+(vault.v-vault.z)*vault.t;if(vault.t>=1){vault=null;leanT=0}return}
+ const b=P.land();if(P.cave||!b||!walking){leanT=0;lean={x:player.x,y:player.y};return}
+ const moved=Math.hypot(player.x-lean.x,player.y-lean.y);lean={x:player.x,y:player.y};
+ leanT=moved<dt*17?leanT+dt:Math.max(0,leanT-dt*3);
+ if(leanT>1.1){leanT=.3;for(let d=5;d<62;d+=3)for(const e of [0,.35,-.35]){const x=player.x+Math.cos(dir+e)*d,y=player.y+Math.sin(dir+e)*d;if(islandAt(x,y)===b&&vista.free(x,y)&&!vista.blocked(x+Math.cos(dir+e)*2,y+Math.sin(dir+e)*2)){vault={x:player.x,z:player.y,u:x,v:y,t:0};airFor=.62;jumpTime=.62;P.sound('jump');return}}}
+}});
+P.act=()=>{if(P.near&&!P.busy()){P.sound('tap');P.near.fn()}};
+P.time0=0;
+P.clock=(time,land)=>{
+ // Some islands keep an hour of their own.
+ const h=P.on&&(P.rule?.hour??P.hour);if(h==null)return time;
+ const turn=360000,phase={noon:.02,dusk:.225,night:.5,dawn:.77}[h]??h;return Math.floor(time/turn)*turn+phase*turn+(time%turn)*.06
+};
+P.begin=()=>{
+ P.load();
+ if(visit||!vista){P.mode='roam';return}
+ P.on=P.mode==='voyage';
+ document.body.classList.add(P.on?'voyage':'roam');
+ P.ui.start();
+ if(!P.on)return;
+ if(P.save.pos){player.x=P.save.pos.x;player.y=P.save.pos.y}else P.ashore(P.isle('Petalwind'));
+ vista.landAt(player);
+ seen.clear();for(const s of P.save.spirits)seen.add(s);
+ addEventListener('pagehide',P.keep);document.addEventListener('visibilitychange',P.keep);
+ if(!P.save.name)P.ui.captain(true)
+};
+// In the voyage you travel only to islands you have reached yourself, and only from a quiet spot.
+P.mayTravel=(x,y)=>{
+ if(!P.on)return true;
+ const b=islandAt(x,y);
+ if(!b?.culture||!P.save.reached[b.name]){P.ui.note(b?.culture?'You have not reached '+b.name+' yet. Sail there first.':'On the voyage the chart only carries you to islands you have reached.');return false}
+ if(P.cave||P.calm<4||P.foes.length||P.sea?.danger?.()){P.ui.note('Not now. Something is after you.');return false}
+ P.tale?.restart();return true
+};
+}

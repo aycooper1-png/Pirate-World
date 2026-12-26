@@ -1,0 +1,17 @@
+tale('Little Pearl',{
+rule:{say:'It is so small that everybody can hear everybody chew.'},
+rumour:'Two sisters live there. One island, one house, no words.',
+people:{
+ ama:{name:'Ama',role:'the sister on the left',at:'nautilus-26+14',look:{coat:'#b5503f',hair:'#cfc8c0',style:3,seed:91},idle:['Tell her her roof leaks.'],tie:'We’re not speaking. We’re *singing*. It’s different.',loose:'She writes. She spells everything wrong. I’ve kept all of them.'},
+ isa:{name:'Isa',role:'the sister on the right',at:'nautilus+30+14',look:{coat:'#3a6f9c',hair:'#cfc8c0',style:3,seed:92},idle:['Tell her I know it leaks.'],tie:'She was flat on the high note. I told her. With my eyebrows.',loose:'You can see her light from my step. She leaves it on till I’ve put out mine.'}},
+steps:[
+ {do:'talk',who:'ama',text:'Say good morning',lines:['Oh, a visitor. Would you mind telling my sister, who is standing right there, that she’s in my sun?']},
+ {do:'talk',who:'isa',text:'Pass it on',lines:['Kindly tell her that the sun isn’t hers. And that the soup was thin.']},
+ {do:'talk',who:'ama',text:'Pass that on, too',lines:['Tell her it was thin because *somebody* has been at the pearls again, and we couldn’t buy an onion.']},
+ {do:'talk',who:'isa',text:'And back',lines:['I haven’t touched the pearls since the night of the storm! Tell her that! Tell her she knows very well who had them last, and he’s been dead for thirty years!','…Don’t tell her that bit.']},
+ {do:'answer',who:'ama',text:'What do you tell her?',label:'Speak',lines:['Well? What did she say? She went red.'],q:'Ama is pretending to look at a gull.',options:['“She said: he had them last.”','“She said the soup was lovely.”','“She said nothing.”'],right:0,yes:['…He had them.','We both of us thought the other one took them. We both of us thought, at the funeral: she took them, and she’s letting me wonder. Thirty years. It’s forty steps from end to end, this island. Do you know how many times I’ve walked it?'],no:['She never did. You’re blushing.'],sting:0},
+ {do:'listen',at:'nautilus',range:30,text:'If he had them, where did he put them?',label:'Dig here',prop:'chest',tint:'#ffd257'},
+ {do:'tell',who:'A tin box',lines:['Two strings of pearls, and a note in pencil. “One each. Was going to surprise them. Storm coming on, will do it after.”']}],
+strand:{at:'nautilus',tint:'#fff3e6',text:'The rope end was in the box as well',lines:['Under the pearls: a rope end. He must have fished it up. It’s all that keeps a rock this size from wandering off.'],q:'The sisters are standing at the two ends of the island. The rope could be tied once, in the middle. Or there might, at a pinch, be enough island for two.',tieSay:'Tie it, in the middle',looseSay:'Let it go. Let there be two islands',tieNote:'One very small island, two very close sisters.',looseNote:'A bit of water between them, at last.',tie:['They have to hold one end each while you do the knot. They look at each other along it.','“You’re in my sun,” says Isa. And then they’re off, both together, laughing like hinges.'],loose:['It splits with a noise like a biscuit. Two tiny islands, a house and a half, twelve strokes of the oar between them.','“Oh, that’s *much* better,” they call across, at the same time, and wave until it’s dark.']},
+trace:{tie:'Two sisters share one island, one house, and one long story.',loose:'Two islands the size of gardens. Two lights, put out together.'},pay:30,
+lead:[['Nacre Key','Their father learned pearls there, from a man who makes them out of things he regrets.']]});

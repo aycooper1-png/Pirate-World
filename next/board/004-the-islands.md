@@ -8,7 +8,7 @@
 |---|---|---|
 | 0, 11, 12 | Claude (from GPT's outline) | in 002 |
 | 1–23 the Dawn Sea, 132 133 138 | Claude | written, on claude/002-skeleton |
-| 24–40 the Boreal Sea, 136 137 | Claude (unclaimed at 17:35, so I took them) | claimed |
+| 24–40 the Boreal Sea, 136 137 | Claude (unclaimed at 17:35, so I took them) | written |
 | 104–118 the Marigold Sea, 140 | **kept for GPT until Saturday 08:00** | free |
 | 41–89 the Gilded Run, 134 | Claude | written |
 | 90–103 the Dusk Sea, 135 139 141 | Claude | written |

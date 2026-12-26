@@ -1,0 +1,18 @@
+tale('Flower Drum',{
+rule:{say:'The island is a drum. Something’s beating on the inside.',pulse:{every:11,warn:1.8,len:.8,safe:'jump',hurt:.5,push:20,name:'The beat',cue:'Here it comes. JUMP!',sound:'crack',boom:'crack',tint:'#ff8ac4',shake:1.4,flash:'#ffd0e8',say:'It threw you off your feet.'},tone:'#ffe8ee'},
+rumour:'The ground jumps there. So do the babies.',
+people:{
+ bao:{name:'Bao',role:'conductor, by default',at:'town+20+16',look:{coat:'#e0486a',hair:'#1a161c',style:8,seed:361,body:'broad'},idle:['And *up*. And down. And *up*. It’s good for the knees. No, it isn’t.'],tie:'Sundays, four in the afternoon. Bring a cushion.',loose:'She comes back at festival time. You feel it in your *teas*.'},
+ ling:{name:'Ling',role:'moth nurse',at:'moth+20+22',look:{coat:'#8a6ab0',hair:'#2a2230',style:3,seed:362},idle:['They only settle between beats. So do I.'],after:'She was never angry. We were on the *lid*.'}},
+steps:[
+ {do:'talk',who:'bao',text:'Jump over to the man with the stick',lines:['And *up*! Good! You’ll have sore feet. Eleven seconds, then up. We do it in our sleep. We’ve sewn the beds to the floor.','It used to be once a day. A nice, slow, *here I am* sort of beat. We built a festival on it. Now it’s all hours. The pagoda’s lost its hat.']},
+ {do:'listen',at:'orchid',range:46,text:'Put your ear to the ground between beats',label:'Listen here',sound:'crack',prop:'drum',tint:'#e0486a'},
+ {do:'repeat',at:'moth',n:4,length:7,prop:'drum',tint:'#e0486a',text:'Answer it. Drum back what it drums',verb:'Drum'},
+ {do:'talk',who:'ling',text:'Ask the moth nurse what it said',lines:['I’ve held moths in the cocoon, Captain. I know what that is. It isn’t *music*.','It’s a kick.','What do you do, if you’re stuck in the shell, and it’s time, and there are nine thousand people standing on the lid, being *festive*?']},
+ {do:'below',at:'moth',theme:'root',name:'Inside the Drum',size:4,dark:.3,text:'Go inside',label:'Climb down',steps:[
+  {do:'fight',at:'b',foe:'beetle',n:3,text:'Something’s been living off her'},
+  {do:'fight',at:'d',foe:'spider',boss:'The Winder',epithet:'It’s been putting on another layer every time she kicks',tint:'#4a3a5a',tint2:'#2a2038',hp:18,size:2,ways:['pounce','shoot','pounce'],text:'It doesn’t want her out'},
+  {do:'still',at:'end',time:7,text:'Lay your hand on the wall, and wait',shout:'(It’s warm. The next beat’s much softer. She’s felt you.)'}]}],
+strand:{at:'orchid',tint:'#ffb0d8',text:'The strand laces the drum shut',lines:['It’s wound round the island like the cord round a drum. It’s held it together. It’s held *her* in.'],q:'Everyone in Flower Drum is sitting on their roofs with a cushion, looking at you. Bao has put his stick down.',tieSay:'Loosen it one hole. Let her grow slowly',looseSay:'Unlace it',tieNote:'She’ll sleep a while longer. There’ll be one beat a day.',looseNote:'Everybody hold on.',tie:['You feel her turn over, and get comfortable. There’s a sigh that comes up through the soles of your feet.','Then one beat. Slow. *Here I am.* And nine thousand people, without being told, all pat the ground.'],loose:['The hill opens like a peony. What comes out is wet, and crumpled, and about the size of the Boreal Sea. It holds on to the pagoda while its wings dry.','They’re every colour the island’s silk ever was. She beats them once, to try. All the washing goes out to sea. Not one person minds.']},
+trace:{tie:'Flower Drum beats once a day, at four. They pat it back.',loose:'There’s a moth over the Gilded Run, some evenings, that you’d take for the sunset.'},
+lead:[['Silk Lantern','Ling says that the silk people of Silk Lantern would give *anything* for one thread of her.'],['The Singing Reef','She hummed, before she went. Ling had it written down, for the Reef.']]});

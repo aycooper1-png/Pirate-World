@@ -6,7 +6,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  const p=await browser.newPage({viewport:{width:440,height:360},hasTouch:true});
  const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  await p.addInitScript(()=>{window.requestAnimationFrame=fn=>{window.next=fn}});
- await p.goto('http://127.0.0.1:8765/');
+ await p.goto('http://127.0.0.1:8765/?roam');
  const advance=()=>p.evaluate(()=>{window.next(performance.now());return [!!vista,$('place').textContent]});
  assert.deepEqual(await advance(),[true,'Petalwind']);
  assert.deepEqual(await p.evaluate(()=>worlds.filter(b=>b.type!=='ridge'&&
