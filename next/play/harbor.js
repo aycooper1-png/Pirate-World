@@ -29,7 +29,7 @@ const gear={
  cannon:{name:'Cannon',of:'Harder shots, quicker loading. The third is a second gun.',cost:[70,150,300]},blade:{name:'Blade',of:'Every blow counts for more.',cost:[60,140,280,450]},
  heart:{name:'Good boots, thick coat',of:'One more heart.',cost:[80,170,300,460,620]}
 };
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]).replace(/\*([^*]+)\*/g,'<i>$1</i>');
 const all=()=>worlds.filter(b=>b.culture);
 P.pages={
  now(){

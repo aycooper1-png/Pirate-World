@@ -35,7 +35,9 @@ P.parts.push({tick(dt){
  const b=P.land();P.lastPace=P.pace(!!b,1);
  if(!r||!b||P.cave)return;
  if(r.haven)spread(b);
- if(r.wind){
+ // The wind holds its breath while a scene asks you to stand still.
+ if(r.wind&&['still','watch','listen','repeat','turn'].includes(P.tale.current?.def?.do)&&P.goal?.x!=null&&P.far(P.goal.x,P.goal.z)<14)gust=null;
+ else if(r.wind){
   const w=r.wind;
   if(!gust){gust={t:-(w.every||7)*(.5+Math.random()*.6),a:w.dir??Math.random()*7}}
   gust.t+=dt;if(gust.t>-1&&!gust.told){gust.told=1;P.sound('wind')}
