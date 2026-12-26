@@ -6,11 +6,12 @@ P.hides=name=>Object.values(P.tale.now?.spec.people||{}).some(p=>p.name===name)|
 const vail={name:'Maren Vail',role:'Shearwater Company',look:{coat:'#e6ecea',hair:'#3a3f4a',style:3,seed:21,body:'human'}};
 const nan={name:'Nan Harrow',role:'ropemaker',look:{coat:'#7a4a6a',hair:'#d9d4cf',style:5,seed:8,body:'human'}};
 const sol={name:'Sol Vesper',role:'tide historian',look:{coat:'#2c5378',hair:'#b19b88',style:22,seed:34,body:'human'}};
+const firstWord=()=>{P.save.leads['Smugglers Bell']='Nan Harrow, who left you the rope, lives there.'};
 St.opening=()=>P.ui.say({name:'A letter, much folded'},[
  'Captain {name}. If this reached you, then so did the rope. It is a short end, but it is a good one. Do not sell it. They will ask you to.',
  'Everybody will tell you the Four Seas have always been where they are. They have not. Somebody tied them.',
  'Every island has a strand of that rope, and the strands are coming loose. Start with Petalwind, where you are standing. When you hold two or three, come and see me at Smugglers Bell. I owe you an explanation, and I am too old to write it down twice. — Nan Harrow'],
- ()=>{P.save.leads['Smugglers Bell']='Nan Harrow, who left you the rope, lives there.';P.keep();P.ui.note('Follow the golden needle at the top. Drag the left stick to walk.',5200)});
+ ()=>{firstWord();P.keep();P.ui.note('Follow the golden needle at the top. Drag the left stick to walk.',5200)});
 const C=St.chapters=[
 {at:'Smugglers Bell',need:2,hint:'Nan Harrow is waiting at Smugglers Bell. She left you the rope.',people:{nan:{...nan,at:'town-20+14'},vail:{...vail,at:'town+24+26'}},steps:[
  {do:'talk',who:'nan',text:'Find Nan Harrow',lines:['There you are. Taller than I thought. Show me your hands. …Good. You’ll do.','I made rope for forty years, and one winter a woman brought me an end to mend. No hemp in it. No wire. I held it and I could hear the sea on the other side of the world.','She said: every island is a mooring, and I am the one who moored them. I laughed. Then she tied one small knot, and the harbour bell stopped in the middle of a stroke.']},
@@ -103,7 +104,17 @@ St.ending=how=>{
   cut:['It parts with a sound like a held breath let go. And then they come: out of the quiet water, blinking, up every beach in the world.','Some find a door they know, and somebody opens it who has their face, only older. There’s a great deal of standing about. Somebody puts a kettle on.','Maren Vail is on a beach with a woman who has her hands. Neither of them says anything at all.','By morning the horizon has moved. Islands lean out under their own sails. The charts are useless. Every captain in the Four Seas is grinning like a child.'],
   splice:['You take your own rope, all of it, every strand and every knot you learned, and lay it into the Great Knot, over and under. It isn’t one hard bight any more. It’s a hundred thousand small loose ones. It gives.','The year runs out along it like water into a dry field: a day here, an hour there. Everybody in the world stops, and remembers one evening. Just one. It’s a good one.','And out of the Slack they walk home, because there’s no Slack any more, only a bit of slack, everywhere, the way there ought to be. Islands will drift. A little. Then they’ll feel a tug, and come and see how you are.','Off the edge of the oldest chart, a lamp is moving closer. It’s an island. It has been trying to come back for years. Ione is already running down the beach.']}[how];
  if(how==='splice'){const k=s.worn[0]||s.knots[0];s.knots=k?[k]:[];s.worn=k?[k]:[];text.push(k?'One knot is still in your hand: the '+P.knots[k].name+'. You weren’t asked to give everything. You never were.':'Your hands feel light.')}
- P.ui.say({name:how==='tie'?'Held':how==='cut'?'Adrift':'Slack'},text,()=>{P.log('The Great Knot',{tie:'You tied the world fast.',cut:'You cut the world loose.',splice:'You spliced the world, with some give in it.'}[how]);P.ui.title('Captain '+(s.name||''),'The Long Rope');P.keep();setTimeout(()=>P.ui.note('There are still islands with a strand to settle. The sea is all yours.',5000),3200)})
+ endLog(how);P.keep();
+ P.ui.say({name:how==='tie'?'Held':how==='cut'?'Adrift':'Slack'},text,()=>{P.ui.title('Captain '+(s.name||''),'The Long Rope');P.keep();setTimeout(()=>P.ui.note('There are still islands with a strand to settle. The sea is all yours.',5000),3200)})
+};
+const endLog=how=>P.log('The Great Knot',{tie:'You tied the world fast.',cut:'You cut the world loose.',splice:'You spliced the world, with some give in it.'}[how]);
+// The Great Knot waits for its answer, however often the game is closed in front of it.
+St.resume=()=>{if(P.save.chapter===C.length&&!P.save.flags.ending)St.finale()};
+St.mend=()=>{
+ const s=P.save;if(s.name&&!s.chapter&&!s.leads['Smugglers Bell'])firstWord();
+ if(s.flags.ending&&s.log.length<150&&!s.log.some(l=>l.where==='The Great Knot'))endLog(s.flags.ending);
+ const n=now(),old=C[s.chapter-1];if(n&&old&&!s.leads[n.at])s.leads[n.at]=n.hint;
+ return rings()
 };
 const now=()=>C[P.save.chapter];
 St.ready=()=>now()&&P.save.strands>=now().need;
@@ -131,10 +142,11 @@ St.crewTalk=k=>{const c=P.save.chapter,out=P.crew[k].talk.slice();
  if(c>=4&&c<7)out.push({sol:'I keep thinking about the us in there. I hope they’re kinder than we are.',pip:'My bell sounds different near the Slack. Like it’s asking.',oru:'My mother sewed two of every kite, that year. She never knew who the other was for.'}[k]||'I had a dream it was Tuesday.');
  if(c>=7&&c<11)out.push({cass:'You were nine? I’d have let go.',della:'Everything needs a bit of give. Ask any lock gate.',bram:'I’ve a stack of letters with no address. All in my own hand.'}[k]||'Whatever you pick, Captain, I’ll haul on it.');return out};
 // Every landing with Oru aboard brings word of somewhere else.
-P.tale.after=b=>{
- if(P.has('oru'))P.sea.rumour();
- const rings=worlds.filter(w=>/ Ring$/.test(w.name));
- if(/ Ring$/.test(b.name)&&!P.save.flags.rings&&rings.every(w=>P.done(w.name))){P.save.flags.rings=1;P.coins(200);P.log('The Ten Rings','A whole day, from bread to starlight, went round by hand.');
-  P.ui.say({name:'The Ten Rings'},['Ten rings, ten hours. When the last strand’s settled, something goes round them, like a finger round the rim of a glass.','For one moment it’s dawn and noon and midnight all at once, and ten people who’ve never met look up, and *wave*.','There’s a purse on your deck. It’s got ten sorts of knot in the string.'])}
+P.tale.after=b=>{if(P.has('oru'))P.sea.rumour();return rings()};
+// The purse for all ten Rings, once. Returns what there is to tell about it.
+function rings(){
+ const all=worlds.filter(w=>/ Ring$/.test(w.name));if(P.save.flags.rings||!all.every(w=>P.done(w.name)))return [];
+ P.save.flags.rings=1;P.coins(200);P.log('The Ten Rings','A whole day, from bread to starlight, went round by hand.');
+ return ['Ten rings, ten hours. When the last strand’s settled, something goes round them, like a finger round the rim of a glass.','For one moment it’s dawn and noon and midnight all at once, and ten people who’ve never met look up, and *wave*.','There’s a purse on your deck. It’s got ten sorts of knot in the string.']
 }
 }

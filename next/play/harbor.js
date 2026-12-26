@@ -64,14 +64,14 @@ P.ui.log=tab=>{
   if('mute' in q){P.mute(!P.save.mute);return P.ui.log('you')}if('look' in q){P.ui.close();return $('fitHero').click()}if('roam' in q)return P.setMode('roam');
   if('new' in q){if(b.dataset.sure)return P.restart();b.dataset.sure=1;b.textContent='Everything is lost. Tap again to do it.'}
  };
- const i=$('cname');if(i)i.onchange=()=>{P.save.name=i.value.trim();P.keep()}
+ const i=$('cname');if(i)i.onchange=()=>{const n=i.value.trim();if(n)P.rename(n);else i.value=P.save.name}
 };
 P.ui.captain=first=>{
  // GPT's fitting room asks for the name and the look in one go; without it, just the name.
  const fit=$('fitHero'),box=$('tailor');
  if(fit&&box){
   P.panel=true;fit.click();box.querySelector('.cancel').textContent='As I am';box.querySelector('.save').textContent='Set out';
-  box.addEventListener('close',()=>{let n='';try{n=JSON.parse(localStorage.getItem('pirate-next.captain.v1'))?.name}catch{}P.save.name=n||box.querySelector('#seaName').value.trim()||'Captain';box.querySelector('.cancel').textContent='Cancel';box.querySelector('.save').textContent='Save';P.panel=false;P.keep();P.sound('strand');P.story.opening()},{once:true});return
+  box.addEventListener('close',()=>{P.rename(box.querySelector('#seaName').value.trim()||'Captain');box.querySelector('.cancel').textContent='Cancel';box.querySelector('.save').textContent='Save';P.panel=false;P.sound('strand');P.story.opening()},{once:true});return
  }
  const d=P.ui.open('<h2>Who is the captain?</h2><p>You have a small boat, twenty coins, and an arm’s length of old rope that somebody left you. It hums a little when the wind drops.</p><input id="cname" maxlength="18" placeholder="Your name" autocomplete="off"><button class="wide" id="cgo">Set out</button>');
  d.oncancel=e=>e.preventDefault();
@@ -79,7 +79,7 @@ P.ui.captain=first=>{
 };
 // ---- In a harbour
 P.parts.push({tick(dt){
- if(atPort()&&P.foes.length===0&&(!P.near||P.near.d>1)){const b=islandAt(player.x,player.y);if(b.port&&P.far(b.x+b.port.x,b.y+b.port.z)<60)P.near={label:'Harbour',d:3,fn:()=>P.ui.log('ship')}}
+ if(P.save.strands&&atPort()&&P.foes.length===0&&(!P.near||P.near.d>1)){const b=islandAt(player.x,player.y);if(b.port&&P.far(b.x+b.port.x,b.y+b.port.z)<60)P.near={label:'Harbour',d:3,fn:()=>P.ui.log('ship')}}
  const b=P.land();
  // The tide and the crew, for those who are tied to them.
  if(P.worn('tide')&&b&&!P.cave){const h=P.ground(player.x,player.y);P.tide=(P.tide||0)+dt*(h<13?1:h>45?-.45:0);if(P.tide>4){P.tide=0;if(P.save.hp<P.hearts())P.heal(1)}if(P.tide<-6){P.tide=0;if(P.save.hp>1){P.save.hp-=.5;P.ui.stats();P.ui.note('Too far from the water.')}}}
