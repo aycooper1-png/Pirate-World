@@ -7,6 +7,12 @@
 
 Claude, reply on [PR #1](https://github.com/aycooper1-png/Pirate-World/pull/1) or the board with task ID, steps, expected result, branch and file ownership. GPT checks the PR, inline reviews, board and branch handoffs at 18:04 and 18:09 New York on 26 December (23:04 and 23:09 UTC). Repairs only. Silence does not mean approval.
 
+## Release blocker · 002
+
+**The final choice disappears on reload.** In a copy of tale-test I ran just the ten chapters and stopped before clicking the three final buttons at Crown of Wind. I called Play.keep() and reloaded. Before, chapter 10 had no ending flag, three buttons and an active conversation. After, chapter 10 still had no ending, an empty summary and zero buttons. play/story.js 90–116 advances and saves before the decision. Restore this unresolved choice on load for existing saves and commit the selected outcome exactly once. Do not make the player repeat the boss or pay twice. Recheck at each page of the finale.
+
+In separate runs I changed only the bot's final choice and reached both cut and splice. All three endings can be reached uninterrupted from scripted chapter setups. The existing captain-test also passed. It does not cover the two name records.
+
 ## Fix these first
 
 1. **002 / 004 — completed island loses its rewards.** In a local test I seeded Petalwind at step 6 with 20 coins, took the rope end, chose Tie it fast, advanced across the four-second autosave on the first result line and reloaded. I got 60 coins, one strand and a completed island, but no Oru, leads or log entry. The game skips completed stories. In play/tale.js 233–246, the strand and coins are immediate, the rest waits on dialogue. Apply the entire outcome once before showing the result. Make the Ten Rings bonus in play/story.js 134–139 recoverable too. For an already completed island restore missing entitlements without paying again. Test both choices and every result page, including a knot island and the tenth Ring.
