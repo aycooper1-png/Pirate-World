@@ -7,6 +7,7 @@ const colors={
  coat:['#194479','#87253e','#116354','#693d8c','#322f45']
 };
 const trims=['#188691','#eb9147','#76d5ba','#e6aeec','#e4c168'];
+const faces=['Woman','Shaven man','Bearded man'];
 const labels={skin:['Honey','Peach','Bronze','Chestnut','Umber'],hair:['Plum','Ink','Copper','Gold','Silver'],coat:['Ocean','Claret','Jade','Violet','Midnight']};
 function load(){
  let s;
@@ -25,6 +26,9 @@ function dispose(actor){
 export function fitCaptain(make,own){
  const tones=own||colors;
  const build=p=>make(own&&p.none?{}:{skin:tones.skin[p.skin],hair:tones.hair[p.hair],female:!p.face,seed:p.face===2?17:16,
+  // Realistic gives both male hero seeds a beard by default. Its existing
+  // smooth-faced variant keeps the middle choice consistent across looks.
+  youth:!!own&&p.face===1,
   uniform:[colors.coat[p.coat],trims[p.coat]]});
  let saved=load();
  const hero=build(saved);
@@ -43,6 +47,7 @@ export function fitCaptain(make,own){
  #tailor input{width:0;flex:1;min-width:0;font:16px Georgia;padding:8px;border-radius:7px;background:#fff1cd;color:#143043;user-select:text;-webkit-user-select:text}
  #tailor button{min-height:42px;min-width:0;flex:1;font-size:15px}
  #tailor button[aria-pressed=true]{color:white;box-shadow:inset 0 0 0 2px #041829,0 0 0 1px #ffe8a8}
+ #tailor [data-k=face] button{line-height:1.06;padding:2px 9px;white-space:normal}
  #tailor [data-k=face] button[aria-pressed=true]{background:#ffdf94;color:#142e40}
  #tailor button.tone{border:1px solid #967d59;box-shadow:none;border-radius:50%;text-shadow:0 1px 3px black}
  #tailor button.tone[aria-pressed=true]{border:3px solid #ffdf94;box-shadow:inset 0 0 0 2px #102e40}
@@ -88,7 +93,13 @@ export function fitCaptain(make,own){
   const k=row.dataset.k;
   (labels[k]||['A','B','C']).forEach((label,i)=>{
    const b=document.createElement('button');
-   if(k==='face')b.textContent=label;
+   if(k==='face'){
+    // The visible caption also supplies the accessible name. Keep the
+    // original face IDs for existing selectors and saved indices.
+    const caption=document.createElement('span');
+    caption.id='captainFace'+label;caption.textContent=faces[i];
+    b.append(caption);b.setAttribute('aria-labelledby',caption.id)
+   }
    else{b.className='tone';b.style.background=colors[k][i];b.title=label}
    b.setAttribute('aria-label',k+' '+label);
    b.onclick=()=>{draft[k]=i;refresh()};row.append(b)
