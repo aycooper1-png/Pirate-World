@@ -1,3 +1,8 @@
+import {bladeContact} from './combat-contact.js';
+import {ATTACKS,combatPose,combatBlade,cutlassGuardPose,cutlassReaction} from './combat-pose.js';
+import {AttackTimeline} from './combat-timeline.js';
+import {rollPose,prepareRollPose} from './roll-pose.js';
+import {createLightControls,createSpeedMeter} from './light-controls.js';
 import {stage} from './play/stage.js';
 import {lightShore} from './starlight.js';
 import {alienMonument} from './alien-cities.js';
@@ -172,7 +177,8 @@ ground.onBeforeCompile=function(shader){
  `);
 };
 // The realistic look swaps the shaders and keeps every shape, place and rule.
-const real=REAL?realSurfaces({watch,focus,wind,grain,blankRoad}):null;
+const lighting=createLightControls(location.search,REAL);
+const real=REAL?realSurfaces({watch,focus,wind,grain,blankRoad,lighting}):null;
 if(REAL){scenery.onBeforeCompile=real.built();stoneFace.onBeforeCompile=real.cliffs;ground.onBeforeCompile=real.land}
 const tmp=new T.Object3D(),up=vec(0,1,0),point=vec();
 const palette=new Map();
@@ -1206,6 +1212,8 @@ function wildlife(scene){
  flakes.setAttribute('position',coords);
  const dust=new T.Points(flakes,new T.PointsMaterial({size:.37,transparent:true,opacity:.88,depthWrite:false}));
  dust.material.onBeforeCompile=shader=>{
+  // A mote crossing the lens must stay a speck, not bloom over the captain.
+  shader.vertexShader=shader.vertexShader.replace('#include <logdepthbuf_vertex>','gl_PointSize=min(gl_PointSize,5.);\n#include <logdepthbuf_vertex>');
   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
    vec2 spot=gl_PointCoord-.5;
@@ -1509,9 +1517,11 @@ function rainfall(scene){
   uniforms.clock.value=time;uniforms.force.value=force
  }
 }
+window.pirateCutlassClock=()=>Object.assign(new AttackTimeline(),{attacks:ATTACKS});
 window.makeVista=function(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=REAL?T.PCFSoftShadowMap:T.PCFShadowMap;
+ lighting.setMode('balanced');
+ renderer.shadowMap.enabled=lighting.state.shadows;renderer.shadowMap.type=REAL?T.PCFSoftShadowMap:T.PCFShadowMap;
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(61,1,.34,6500);
  scene.fog=new T.FogExp2(0xcde9f4,.00057);
  const light=new T.DirectionalLight(0xffeed0,2.05);light.castShadow=true;
@@ -1523,7 +1533,7 @@ window.makeVista=function(canvas){
  const lantern=new T.PointLight(0xffc681,0,47,1.5);
  scene.add(light,light.target,ambient,lantern);
  const dusk={value:0},night={value:0},animate=wildlife(scene);
- const other={value:0},illustrate=(REAL?photoFrame:paintFrame)(renderer,scene,cam,dusk,night,other);
+ const other={value:0},illustrate=(REAL?photoFrame:paintFrame)(renderer,scene,cam,dusk,night,other,lighting);
  const dayFog=color(REAL?0xc3d3dd:0xcde9f4),rose=color(REAL?0xe0a582:0xffaa7a),indigo=color(REAL?0x26324f:0x384f89),tone=new T.Color();
  const sunlight=color(0xffeed0),moonlight=color(0x91cfff),evening=color(0xff9751);
  const rainFX=rainfall(scene),atmosphere={grain,surfaces,reliefs,cloudRoll:cloudStrip(rand(819)),solar:{value:vec()},luna:{value:vec()},
@@ -1616,6 +1626,7 @@ window.makeVista=function(canvas){
   flock.push(gull);scene.add(gull)
  }
  const settings={mode:'balanced'};
+ const speedMeter=createSpeedMeter(location.search,renderer,REAL,lighting,()=>settings.mode);
  const {nearby,stream}=districtCache(scene,settings);
  const exhibit=technology(scene,Batch,elevation);
  const spirits=pageant(scene,ActorBatch,elevation);
@@ -1669,9 +1680,12 @@ window.makeVista=function(canvas){
   }
  }
  const theater=stage(scene,ActorBatch,Batch,groundAt,islandAt,hero);
+ let rollOutfit=hero.group;prepareRollPose(rollOutfit);
+ function rollPrepare(){if(rollOutfit!==hero.group){rollOutfit=hero.group;prepareRollPose(rollOutfit)}}
  // A cave, a hold or a crypt is drawn alone: everything of the open world rests until you're out.
  let resting=null;
  function under(time,yaw,pitch,eyes){
+  if(lighting.compiled)lighting.rain.value=0;
   const t=time/1000,c=Play.cave,x=c.x,z=c.z,b=theater.below;
   if(!resting){
    resting=scene.children.filter(o=>o.visible&&!o.isLight&&o!==theater.group&&o!==theater.points&&o!==b.g&&o!==hero.group&&o!==light.target);
@@ -1681,18 +1695,40 @@ window.makeVista=function(canvas){
   light.intensity=.35;light.color.copy(moonlight);light.position.set(x+40,90,z+60);light.target.position.set(x,0,z);
   ambient.intensity=c.dark?.28:.85;ambient.color.set(b.lampc);
   lantern.color.set(0xffd9a0);lantern.position.set(x,6.5,z);lantern.intensity=c.dark?70:120;
-  hero.group.userData.tick(t,walking,gait,groundSpeed);
-  if(Play.swing&&!(walking&&Play.swing>.6))lastAngle=Play.attackAngle;else if(walking||Play.facing>Play.time)lastAngle=PI/2-dir;
+  rollPrepare();hero.group.userData.tick(t,walking,gait,groundSpeed);
+  if(Play.cutlassPose?.()||Play.swing&&!(walking&&Play.swing>.6))lastAngle=Play.attackAngle;else if(walking||Play.facing>Play.time)lastAngle=PI/2-dir;
   const lift=jumpHeight();
   hero.group.visible=!eyes;boat.visible=plank.visible=wake.visible=false;
   hero.group.position.set(x,lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.set(0,lastAngle,0);
+  if(!Play.dodge)cutlassLook();
   Play.pose(t,theater);
+  if(Play.dodge){lastAngle=PI/2-Play.dodge.a;rollPose(hero.group,Play.dodge,x,0,z)}
   // From above and behind, over the tops of the walls: you see the room, not the stone.
   const P=max(.74,min(1.3,pitch+.45)),dist=30/zoom;
   if(eyes){cam.position.set(x,5.5+lift,z);cam.lookAt(x+sin(yaw),5.5+lift+Math.tan(.28-pitch),z-cos(yaw))}
   else{cam.position.set(x-sin(yaw)*dist*cos(P),3+sin(P)*dist,z+cos(yaw)*dist*cos(P));cam.lookAt(x+sin(yaw)*3,2.5,z-cos(yaw)*3)}
   watch.value.y=-10000;focus.value.set(x,3,z);dusk.value=0;night.value=.4;wind.value=t;illustrate()
  }
+ function cutlassLook(){
+  const pose=Play.cutlassPose?.();
+  if(pose){combatPose(hero.group,pose.index,pose.elapsed,{...pose,running:walking});return}
+  if(Play.cutlassGuard?.()){cutlassGuardPose(hero.group);return}
+  const flinch=Play.cutlassFlinch;
+  if(flinch&&Play.time-flinch.at<.31)cutlassReaction(hero.group,Play.time-flinch.at,false,flinch.side)
+ }
+ render.cutlassSweep=(index,phase,flags)=>{
+  const attack=ATTACKS[index],m=Play.me(),g=hero.group,base=Play.ground(m.x,m.z)+jumpHeight(),edges=[];
+  for(const f of [-.13,-.065,0,.065,.13]){
+   g.position.set(m.x,base,m.z);g.rotation.set(0,Play.attackAngle,0);
+   g.userData.tick(Play.time,walking,gait,groundSpeed);
+   if(combatPose(g,index,attack.seconds*clamp(phase+f,0,1),{...flags,running:walking})){
+    const edge=combatBlade(g);if(edge)edges.push(edge)
+   }
+  }
+  return edges
+ };
+ render.cutlassReaches=(m,foe,edges)=>bladeContact(m,foe,edges,
+  (x,z)=>Play.cave?Play.cave.solid(x,z):render.solid(x,z,.23),Play.ground,Play.airy?.has(foe.kind));
  render.facing=()=>new T.Vector3(0,0,1).applyQuaternion(hero.group.quaternion);
  render.stage=theater;render.folk=population;
  let lastAngle=PI,ratio=1,prev=0,frameCount=0,interval=0;
@@ -1705,8 +1741,8 @@ window.makeVista=function(canvas){
  }
  resize();addEventListener('resize',resize);
  function render(time,land,yaw,pitch,eyes){
-  const play=typeof Play!=='undefined'&&Play.on;
-  if(play&&Play.cave&&theater.below)return under(time,yaw,pitch,eyes);
+  const play=typeof Play!=='undefined'&&(Play.on||Play.roam);
+  if(play&&Play.cave&&theater.below){under(time,yaw,pitch,eyes);speedMeter?.sample(performance.now());return}
   if(resting){for(const o of resting)o.visible=true;resting=null;scene.background=null;lantern.color.set(0xffc681)}
   const x=player.x,z=player.y,t=time/1000;
   const wading=land&&Play.wade?.(x,z);
@@ -1716,6 +1752,7 @@ window.makeVista=function(canvas){
   const {weather,strength:k,offshore,coast}=land?{weather:land.weather,strength:1}:climateAt(x,z);
   const [haze,zenith,veil,rain,density]=fronts[weather]||fronts.clear;
   const squall=play&&!land?Play.sea.storm:0,wet=max(rain*k,squall),polar=weather==='aurora'?k:0;
+  if(lighting.compiled)lighting.rain.value=clamp(wet,0,1);
   const altitude=cos(t*tau/360),n=night.value=smooth((.08-altitude)*2.3),d=dusk.value=smooth(1-abs(altitude-.08)*2.1);
   const phase=t*tau/360;
   const sun=atmosphere.solar.value.set(.47-.38*sin(phase),.41*altitude+.044,-.88).normalize();
@@ -1730,6 +1767,7 @@ window.makeVista=function(canvas){
   const mood=zone?realm(zone,x-zone.x,z-zone.y):wild;
   const influence=land?1:1-smooth(offshore/650);
   const dark=mood.dark*influence,magic=mood.magic*influence,power=mood.power*influence;
+  lantern.color.set(0xffc681);lantern.distance=47;
   lantern.position.set(x,y+6,z);
   lantern.intensity=(3+41*n)*dark;
   animate(t,land,x,y,z,mood,influence);
@@ -1806,8 +1844,8 @@ window.makeVista=function(canvas){
    g.rotation.y=a;g.children[0].rotation.z=sin(t*4+i)*.4;g.children[1].rotation.z=-g.children[0].rotation.z
   }
   const vessel=typeof Play!=='undefined'&&Play.ship,trip=vessel?.trip,sailing=vessel?.aboard&&!trip;
-  wind.value=t;hero.group.userData.tick(t,walking&&!sailing,gait,groundSpeed);boat.userData.tick(t,walking);
-  if(play&&Play.swing&&!(walking&&Play.swing>.6))lastAngle=Play.attackAngle;else if(walking||dir===-PI/2||play&&Play.facing>Play.time)lastAngle=PI/2-dir;
+  wind.value=t;rollPrepare();hero.group.userData.tick(t,walking&&!sailing,gait,groundSpeed);boat.userData.tick(t,walking);
+  if(play&&(Play.cutlassPose?.()||Play.swing&&!(walking&&Play.swing>.6)))lastAngle=Play.attackAngle;else if(walking||dir===-PI/2||play&&Play.facing>Play.time)lastAngle=PI/2-dir;
   // At a high frontal camera angle the captain follows the viewer's gaze.
   // Rotate the skull and its fitted hat around the same neck joint.
   if(!walking&&hero.group.userData.bones){
@@ -1880,7 +1918,23 @@ window.makeVista=function(canvas){
    }
    p.needsUpdate=true
   }
+  if(play&&land&&!sailing&&!trip&&!Play.dodge)cutlassLook();
   if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat});
+  const wildLight=play&&Play.wild?.light();
+  if(wildLight){
+   const k=wildLight.strength;
+   lantern.color.set(wildLight.kind==='bellreef'?0x79ffe4:wildLight.kind==='glassmoths'?0xb1faff:0xdfff79);
+   lantern.position.set(wildLight.x,wildLight.y,wildLight.z);
+   lantern.distance=wildLight.kind==='bellreef'?540:wildLight.kind==='glassmoths'?22:16;
+   lantern.intensity=(wildLight.kind==='bellreef'?4100:wildLight.kind==='glassmoths'?35:24)*k;
+   if(wildLight.kind==='bellreef'){
+    light.color.lerp(tint(0xa1fff1),k*.8);light.intensity+=.68*k;
+    ambient.color.lerp(tint(0x74cbbc),k*.4);ambient.intensity+=.42*k;
+    boat.rotation.z+=.018*k*sin(wildLight.t*4.1)
+   }
+  }
+
+  if(play&&Play.dodge&&land&&!sailing&&!trip){lastAngle=PI/2-Play.dodge.a;rollPose(hero.group,Play.dodge,x,y,z)}
   if(eyes){
    cam.position.set(x,y+dy,z);cam.lookAt(x+sin(yaw),y+dy+Math.tan(.28-pitch),z-cos(yaw))
   }else{
@@ -1907,6 +1961,7 @@ window.makeVista=function(canvas){
    if(settings.mode!=='ultra'&&interval/25>32&&ratio>.77){ratio*=.83;renderer.setPixelRatio(ratio);illustrate()}// resizing wipes the picture: draw it again at once
    interval=frameCount=0
   }}
+  speedMeter?.sample(performance.now());
  }
  // Keep exact chart coordinates unless they would land inside solid scenery.
  render.grade=(b,x,z,u,v)=>Math.abs(groundAt(b,x+u*10,z+v*10)-groundAt(b,x,z))*.1;
@@ -1963,9 +2018,10 @@ window.makeVista=function(canvas){
   const size=mode==='ultra'?2048:mode==='lite'?512:1024;
   light.shadow.mapSize.set(size,size);
   if(light.shadow.map){light.shadow.map.dispose();light.shadow.map=null}
-  renderer.shadowMap.enabled=mode!=='lite';
+  renderer.shadowMap.enabled=lighting.setMode(mode).shadows;
   resize();stream(player.x,player.y,true)
  };
+ if(speedMeter){render.lightDiagnostic=()=>({mode:settings.mode,features:{...lighting.state},...speedMeter.stats.summary(),triangles:renderer.info.render.triangles,calls:renderer.info.render.calls});}
  render.operate=exhibit.activate;
  render.skySpecies=skySpecies;
  render.visitors=visitors;

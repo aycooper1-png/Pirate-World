@@ -11,13 +11,29 @@ U.start=()=>{
  m.style.cssText='display:none;position:absolute;right:var(--edge);top:calc(var(--top) + 152px);font-size:14px;min-height:38px;padding:0 12px';
  const css=el('style','','.atlas #mode{display:flex!important}');
  m.onclick=()=>P.setMode(P.on?'roam':'voyage');
- const act=el('button','act');act.hidden=true;act.onpointerdown=e=>{e.preventDefault();P.act()};act.onclick=e=>{if(!e.detail)P.act()};
- if(!P.on)return;
+
  el('div','heart').hidden=false;
- const aim=el('button','aim','<svg viewBox="0 0 24 24"><path id="needle" d="M12 2L18 20 12 16 6 20Z" fill="#ffd257" stroke="#5b3510"/></svg><span></span>');aim.onclick=()=>U.log('now');
+ const balance=el('div','cutlass-balance','<i></i>');balance.hidden=true;balance.setAttribute('aria-hidden','true');
+ const aim=el('button','aim','<svg viewBox="0 0 24 24"><path id="needle" d="M12 2L18 20 12 16 6 20Z" fill="#ffd257" stroke="#5b3510"/></svg><span></span>');aim.hidden=true;aim.onclick=()=>U.log('now');
  const hit=el('button','hit','<svg viewBox="0 0 24 24"><path d="M4 20L8 16M6 14L10 18M8 16L20 3Q21 8 11 17"/></svg><span>Strike</span>');hit.setAttribute('aria-label','Strike');
  hit.onpointerdown=e=>{e.preventDefault();P.strike()};hit.onclick=e=>{if(!e.detail)P.strike()};
- const b=el('button','logb','Log',document.querySelector('nav'));document.querySelector('nav').prepend(b);b.onclick=()=>U.log('now');
+ const roll=el('button','roll','<svg viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 4-4 8-8 10-4-2-8-6-8-10V6l8-4Z"/></svg><span>Guard</span>');
+ roll.setAttribute('aria-label','Guard or roll');roll.title='Hold to guard. Tap to roll (R).';
+ let guardPointer=null;
+ roll.onpointerdown=e=>{
+  e.preventDefault();
+  if(guardPointer===null&&P.cutlassGuardDown?.()){guardPointer=e.pointerId;roll.setPointerCapture(e.pointerId)}
+ };
+ function releaseGuard(e,cancel){
+  if(guardPointer!==e.pointerId)return;
+  guardPointer=null;P.cutlassGuardUp?.(cancel)
+ }
+ roll.onpointerup=e=>releaseGuard(e,false);
+ roll.onpointercancel=roll.onlostpointercapture=e=>releaseGuard(e,true);
+ roll.onclick=e=>{if(!e.detail&&e.target.closest('#roll'))P.rollStart()};
+
+ const act=el('button','act');act.hidden=true;act.onpointerdown=e=>{e.preventDefault();P.act()};act.onclick=e=>{if(!e.detail)P.act()};
+ if(P.on){const b=el('button','logb','Log',document.querySelector('nav'));document.querySelector('nav').prepend(b);b.onclick=()=>U.log('now')}
  el('div','tone');el('div','dusk');el('div','wash');el('div','note');
  el('div','bar','<span></span><div><i></i></div>').hidden=true;el('div','meter','<span></span><div><i></i></div>').hidden=true;
  const s=el('div','say','<h3></h3><p></p><div id="choices"></div><em>tap ▸</em>');s.hidden=true;s.onclick=e=>{if(!e.target.closest('button'))U.next()};
@@ -27,8 +43,9 @@ U.start=()=>{
   if(e.repeat||e.target.tagName==='INPUT')return;
   if(P.talking&&(e.code==='Space'||e.key==='Enter')){e.preventDefault();U.next();return}
   if(P.busy()||atlas)return;
-  if(e.key==='x'||e.key==='j')P.strike();if(e.key==='Enter'||e.key==='c')P.act();if(e.key==='l')U.log('now')
+  if(e.key.toLowerCase()==='r'){e.preventDefault();P.cutlassGuardDown?.()}if(e.key==='x'||e.key==='j')P.strike();if(e.key==='Enter'||e.key==='c')P.act();if(P.on&&e.key==='l')U.log('now')
  });
+ addEventListener('keyup',e=>{if(e.key.toLowerCase()==='r')P.cutlassGuardUp?.()});
  U.stats()
 };
 U.stats=()=>{
@@ -37,7 +54,7 @@ U.stats=()=>{
  h.innerHTML=at?'<i style="color:#8fd8ff">'+'▰'.repeat(Math.max(0,Math.ceil(s.hull)))+'<span style="opacity:.3">'+'▰'.repeat(Math.max(0,P.hullMax()-Math.ceil(s.hull)))+'</span></i><b>'+s.coins+' ◉</b>':'<i>'+full+'<span style="opacity:.3">'+'♥'.repeat(gone)+'</span></i><b>'+s.coins+' ◉</b>'
 };
 U.flash=(c,o=.4)=>{const w=$('wash');w.style.transition='none';w.style.background=c;w.style.opacity=o;requestAnimationFrame(()=>requestAnimationFrame(()=>{w.style.transition='opacity .6s';w.style.opacity=0}))};
-let noteT;U.note=(t,ms)=>{const n=$('note');if(!n)return;n.innerHTML=em(t);n.classList.add('on');clearTimeout(noteT);noteT=setTimeout(()=>n.classList.remove('on'),ms||2200+t.length*42)};
+let noteT;U.note=(t,ms,sighting=false)=>{const n=$('note');if(!n)return;n.classList.toggle('sighting',sighting);n.innerHTML=em(t);n.classList.add('on');clearTimeout(noteT);noteT=setTimeout(()=>n.classList.remove('on'),ms||2200+t.length*42)};
 U.title=(small,big)=>{const post=$('postcard');post.replaceChildren();const l=document.createElement('small');l.innerHTML=em(small);const w=document.createElement('span');w.innerHTML=em(big);post.append(l,...w.childNodes);post.classList.remove('arrive');void post.offsetWidth;post.classList.add('arrive')};
 // ---- Talking. lines: ['text' or [who,'text']]; options: [{say,then,note,off}]
 let queue=[],after,options,name0;
@@ -88,6 +105,10 @@ U.tick=()=>{
  }
  const aim=$('aim');
  const a=$('act'),show=P.near&&!P.busy();a.hidden=!show;if(show&&a.textContent!==P.near.label)a.textContent=P.near.label;
+ const balance=$('cutlass-balance');
+ balance.hidden=P.busy()||!P.land()||(P.cutlassBalance>=99.95&&P.time>(P.cutlassBalanceUntil||0));
+ if(!balance.hidden)balance.firstChild.style.transform='scaleX('+((P.cutlassBalance||0)/100)+')';
+ $('roll').classList.toggle('guarding',!!P.cutlassGuard?.());
  if(P.time<hudAt)return;hudAt=P.time+.08;
  aim.hidden=!g;
  if(g){
@@ -98,7 +119,9 @@ U.tick=()=>{
   const n=aim.querySelector('svg');n.style.opacity=g.x==null?.25:1;if(g.x!=null){const m=P.me();n.style.transform='rotate('+(Math.atan2(g.x-m.x,-(g.z-m.z))-yaw)+'rad)'}
  }
  const atSea=!P.land();
- $('hit').hidden=P.busy()||(atSea&&!P.sea.canFire());$('hit').lastChild.textContent=atSea?'Fire':'Strike';
+ const roll=$('roll');roll.hidden=P.busy()||atSea||P.ship?.trip||P.ship?.aboard||!!P.ride;roll.classList.toggle('resting',!P.rollReady());roll.setAttribute('aria-disabled',String(!P.rollReady()&&!P.cutlassGuard?.()));
+ $('hit').hidden=P.busy()||(atSea&&P.on&&!P.sea.canFire());$('hit').lastChild.textContent=atSea?'Fire':'Strike';
+ $('hit').setAttribute('aria-label',atSea?'Fire':'Strike');
  $('hit').querySelector('path').setAttribute('d',atSea?'M3 14L15 7L18 12L7 18ZM19 6l2-2M20 9h3M17 4V1M6 20a2 2 0 1 0 .1 0':'M4 20L8 16M6 14L10 18M8 16L20 3Q21 8 11 17');
  if(U.was!==atSea){U.was=atSea;U.stats()}
  if(P.cave){$('place').textContent=P.cave.name||'Below';$('region').textContent=P.cave.b.name+' · Below'}

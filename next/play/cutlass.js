@@ -1,0 +1,128 @@
+'use strict';
+// First live 027/028 pass. The timeline runs with the voyage, not the renderer.
+// Balance and defensive inputs are transient, so older saves load as before.
+{
+const P=Play, clock=window.pirateCutlassClock?.();
+const guardAt=.175, parryFor=.145;
+const spend=n=>{
+ if(P.cutlassBalance<n)return false;
+ P.cutlassBalance-=n;
+ P.cutlassBalanceUntil=P.time+1;
+ return true
+};
+P.cutlassBalance=100;
+let guard=null,session=null,freeze=0;
+const getLand=()=>P.cave||P.land();
+const allowed=()=>!!(getLand()&&!P.busy()&&!atlas&&!book.open&&!P.vault&&!P.ride&&!P.ship?.trip&&!P.ship?.aboard);
+P.cutlassGuard=()=>guard&&guard.held>=guardAt;
+P.cutlassCancel=()=>{
+ if(!clock?.active&&!session&&!guard&&!freeze)return;
+ clock?.cancel();session=null;guard=null;freeze=0;
+ P.swing=0;P.wait=0
+};
+P.cutlassGuardDown=()=>{
+ if(!clock||!allowed()||jumpTime||P.dodge||guard||clock.active&&clock.phase<.74)return false;
+ guard={held:0,land:getLand(),angle:Math.PI/2-dir};
+ return true
+};
+P.cutlassGuardUp=(cancel=false)=>{
+ if(!guard)return false;
+ const tap=guard.held<guardAt;
+ guard=null;
+ if(cancel||!tap||!P.rollReady()||!spend(18))return false;
+ return P.rollStart()
+};
+P.cutlassBlock=(damage,source,air)=>{
+ if(!P.cutlassGuard()||!allowed()||air||!source||!Number.isFinite(damage))return false;
+ const m=P.me(),bearing=Math.atan2(source.x-m.x,source.z-m.z);
+ const apart=Math.abs(P.turn(guard.angle,bearing));
+ if(apart>Math.PI/3)return false;
+ const parry=apart<=Math.PI/5&&guard.held<guardAt+parryFor&&P.cutlassBalance>=8;
+ if(!spend(parry?8:Math.ceil(16*damage))){
+  guard=null;P.cutlassBalance=0;P.cutlassBalanceUntil=P.time+1;
+  P.ui.note('Guard broken',800);return false
+ }
+ source.dodged=true;
+ if(parry){
+  source.state='rest';source.wind=0;source.open=Math.max(source.open||0,.68);
+  source.t=Math.max(source.t||0,.68);freeze=.044
+ }
+ P.sound(parry?'counter':'tap');
+ vista.stage.burst(m.x,P.ground(m.x,m.z)+3.2,m.z,parry?9:5,'#ffe5a7',6,6,.28);
+ return true
+};
+if(clock){
+ const balanceCosts=[5,6,8,6];
+ function place(rise){
+  const m=P.me();
+  let best,nearest=15;
+  for(const f of P.foes){
+   const distance=P.far(f.x,f.z)-(f.size||1);
+   if(f.state!=='under'&&!f.hidden&&distance<nearest){best=f;nearest=distance}
+  }
+  if(!rise&&best){
+   dir=Math.atan2(best.z-m.z,best.x-m.x);
+   if(nearest>4.2&&nearest<12)P.shove(Math.cos(dir)*Math.min(3,nearest-4),Math.sin(dir)*Math.min(3,nearest-4))
+  }else if(!rise&&eyes)dir=yaw-Math.PI/2;
+  P.attackAngle=Math.PI/2-dir;
+  P.facing=P.time+.53;
+  session={land:getLand(),air:clock.index===3,rise:!!rise,echo:null};
+  P.swing=.001;P.wait=.52;P.sound('swing');
+ }
+ P.cutlassStrike=rise=>{
+  if(!allowed()||P.cutlassGuard())return false;
+  if(clock.active)return clock.buffer();
+  if(P.wait>0)return false;
+  const air=jumpHeight()>1.2;
+  if(!spend(balanceCosts[air?3:0])||!clock.start(air))return false;
+  guard=null;place(rise);
+  return true
+ };
+ P.cutlassPose=()=>clock.active&&session?{index:clock.index,elapsed:clock.elapsed,air:session.air,rise:session.rise,
+  chainIn:clock.chainIn,chainOut:clock.queued,phase:clock.phase}:null;
+ function hit(index,chainIn,chainOut,echo=false){
+  const casting=session;if(!casting)return;
+  const origin=P.me(),attack=clock.attacks[index],phase=attack.impact;
+  const edges=vista.cutlassSweep?.(index,phase,{air:session.air,rise:session.rise,chainIn,chainOut});
+  if(!edges?.length)return;
+  if(echo)vista.stage.bladeEcho?.(edges);
+  let struck=false;
+  for(const target of P.foes.slice()){
+   if(target.hidden||target.state==='under'||P.far(target.x,target.z)>11+(target.size||1))continue;
+   if(!vista.cutlassReaches(origin,target,edges))continue;
+   struck=P.cutlassWound(target,index,echo)||struck;
+   if(session!==casting)return
+  }
+  if(!echo){
+   if(struck)freeze=index===2?.056:.039;
+   if(P.worn('echo'))session.echo={index,chainIn,chainOut,time:P.time+.20}
+  }
+  for(const part of P.parts)if(P.on||part.combat)part.struck?.(origin,P.attackAngle)
+ }
+ P.cutlassAdvance=dt=>{
+  if(!allowed()){P.cutlassCancel();return}
+  if((session||guard)&&(getLand()!==(session?.land??guard.land)||P.dodge)){P.cutlassCancel();return}
+  if(guard&&jumpTime)guard=null;
+  if(guard){
+   guard.held+=dt;
+   if(guard.held>=guardAt)P.facing=P.time+.1
+  }
+  if(!clock.active&&!guard)P.cutlassBalance=Math.min(100,P.cutlassBalance+dt*16);
+  if(freeze>0){freeze=Math.max(0,freeze-dt);return}
+  if(session?.echo&&P.time>=session.echo.time){
+   const e=session.echo;session.echo=null;hit(e.index,e.chainIn,e.chainOut,true)
+  }
+  if(!clock.active){if(session&&!session.echo)session=null;return}
+  if(clock.queued&&P.cutlassBalance<balanceCosts[clock.index+1])clock.queued=false;
+  const chainIn=clock.chainIn,chainOut=clock.queued;
+  for(const e of clock.advance(dt)){
+   if(e.type==='impact')hit(e.index,chainIn,chainOut);
+   if(!session)break;
+   if(e.type==='start'){spend(balanceCosts[e.index]);P.sound('swing');P.wait=.52;session.rise=false;P.facing=P.time+.53}
+   if(e.type==='finish'&&!clock.active)P.wait=0
+  }
+  P.swing=clock.active?Math.max(.001,clock.phase):0;
+  if(!clock.active&&!session?.echo)session=null
+ };
+}
+}

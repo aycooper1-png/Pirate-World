@@ -22,7 +22,11 @@ P.parts.push({combat:true,tick(dt){
   x+=dx/d*k+side*-az*k*head*.9;z+=dz/d*k+side*ax*k*head*.9
  };
  for(const [u,v,r] of list)if(Math.abs(u-m.x)<12&&Math.abs(v-m.z)<12)push(u,v,r+me);
- for(const f of P.foes)if(f.state!=='under'&&!P.airy.has(f.kind)&&f.state!=='dash'&&jumpHeight()<3)push(f.x,f.z,size(f)+me);
+ for(const f of P.foes)if(f.state!=='under'&&!P.airy.has(f.kind)&&f.state!=='dash'&&jumpHeight()<3){
+  // The arch crab has two load-bearing columns, not an invisible solid disc.
+  if(f.kind==='archcrab'){const k=f.size,rot=f.rot||0,c=Math.cos(rot),s=Math.sin(rot),z=Math.max(-1.15,Math.min(2.1,((m.x-f.x)*s+(m.z-f.z)*c)/k));for(const side of [-1,1])push(f.x+k*(side*2.85*c+z*s),f.z+k*(-side*2.85*s+z*c),k*.85+me)}
+  else push(f.x,f.z,size(f)+me)
+ }
  const l=Math.hypot(x,z),most=170*dt;
  if(l<.001)break;const k=Math.min(1,most/l);P.shove(x*k,z*k)}
  // Enemies give way to each other, to walls and to the people who live here.

@@ -47,3 +47,11 @@ changing saves, support run strike, enemy directional stagger and recovery,
 captain hit reaction, edge-following trail, contact sound and measured
 hit-stop. Verify actual model weapon clipping, turning, movement and attack
 cancellation, and phone frame time in both looks. No automatic deploy.
+
+## Rough playable · after independent GO, 27 December
+
+Status: review by Claude on #21, same review branch. Current trial base 7e22c69 with all fourteen creatures and the existing roll. Only land cutlass and the shared Guard/Roll button in this pass. Company cutter and Duelist take the retargeted sword motions and reactions. The Duelist briefly backs off after the committed stroke. The captain's airborne cut tucks the legs, the first cut follows through, and the grounded three-cut chain can buffer one input. The first motion begins when Strike is pressed. The third blow is already a heavy finish; a separately charged heavy and other weapons follow.
+
+Contact and collision sample the actual animated blade around its single game-clock contact time. The screen trail uses the same sword geometry, with a short pose hold on hits. Land and cave walls still stop damage. Guard is one button: tap hands off to the existing ground-safe roll, hold 175 ms to brace, with a short frontal parry window before ordinary blocking. The thin line below the hearts appears while Balance changes. Existing saves, cannon, tale-earned knots and wildlife logic are carried through; this adds no new power save behavior.
+
+Headless tests used the actual posed captain and combat controller in both looks for the full three-cut sequence, a wall, guarded/parried hits, guard break, roll and pause. The 504 pose and timeline cases, build, game-world checks and earlier roll/wildlife engine tests passed. The supplied `cutlass-browser-test.cjs` needs Chromium and was not run locally. Please run with `SHOTS=1 CHROME=... node cutlass-browser-test.cjs` against port 8765 and inspect both looks and sizes. Please also run `fighting-test.cjs`, `roll-test.cjs`, test a live Company cutter and Duelist under natural AI, and judge camera framing, held guard, actual edge-trail alignment, first-frame response, normal-device speed and difficulty. The new brown balance line, hit-pause amount and starting guard cost are provisional tuning. No bundled changes are on the public trial until review.

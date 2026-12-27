@@ -4,6 +4,7 @@
 const P=Play,TAU2=Math.PI*2;
 // hp, speed, reach, hurt, wind-up, rest, way of fighting. `scary` turns the music.
 const kinds=P.foeKinds={
+ rimehorn:{hp:5,v:21,r:25,d:1,w:1.42,s:2.2,ai:'charge',size:1.75},
  hound:{hp:3,v:46,r:7,d:1,w:.5,s:1.1,ai:'rush',size:1.25},boar:{hp:4,v:30,r:7,d:1,w:.8,s:1.6,ai:'charge'},cat:{hp:4,v:40,r:22,d:1,w:.55,s:1.5,ai:'pounce'},
  bull:{hp:7,v:26,r:8,d:2,w:1,s:1.8,ai:'charge',size:1.1},stag:{hp:5,v:34,r:8,d:1,w:.8,s:1.5,ai:'charge'},rat:{hp:1,v:44,r:5,d:.5,w:.35,s:.9,ai:'rush',size:1.5},
  lizard:{hp:4,v:32,r:8,d:1,w:.6,s:1.2,ai:'rush'},crab:{hp:4,v:22,r:8,d:1,w:.7,s:1.2,ai:'guard',size:1.3},spider:{hp:3,v:34,r:20,d:1,w:.5,s:1.3,ai:'pounce',scary:1},
@@ -21,10 +22,15 @@ const kinds=P.foeKinds={
  duelist:{hp:7,v:36,r:9,d:1,w:.42,s:.9,ai:'guard',man:{coat:'#2a1d3a',hair:'#d8d4cf'}},guard:{hp:5,v:28,r:8,d:1,w:.6,s:1.2,ai:'guard',man:{coat:'#8a5a22',hair:'#22182c'}},
  monk:{hp:5,v:33,r:8,d:1,w:.45,s:1,ai:'rush',man:{coat:'#c9732c',hair:'#111',body:'slender'}},hunter:{hp:4,v:36,r:40,d:1,w:.8,s:1.8,ai:'shoot',shot:'#c9ff8a',man:{coat:'#3d6a45',hair:'#5a3a26'}}
 };
+// Wildlife variants have independent tuning without changing tale enemies.
+kinds.archcrab={...kinds.crab,hp:5,w:1.05,s:1.55,size:1.8};
+kinds.dusthound={...kinds.hound,hp:4,w:.85,v:37,size:2.22};
+kinds.cliffcrow={...kinds.crow,hp:3,w:.85,s:2,size:2.3};
 let n=0;
 const slamR=f=>Math.min(21,f.k.r*f.size*.85+2);
 // spawn('hound',x,z,{name,hp,size,boss,ways:['charge','slam'],tint,look})
 P.spawn=(kind,x,z,o={})=>{
+ if(P.roam&&!P.wild.enabled)return null;
  o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));
  const k=kinds[kind];if(!k){console.warn('No such foe',kind);return P.spawn('slack',x,z,o)}
  if(!P.cave){const b=P.land(),m=P.me();if(b)for(let i=0;i<6&&islandAt(x,z)!==b;i++){x+=(m.x-x)*.4;z+=(m.z-z)*.4}}else for(let i=0;i<6&&P.cave.solid(x,z);i++){const m=P.me();x+=(m.x-x)*.35;z+=(m.z-z)*.35}
@@ -40,7 +46,7 @@ const damage=()=>(1+P.save.gear.blade*.5)*(P.worn('anchor')?1.7:1)*(P.worn('shad
 // Read the timing at the press, before the blade's travel time. Only a
 // deliberate stroke gets the opening, never a companion or an echo.
 const runs={charge:[88,.75],pounce:[70,.42],swoop:[78,.42]};
-const airy=P.airy=new Set(['crow','bat','moth','wasp','ray','jelly','wisp']);
+const airy=P.airy=new Set(['crow','cliffcrow','bat','moth','wasp','ray','jelly','wisp']);
 const radius=f=>4+f.size*1.6;
 const opening=f=>f.state==='rest'?f.open>0:
  f.attack==='drain'?f.sip>.45:
@@ -50,22 +56,25 @@ function evade(){
  P.sound('evade');
  vista.stage.burst(m.x,P.ground(m.x,m.z)+.8,m.z,18,'#53ffdb',12,3,.42)
 }
-P.strike=()=>{
- if(P.busy()||atlas)return;
+P.evade=evade;
+P.strike=(rise=false)=>{
+ if(P.busy()||atlas||book.open||P.ship?.trip)return;
+ if(P.rollBuffer?.())return;
  if(!P.land()){P.sea.fire();return}
+ if(P.cutlassStrike&&vista.cutlassSweep)return P.cutlassStrike(rise);
  if(P.wait>0)return;
  const m=P.me();let best,bd=17;
  for(const f of P.foes){if(f.state==='under')continue;const d=P.far(f.x,f.z)-f.size;if(d<bd){bd=d;best=f}}
- if(best)dir=Math.atan2(best.z-m.z,best.x-m.x);
- else if(eyes)dir=yaw-Math.PI/2;
+ if(!rise&&best)dir=Math.atan2(best.z-m.z,best.x-m.x);
+ else if(!rise&&eyes)dir=yaw-Math.PI/2;
  P.facing=P.time+.35;
  P.combo=P.time-(P.lastHit||0)<.95?(P.combo+1)%3:0;P.lastHit=P.time;
- P.swing=.001;P.wait=P.combo===2?.5:.32;P.sound('swing');
+ P.riseCut=!!rise;P.swing=.001;P.wait=P.combo===2?.5:.32;P.sound('swing');
  const face=Math.PI/2-dir,heavy=P.combo===2;
  P.attackAngle=face;
- if(best&&bd>5&&bd<13)P.shove(Math.cos(dir)*3,Math.sin(dir)*3);
+ if(!rise&&best&&bd>5&&bd<13)P.shove(Math.cos(dir)*3,Math.sin(dir)*3);
  const start=P.me();
- vista.stage.slash(start.x,start.z,face,heavy?'#ffe9a0':'#e2fbff',heavy?1.25:1,3+jumpHeight());
+ vista.stage.slash(start.x,start.z,face,heavy?'#ffe9a0':'#e2fbff',heavy?1.25:1.0,(rise?1.3:3)+jumpHeight());
  const ready=new Set(P.foes.filter(opening));
  const blows=(first=false)=>{
   for(const f of P.foes.slice()){
@@ -74,9 +83,21 @@ P.strike=()=>{
    if(d>3&&Math.abs(P.turn(face,Math.atan2(f.x-a.x,f.z-a.z)))>1.35)continue;
    P.wound(f,damage()*(heavy?1.6:1),heavy,first&&ready.has(f))
   }
-  for(const p of P.parts)p.struck?.(m,face)
+  for(const p of P.parts)if(P.on||p.combat)p.struck?.(m,face)
  };
- setTimeout(()=>blows(true),70);if(P.worn('echo'))setTimeout(()=>{if(P.busy())return;const a=P.me();vista.stage.slash(a.x,a.z,face,'#c9a8ff',1,3);blows()},330)
+ setTimeout(()=>blows(true),70);if(P.worn('echo'))setTimeout(()=>{if(P.busy()||P.dodge)return;const a=P.me();vista.stage.slash(a.x,a.z,face,'#c9a8ff',1,3);blows()},330)
+};
+P.cutlassWound=(f,index,echo)=>{
+ const hp=f.hp,heavy=index===2,old=f.state;
+ P.wound(f,damage()*(heavy?1.6:index===1?1.15:1),heavy,!echo&&opening(f));
+ if(f.hp>=hp)return false;
+ if(f.k.man){
+  const a=P.me(),side=Math.sign(P.turn(f.rot,Math.atan2(a.x-f.x,a.z-f.z)))||1;
+  f.recoil={at:P.time,side,fall:heavy&&!f.boss&&f.hp>0};
+  if(f.recoil.fall){f.state='rest';f.t=Math.max(.68,f.t);f.wind=0}
+  else if(old!=='dash'&&!f.boss){f.t=Math.max(.23,f.t)}
+ }
+ return true
 };
 P.wound=(f,d,heavy,timed=false)=>{
  if(f.hp<=0||f.safe>0)return;
@@ -89,7 +110,7 @@ P.wound=(f,d,heavy,timed=false)=>{
   d*=1.5;f.open=0;
   if(!f.boss&&f.state==='wind'){f.state='rest';f.t=.65;f.wind=0}
   if(f.attack==='drain')f.sip=0;
-  vista.stage.slash(m.x,m.z,P.attackAngle,'#fff082',1.35,1.6+jumpHeight());
+  if(!P.cutlassPose?.())vista.stage.slash(m.x,m.z,P.attackAngle,'#fff082',1.35,1.6+jumpHeight());
   vista.stage.burst(f.x,P.ground(f.x,f.z)+3,f.z,19,'#fffbc6',15,13,.54)
  }
  f.guarded=0;f.idle=0;f.sip=Math.max(0,(f.sip||0)-.7);f.hp-=d;f.hurt=1;f.safe=.12;P.calm=0;P.sound(timed?'counter':'hit');P.shake=Math.max(P.shake,heavy?.5:.25);
@@ -98,7 +119,7 @@ P.wound=(f,d,heavy,timed=false)=>{
  if(f.hp<=0){
   P.foes.splice(P.foes.indexOf(f),1);P.sound('kill');vista.stage.burst(f.x,P.ground(f.x,f.z)+2.5,f.z,f.boss?40:16,f.spark||'#fff0c8',12,10,.8);
   if(f.ai==='split'&&!f.small)for(const s of [-1,1])P.spawn(f.kind,f.x+s*5,f.z+2,{small:1,size:f.size*.62,hp:1.5,group:f.group,tint:f.tint});
-  const c=f.boss?0:Math.random()<.5?1+Math.floor(Math.random()*3):0;if(c)P.coins(c);
+  const local=f.group==='wild'&&['archcrab','dusthound','cliffcrow'].includes(f.kind);const c=f.boss?0:local?1:Math.random()<.5?1+Math.floor(Math.random()*3):0;if(c)P.coins(c);
   if(f.boss)P.shake=1.6;P.save.flags.kills=(P.save.flags.kills||0)+1;f.gone?.()
  }
 };
@@ -107,6 +128,7 @@ P.shot=(x,z,tx,tz,o={})=>{const d=Math.hypot(tx-x,tz-z)||1,v=o.v||38;P.shots.pus
 function land(f,d,r,minHeight=1.2){
  if(f.dodged||P.far(f.x,f.z)>=r)return;
  // One pass, one outcome. A landing inside the tail of the same dash is safe.
+ if(P.rollEvade?.()){f.dodged=true;f.open=Math.max(f.open||0,.58);return}
  if(jumpHeight()>minHeight){f.dodged=true;evade();return}
  return P.hurt(f.d||d,f.name||f.k.man?'You were struck down.':'Teeth and claws.',{from:f})
 }
@@ -123,13 +145,13 @@ P.move=(f,dx,dz,along=true,r=.8)=>{
  }
  return clear
 };
-P.parts.push({slow:1,tick(dt){
+P.parts.push({combat:true,slow:1,tick(dt){
  const m=P.me(),b=P.land(),hiding=P.worn('shadow')&&!walking&&P.calm>.8;
  P.foes=P.foes.filter(f=>{if(P.far(f.x,f.z)<260)return true;if(f.stay)return true;f.lost=1;return false});
  let boss=null;
  for(const f of P.foes){
   const k=f.k,d=P.far(f.x,f.z),to=Math.atan2(m.x-f.x,m.z-f.z),v=k.v*(f.quick||1);
-  f.t-=dt;f.hurt=Math.max(0,(f.hurt||0)-dt*5);f.safe=Math.max(0,(f.safe||0)-dt);f.born+=dt;f.move=0;f.swing=0;
+  f.t-=dt;f.hurt=Math.max(0,(f.hurt||0)-dt*5);f.safe=Math.max(0,(f.safe||0)-dt);f.born+=dt;f.move=0;f.swing=0;if(f.recoil&&P.time-f.recoil.at>(f.recoil.fall?.64:.31))delete f.recoil;
   if(f.boss&&d<120)boss=f;
   if(d<70&&!hiding)P.calm=Math.min(P.calm,1);
   if(f.asleep){if(d<(f.wake||16)&&!hiding){f.asleep=0;P.sound('warn')}else continue}
@@ -161,7 +183,7 @@ P.parts.push({slow:1,tick(dt){
    f.wind=Math.min(1,f.wind+dt/f.w);
    if(!runs[ai]||f.wind<.6)f.rot+=P.turn(f.rot,to)*Math.min(1,dt*(ai==='slam'?2:6));
    if(f.wind>=1){
-    f.state='rest';f.t=k.s*(f.boss?.8:1);f.wind=0;f.swing=1;
+    f.state='rest';f.t=k.s*(f.boss?.8:1);f.wind=0;f.swing=1;f.bladeAt=P.time;
     if(runs[ai]){f.state='dash';[f.v,f.t]=runs[ai];f.dash=f.rot}
     else if(['slam','burst','lurk','shoot'].includes(ai))f.open=.42;
     if(runs[ai])continue;
@@ -176,7 +198,7 @@ P.parts.push({slow:1,tick(dt){
    land(f,hurt,radius(f));
    // A missed dive flares its wings within reach instead of drifting away.
    if(f.t<=0||(ai==='swoop'&&f.dodged)){f.state='rest';f.t=k.s;f.open=lesson?.68:.42}continue}
-  if(f.state==='rest'){if(ai==='swoop'&&!f.dodged)P.move(f,Math.sin(f.rot)*v*.5*dt,Math.cos(f.rot)*v*.5*dt);if(f.t<=0)f.state=ai==='lurk'?'under':'come';continue}
+  if(f.state==='rest'){if(f.kind==='duelist'&&f.t>.50&&f.bladeAt>P.time-.25&&!f.recoil)P.move(f,-Math.sin(f.rot)*dt*9,-Math.cos(f.rot)*dt*9);if(ai==='swoop'&&!f.dodged)P.move(f,Math.sin(f.rot)*v*.5*dt,Math.cos(f.rot)*v*.5*dt);if(f.t<=0)f.state=ai==='lurk'?'under':'come';continue}
   if(f.state==='under'){
    f.hidden=true;if(d>9)go(to,v);if(f.t<-1.2&&d<13||f.t<-6){f.hidden=false;windUp()}else if(d<40&&Math.random()<dt*6)vista.stage.burst(f.x,P.ground(f.x,f.z)+.5,f.z,3,'#c9a878',4,4,.4);continue
   }
@@ -191,10 +213,11 @@ P.parts.push({slow:1,tick(dt){
  }
  P.ui.bar(boss?boss.name||'':null,boss?boss.hp/boss.max:0);
  for(const s of P.shots){s.t-=dt;const n=Math.max(1,Math.ceil(Math.hypot(s.vx,s.vz)*dt/.5)),at=s.y<2.2?1:s.y<3.7?2:s.y<5.2?4:0;// above head height nothing is in the way
- 
+
   for(let i=0;i<n&&s.t>0;i++){s.x+=s.vx*dt/n;s.z+=s.vz*dt/n;if(P.cave?P.cave.solid(s.x,s.z):vista.solid?.(s.x,s.z,.3,at)){s.t=0;P.sound('tap');vista.stage.burst(s.x,P.ground(s.x,s.z)+s.y,s.z,5,s.tint,5,4,.3)}}
   if(P.far(s.x,s.z)<s.r&&s.t>0){
-   if(!s.evaded&&jumpHeight()<s.y-.4){s.t=0;P.hurt(s.d,'Shot down.',{air:1})}
+   if(!s.evaded&&P.rollEvade?.()){s.evaded=true;s.t=0}
+   else if(!s.evaded&&jumpHeight()<s.y-.4){s.t=0;P.hurt(s.d,'Shot down.',{air:1})}
    else if(!s.evaded){s.evaded=true;evade()}
   }
   if(!s.evaded&&P.swing>0&&P.far(s.x,s.z)<7&&s.t>0&&!s.big){s.t=0;P.sound('tap');vista.stage.burst(s.x,P.ground(s.x,s.z)+3,s.z,5,s.tint,5,4,.3)}}
@@ -206,10 +229,14 @@ P.parts.push({slow:1,tick(dt){
    &&(1-f.wind)*f.w+Math.max(0,along-radius(f))/runs.swoop[0]<.47
  });
  $('jump').classList.toggle('evade',cue);
+ $('roll')?.classList.toggle('evade',cue);
+ if(cue&&!P.save.shown.roll){P.save.shown.roll=1;P.ui.note('Roll as the blow comes, then strike as you rise.')}
  $('hit').classList.toggle('counter',!cue&&P.wait<=0&&P.foes.some(f=>opening(f)&&P.far(f.x,f.z)-f.size<12))
 },draw(list){
  for(const f of P.foes){
   const g=Math.min(1,f.born*3),o={id:f.id,kind:f.k.man?'person':f.kind,x:f.x,z:f.z,rot:f.rot,size:f.size*g,tint:f.tint,tint2:f.tint2,eye:f.eye,look:f.look,move:f.move,attack:f.attack,open:f.open,wind:f.wind,hurt:f.hurt,swing:f.swing,hidden:f.hidden};
+  if(f.kind==='cutter'||f.kind==='duelist'){o.cutlass=f.kind;o.bladeTime=P.time-(f.bladeAt??-Infinity)}
+  if(f.recoil)o.recoil={time:P.time-f.recoil.at,side:f.recoil.side,fall:f.recoil.fall};
   list.push(o);
   const ai=f.attack||f.ai;
   if(f.wind>0&&ai!=='drain'){
