@@ -1,7 +1,8 @@
 import {copperLight} from './copper-light.js';
 import {bladeContact} from './combat-contact.js';
-import {ATTACKS,combatPose,combatBlade,cutlassGuardPose,cutlassReaction} from './combat-pose.js';
+import {ATTACKS,weaponAttacks,combatPose,combatBlade,combatBlades,weaponHoldPose,cutlassGuardPose,cutlassReaction} from './combat-pose.js';
 import {AttackTimeline} from './combat-timeline.js';
+import {WEAPONS,weaponProfile} from './weapon-data.js';
 import {rollPose,prepareRollPose} from './roll-pose.js';
 import {createLightControls,createSpeedMeter} from './light-controls.js';
 import {shadowOffset} from './light-math.js';
@@ -1539,7 +1540,8 @@ function rainfall(scene){
   uniforms.clock.value=time;uniforms.force.value=force
  }
 }
-window.pirateCutlassClock=()=>Object.assign(new AttackTimeline(),{attacks:ATTACKS});
+window.pirateCutlassClock=()=>new AttackTimeline();
+window.pirateWeapons={profiles:WEAPONS,profile:weaponProfile,attacks:weaponAttacks};
 window.makeVista=function(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
  lighting.setMode('balanced');
@@ -1737,20 +1739,20 @@ window.makeVista=function(canvas){
  function cutlassLook(){
   const pose=Play.cutlassPose?.();
   if(pose){combatPose(hero.group,pose.index,pose.elapsed,{...pose,running:walking});return}
-  if(Play.cutlassGuard?.()){cutlassGuardPose(hero.group);return}
+  if(Play.cutlassGuard?.()){cutlassGuardPose(hero.group);weaponHoldPose(hero.group,Play.weaponId?.());return}
   const flinch=Play.cutlassFlinch;
   if(flinch&&Play.time-flinch.at<.31)cutlassReaction(hero.group,Play.time-flinch.at,false,flinch.side)
  }
  render.cutlassSweep=(index,phase,flags)=>{
-  const attack=ATTACKS[index],m=Play.me(),g=hero.group,base=Play.ground(m.x,m.z)+jumpHeight(),edges=[];
+  const weapon=flags.weapon||Play.weaponId?.()||'cutlass',attack=weaponAttacks(weapon)[index],m=Play.me(),g=hero.group,base=Play.ground(m.x,m.z)+jumpHeight(),edges=[];
   for(const f of [-.13,-.065,0,.065,.13]){
    g.position.set(m.x,base,m.z);g.rotation.set(0,Play.attackAngle,0);
    g.userData.tick(Play.time,walking,gait,groundSpeed);
    if(combatPose(g,index,attack.seconds*clamp(phase+f,0,1),{...flags,running:walking})){
-    const edge=combatBlade(g);if(edge)edges.push(edge)
+    edges.push(...combatBlades(g,weapon))
    }
   }
-  return edges
+  return edges.sort((a,b)=>a.side.localeCompare(b.side));
  };
  render.cutlassReaches=(m,foe,edges)=>bladeContact(m,foe,edges,
   (x,z)=>Play.cave?Play.cave.solid(x,z):render.solid(x,z,.23),Play.ground,Play.airy?.has(foe.kind));

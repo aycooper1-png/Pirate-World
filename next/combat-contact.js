@@ -14,5 +14,5 @@ export function bladeContact(origin, foe, edges, blocked, ground, flying) {
   return Math.hypot(foe.x-a.x-dx*t,foe.z-a.z-dz*t)<=radius&&
     y>=floor+rise-.5&&y<=floor+rise+radius*1.65+3.1
  }
- return edges.some((o,i)=>meets(o.base,o.tip)||i&&meets(edges[i-1].tip,o.tip))
+ return edges.some((o,i)=>meets(o.base,o.tip)||i&&(edges[i-1].side??'+')===(o.side??'+')&&meets(edges[i-1].tip,o.tip))
 }

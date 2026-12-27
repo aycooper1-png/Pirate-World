@@ -1,4 +1,5 @@
-import {combatBlade,cutlassReaction,opponentCutlassPose} from '../combat-pose.js';
+import {combatBlade,combatBlades,weaponHoldPose,cutlassReaction,opponentCutlassPose} from '../combat-pose.js';
+import {weaponProfile} from '../weapon-data.js';
 // The actors, props and effects of the adventure. The logic (plain scripts in
 // this folder) describes what is on stage as a list; this file draws it.
 // An entry: {id, kind, x, z, lift, rot, size, tint, tint2, move, wind, hurt, fade, look}
@@ -105,6 +106,12 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
  }
  const cutlass=(()=>{const B=new Batch();B.part('box','#dfe9f2',0,0,1.7,.09,.34,3);B.part('cone','#dfe9f2',0,.1,3.3,.05,.7,.17);B.part('box','#ffc64f',0,0,.15,.6,.5,.14);B.part('cylinder','#6a3026',0,0,-.3,.12,.12,.8);return B})();
  const blade=()=>{const m=cutlass.finish();m.castShadow=false;return m};
+ // Two original short leaf-point blades with brass knuckles; the greatblade
+ // is a broad forged slab with a longer two-handed hilt and a diamond fuller.
+ const twins=(()=>{const B=new Batch();B.part('box','#93cbda',0,0,1.53,.11,.38,2.7);B.part('cone','#bde9ed',0,.04,3.15,.07,.55,.29);B.part('box','#e3ae52',0,0,.13,.52,.52,.19);B.part('cylinder','#392e42',0,0,-.28,.12,.12,.75);B.part('round','#d9a246',0,0,-.64,.16,.16,.16);return B})();
+ const great=(()=>{const B=new Batch();B.part('box','#b7c8ca',0,0,1.50,.15,.60,2.86);B.part('box','#6b909b',-.08,0,1.47,.021,.15,2.65);B.part('box','#e8e9d7',.08,0,1.47,.023,.15,2.65);B.part('cone','#dce3dc',0,.03,3.12,.10,.65,.44);B.part('box','#d9b269',0,0,.06,.67,.87,.19);B.part('cylinder','#352b32',0,0,-.40,.16,.16,1.03);B.part('round','#d9b269',0,0,-.91,.21,.22,.21);return B})();
+ function weaponMesh(id){const g=(id==='greatblade'?great:id==='twins'?twins:cutlass).finish();g.castShadow=false;const scale=weaponProfile(id).scale;g.scale.set(scale[0]*1.05,scale[1]*1.05,scale[2]);g.visible=false;return g}
+
  function buildPerson(o){
   const L=o.look||{},b=L.home||{id:3,culture:'colonial',tradition:'',biome:''},i=L.seed??7;
   let g;
@@ -207,7 +214,11 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
     if(d.move)d.move(u,u*8,move*.48);
     if(d.gesture)d.gesture.value=wind?1.6+wind:o.talk?.7+.5*sin(t*4):.3;
     if(d.blink)d.blink.value=max(0,.95-abs((u%4)-2)*11);
-    const w=g.userData.sword;if(w){w.rotation.x=-.5-wind*(o.attack==='guard'?.65:1.5)+(o.swing||0)*2.1;w.rotation.y=(o.swing||0)*.8-(o.attack==='guard'?wind*1.6:0)}
+    const w=g.userData.sword;if(w){w.rotation.x=-.5-wind*(o.attack==='guard'?.65:1.5)+(o.swing||0)*2.1;w.rotation.y=(o.swing||0)*.8-(o.attack==='guard'?wind*1.6:0);
+     if(o.fighting==='reckless'){w.rotation.z=-.45-.5*wind;w.rotation.y-=Math.sin(u*4)*.23;g.rotation.x-=.16*wind}
+     if(o.fighting==='weight'){w.scale.set(1.55,1.2,1.42);w.rotation.x=-.65-2.1*wind+2.8*(o.swing||0);g.rotation.x+=.09*wind}
+     if(o.fighting==='sentinel'){w.rotation.z=.62*wind;w.rotation.x=-.35-.62*wind+1.74*(o.swing||0);w.rotation.y=-1.0*wind+.1*(o.swing||0)}
+    }
    }
    if(a.beam){const c=play0(),k=c?max(.12,min(1,(hypot(c.x-o.x,c.z-o.z)-16)/60)):1;a.beam.material.opacity=(.2+.1*sin(t*3))*k;a.ring.scale.setScalar(1+.2*sin(t*3));a.beam.visible=!below}
    if(a.mark){g.scale.set(o.size,1,o.size);a.mark.scale.setScalar(max(.02,o.fill||0))}
@@ -260,67 +271,62 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   g.position.set(x,(below?0:height(x,z))+lift,z);group.add(g);arcs.push({g,m,t:.2})
  }
  const grip=new T.Quaternion(),sweep=new T.Euler();
- const heroBlade=blade();heroBlade.visible=false;heroBlade.scale.setScalar(1.05);
- // The skinned captain holds it in the hand bone; the carved one on the body.
- // A newly dressed captain is a new figure, and gets the blade back.
- let bones,held;
- function arm(){if(held===hero.group)return;held=hero.group;bones=held.userData.bones;(bones?.['hand+']||held).add(heroBlade);if(bones?.['hand+'])heroBlade.position.set(.03,-.2,.1)}
- // Six blade edges, one pooled strip. It is left behind in the world and
- // fades instead of tracking the captain like the old ring.
- const bladeEdges=[],edgePos=new Float32Array(5*18),edgeGeo=new T.BufferGeometry();
- const edgeAttr=new T.BufferAttribute(edgePos,3).setUsage(T.DynamicDrawUsage);
- edgeGeo.setAttribute('position',edgeAttr);
- const edgeMat=glow('#d9f5ff',.35);
- edgeMat.depthTest=true;
- const edgeMesh=new T.Mesh(edgeGeo,edgeMat);
- edgeMesh.frustumCulled=false;edgeMesh.visible=false;group.add(edgeMesh);
+ // Reuse exactly four blade meshes; never recreate them every swing.
+ let heroBlade=weaponMesh('cutlass'),held,bones,heldWeapon='cutlass';
+ const twinRight=weaponMesh('twins'),twinLeft=weaponMesh('twins'),greatblade=weaponMesh('greatblade'),defaultBlade=heroBlade;
+ const meshes=[defaultBlade,twinRight,twinLeft,greatblade];
+ function arm(id){
+  if(held===hero.group&&heldWeapon===id)return;
+  held=hero.group;heldWeapon=id;bones=held.userData.bones;
+  for(const g of meshes){g.visible=false;g.removeFromParent()}
+  heroBlade=id==='greatblade'?greatblade:id==='twins'?twinRight:defaultBlade;
+  (bones?.['hand+']||held).add(heroBlade);if(bones?.['hand+'])heroBlade.position.set(.03,-.2,.1);
+  if(id==='twins'){(bones?.['hand-']||held).add(twinLeft);twinLeft.position.set(-.03,-.2,.1)}
+ }
+ function newTrail(color){
+  const entries=[],pos=new Float32Array(5*18),geo=new T.BufferGeometry(),attr=new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage),mat=glow(color,.35);
+  geo.setAttribute('position',attr);mat.depthTest=true;const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;mesh.visible=false;group.add(mesh);return {entries,pos,geo,attr,mat,mesh}
+ }
+ const trails={'+':newTrail('#d9f5ff'),'-':newTrail('#f0c68a')};
  let previousAttack=null;
  function writeTrail(t){
-  while(bladeEdges.length&&t-bladeEdges[0].time>.11)bladeEdges.shift();
-  let n=0;
-  for(let i=1;i<bladeEdges.length;i++){
-   const a=bladeEdges[i-1],b=bladeEdges[i];
-   for(const p of [a.base,a.tip,b.tip,a.base,b.tip,b.base]){
-    edgePos[n++]=p.x;edgePos[n++]=p.y;edgePos[n++]=p.z
-   }
+  for(const {entries,pos,geo,attr,mat,mesh} of Object.values(trails)){
+   while(entries.length&&t-entries[0].time>.11)entries.shift();let n=0;
+   for(let i=1;i<entries.length;i++){const a=entries[i-1],b=entries[i];for(const p of [a.base,a.tip,b.tip,a.base,b.tip,b.base]){pos[n++]=p.x;pos[n++]=p.y;pos[n++]=p.z}}
+   geo.setDrawRange(0,n/3);attr.needsUpdate=true;mesh.visible=n>0;mat.opacity=max(0,.48*(1-(t-(entries.at(-1)?.time??t))/.11))
   }
-  edgeGeo.setDrawRange(0,n/3);edgeAttr.needsUpdate=true;edgeMesh.visible=n>0;
-  edgeMat.opacity=max(0,.48*(1-(t-(bladeEdges.at(-1)?.time??t))/.11))
  }
- function swordTrail(pose){
-  const time=Play.time;
-  if(pose&&pose.phase>.25&&pose.phase<.87){
-   if(previousAttack!==pose.index)bladeEdges.length=0;
-   const edge=combatBlade(hero.group),last=bladeEdges.at(-1);
-   if(edge&&(!last||time-last.time>.012&&edge.tip.distanceTo(last.tip)>.07)){
-    bladeEdges.push({...edge,time});if(bladeEdges.length>6)bladeEdges.shift()
+ function clearTrails(){for(const t of Object.values(trails))t.entries.length=0}
+ function swordTrail(pose,weapon){
+  const time=Play.time,key=pose?weapon+':'+pose.index:null;
+  if(pose&&pose.phase>.22&&pose.phase<.89){
+   if(previousAttack!==key)clearTrails();
+   for(const edge of combatBlades(hero.group,weapon)){
+    const entries=trails[edge.side].entries,last=entries.at(-1);
+    if(!last||time-last.time>.012&&edge.tip.distanceTo(last.tip)>.07){entries.push({...edge,time});if(entries.length>6)entries.shift()}
    }
-   previousAttack=pose.index
+   previousAttack=key
   }else if(!pose)previousAttack=null;
   writeTrail(time)
  }
  function bladeEcho(edges){
-  if(!edges?.length)return;
-  bladeEdges.length=0;
-  for(const edge of edges.slice(-6))bladeEdges.push({...edge,time:Play.time});
-  writeTrail(Play.time)
+  if(!edges?.length)return;clearTrails();
+  for(const side of ['+','-'])for(const edge of edges.filter(e=>(e.side||'+')===side).slice(-6))trails[side].entries.push({...edge,time:Play.time});writeTrail(Play.time)
  }
  function sword(show,swing,roll){
-  arm();
-  const pose=Play.cutlassPose?.();swordTrail(pose);
-  heroBlade.visible=show;if(!show)return;
+  const pose=Play.cutlassPose?.(),weapon=pose?.weapon||Play.weaponId?.()||'cutlass';arm(weapon);swordTrail(pose,weapon);
+  heroBlade.visible=show;twinLeft.visible=show&&weapon==='twins';if(!show)return;
   const k=max(0,min(1,swing)),up=sin(k*PI);
   if(bones?.['hand+']){
-   if(roll){heroBlade.rotation.set(-Math.PI/2,0,-.15);return}
-   if(pose||Play.cutlassGuard?.()){heroBlade.rotation.set(0,0,0);return}
+   if(roll){heroBlade.rotation.set(-Math.PI/2,0,-.15);twinLeft.rotation.set(-Math.PI/2,0,.15);return}
+   if(pose||Play.cutlassGuard?.()){heroBlade.rotation.set(0,0,0);twinLeft.rotation.set(0,0,0);return}
+   if(weapon==='greatblade'){heroBlade.rotation.set(0,0,0);weaponHoldPose(held,weapon);return}
+   if(weapon==='twins'){heroBlade.rotation.set(.75,0,0);twinLeft.rotation.set(.75,0,0);return}
    heroBlade.rotation.set(k?-.1:.75,0,0);
    if(k){bones['upper+'].rotation.set(-1.5-.5*up,.9-2.3*k,.25,'YXZ');bones['forearm+'].rotation.set(-.25*(1-k),0,0);bones.chest.rotation.y+=.5-k;
-    // Cancel the wrist and elbow tilt so the blade sweeps through local +Z.
-    bones['hand+'].getWorldQuaternion(grip).invert();
-    heroBlade.quaternion.copy(grip).multiply(held.quaternion).multiply(
-     grip.setFromEuler(sweep.set(Play.riseCut?1.05-2.0*k:.34*(k-.5),1.04-2.08*k,0,'YXZ')))
+    bones['hand+'].getWorldQuaternion(grip).invert();heroBlade.quaternion.copy(grip).multiply(held.quaternion).multiply(grip.setFromEuler(sweep.set(Play.riseCut?1.05-2.0*k:.34*(k-.5),1.04-2.08*k,0,'YXZ')))
    }
-  }else{heroBlade.position.set(1.05-1.7*k,2.95+.6*up,.45+.9*up);heroBlade.rotation.set(k?.1:-.62,k?1.5-3*k:.12,0,'YXZ')}
+  }else{heroBlade.position.set(1.05-1.7*k,2.95+.6*up,.45+.9*up);heroBlade.rotation.set(k?.1:-.62,k?1.5-3*k:.12,0,'YXZ');if(weapon==='twins'){twinLeft.position.set(-1.05,2.95,.45);twinLeft.rotation.set(-.2,0,0)}}
  }
  function tick(t){
   const dt=min(.05,max(0,t-pt));pt=t;
