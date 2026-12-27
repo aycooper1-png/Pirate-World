@@ -1,0 +1,284 @@
+// Crownback pose study. The captain's normal mesh and the quadruped are different rigs.
+import {
+  Group, Mesh, MeshStandardMaterial, SphereGeometry, Color, Vector3,
+  Float32BufferAttribute
+} from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+
+const tau = 2 * Math.PI;
+const up = new Vector3(0, 1, 0);
+const pelt = '#713529';
+const rust = '#9e4c30';
+const warm = '#b85d3a';
+const dark = '#392027';
+const ivory = '#e7c9a6';
+const rose = '#965663';
+const point = (x, y, z) => new Vector3(x, y, z);
+const smooth = (a, b, x) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+function furMaterial(painted) {
+  return new MeshStandardMaterial({vertexColors: true, roughness: .89, flatShading: painted});
+}
+
+function part(center, size, shade, painted, {grain = .025, slant = 0, taper = 0, twist = 0} = {}) {
+  const small = Math.min(...size) < .55;
+  const medium = Math.max(...size) < 1.80;
+  const segments = small ? 8 : medium ? 12 : painted ? 14 : 18;
+  const rings = small ? 5 : medium ? 7 : painted ? 9 : 12;
+  const geom = new SphereGeometry(1, segments, rings);
+  const pos = geom.attributes.position;
+  const colors = [];
+  const base = new Color(shade);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const fuzz = Math.sin(x * 13 + y * 9) * Math.cos(z * 15 - y * 11);
+    const volume = 1 + fuzz * grain, tip = 1 - taper * Math.max(0, (y + 1) / 2);
+    pos.setXYZ(i, x * volume * tip, y * volume, z * volume * tip);
+    const c = base.clone().multiplyScalar(.92 + .13 * y + .10 * fuzz);
+    colors.push(c.r, c.g, c.b);
+  }
+  geom.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  geom.computeVertexNormals();
+  geom.scale(...size).rotateZ(slant).rotateX(twist).translate(...center);
+  return geom;
+}
+
+function skin(parent, mat, painted, specs) {
+  const parts = specs.map(([center, size, color, flags]) => part(center, size, color, painted, flags));
+  const geometry = mergeGeometries(parts);
+  for (const p of parts) p.dispose();
+  const mesh = new Mesh(geometry, mat);
+  parent.add(mesh);
+  return mesh;
+}
+
+export function addCrownbackHybrid(figure, painted) {
+  const bones = figure.userData.bones, mat = furMaterial(painted), fur = [];
+  const scale = figure.scale.clone(), changed = new Map();
+  const shape = (bone, x, y, z) => { changed.set(bone, {original: bone.scale.clone(), to: point(x,y,z)}); };
+  function add(bone, specs) { fur.push(skin(bone, mat, painted, specs)); }
+  add(bones.chest, [
+    [[0, 1.02, -.12], [1.13, .84, .62], pelt],
+    [[-.76, 1.18, -.13], [.81, .71, .59], rust, {slant: -.44}],
+    [[.76, 1.18, -.13], [.81, .71, .59], rust, {slant: .44}],
+    [[-.39, 1.14, .39], [.44, .48, .22], warm],
+    [[.39, 1.14, .39], [.44, .48, .22], warm],
+    // Ragged collar, the ends of the pointed clumps project beyond the coat.
+    ...[-1,1].flatMap(k => [0,1,2,3].map(i=>[[k*(.55+i*.13),1.43-i*.15,-.28], [.24,.65,.28], i%2?dark:rust, {taper:.88,slant:-k*(.65+i*.24),grain:.09}]))
+  ]);
+  for (const side of [-1, 1]) {
+    const sign = side < 0 ? '-' : '+', upper=bones['upper'+sign], fore=bones['forearm'+sign], hand=bones['hand'+sign];
+    shape(upper,1.04,1.24,1.12);shape(fore,1.02,1.17,1.05);
+    add(upper, [
+      [[side * .22, -.15, -.02], [.66, .67, .53], rust],
+      [[side * .26, -.48, -.09], [.53, .45, .46], pelt],
+      [[side * .45, -.23, -.22], [.30, .72, .32], dark, {slant: side * .51,taper:.84}],
+      [[side * .53, -.42, .02], [.23, .52, .20], warm, {taper:.92,slant: side * .9}]
+    ]);
+    add(fore, [
+      [[side * .10, -.24, .03], [.53, .67, .43], pelt],
+      [[side * .19, -.56, .11], [.45, .44, .38], rust],
+      ...[0,1,2].map(i=>[[side*(.33+i*.08),-.35-i*.13,-.24+i*.12],[.21,.48,.24],i%2?dark:rust,{taper:.9,slant:side*(1.35+i*.12),grain:.10}])
+    ]);
+    add(hand,[
+      [[side*.02,-.17,.05],[.40,.45,.33],dark],
+      [[0,-.12,.29],[.27,.27,.11],rose],
+      ...[0,1,2,3].map(i=>[[(i-1.5)*.18,-.46,.13],[.083,.28,.10],ivory,{taper:.8,slant:Math.PI,grain:0}])
+    ]);
+  }
+  // Keep the captain's eyes and familiar hat; face becomes a shaded bear muzzle
+  // and the forehead gains longer, sharp ivory crests under the smaller hat.
+  shape(bones.head,.94,.98,.94);
+  add(bones.head, [
+    [[-.36, .46, .50], [.31, .085, .11], ivory, {grain: 0, slant: -.21}],
+    [[.36, .46, .50], [.31, .085, .11], ivory, {grain: 0, slant: .21}],
+    [[0,.02,.51],[.38,.24,.27],pelt],
+    [[0,.14,.72],[.26,.13,.16],dark,{grain:0}],
+    [[-.53, .23, -.01], [.25, .38, .25], rust, {slant: -.23}],
+    [[.53, .23, -.01], [.25, .38, .25], rust, {slant: .23}],
+    ...[-1,1].flatMap(k=>[0,1].map(i=>[[k*(.53+i*.07),.12-i*.17,.07],[.17,.44,.21],i?dark:rust,{taper:.90,slant:k*2.32}]))
+  ]);
+  function show(value){
+    for(const mesh of fur)mesh.visible=value;
+    figure.scale.copy(scale);if(value)figure.scale.multiply(point(1.22,1.17,1.14));
+    for(const [bone,s] of changed){bone.scale.copy(s.original);if(value)bone.scale.multiply(s.to)}
+  }
+  show(true);
+  return {show,fur};
+}
+
+function buildLeg(root, mat, painted, front, side) {
+  const upper = skin(root, mat, painted, [
+    [[0, 0, 0], [front ? 2.18 : 1.98, 1, 2.27], front ? rust : pelt],
+    [[side * .66, .22, -.27], [1.09, .82, 1.32], dark],
+    [[side*.91,.1,-.21],[.67,.89,.8],rust,{taper:.87,slant:side*2.15,grain:.09}]
+  ]);
+  const lower = skin(root, mat, painted, [
+    [[0, .03, 0], [1.54, 1, 1.49], dark],
+    [[side * .24, .38, -.16], [1.23, .61, 1.16], pelt]
+  ]);
+  const paw = new Group();
+  root.add(paw);
+  const details = [
+    [[0, .45, .12], [1.58, .65, 1.97], dark],
+    [[0, .18, .27], [1.05, .20, 1.33], rose]
+  ];
+  for (let i = 0; i < 4; i++) {
+    const x = (i - 1.5) * .67;
+    const z = 1.56 - Math.abs(i - 1.5) * .16;
+    details.push([[x, .28, z], [.38, .31, .57], pelt],
+      [[x, .23, z + .32], [.16, .16, .46], ivory, {grain: 0}]);
+  }
+  const sole = skin(paw, mat, painted, details).geometry;
+  sole.computeBoundingBox();
+  sole.translate(0, -sole.boundingBox.min.y, 0);
+  return {upper, lower, paw, front, side};
+}
+
+function stretch(mesh, a, b, overlap = .63) {
+  const span = b.clone().sub(a);
+  mesh.position.copy(a).lerp(b, .5);
+  mesh.scale.y = span.length() * overlap;
+  mesh.quaternion.setFromUnitVectors(up, span.normalize());
+}
+
+export function makeCrownback(painted) {
+  const group = new Group(), back = new Group(), head = new Group();
+  const mat = furMaterial(painted);
+  group.add(back);
+  back.add(head);
+  head.position.set(0, 4.13, 8.05);
+  const body = [
+    [[0, 1.18, -.6], [3.85, 3.53, 6.50], pelt],
+    [[0, 2.43, 4.4], [4.82, 4.97, 5.74], rust],
+    [[0, .2, 5.2], [3.83, 3.51, 4.31], '#603128'],
+    [[0, 4.62, 3.61], [3.52, 3.02, 4.13], warm, {grain: .07}],
+    [[0, 3.40, 6.71], [3.49, 3.09, 4.05], pelt],
+    [[0, -.82, 2.1], [2.81, 2.35, 4.38], dark],
+    [[0, 2.0, -6.32], [1.40, 1.32, 1.55], dark]
+  ];
+  for (const side of [-1, 1]) {
+    // Fur tips sit on the edge of an otherwise smooth continuous body. Long,
+    // swept neck clumps, dangling belly, ragged haunch, never round flank lumps.
+    for(let i=0;i<6;i++) body.push([[side*(3.22+i*.13),4.55-i*.53,7.16-i*.74],
+       [.71,1.38,.81],i%2?rust:warm,{slant:side*(-.92-i*.15),taper:.93,grain:.10}]);
+    for(let i=0;i<7;i++) body.push([[side*(2.65+.16*Math.sin(i)), -1.57,4.5-i*1.43],
+       [.51,.88,.67],i%2?pelt:dark,{slant:Math.PI+side*.24,taper:.95,grain:.075}]);
+    for(let i=0;i<4;i++)body.push([[side*3.0,.18+i*.45,-5.9-i*.28],
+       [.73,1.10,.66],i%2?pelt:rust,{slant:side*(-1.4-i*.2),twist:-.4,taper:.92,grain:.09}]);
+  }
+  skin(back, mat, painted, body);
+  const face = [
+    [[0, 0, 0], [2.96, 2.57, 3.10], pelt],
+    [[0, 1.15, .83], [2.74, 1.76, 2.44], rust],
+    [[0, -.78, 2.27], [1.78, 1.10, 2.09], '#c49268'],
+    [[0, -.45, 3.77], [1.30, .65, .77], '#271c24', {grain: .014}],
+    [[0, -.89, 2.64], [1.38, .24, 1.60], '#261a20'],
+    [[0,-1.03,2.65],[1.26,.18,1.36],'#3e2029']
+  ];
+  for (const side of [-1, 1]) {
+    face.push(
+      [[side * 2.10, 2.16, -1.00], [.86, .90, .51], dark],
+      [[side * 2.14, 2.17, -.64], [.53, .54, .23], rose],
+      [[side * 1.49, .35, 2.11], [.66, .38, .75], dark],
+      [[side * 1.42, .40, 2.66], [.32, .22, .19], '#ffd486', {grain: 0}],
+      [[side * 1.42, .40, 2.79], [.13, .155, .091], '#231a28', {grain: 0}],
+      [[side * .97, 1.16, 2.58], [1.29, .36, .55], ivory, {slant: side * -.39}],
+      [[side * 2.08, -.50, 1.17], [.76, 1.24, 1.42], '#a44c33', {slant: side * 2.45,taper:.8}],
+      [[side * .92,-1.17,3.31],[.26,.58,.26],ivory,{taper:.82,slant:Math.PI,grain:0}],
+      [[side * .42,-1.14,3.38],[.19,.33,.21],ivory,{taper:.78,slant:Math.PI,grain:0}]
+    );
+  }
+  skin(head, mat, painted, face);
+  const jaw = new Group();
+  head.add(jaw);
+  jaw.position.set(0, -1.02, .68);
+  skin(jaw, mat, painted, [
+    [[0, -.21, 1.40], [1.59, .66, 1.99], dark],
+    [[0, .17, 1.54], [1.09, .15, 1.42], rose],
+    [[0,.32,2.22],[.74,.19,.77],'#c47c83'],
+    [[-.93, .31, 2.36], [.24, .41, .24], ivory],
+    [[.93, .31, 2.36], [.24, .41, .24], ivory]
+  ]);
+
+  const legs = [];
+  for (const front of [false, true]) for (const side of [-1, 1]) {
+    legs.push(buildLeg(group, mat, painted, front, side));
+  }
+  return {group, back, head, jaw, legs};
+}
+
+export const crownbackGait = Object.freeze({stride: 12, stance: .64});
+export const roarContact = .76;
+
+// Walk is a four-beat bear gait. On the floor, paw sweep cancels root travel exactly.
+// Pose positions are local to the actor; gameplay can solve the floor samples later.
+export function poseCrownback(bear, motion, phase) {
+  if (!Number.isFinite(phase)) throw new TypeError('Crownback phase must be finite');
+  const {back, head, jaw, legs} = bear;
+  const roar = motion === 'roar';
+  const stride = crownbackGait.stride, stance = crownbackGait.stance;
+  const clock = ((phase % 1) + 1) % 1;
+  const t = Math.max(0, Math.min(1, phase));
+  const rear = roar ? smooth(.04, .36, t) * (1 - smooth(.54, roarContact, t)) : 0;
+  const impact = roar ? smooth(.58, roarContact, t) * (1 - smooth(roarContact, 1, t)) : 0;
+  back.position.set(0, 10.55 + .7 * rear - .55 * impact + (roar ? 0 : .31 * Math.sin(clock * tau * 2)), 0);
+  back.rotation.set(-1.03 * rear, 0, roar ? 0 : .035 * Math.sin(clock * tau));
+  back.updateMatrix();
+  head.rotation.set(.30 * rear + .13 * impact, roar ? 0 : .05 * Math.sin(clock * tau), 0);
+  jaw.rotation.x = .67 * rear + .24 * impact;
+  for (const leg of legs) {
+    const {front, side, paw, upper, lower} = leg;
+    const phaseOffset = front ? (side < 0 ? .27 : .77) : (side < 0 ? 0 : .5);
+    const step = (clock + phaseOffset) % 1;
+    const planted = step < stance;
+    const swing = (step - stance) / (1 - stance);
+    const tangent = -(1 - stance) * swing * (1 - swing) * (1 - 2 * swing);
+    const footZ = planted
+      ? stride * (stance / 2 - step)
+      : stride * (stance * (-.5 + smooth(0, 1, swing)) + tangent);
+    const footY = planted ? 0 : 1.8 * Math.sin(Math.PI * swing) ** 2;
+    const hip = point(side * (front ? 3.11 : 2.72), front ? 1.50 : -.15, front ? 4.4 : -4.0);
+    hip.applyMatrix4(back.matrix);
+    const z = front ? 5.55 : -4.45;
+    const lifted = roar && front && rear > 0;
+    const foot = point(side * (front ? 3.47 : 3.05),
+      roar ? front ? rear * (hip.y - 5.3) : 0 : footY,
+      z + (roar ? front ? 1.35 * rear : 0 : footZ));
+    const knee = hip.clone().lerp(foot, .66);
+    knee.x += side * (front ? .61 : .89);
+    knee.z += front ? -1.21 : 1.66;
+    const ankle = foot.clone().add(point(0, 1.05, -.15));
+    stretch(upper, hip, knee);
+    stretch(lower, knee, ankle, .49);
+    paw.position.copy(foot);
+    paw.rotation.set(lifted ? -.30 * rear : 0, side * .045, 0);
+    leg.planted = roar ? !lifted : planted;
+  }
+  return bear;
+}
+
+const sample = new Vector3();
+export function crownbackBounds(group) {
+  group.updateMatrixWorld(true);
+  let minY = Infinity, maxY = -Infinity, minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity, vertices = 0, triangles = 0;
+  group.traverse(mesh => {
+    if (!mesh.isMesh || !mesh.visible) return;
+    if (mesh.isSkinnedMesh) mesh.skeleton.update();
+    const count = mesh.geometry.attributes.position.count;
+    for (let i = 0; i < count; i++) {
+      mesh.getVertexPosition(i, sample).applyMatrix4(mesh.matrixWorld);
+      if (![sample.x, sample.y, sample.z].every(Number.isFinite)) throw new Error('Nonfinite Crownback vertex');
+      minX=Math.min(minX,sample.x);maxX=Math.max(maxX,sample.x);minZ=Math.min(minZ,sample.z);maxZ=Math.max(maxZ,sample.z);
+      minY = Math.min(minY, sample.y);
+      maxY = Math.max(maxY, sample.y);
+    }
+    vertices += count;
+    triangles += (mesh.geometry.index?.count ?? count) / 3;
+  });
+  return {minY,maxY,minX,maxX,minZ,maxZ,vertices,triangles};
+}
+
