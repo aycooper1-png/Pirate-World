@@ -60,6 +60,7 @@ const C=St.chapters=[
  after:'Ione tied the seas so that no one would lose anyone again. Maren Vail means to cut all of it. Her flagship lies off Cinder Relay.'},
 {at:'Cinder Relay',need:34,hint:'Maren Vail’s flagship, the Even Keel, lies off Cinder Relay.',people:{vail:{...vail,at:'shore'}},steps:[
  {do:'sink',at:'sea',foe:'crown',boss:'The Even Keel',text:'Sail out to the Even Keel',shout:'“Captain {name}. I did hope it would be you.”'},
+ {do:'talk',who:'vail',if:'supper-table',text:'Vail has come ashore, in a blue scarf',lines:['Don’t look at it. It’s *cold*.','…She’s written. She wants to know whether you’re eating.']},
  {do:'talk',who:'vail',text:'Vail has come ashore, alone',lines:['You’ve ruined my shoes. …Sit down, Captain. There’s nobody left to be formal for.','I was born during it. The year. Do you understand? There is no me before it. My mother remembers wanting a child and then having a one-year-old, and she could never quite look at me.','She’s in there. The one who held me first. I’ve seen her, at the edge of the Slack. She has my hands. I am going to cut every strand of it and let her out.'],ask:[{say:'And the islands that drift apart?',reply:['They’ll have ships. I’ll give them mine. It’s what I built them for.']},{say:'I understand.',flag:'kind',reply:['I rather think you do. How inconvenient.']}]},
  {do:'talk',who:'vail',text:'Hear her out',lines:['There’s one thing neither of us has: that year itself. What was said. What was promised. The far people at Mnemonic Key collect memories nobody wants. Theirs isn’t a guess.','Go and look. If you still want to tie it after that, I’ll stand on the other side and we’ll see. But look first.'],ask:[{say:'Come with me.',flag:'together',reply:['…No. I know what I’d ask them to show me. I’d never leave.']},{say:'I’ll look.',reply:['Good. Mind the shoes.']}]}],
  after:'Vail was born in the missing year. The Archive at Mnemonic Key may have kept it.'},
@@ -76,6 +77,8 @@ const C=St.chapters=[
  {do:'talk',who:'nan',text:'They have all come',lines:['I wrote to everyone. My wrist’s ruined. They came, look at that. Even her.','Ring the high bell and ask. It’s your voice they’ll know: you’ve been on their beaches.']},
  {do:'race',at:'center',gates:6,gap:60,time:40,prop:'beacon',text:'Light the calling fires along the ridge',shout:'Fire to fire, before the first goes out!'},
  {do:'talk',who:'vail',text:'Hear Maren Vail',lines:['Cut it. All of it. Let the year come home, and let the seas go where they like. We’re grown. We have ships.','I’ll say this for you, Captain. You’re the first person with a rope who ever asked.']},
+ {do:'talk',who:'ione',if:'foundry',text:'Ione has heard about the bell',lines:['He made one for Tamsin’s Rest. Nan told me. With the rope still round it.','I’d thought I was the only one who’d ever written that name down.']},
+ {do:'tell',if:'returned',who:'The two Lios',lines:['There’s a boat from Drift Crown, with two men in it who row in perfect time. One of them has brought a jar of honey.','“You said he’d be asked,” says one. The other one, very pale, puts up his hand, like a boy in school, and keeps it up.']},
  {do:'talk',who:'ione',text:'Hear Ione Marrow',lines:['Tie it. Once, properly, and I’ll sit with the ones inside until I’m one of them. Nobody else ever stands on a beach.','But I’ve been wrong by exactly one island before.']},
  {do:'talk',who:'sol',text:'Hear Sol Vesper',lines:['I’ve been reading about rope. Did you know a mooring with no give in it snaps in the first storm? You leave some. Sailors have a word for it.','They call it slack. We’ve been frightened of the wrong thing. It isn’t the slack that’s cruel. It’s that we put all of it in one place, and people in it.']},
  {do:'tell',who:'First Light',lines:['You ask. From every beach you ever walked on, an answer comes: lamps, up and down the dark. So many for holding on. So many for letting go. And a great many just blinking, slowly, which in harbour code means: you decide, we trust you, please be quick.','The Great Knot is inside the Rust Divide. The way in is under Crown of Wind.']}],
@@ -90,6 +93,45 @@ const C=St.chapters=[
   {do:'use',at:'end',prop:'knot',tint:'#ffe08a',tint2:'#caa46a',size:1.6,text:'The Great Knot',label:'Put your hands on it'}]}],
  end(){St.finale()}}
 ];
+// Scenes between the chapters. They have a place of their own in the save, so old voyages keep their count. from/to: chapters; need: strands.
+const mother={name:'Edda Vail',role:'harbour nurse, retired',at:'town+48-12',look:{coat:'#8fa7a0',hair:'#cfcac2',style:9,seed:21,body:'human'}};
+const B=St.between=[
+{id:'supper',at:'Winter Post',from:4,to:6,need:17,hint:'Maren Vail has asked you to supper, at Winter Post. The card says: no cutters.',people:{vail:{...vail,at:'town+26+16',after:['I’ve eleven more of these to visit. I’d like to be back before it snows, and it always snows.']},edda:{...mother,after:['She never wears the scarf. I knit her one every year. I’ve seen her fold them.']}},steps:[
+ {do:'talk',who:'vail',text:'Maren Vail has asked you to supper',lines:['You came. I had a bet with myself. No cutters tonight, no clerks. I’ve sent them off to be cold somewhere else.','I’d meant to do this properly, with a tablecloth. But there’s fever in the lower street, and the boat’s in with the medicine, so you’ll have to hold a box instead of a glass.','You wanted to know what a strand is *for*, Captain. Come on. Mind the ice.']},
+ {do:'carry',from:'shore1',to:'town',care:'hit',prop:'jar',tint:'#d8e6ea',text:'Carry the medicine up from the boat. Don’t drop it',warn:'“That’s eleven people you’re holding. No, I’m not trying to frighten you. Well. A little.”',drop:'It’s only cracked. Vail doesn’t say a word. She hands you the next one.'},
+ {do:'find',near:'town',n:3,spread:46,prop:'lamp',tint:'#ffe2a8',grab:'Knock',text:'Three doors with a rag tied to the handle',each:['A man takes the jar in both hands and says thank you to the *jar*.','Nobody answers. Vail goes in anyway. She’s in there for a while. When she comes out she’s rolled her sleeves down again, and she says, “Next.”','A girl of six, sitting on the step. “Are you the lady with the fast boat? My gran says you’re wicked.” Vail says: “Your gran’s quite right. Two spoons, before bed.”']},
+ {do:'talk',who:'vail',text:'She’s sitting on an empty crate',lines:['This came from the Glass Belt. It’s six weeks, by an honest wind. It took a day and a half, because there’s a strand in my keel that I cut off a rock with nobody on it.','And somewhere an island moved a finger’s width. I know. I write it down. I write *all* of it down.','You’ve been thinking I don’t know what it costs.'],ask:[
+  {say:'I did think that.',flag:'fair',reply:['Most people do. It’s easier for them, and it’s useful to me.','You’re the first one who’s said so with a box in their hands.']},
+  {say:'It’s a good reason. It’s still theirs.',flag:'firm',reply:['Yes. That’s the part I can’t add up. Tobin can’t either, and he’s *excellent*.']}]},
+ {do:'talk',who:'edda',text:'An old nurse has been watching the two of you',lines:['You’re the one with the rope. She’s talked about you. She doesn’t talk about people.','I’m her mother. I ought to say that straight, since she won’t. I’ve got her first tooth. I’ve got her first *shoe*. And before the shoe there’s nothing. One day I was a girl who’d have liked a baby, and the next there she was on my hip, a year old, and looking at me as if I’d changed.','She knew. Babies know. Somebody had held her the whole of that year, and it was me, and it *wasn’t*.','I love her. I’ve told her so. She always says “thank you”.'],ask:[
+  {say:'Come and sit with us.',flag:'table',reply:['With… now? She won’t like it.','…I’ll fetch the scarf.']},
+  {say:'I’ll tell her you said so.',flag:'told',reply:['Tell her it’s blue, this year.']}]},
+ {do:'tell',who:'Supper',if:'table',lines:['Three people on crates, in the snow, eating soup from the jars’ lids. Nobody says anything that matters. Edda asks whether you’re warm enough. Vail says that she’s *always* like this.','When the lamp’s nearly out, Vail puts the scarf on. She does it as if it were a thing one does in cold weather, and looks at nobody.']},
+ {do:'tell',who:'Supper',if:'told',lines:['You tell her it’s blue. Vail goes on stacking crates, all eleven, with the labels to the front.','“It’s always blue,” she says at last. And then, to the crates: “It’s a very *good* blue.”']}],
+ after:'Maren Vail has a mother, who loves her and doesn’t remember her first year.'},
+{id:'foundry',at:'Bellwater',from:5,to:8,need:23,hint:'The bells of Bellwater have begun to ring under the water, all by themselves.',people:{osk:{name:'Oskar Thole',role:'bell founder, the last',at:'town+22-16',look:{coat:'#5a3b2a',hair:'#8d8780',style:6,seed:511,body:'broad'},after:['I’ve started a new one. I’ve told nobody what I’m writing on it. You could guess.']}},steps:[
+ {do:'talk',who:'osk',text:'The bell founder hasn’t slept',lines:['You hear it? No? Put your ear on the wall. …There. *That* one.','My grandfather’s foundry’s down there. It went under when the lagoon rose, moulds and all. And for a week now it’s been ringing. In *order*. Somebody’s counting.','I can cast a bell. I can’t swim. It’s a silly thing for a man to be, here.']},
+ {do:'below',at:'town',theme:'reef',name:'The Drowned Foundry',dark:.6,size:5,text:'Go down to the drowned foundry',label:'Go down',out:'You come up. It’s so quiet that you can hear the ropes creak.',steps:[
+  {do:'find',near:['b','c','d'],n:3,prop:'bell',tint:'#b98a4a',grab:'Rub the green off',text:'Read what was cast into the bells',each:['“For Petalwind. Given by all, one hand each.” There’s a hand pressed into the bronze. It’s *yours*-sized. It’s everyone’s-sized.','“For Tamsin’s Rest.” It’s finished. It’s polished. It was never sent. There’s still a rope round it, for lifting.','“To be rung when it comes loose, so that they know, and can be asked again.” So somebody *did* mean to ask again. They made a bell for it. And then forgot.']},
+  {do:'turn',at:'c',n:3,prop:'gear',tint:'#c98a3a',text:'Free the great frame. Three pins, rusted in',verb:'Heave'},
+  {do:'fight',at:'end',foe:'drowned',boss:'The Ringer',epithet:'Three hundred and sixty-four, three hundred and sixty-five, one',hp:20,ways:['slam','drain','slam'],text:'Somebody has been counting down here',shout:'It isn’t angry. It’s lost its place.'},
+  {do:'repeat',at:'end',prop:'bell',n:4,length:5,text:'Help it finish the count',verb:'Ring'}]},
+ {do:'talk',who:'osk',text:'Tell Oskar what’s written on them',lines:['“So that they can be asked again.” That’s my grandfather’s lettering. That’s his *R*. He could never do an R.','They meant to be decent about it, then. They just didn’t leave a note.','There’s one for an island I’ve never heard of. Tamsin’s Rest. It’s the best thing he ever made. What do I do with it?'],ask:[
+  {say:'Hang it. Ring it at dusk, out to sea.',flag:'rung',note:'In case somebody’s listening, past the edge of the chart.',reply:['For an island that isn’t there.','…I’ll grease the bearing. It’ll want to carry.']},
+  {say:'Keep it dry. Somebody will come for it.',flag:'kept',note:'Ione ought to see it with her own eyes.',reply:['Then I’ll put a cloth on it. And I’ll take the cloth off on Sundays, so it doesn’t think it’s been forgotten.']}]}],
+ after:'They had meant to ask again. A bell was cast for it at Bellwater, and one for Tamsin’s Rest, that was never sent.'},
+{id:'returned',at:'Drift Crown',from:6,to:8,need:31,hint:'Drift Crown was gone for a night, and has come back. Nobody there will say where from.',people:{lio:{name:'Lio Marsh',role:'fisherman, and also Lio Marsh',at:'town+22+16',look:{coat:'#4c6b7d',hair:'#5a4632',style:2,seed:541,body:'human'},after:['We take turns with the boat. I’m better at nets. I’m better at mornings.']},lia:{name:'The other Lio',role:'pale as paper',kind:'slack',at:'town+52-18',after:['It’s Thursday. I asked. It’s *Thursday*.']}},steps:[
+ {do:'talk',who:'lio',text:'A fisherman is standing with his back to his own house',lines:['We went under. Friday night, the whole island, like a plate in a sink. It was quiet. And then we were up again, and it was still Friday night, and the kettle was still hot.','Only there’s one more of us than there was.','He’s in my chair. He’s got my *hands*. He knew where the good knife was. I’ve told people I’m airing the house.']},
+ {do:'go',at:'town',text:'Go and look at who’s in the house',rule:{say:'The sound goes out, like a lamp.',hush:1,fog:.003,dark:.4,tone:'#b8c0c4'}},
+ {do:'talk',who:'lia',text:'He’s sitting very straight, so as not to be any trouble',lines:['I haven’t touched anything. I only sat down. I’d been standing for thirty years.','I know that he had my life. I’m not cross about it. He’s done it quite well. I wouldn’t have married Anneke, I’d have been too shy.','I’d just like to see a morning. One, if it’s not in the way.']},
+ {do:'defend',at:'town',prop:'lamp',tint:'#ffe9a0',time:36,foe:'slack',n:2,text:'The others have followed the light. Keep the lamp burning till it’s day',shout:'They don’t want to hurt anybody. They only want *in*.',lost:'It gutters, and comes back. Hold on. It’s nearly light.'},
+ {do:'tell',who:'Morning',lines:['It comes up grey, and then not grey. The pale man goes out on the step in his socks. He looks at it the way people look at the sea when they’ve been told about it.','The other Lio comes and stands next to him. After a while he goes in, and comes out with two cups.']},
+ {do:'talk',who:'lio',text:'Lio has a question',lines:['He takes it with *honey*. I’d forgotten I liked honey.','You’ve got the rope. You’ll know. If you tie it all up tight, does he go back?'],ask:[
+  {say:'I think so. Yes.',flag:'honest',reply:['Right. …Right.','Then I’d want somebody to ask *him*. Would you do that? Before you do anything? Would you see that somebody asks?']},
+  {say:'I don’t know yet. But he’ll be asked.',flag:'asked',reply:['That’s all right, then. That’s more than we got.','He says would you like a cup. He’s been wanting to say that to someone.']}]}],
+ after:'On Drift Crown a man has come home to himself. Whatever you do with the rope, those inside ought to be asked.'}
+];
+const due=()=>{const s=P.save;return s.flags.ending||s.flags.over?null:B.find(c=>s.chapter>=c.from&&s.chapter<=c.to&&s.strands>=c.need&&!s.between?.[c.id]?.done)};
 St.finale=()=>{
  const s=P.save,both=s.tied.length>=5&&s.loosed.length>=5;
  P.ui.say({name:'The Great Knot'},['Every strand you ever touched is in here. '+s.tied.length+' you tied. '+s.loosed.length+' you let go. You can feel both kinds, and they feel like the same hand.','What do you do, Captain {name}?'],null,[
@@ -116,16 +158,19 @@ St.mend=()=>{
  const n=now(),old=C[s.chapter-1];if(n&&old&&!s.leads[n.at])s.leads[n.at]=n.hint;
  return rings()
 };
-const now=()=>C[P.save.chapter];
+const now=()=>C[P.save.chapter],said=()=>Object.assign({},...Object.entries(P.save.between||{}).map(([id,r])=>r.done?{[id]:1,...Object.fromEntries(Object.keys(r.flags||{}).map(f=>[id+'-'+f,1]))}:{}));
 St.ready=()=>now()&&P.save.strands>=now().need;
 St.land=(b,start)=>{
- const c=now();if(!c||c.at!==b.name||P.save.strands<c.need)return;
- const rec=P.save.story=P.save.story?.ch===P.save.chapter?P.save.story:{ch:P.save.chapter,i:0,flags:{}};
+ const c=now(),m=due();
+ if(m?.at===b.name){const all=P.save.between=P.save.between||{},rec=all[m.id]=all[m.id]||{i:0,flags:{}};
+  return start({...m,end(){rec.done=1;P.save.heart=(P.save.heart||0)+1;P.log('The Long Rope',m.after);P.keep();P.ui.note(m.after,6000)}},rec)}
+ if(!c||c.at!==b.name||P.save.strands<c.need)return;
+ const rec=P.save.story=P.save.story?.ch===P.save.chapter?P.save.story:{ch:P.save.chapter,i:0,flags:said()};
  start({...c,end(){P.save.chapter++;P.save.story=null;P.log('The Long Rope',c.after||'');const n=now();if(n)P.save.leads[n.at]=n.hint;P.keep();if(c.after)P.ui.note(c.after,6000);c.end?.()}},rec)
 };
 St.summary=()=>{
  const c=now(),s=P.save,e=s.flags.ending;if(!c)return {tie:'You tied the Four Seas fast. It is very quiet, some nights.',cut:'You cut the rope. The seas go where they like, and so do you.',splice:'You spliced the rope with some give in it. The islands come and go. They always write.'}[e]||'';
- const prev=C[s.chapter-1];return (prev?prev.after+' ':'')+(s.strands>=c.need?c.hint+' Your rope is long enough: go to '+c.at+'.':(prev?'':'Somebody left you a rope end. ')+'It needs '+(c.need-s.strands)+' more strand'+(c.need-s.strands===1?'':'s')+' to reach further. ')
+ const prev=C[s.chapter-1],x=due();if(x)return (prev?prev.after+' ':'')+x.hint;return (prev?prev.after+' ':'')+(s.strands>=c.need?c.hint+' Your rope is long enough: go to '+c.at+'.':(prev?'':'Somebody left you a rope end. ')+'It needs '+(c.need-s.strands)+' more strand'+(c.need-s.strands===1?'':'s')+' to reach further. ')
 };
 // Where the needle points when the island you're on has nothing more to ask.
 St.pointer=()=>{
@@ -133,7 +178,7 @@ St.pointer=()=>{
  if(P.time<(St.at||0)&&St.p)return St.p;St.at=P.time+1.5;
  let b=s.aim&&P.isle(s.aim);if(b&&P.done(s.aim)){s.aim=null;b=null}
  if(b)return St.p=go(b,'Steer for '+b.name);
- const c=now();if(c&&s.strands>=c.need)return St.p=go(P.isle(c.at),c.hint);
+ const c=now();const x=due();if(x)return St.p=go(P.isle(x.at),x.hint);if(c&&s.strands>=c.need)return St.p=go(P.isle(c.at),c.hint);
  const m=P.me(),score=w=>P.far(w.x,w.y)*(s.leads[w.name]?.6:1);
  b=worlds.filter(w=>w.culture&&P.tales[w.name]&&!P.done(w.name)).sort((u,v)=>score(u)-score(v))[0];
  return St.p=b?go(b,(s.leads[b.name]||s.reached[b.name]?'Next: '+b.name:'An island nobody told you about')):null

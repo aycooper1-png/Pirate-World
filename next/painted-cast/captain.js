@@ -37,8 +37,8 @@ export function fitCaptain(make,own){
  const regalia=()=>{
   if(typeof location!=='undefined'&&new URLSearchParams(location.search).has('roam'))return -1;
   if(typeof Play!=='undefined'&&Play.mode==='roam')return -1;
-  if(typeof Play!=='undefined'&&Play.on&&Play.save?.side)return Play.save.side==='marine'?Math.max(0,Math.min(5,Number(Play.save.rank)||0)):-1;
-  try{const save=JSON.parse(localStorage.getItem('pirate-next.play'+(door==='adventure'?'':'.'+door)+'.v1'));return (save?.side||door)==='marine'?Math.max(0,Math.min(5,Number(save?.rank)||0)):-1}catch{return door==='marine'?0:-1}
+  if(typeof Play!=='undefined'&&Play.on&&Play.save?.side)return Play.save.side==='marine'&&Play.save.assize!=='break'?Math.max(0,Math.min(5,Number(Play.save.rank)||0)):-1;
+  try{const save=JSON.parse(localStorage.getItem('pirate-next.play'+(door==='adventure'?'':'.'+door)+'.v1'));return (save?.side||door)==='marine'&&save?.assize!=='break'?Math.max(0,Math.min(5,Number(save?.rank)||0)):-1}catch{return door==='marine'?0:-1}
  };
  const build=(p,rank=regalia())=>{
   const choices=own&&p.none?{}:{skin:tones.skin[p.skin],hair:tones.hair[p.hair],female:!p.face,seed:p.face===2?17:16,

@@ -32,7 +32,7 @@ export function shipColours(group,yard,cloth,pennant){
  };
  const deform=(o,fn)=>{const p=o.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const k=i*3;p.setXYZ(i,...fn(o.rest[k],o.rest[k+1],o.rest[k+2]))}p.needsUpdate=true};
  return (save,t,walking,relative,ripple,luff)=>{
-  const kind=save?.side==='marine'?'marine':save?.side==='pirate'?variants[save.colours]||'':'';if(kind!==last){last=kind;if(kind){paint(s.c,kind);paint(f.c,kind);s.t.needsUpdate=f.t.needsUpdate=true}pennant.visible=!kind;for(const m of [...sails,flag])m.mesh.visible=!!kind}
+  const kind=save?.side==='marine'?save.assize==='break'?'':'marine':save?.side==='pirate'?variants[save.colours]||'':'';if(kind!==last){last=kind;if(kind){paint(s.c,kind);paint(f.c,kind);s.t.needsUpdate=f.t.needsUpdate=true}pennant.visible=!kind;for(const m of [...sails,flag])m.mesh.visible=!!kind}
   if(!kind)return;
   for(const m of sails)deform(m,(x,y,z)=>{const belly=Math.max(0,Math.min(1,(14.4-y)/8.96));return [x,y,z+ripple*belly*Math.sin(t*(luff?13:5)+x*.7-belly*5)]});
   flag.mesh.rotation.y=Math.PI/2+relative;deform(flag,(x,y,z)=>{const u=-x/6,w=Math.sin(t*(walking?8:4)-6*u)*u;return [x,y+.24*w,z+.73*w]});
