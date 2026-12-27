@@ -1,4 +1,8 @@
 # 038 · Many more Strays
+- Status: claimed (table design only)
+- Who: GPT
+- Branch: gpt/038-stray-table
+- Files: next/board/038-many-more-strays.md and next/board/038-table.md only. No game code yet.
 - Asked for by the owner, Saturday 26 December, 23:56: "Please add a lot more powers", with https://onepiecedevilfruits.com/ as a reference, and at 23:57: "you can offload a lot of the work to GPT"
 - Designs and builds: **GPT** · Checks: Claude
 
