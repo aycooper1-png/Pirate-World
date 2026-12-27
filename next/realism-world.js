@@ -1,7 +1,7 @@
 // Surfaces, sky and sea of the realistic look. scenery.js uses these instead of its
 // painted shaders when the player picks Look: Realistic in the chart.
 import * as T from 'three';
-import {photoLib,bindPhotos,surfaces,reliefs} from './realism.js';
+import {photoLib,bindPhotos,surfaces,reliefs,clearing} from './realism.js';
 import {matterPrefix} from './matter.js';
 export function realSurfaces({watch,focus,wind,grain,blankRoad,lighting}){
  const matter=lighting?.compiled?matterPrefix:'';
@@ -160,7 +160,7 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad,lighting}){
 };
  const greens=(photo=false)=>shader=>{
  bindPhotos(shader);shader.uniforms.breeze=wind;shader.uniforms.washMap=grain;
- shader.uniforms.guard=watch;shader.uniforms.focus=focus;
+ shader.uniforms.clearing=clearing;shader.uniforms.guard=watch;shader.uniforms.focus=focus;
  shader.vertexShader='attribute float mat; varying float stuff; varying vec3 foliage,own,heart,lay,trunk; varying vec3 bend; uniform float breeze;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
   #include <begin_vertex>
   vec3 origin=instanceMatrix[3].xyz;
@@ -193,10 +193,11 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad,lighting}){
   vColor.xyz*=vec3(1.)-instanceColor.r*vec3(.68,.82,.73)*(1.-.45*real);
  `);
  if(photo)shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','if(stuff>9.5&&stuff<12.5){vec4 shotTexel=texture2D(map,vMapUv);diffuseColor*=shotTexel;}');
- shader.fragmentShader=photoLib+'uniform sampler2D washMap; varying float stuff; varying vec3 foliage,own,heart,bend,lay,trunk; uniform vec3 guard,focus;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader=photoLib+'uniform sampler2D washMap; varying float stuff; varying vec3 foliage,own,heart,bend,lay,trunk; uniform float clearing; uniform vec3 guard,focus;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec3 r=focus-cameraPosition,rel=foliage-cameraPosition;
  float d=dot(rel,r)/max(dot(r,r),.001);
+ if(clearing>.02&&foliage.y>focus.y+1.5&&fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))<clearing*(1.-smoothstep(52.,84.,length(foliage.xz-focus.xz))))discard;
  // What stands between you and the captain gives way. A trunk beside the captain stays as a veil: it stops you, so you must see it.
  if(d<1.&&length(rel-d*r)<5.5&&(d<.5||foliage.y>focus.y+4.5||fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))>.42))discard;
  // a tree standing between the camera and the pirate steps aside whole

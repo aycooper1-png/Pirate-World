@@ -11,7 +11,7 @@ import {travelers} from './visitors.js';
 import {growPainted} from './orchard.js';
 import {painted,uvFor} from './botany.js';
 import {paintFrame,cloudStrip} from './illustration.js';
-import {REAL,photoFrame,material,surfaces,reliefs,cost} from './realism.js';
+import {REAL,photoFrame,material,surfaces,reliefs,cost,clearing as parting} from './realism.js';
 import {realSurfaces,realSky,realSea,seaCount} from './realism-world.js';
 import {specimen} from './wild-plants.js';
 import {photoTree,photoCrown,photoGrass,foliage} from './photo-trees.js';
@@ -19,7 +19,7 @@ import {pageant} from './pageant.js';
 import {bestiary,legend} from './bestiary.js';
 import {peopleName,resident} from './waterfront.js';
 import {berth,streetLife,population} from './waterfront.js';
-import {solidWorld} from './solids.js';
+import {solidWorld,readGrove} from './solids.js';
 import {realm,routeNames,wild} from './realms.js';
 import {encounters} from './encounters.js';
 import {regionalWildlife,skySpecies} from './fauna.js';
@@ -655,7 +655,7 @@ function wonder(B,b,x,y,z,r,detail){
 const leaves=solid.clone();
 leaves.onBeforeCompile=shader=>{
  shader.uniforms.breeze=wind;shader.uniforms.washMap=grain;
- shader.uniforms.guard=watch;shader.uniforms.focus=focus;
+ shader.uniforms.clearing=parting;shader.uniforms.guard=watch;shader.uniforms.focus=focus;
  shader.vertexShader='varying vec3 foliage; uniform float breeze;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
   #include <begin_vertex>
   vec3 origin=instanceMatrix[3].xyz;
@@ -675,10 +675,11 @@ leaves.onBeforeCompile=shader=>{
   vColor.xyz=mix(vColor.xyz,vec3(.9,.29,.47),instanceColor.b*.29*canopy);
   vColor.xyz*=vec3(1.)-instanceColor.r*vec3(.68,.82,.73);
  `);
- shader.fragmentShader='uniform sampler2D washMap; varying vec3 foliage; uniform vec3 guard,focus;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader='uniform sampler2D washMap; varying vec3 foliage; uniform float clearing; uniform vec3 guard,focus;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec3 r=focus-cameraPosition,rel=foliage-cameraPosition;
  float d=dot(rel,r)/max(dot(r,r),.001);
+ if(clearing>.02&&foliage.y>focus.y+1.5&&fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))<clearing*(1.-smoothstep(52.,84.,length(foliage.xz-focus.xz))))discard;
  // What stands between you and the captain gives way. A trunk beside the captain stays as a veil: it stops you, so you must see it.
  if(d<1.&&length(rel-d*r)<5.5&&(d<.5||foliage.y>focus.y+4.5||fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))>.42))discard;
  vec2 stroke=foliage.xy+vec2(.71,.31)*foliage.z;
@@ -1749,6 +1750,34 @@ window.makeVista=function(canvas){
  render.sharpness=()=>[ratio,sharp];
  render.deckHeight=()=>hero.group.position.y;
  render.moor=(x,z)=>buoy.set(x,z);// for the test: the same water, counted from somewhere else
+ // A sheet of moving water laid over the land: rows of [number, x, z, heading, half width, how full].
+ const flowRows=40,flowCols=9,flowGeo=new T.BufferGeometry(),flowAt=new Map(),flowPos=new Float32Array(flowRows*flowCols*3),flowCol=new Float32Array(flowRows*flowCols*3);
+ {const ix=[];for(let i=0;i<flowRows-1;i++)for(let j=0;j<flowCols-1;j++){const a=i*flowCols+j;ix.push(a,a+1,a+flowCols,a+1,a+flowCols+1,a+flowCols)}flowGeo.setIndex(ix);flowGeo.setAttribute('position',new T.BufferAttribute(flowPos,3));flowGeo.setAttribute('color',new T.BufferAttribute(flowCol,3))}
+ const flowMesh=new T.Mesh(flowGeo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.9,emissive:0x0b3340,emissiveIntensity:.45}));flowMesh.frustumCulled=false;flowMesh.visible=false;scene.add(flowMesh);
+ const flowDeep=new T.Color(),flowFoam=new T.Color('#f4feff'),flowMix=new T.Color();
+ render.flow=(rows,t,color='#4fc3dc')=>{
+  flowMesh.visible=!!rows&&rows.length>1;if(!rows){flowAt.clear();return}
+  flowDeep.set(color).multiplyScalar(.62);const n=min(rows.length,flowRows);
+  for(let i=0;i<n;i++){const [k,x,z,a,w,full]=rows[i],key=k%97;let h=flowAt.get(key);
+   if(!h||h.k!==k){h={k,y:[]};for(let j=0;j<flowCols;j++){const o=(j/(flowCols-1)*2-1)*24,X=x+cos(a)*o,Z=z-sin(a)*o;h.y.push(groundAt(islandAt(X,Z),X,Z))}
+    // Water lies level from bank to bank as far as the slope lets it.
+    const top=max(...h.y);h.y=h.y.map(y=>max(y,top-3.5));flowAt.set(key,h)}
+   for(let j=0;j<flowCols;j++){const e=j/(flowCols-1)*2-1,q=(i*flowCols+j)*3,side=abs(e);
+    flowPos[q]=x+cos(a)*w*e;flowPos[q+2]=z-sin(a)*w*e;
+    flowPos[q+1]=h.y[j]+(1.5+.5*sin(k*.9-t*7+j)+.35*sin(j*2.3+t*3))*min(1,full*1.6)-(side>.99?1.6:0);
+    const f=max(smooth((side-.7)/.25)*.9,smooth((sin(k*1.7-t*9+j*1.9+sin(j*5+k*.3))-.72)/.2)*.7,(1-full)*.8);
+    flowMix.copy(flowDeep).lerp(flowFoam,f);flowCol[q]=flowMix.r;flowCol[q+1]=flowMix.g;flowCol[q+2]=flowMix.b}}
+  flowGeo.setDrawRange(0,(n-1)*(flowCols-1)*6);flowGeo.attributes.position.needsUpdate=flowGeo.attributes.color.needsUpdate=true;flowGeo.computeVertexNormals()
+ };
+ render.flowTop=k=>{const i=Math.floor(k),j=Math.ceil(k),a=flowAt.get(i%97),b=flowAt.get(j%97);return a?.k===i&&b?.k===j?1.5+a.y[4]+(b.y[4]-a.y[4])*(k%1):null};
+ // What stands in the way far ahead, before it is drawn: trunks of a square of 144, and the great rocks. [x, z, radius] in the island's own places.
+ const forests=new Map();
+ render.trunks=(b,x,z)=>{
+  const i=Math.floor((x-b.x)/144),j=Math.floor((z-b.y)/144),k=b.id+':'+i+':'+j;
+  if(!forests.has(k)){const m=grove(b,i,j,0);forests.set(k,m?readGrove(m):[]);m?.dispose?.();if(forests.size>240)forests.delete(forests.keys().next().value)}
+  return forests.get(k)
+ };
+ render.rocks=b=>nearby.get(b)?.parts.get('p')?.userData.blocks||[];
  render.facing=()=>new T.Vector3(0,0,1).applyQuaternion(hero.group.quaternion);
  render.stage=theater;render.folk=population;
  let sharp=1,steady=0,fell=0,tries=0;
@@ -1885,6 +1914,11 @@ window.makeVista=function(canvas){
   ride0.y+=((bowAt+sternAt)*.5*calmer*(1+.9*wet)-ride0.y)*ease;ride0.pitch+=((sternAt-bowAt)/32*1.6*calmer-ride0.pitch)*ease;ride0.roll+=((leftAt-rightAt)/12*1.2*calmer-ride0.roll)*ease;
   const heave=ride0.y;
   boat.position.set(x,.16+heave,z);boat.rotation.set(.03*sin(t),lastAngle,.055*sin(1.5*t),'YXZ');
+  for(let j=0;j<2;j++){const f=walking?sin(gait+j*PI):0,air=min(lift,3.4);hero.legs[j].rotation.x=f*.69+air*(j?.15:-.2);hero.arms[j].rotation.x=-f*.52-air*.26}
+  if(play&&Play.ride?.hang&&hero.group.userData.bones){// both hands on the bar overhead, legs trailing
+   const o=hero.group.userData.bones;for(const k of ['-','+']){o['upper'+k]?.rotation.set(-2.95,0,k==='+'?-.16:.16);o['forearm'+k]?.rotation.set(-.12,0,0)}
+   hero.group.rotation.set(.3,lastAngle,-(Play.ride.side||0)*.011,'YXZ')
+  }else hero.group.rotation.order='XYZ';
   let onDeck=0;
   plank.visible=false;
   if(vessel&&(vessel.gangway||vessel.aboard)){
@@ -1935,7 +1969,7 @@ window.makeVista=function(canvas){
     }else{hero.group.position.copy(helmPos);hero.group.quaternion.copy(boat.quaternion);holdWheel()}
    }
   }
-  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?max(12,20.5/zoom):42/zoom,dy=land?5.5+lift*(eyes?1:.32):9;
+  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?max(12,(play&&Play.ride?30:20.5)/zoom):42/zoom,dy=land?5.5+lift*(eyes||play&&Play.ride?1:.32):9;
   wake.visible=walking&&(!land||!!wading);
   if(wake.visible){
    wake.material.size=wading?.16:.56;wake.material.opacity=wading?.58:.82;
@@ -1983,10 +2017,12 @@ window.makeVista=function(canvas){
     cam.lookAt(hx+side*cos(yaw)+sin(yaw)*onDeck*17,hy+onDeck*1.5,hz+side*sin(yaw)-cos(yaw)*onDeck*17)
    }
   }
+  if(play&&Play.tilt)cam.rotateZ(Play.tilt);
   if(play&&Play.shake>0){cam.position.x+=(Math.random()-.5)*Play.shake;cam.position.y+=(Math.random()-.5)*Play.shake}
   if(hypot(x-buoy.x,z-buoy.y)>4096)buoy.set(Math.round(x/64)*64,Math.round(z/64)*64);// whole steps, so the shader gets exactly this number
   atmosphere.base.value.set(x-buoy.x,z-buoy.y);atmosphere.lens.value.copy(cam.position).sub(sea.position);
   atmosphere.phase.value.fromArray(SWELL.map(([u,w,s])=>(u*x+w*z-s*t)%(2*PI)));
+  parting.value+=((play&&Play.ride?1:0)-parting.value)*min(1,Math.abs(time-prev)*.004);
   focus.value.set(x,y+3,z);illustrate();
   const dt=time-prev;prev=time;
   // Loading an island makes single long pictures. They say nothing about the phone, so they don't count.
