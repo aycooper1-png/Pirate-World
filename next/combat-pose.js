@@ -3,6 +3,7 @@
 import {Quaternion,Vector3} from 'three';
 import {bones,moves} from './moves-data.js';
 import {playMove} from './moves.js';
+import {weaponProfile,attackSet} from './weapon-data.js';
 const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)};
 const mix=(a,b,t)=>a+(b-a)*t;
 // Keep the consecutive sections of the same take to avoid pose discontinuity.
@@ -34,16 +35,18 @@ function contactVerts(mesh){
  const list=[...new Set([...groups.values()].flat().map(v=>v[1]))];cache.set(mesh,list);return list
 }
 function lowest(g,mesh){g.updateMatrixWorld(true);let min=Infinity;for(const i of contactVerts(mesh)){mesh.getVertexPosition(i,vertex).applyMatrix4(mesh.matrixWorld);min=Math.min(min,vertex.y)}return min}
-export function attackPhase(index,elapsed){
- const p=Number.isInteger(index)&&ATTACKS[index];
+const sets={cutlass:ATTACKS,twins:attackSet(ATTACKS,'twins'),greatblade:attackSet(ATTACKS,'greatblade')};
+export const weaponAttacks=id=>Object.hasOwn(sets,id)?sets[id]:ATTACKS;
+export function attackPhase(index,elapsed,weapon='cutlass'){
+ const p=Number.isInteger(index)&&weaponAttacks(weapon)[index];
  if(!p||!Number.isFinite(elapsed))return null;
  const phase=clamp(elapsed/p.seconds);
  return {p,phase,source:mix(p.from,p.to,phase),impactAt:p.seconds*p.impact,done:elapsed>=p.seconds}
 }
 // A caller ticks its existing idle/run pose first. Chain=true preserves full
 // weight at the segment boundary; blend in/out is explicit, not a wall-clock timer.
-export function combatPose(g,index,elapsed,{running=false,air=false,rise=false,chainIn=false,chainOut=false,weight=1,charge=null}={}){
- const a=attackPhase(index,elapsed),B=g?.userData?.bones;
+export function combatPose(g,index,elapsed,{running=false,air=false,rise=false,chainIn=false,chainOut=false,weight=1,charge=null,weapon='cutlass'}={}){
+ const a=attackPhase(index,elapsed,weapon),B=g?.userData?.bones;
  if(!a||!B||!Number.isFinite(weight)||weight<=0||!Object.hasOwn(moves,a.p.clip))return false;
  const {phase,source,p}=a;
  const preparing=charge!==null;
@@ -64,6 +67,14 @@ export function combatPose(g,index,elapsed,{running=false,air=false,rise=false,c
   B['forearm+']?.rotateX(.24*follow);
   B['hand+']?.rotateZ(.18*follow);
  }
+ if(weapon==='twins'){
+  const active=Math.sin(Math.PI*phase)*blend, lead=index===1?-1:1, sweep=phase*2-1;
+  B.chest?.rotateY(lead*active*.25);
+  B['upper-']?.rotateX((-1.05+.65*sweep)*active);B['upper-']?.rotateY((-1.2+2.2*sweep)*active);
+  B['forearm-']?.rotateX(-.19*active);B['hand-']?.rotateZ(-.22*active);
+  if(index===1){B['upper+']?.rotateY(-.48*active);B['upper-']?.rotateY(1.05*active)}
+  if(index===4){B['upper-']?.rotateY(-.7*active);B['upper+']?.rotateY(.65*active)}
+ }
  if(air){
   const tuck=Math.sin(Math.PI*phase)*blend;
   B['thigh+']?.rotateX(-.64*tuck);B['thigh-']?.rotateX(-.48*tuck);
@@ -79,15 +90,35 @@ export function combatPose(g,index,elapsed,{running=false,air=false,rise=false,c
   B.hips.position.y+=Math.max(-1,Math.min(1,y))*blend;
   if(mesh){let after=lowest(g,mesh);if(Number.isFinite(after)&&Number.isFinite(before))g.position.y+=before-after}
  }
+ if(weapon==='greatblade')greatGrip(g,blend);
  return true
 }
+// A two-bone CCD hold keeps the off hand near the extended hilt. No arm
+// stretching or altering the model's rest lengths, and all sampling uses this pose.
+const aimFrom=new Vector3(),aimTo=new Vector3(),aimPivot=new Vector3(),aimWorld=new Quaternion(),aimParent=new Quaternion(),aimDelta=new Quaternion(),gripTarget=new Vector3();
+function greatGrip(g,blend=1){
+ const b=g.userData.bones,left=b['hand-'],right=b['hand+'];if(!left||!right)return;
+ g.updateMatrixWorld(true);gripTarget.set(.03,-.2,-.72);right.localToWorld(gripTarget);
+ for(let pass=0;pass<4;pass++)for(const key of ['forearm-','upper-']){
+  const joint=b[key];if(!joint?.parent)continue;
+  joint.getWorldPosition(aimPivot);left.getWorldPosition(aimFrom).sub(aimPivot);aimTo.copy(gripTarget).sub(aimPivot);
+  if(aimFrom.lengthSq()<.001||aimTo.lengthSq()<.001)continue;
+  aimDelta.setFromUnitVectors(aimFrom.normalize(),aimTo.normalize());joint.getWorldQuaternion(aimWorld);joint.parent.getWorldQuaternion(aimParent).invert();
+  aimWorld.premultiply(aimDelta).premultiply(aimParent);joint.quaternion.slerp(aimWorld,Math.min(1,blend*.85));joint.updateMatrixWorld(true)
+ }
+}
+export function weaponHoldPose(g,weapon){if(weapon==='greatblade')greatGrip(g,1)}
 // Actual sword geometry from stage: base, edge and tip in the hand's frame.
 // The live integrator will attach the blade there and sweep these endpoints,
 // not draw an imaginary slash disconnected from the weapon.
-export function combatBlade(g){
- const hand=g?.userData?.bones?.['hand+'];if(!hand)return null;
+export function combatBlade(g,weapon='cutlass',side='+'){
+ const hand=g?.userData?.bones?.['hand'+side];if(!hand)return null;
+ const z=weaponProfile(weapon).scale[2],x=side==='+'?.03:-.03;
  g.updateMatrixWorld(true);
- return {base:hand.localToWorld(new Vector3(.03,-.2,.1)),tip:hand.localToWorld(new Vector3(.03,-.2,3.55))}
+ return {side,base:hand.localToWorld(new Vector3(x,-.2,.1)),tip:hand.localToWorld(new Vector3(x,-.2,.1+3.45*z))}
+}
+export function combatBlades(g,weapon='cutlass'){
+ return (weapon==='twins'?['+','-']:['+']).map(side=>combatBlade(g,weapon,side)).filter(Boolean)
 }
 
 // Use separate fight motions for the two human opponents and the captain's guard.
