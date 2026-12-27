@@ -44,10 +44,25 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   send('pointerup',1,90,190);canvas.setPointerCapture=capture;
   if(pad.hidden||pointer!==null)throw Error('Fixed joystick lost')
  });
+ // A walk into deep water now stops on shore. Use the gangway both ways.
+ assert.deepEqual(await advance(),[true,'Petalwind']);
+ const cross=async label=>{
+  await p.evaluate(()=>{
+   const s=Play.ship;
+   if(!s.aboard)Object.assign(player,s.gangway);
+   step(.05,12000)
+  });
+  assert.match(await p.textContent('#act'),label);
+  await p.tap('#act');
+  await p.evaluate(()=>{
+   if(!Play.ship.trip)throw Error('Missing gangway crossing');
+   for(let i=0;i<140&&Play.ship.trip;i++)step(.05,12100+i*50);
+   if(Play.ship.trip)throw Error('Gangway crossing did not finish')
+  })
+ };
+ await cross(/aboard/i);
  assert.deepEqual(await advance(),[true,'Open water']);
- await p.keyboard.down('s');
- await p.evaluate(()=>{for(let i=0;i<8&&!islandAt(player.x,player.y);i++)step(.05,i*50)});
- await p.keyboard.up('s');
+ await cross(/anchor/i);
  assert.deepEqual(await advance(),[true,'Petalwind']);
  await p.keyboard.press('v');assert.equal(await p.evaluate(()=>eyes),true);
  await p.mouse.move(160,170);await p.mouse.down();await p.mouse.move(230,170);
@@ -76,7 +91,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   send('pointermove',0,60);
   if(dy<.99)throw Error('Long swipe reversal failed');
   send('pointercancel',0,0);step(.05,9200);
-  if(walking||dx||dy||pad.hidden)throw Error('Cancelled touch kept moving');
+  if(dx||dy||pad.hidden)throw Error('Cancelled touch kept steering');
+  const coast=Play.ship.speed;
+  step(.05,9250);
+  if(!(Play.ship.speed>0&&Play.ship.speed<coast))throw Error('Hull did not coast');
+  for(let i=0;i<60;i++)step(.05,9300+i*50);
+  if(walking||Play.ship.speed)throw Error('Hull failed to stop');
  });
  const speeds=await p.evaluate(()=>{
   held.add('w');

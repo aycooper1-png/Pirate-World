@@ -298,7 +298,7 @@ export function character(Batch,T){
  return {group,legs,arms}
 }
 
-export function ship(Batch,T){
+export function ship(Batch,T,own=false){
  const group=new T.Group(),B=new Batch();
  // Width, freeboard and sheer vary independently along the keel.
  const ribs=[[-8.6,2.25,3.1],[-7,3.1,2.5],[-4.5,3.65,2],[-1,3.88,1.85],[2.9,3.7,1.96],[5.7,2.83,2.42],[8,1.35,3.18],[9,0,3.85]];
@@ -323,7 +323,83 @@ export function ship(Batch,T){
  // Stern gallery and lanterns
  B.part('box',blue,0,3.56,-6.58,4.64,3.33,3.95);
  B.part('box',gold,0,5.13,-6.58,5.21,.31,4.5);
- B.part('roof',teal,0,5.93,-6.58,4.02,1.36,3.47);
+ if(own){
+ // Replace the cabin roof with the steering platform above the stern windows.
+ B.part('box',oak,0,5.4,-6.32,5.6,.36,5.1);
+ for(let i=0;i<11;i++)B.part('box',i%2?'#c57844':'#dc8f4a',i*.5-2.5,5.59,-6.32,.48,.055,5);
+ for(const s of [-1,1]){
+  for(let j=0;j<6;j++)B.bar(blue,[s*2.7,5.48,-8.6+j*.94],[s*2.7,6.28,-8.6+j*.94],.085);
+  B.bar(gold,[s*2.7,6.3,-8.72],[s*2.7,6.3,-3.82],.105);
+  // Forward staysail with a swallowtail hem.
+  const top=[0,15.8,.25],foot=[s*.24,5.3,9.8],clew=[s*2.2,5.6,2];
+  B.bar(leather,top,foot,.055);
+  B.tri(top,foot,clew,s>0?'#d33939':'#b42543');
+  B.tri(foot,clew,[s*1.8,5.9,3.6],gold);
+  for(let i=0;i<3;i++){
+   const z=-2.8+i*2.45;
+   B.part('box',oak,s*3.2,2.5,z,1.35,.63,1.12);
+   B.bar(ink,[s*3.05,3.06,z],[s*4.58,3.06,z],.33);
+   B.bar(gold,[s*4.37,3.06,z],[s*4.5,3.06,z],.37)
+  }
+  B.bar(blue,[s*2.65,5.46,-8.53],[s*2.65,7.78,-8.53],.095);
+  B.part('cylinder',gold,s*2.65,7.55,-8.53,.45,.93,.45);
+  B.part('cylinder',sun,s*2.65,7.58,-8.53,.48,.67,.48);
+  B.part('cone',blue,s*2.65,8.24,-8.53,.59,.64,.59)
+ }
+ // Steps from the main deck to the helm and a stern safety rail.
+ for(let j=0;j<8;j++){
+  B.part('box',oak,1.28,2.21+j*.44,-1.25-j*.35,1.45,.24,.43);
+  B.part('box',gold,1.28,2.29+j*.44,-1.05-j*.35,1.45,.055,.08)
+ }
+ for(let j=-3;j<=3;j++)B.bar(blue,[j*.75,5.58,-8.65],[j*.75,6.18,-8.65],.075);
+ B.bar(gold,[-2.65,6.2,-8.65],[2.65,6.2,-8.65],.11);
+ const wheel=new Batch(),at=(i,r)=>[r*sin(i*PI/6),r*cos(i*PI/6),0];
+ B.bar(leather,[0,5.57,-5.6],[0,7.42,-5.6],.17);
+ for(let i=0;i<12;i++){
+  wheel.bar(oak,at(i,1),at(i+1,1),.115);
+  wheel.bar(gold,at(i,0),at(i,1.36),.056);
+  wheel.part('round',leather,...at(i,1.38),.12,.12,.12)
+ }
+ wheel.part('ball',gold,...at(0,0),.25,.25,.25);
+
+ const helm=wheel.finish();helm.scale.setScalar(.68);helm.position.set(0,7.42,-5.6);group.add(helm);group.userData.helm=helm;
+ // Each upgrade adds a visible part on the player's vessel only.
+ const fittings=[];
+ for(const [kind,limit] of [['hull',4],['sail',4],['cannon',3]])for(let level=1;level<=limit;level++){
+  const piece=new Batch();
+  for(const side of [-1,1]){
+   if(kind==='hull'){
+    const x=side*(2.12-.44*(level-1));
+    piece.part('box',blue,x,3.24,-8.73,.395,.61,.19);
+    const crest=[x,3.12,-8.88];
+    for(const k of [-1,1])piece.bar(gold,crest,[x+k*.17,3.44,-8.88],.045);
+    for(let j=0;j<4;j++){
+     const a=hull(j,side,.26+.105*level),b=hull(j+1,side,.26+.105*level);
+     piece.bar(level%2?gold:teal,a,b,.09)
+    }
+   }else if(kind==='sail'){
+    const base=4.5+(level-1)*.62,tip=base+.63,low=7.2+.94*level;
+    const corner=(x,y)=>[side*x,y,.24+1.2*sin((y-5.44)*PI/9)];
+    quad(piece,corner(base,low-.8),corner(tip,low),corner(tip,14.4),corner(base,14.4),level%2?teal:linen);
+    piece.bar(oak,[side*base,14.4,0],[side*tip,14.4,0],.16);
+    piece.bar(gold,corner(base,low-.8),corner(tip,low),.1);
+    piece.bar(leather,corner(tip,low),[side*3,3.2,-2],.042)
+   }else{
+    const z=level===3?-6.68:-4.56;
+    if(level===2){
+     for(const k of [3.02,3.56,4.45])piece.bar(gold,[side*k,6.27,z],[side*(k+.16),6.27,z],.37);
+    }else{
+     piece.part('box',leather,side*2.35,5.88,z,1,.53,.88);
+     piece.bar(ink,[side*2.21,6.27,z],[side*4.6,6.27,z],.32);
+     piece.bar(gold,[side*4.55,6.27,z],[side*4.69,6.27,z],.36);
+     piece.bar(ink,[side*4.66,6.27,z],[side*4.71,6.27,z],.23)
+    }
+   }
+  }
+  const mesh=piece.finish();mesh.visible=false;group.add(mesh);fittings.push({mesh,kind,level})
+ }
+ group.userData.fit=gear=>{for(const f of fittings)f.mesh.visible=gear[f.kind]>=f.level};
+ }else B.part('roof',teal,0,5.93,-6.58,4.02,1.36,3.47);
  for(const s of [-1,1]){
   for(const u of [.88,1.71]){
    B.part('box',sun,s*u,4.04,-8.59,.67,1.21,.12);

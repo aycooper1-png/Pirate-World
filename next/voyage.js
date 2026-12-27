@@ -356,6 +356,7 @@ function sail(flag){
 $('sail').onclick=()=>sail(!sailFast);
 addEventListener('keydown',e=>{if(!atlas&&!e.repeat&&e.key.toLowerCase()==='f'&&!$('sail').hidden)sail(!sailFast)});
 function travelFactor(b,x,y,dx,dy){
+ if(Play.wade?.(x,y))return .51;
  planRoads(b);
  const u=x-b.x,v=y-b.y;
  const path=quay(b,u,v)||roadDistance(b,u,v)<=6||b.sites.some(s=>Math.hypot(u-s.x,v-s.z)<45&&s.kind!=='center');
@@ -380,6 +381,12 @@ function step(dt,time){
   if(Math.hypot(peekX,peekY)<.4)peekX=peekY=0;
   dirty=true
  }
+ const ship=vista&&!visit&&!Play.cave?Play.ship:null;
+ if(ship){
+  if(ship.trip){if(!Play.on){Play.near=null;$('act').hidden=true}ship.cross(dt);return}
+  ship.sync();
+  if(!Play.on){Play.near=null;ship.prompt();const act=$('act');act.hidden=!Play.near;if(Play.near)act.textContent=Play.near.label}
+ }
  if(jumpTime){
   jumpTime=islandAt(player.x,player.y)?Math.max(0,jumpTime-dt):0;dirty=true
  }
@@ -388,6 +395,7 @@ function step(dt,time){
  const length=Math.hypot(x,y),turn=Number(held.has('e'))-Number(held.has('q'));
  hold=Math.max(0,hold-dt);
  if(vista&&turn){yaw+=dt*1.85*turn;hold=.45}
+ if(!length&&ship?.aboard){priorInput=null;ship.sail(dt,0,0,time);return}
  if(!length){Play.stride=Play.effort=0;flatBearing=1;priorInput=null;if(walking){walking=false;save();dirty=true}return}
  if(vista){
   // Reorient on intentional direction changes. A steady thumb keeps
@@ -409,8 +417,9 @@ function step(dt,time){
  if(!vista){x*=flatBearing;y*=flatBearing}
  if(!touched){touched=true;$('tip').hidden=true}
  if(Play.on)[x,y]=Play.steer([x,y]);
+ if(ship?.aboard){ship.sail(dt,x,y,time);return}
  walking=true;dir=Math.atan2(y,x);dirty=true;
- const foot=islandAt(player.x,player.y),pace=Play.on?Play.pace(foot,Math.min(1,Math.hypot(x,y)),dt):1;
+ const foot=ship?Play.land():islandAt(player.x,player.y),pace=Play.on?Play.pace(foot,Math.min(1,Math.hypot(x,y)),dt):1;
  const ox=player.x,oy=player.y;
  if(Play.on&&Play.cave){
   const u=43*pace/Math.max(1,length),m=Play.me();
@@ -420,6 +429,9 @@ function step(dt,time){
  const boost=sailFast&&!foot&&!(Play.on&&Play.sea.danger())?clamp((climateAt(player.x,player.y).offshore-180)/680,0,1):0;
  const v=dt*(foot?(vista?43:105)*travelFactor(foot,player.x,player.y,x/length,y/length):(vista?202:330)*(1+boost*4))*pace/Math.max(1,length);
  const next=seaPosition(player.x+x*v,player.y+y*v);
+ if(ship&&foot&&Play.footAt(next.x,next.y)!==foot){
+  ship.edge();walking=false;return
+ }
  if(next.crossed){
   if(!vista||!vista.blocked(next.x,next.y)){
    player.x=next.x;player.y=next.y;dir+=PI;
@@ -428,11 +440,17 @@ function step(dt,time){
   save();return
  }
  const X=next.x,Y=next.y;
- if(!vista||!vista.blocked(X,player.y))player.x=X;
- if(!vista||!vista.blocked(player.x,Y))player.y=Y;
+ if(!vista||(!ship||Play.footAt(X,player.y)===foot)&&!vista.blocked(X,player.y))player.x=X;
+ if(!vista||(!ship||Play.footAt(player.x,Y)===foot)&&!vista.blocked(player.x,Y))player.y=Y;
  // A diagonal can jam on both axis checks even when the line ahead is clear.
  Play.wallStop=!!(vista&&foot&&v>0&&player.x===ox&&player.y===oy);
- if(vista&&foot)stride(Math.hypot(player.x-ox,player.y-oy),dt);
+ if(vista&&foot){
+  const before=gait;
+  stride(Math.hypot(player.x-ox,player.y-oy),dt);
+  if(ship&&Math.floor(before/PI)!==Math.floor(gait/PI)&&Play.wade(player.x,player.y)){
+   vista.stage.burst(player.x,.2,player.y,6,'#d3f9ff',3,5,.43)
+  }
+ }
  if(time>saveAt){save();saveAt=time+2000}
 }
 function stroke(color,w,...pts){c.beginPath();for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.strokeStyle=color;c.lineWidth=w;c.stroke()}
@@ -786,7 +804,7 @@ function frame(time){
  step(dt,time);last=time;if(Play.on)Play.tick(dt,time);
  if(!atlas&&!Play.cave)record(islandAt(player.x,player.y));
  if(vista&&!atlas){
-  const land=islandAt(player.x,player.y);
+  const land=Play.land();
   try{vista(Play.clock(time+shift,land),land,yaw,pitch,eyes);hud(player.x,player.y,land)}
   catch(err){console.error(err);fallback()}
  }else if(dirty){dirty=false;c.setTransform(pixel,0,0,pixel,0,0);if(atlas){chart();if(Play.on)Play.chartMarks()}else scene()}

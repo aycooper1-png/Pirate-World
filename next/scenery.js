@@ -12,7 +12,7 @@ import {specimen} from './wild-plants.js';
 import {photoTree,photoCrown,photoGrass,foliage} from './photo-trees.js';
 import {pageant} from './pageant.js';
 import {bestiary,legend} from './bestiary.js';
-import {peopleName} from './waterfront.js';
+import {peopleName,resident} from './waterfront.js';
 import {berth,streetLife,population} from './waterfront.js';
 import {realm,routeNames,wild} from './realms.js';
 import {encounters} from './encounters.js';
@@ -1536,7 +1536,15 @@ window.makeVista=function(canvas){
  wakeGeo.setAttribute('position',new T.Float32BufferAttribute(foam,3));
  const wake=new T.Points(wakeGeo,new T.PointsMaterial({size:.56,color:0xebffff,transparent:true,opacity:.82}));
  wake.frustumCulled=false;scene.add(wake);
- const hero=character(ActorBatch,{Group:T.Group}),boat=ship(Batch,{Group:T.Group});scene.add(hero.group,boat);
+ const hero=character(ActorBatch,{Group:T.Group}),boat=ship(Batch,{Group:T.Group},true);scene.add(hero.group,boat);
+ const boards=new Batch();
+ for(let i=0;i<22;i++)boards.part('box',i%2?'#c98949':'#ac6436',0,0,(i+.5)/22-.5,3.8,.35,.044);
+ for(const side of [-1,1]){
+  for(let j=0;j<=5;j++)boards.part('box','#754324',side*1.85,.82,j/5-.5,.14,1.95,.01);
+  boards.part('box','#ffc957',side*1.85,1.78,0,.14,.15,1)
+ }
+ const plank=boards.finish(),helmPos=new T.Vector3(),pier=new T.Vector3(),deck=new T.Vector3(),axis=new T.Vector3(0,0,1);
+ scene.add(plank);plank.visible=false;
  // Sailcloth and planks for the ship.
  if(REAL)boat.traverse(o=>{if(o.isMesh&&o.geometry.attributes.mat){o.material=solid.clone();o.material.onBeforeCompile=real.built(true);o.material.customProgramCacheKey=()=>'real-boat'}});
  // Distant, non-landable sky gardens catch the light above the cloud bank.
@@ -1581,6 +1589,50 @@ window.makeVista=function(canvas){
  const residents=streetLife(scene,ActorBatch,elevation);
  const roam=encounters(scene,ActorBatch,elevation);
  const fauna=regionalWildlife(ActorBatch,scene,elevation,nearby);
+ // Use each recruit's own island look, with a fixed station on the moving deck.
+ const stations=[[-1.6,5.62,-5.6,-.45],[1.42,5.62,-7.75,.7],[-1.5,2.06,-2,-1.2],
+  [1.15,2.35,4.4,.4],[-1.15,2.35,4.4,-.55],[1.5,1.95,.85,1.25],
+  [-1.6,1.95,.6,-.35],[-1.35,5.62,-7.75,-.9],[1.55,5.62,-5.46,.35],[0,2.85,6.75,0]];
+ const sailors=new Map();
+ function manDeck(t){
+  boat.userData.fit(Play.save.gear);
+  const crew=Play.save.crew;
+  for(const [key,g] of sailors)g.visible=crew.includes(key);
+  for(let i=0;i<crew.length&&i<stations.length;i++){
+   const key=crew[i],c=Play.crew[key];if(!c)continue;
+   let g=sailors.get(key);
+   if(!g){
+    const people=Play.tales[c.from]?.people||{};
+    const look=(people[key]||Object.values(people).find(o=>o.name===c.name))?.look;
+    const seed=look?.seed??i+1;
+    const actor=resident(ActorBatch,seed,Play.isle(c.from)||worlds[0],'human',look,{kind:'town',x:seed*3,z:seed},'balanced');
+    g=new T.Group();g.scale.setScalar(1/2.12);g.add(actor);boat.add(g);sailors.set(key,g)
+   }
+   const [x,y,z,face]=stations[i],u=t+i*2.3;
+   g.position.set(x,y,z);g.rotation.set(.025*sin(u*1.5),face+.18*sin(.88*u),-.28*boat.rotation.z);
+   g.children[0].userData.move?.(u,0,0)
+  }
+ }
+ // Solve each arm as two rigid links in chest coordinates. The target is
+ // just behind the rim, so fingers wrap past it even with the wheel turned.
+ const target=new T.Vector3(),bend=new T.Vector3(),boneAxis=new T.Vector3(),joint=new T.Vector3(),inverse=new T.Quaternion();
+ function holdWheel(){
+  const bones=hero.group.userData.bones;if(!bones)return;
+  const wheel=boat.userData.helm;
+  for(const side of [-1,1]){
+   const suffix=side<0?'-':'+',arm=bones['upper'+suffix],fore=bones['forearm'+suffix],hand=bones['hand'+suffix];
+   target.set(side*.866,.5,-.13);wheel.localToWorld(target);bones.chest.worldToLocal(target);target.sub(arm.position);
+   const a=fore.position.length(),b=hand.position.length(),d=clamp(target.length(),.25,a+b-.005);
+   const along=(a*a+d*d-b*b)/(2*d);
+   target.normalize();bend.set(side*.55,-1,-.2);
+   bend.addScaledVector(target,-bend.dot(target)).normalize();
+   joint.copy(target).multiplyScalar(along).addScaledVector(bend,Math.sqrt(max(0,a*a-along*along)));
+   arm.quaternion.setFromUnitVectors(boneAxis.copy(fore.position).normalize(),joint.normalize());
+   target.multiplyScalar(d).addScaledVector(joint,-a).applyQuaternion(inverse.copy(arm.quaternion).invert());
+   fore.quaternion.setFromUnitVectors(boneAxis.copy(hand.position).normalize(),target.normalize());
+   hand.rotation.set(.2,side*.3,0)
+  }
+ }
  const theater=stage(scene,ActorBatch,Batch,groundAt,islandAt,hero);
  // A cave, a hold or a crypt is drawn alone: everything of the open world rests until you're out.
  let resting=null;
@@ -1597,7 +1649,7 @@ window.makeVista=function(canvas){
   hero.group.userData.tick(t,walking,gait,groundSpeed);
   if(Play.swing)lastAngle=Play.attackAngle;else if(walking||Play.facing>Play.time)lastAngle=PI/2-dir;
   const lift=jumpHeight();
-  hero.group.visible=!eyes;boat.visible=false;wake.visible=false;
+  hero.group.visible=!eyes;boat.visible=plank.visible=wake.visible=false;
   hero.group.position.set(x,lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.y=lastAngle;
   Play.pose(t,theater);
   // From above and behind, over the tops of the walls: you see the room, not the stone.
@@ -1620,7 +1672,9 @@ window.makeVista=function(canvas){
   const play=typeof Play!=='undefined'&&Play.on;
   if(play&&Play.cave&&theater.below)return under(time,yaw,pitch,eyes);
   if(resting){for(const o of resting)o.visible=true;resting=null;scene.background=null;lantern.color.set(0xffc681)}
-  const x=player.x,z=player.y,t=time/1000,y=groundAt(land,x,z);
+  const x=player.x,z=player.y,t=time/1000;
+  const wading=land&&Play.wade?.(x,z);
+  const y=wading?-min(1.85,.2-coastDistance(land,x-land.x,z-land.y)*.24):groundAt(land,x,z);
 
   // Six-minute solar cycle and a coast-to-offshore blend of the nearest front.
   const {weather,strength:k,offshore,coast}=land?{weather:land.weather,strength:1}:climateAt(x,z);
@@ -1693,7 +1747,8 @@ window.makeVista=function(canvas){
    g.position.set(x+sin(a)*(90+12*i),38+y+sin(i*5)*12,z+cos(a)*131);
    g.rotation.y=a;g.children[0].rotation.z=sin(t*4+i)*.4;g.children[1].rotation.z=-g.children[0].rotation.z
   }
-  wind.value=t;hero.group.userData.tick(t,walking,gait,groundSpeed);boat.userData.tick(t,walking);
+  const vessel=typeof Play!=='undefined'&&Play.ship,trip=vessel?.trip,sailing=vessel?.aboard&&!trip;
+  wind.value=t;hero.group.userData.tick(t,walking&&!sailing,gait,groundSpeed);boat.userData.tick(t,walking);
   if(play&&Play.swing)lastAngle=Play.attackAngle;else if(walking||dir===-PI/2||play&&Play.facing>Play.time)lastAngle=PI/2-dir;
   // At a high frontal camera angle the captain follows the viewer's gaze.
   // Rotate the skull and its fitted hat around the same neck joint.
@@ -1707,10 +1762,42 @@ window.makeVista=function(canvas){
   for(let j=0;j<2;j++){const f=walking?sin(gait+j*PI):0;hero.legs[j].rotation.x=f*.69+lift*(j?.15:-.2);hero.arms[j].rotation.x=-f*.52-lift*.26}
   const heave=sin(x*.086+z*.044+t*1.45)+.57*cos(x*.14-z*.094-t*1.93);
   boat.position.set(x,.16+heave*(.26+.23*wet),z);boat.rotation.set(.03*sin(t),lastAngle,.055*sin(1.5*t),'YXZ');
-  const dist=land?max(12,20.5/zoom):42/zoom,dy=land?5.5+lift*(eyes?1:.32):9;
-  wake.visible=walking&&!land;
+  let onDeck=0;
+  plank.visible=false;
+  if(vessel&&(vessel.gangway||vessel.aboard)){
+   const s=vessel;
+   boat.visible=(!eyes||!sailing)&&hypot(x-s.x,z-s.y)<1700;
+   boat.scale.setScalar(2.12);
+   boat.position.set(s.x,.16+(sailing?heave*(.26+.23*wet):.19*sin(t)),s.y);
+   boat.rotation.set(.025*sin(t),PI/2-s.course,.032*sin(1.5*t)+s.heel,'YXZ');
+   if(boat.visible)manDeck(t);
+   boat.userData.helm.rotation.z=clamp(-s.heel*3,-.52,.52);
+   boat.localToWorld(helmPos.set(0,5.62,-6.15));
+   if(!sailing&&s.gangway&&boat.visible){
+    const g=s.gangway;
+    pier.set(g.x,max(0,groundAt(islandAt(g.x,g.y),g.x,g.y))+.25,g.y);
+    boat.localToWorld(deck.set(0,5.62,-8.6));
+    plank.visible=true;plank.position.lerpVectors(pier,deck,.5);plank.scale.z=pier.distanceTo(deck);
+    plank.quaternion.setFromUnitVectors(axis,deck.clone().sub(pier).normalize());
+   }
+   if(trip||sailing){
+    hero.group.visible=!eyes;
+    onDeck=trip?(trip.up?trip.t:1-trip.t):1;
+    if(trip){
+     const f=onDeck*onDeck*(3-2*onDeck);
+     const start=trip.up?trip.start:trip.end;
+     const foot=new T.Vector3(start.x,groundAt(islandAt(start.x,start.y),start.x,start.y),start.y);
+     if(f<.18)hero.group.position.lerpVectors(foot,pier,f/.18);
+     else if(f<.85)hero.group.position.lerpVectors(pier,deck,(f-.18)/.67);
+     else hero.group.position.lerpVectors(deck,helmPos,(f-.85)/.15)
+    }else{hero.group.position.copy(helmPos);hero.group.quaternion.copy(boat.quaternion);holdWheel()}
+   }
+  }
+  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?max(12,20.5/zoom):42/zoom,dy=land?5.5+lift*(eyes?1:.32):9;
+  wake.visible=walking&&(!land||!!wading);
   if(wake.visible){
-   wake.position.set(x,0,z);wake.rotation.y=lastAngle;
+   wake.material.size=wading?.16:.56;wake.material.opacity=wading?.58:.82;
+   wake.scale.setScalar(wading?.22:1);wake.position.set(x,wading?.2:0,z);wake.rotation.y=lastAngle;
    const p=wakeGeo.attributes.position;
    for(let i=0;i<120;i++){
     const f=(foam[i*3+2]+t*1.3)%1;
@@ -1726,6 +1813,16 @@ window.makeVista=function(canvas){
    const floor=islandAt(cx,cz);
    cam.position.set(cx,max(y+dy+sin(pitch)*dist,2+(groundAt(floor,cx,cz))),cz);
    cam.lookAt(x,y+dy+(land?min(dist*.135,dist*.42-5.1):dist*.173),z)
+  }
+  if(onDeck){
+   const high=pitch+.26*onDeck,side=8*onDeck/zoom;
+   const hx=hero.group.position.x,hz=hero.group.position.z,hy=hero.group.position.y+5.4;
+   if(eyes){
+    cam.position.set(hx,hy,hz);cam.lookAt(hx+sin(yaw),hy+Math.tan(.28-pitch),hz-cos(yaw))
+   }else{
+    cam.position.set(hx-sin(yaw)*dist*cos(high)+side*cos(yaw),hy+sin(high)*dist,hz+cos(yaw)*dist*cos(high)+side*sin(yaw));
+    cam.lookAt(hx+side*cos(yaw)+sin(yaw)*onDeck*17,hy+onDeck*1.5,hz+side*sin(yaw)-cos(yaw)*onDeck*17)
+   }
   }
   if(play&&Play.shake>0){cam.position.x+=(Math.random()-.5)*Play.shake;cam.position.y+=(Math.random()-.5)*Play.shake}
   focus.value.set(x,y+3,z);illustrate();

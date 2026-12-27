@@ -17,7 +17,7 @@ P.load=()=>{
 };
 P.keep=()=>{
  if(!P.on)return;
- if(!P.cave&&!P.falling)P.save.pos=P.vault?{x:P.vault.u,y:P.vault.v}:{x:player.x,y:player.y};
+ if(!P.cave&&!P.falling)P.save.pos=P.ship?.trip?.start??(P.vault?{x:P.vault.u,y:P.vault.v}:{x:player.x,y:player.y});
  try{localStorage.setItem(playKey,JSON.stringify(P.save))}catch{}
 };
 P.setMode=m=>{P.keep();try{localStorage.setItem(modeKey,m)}catch{}location.href=location.pathname};
@@ -36,7 +36,7 @@ P.seed=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(
 P.me=()=>P.cave?{x:P.cave.x,z:P.cave.z}:{x:player.x,z:player.y};
 P.put=(x,z)=>{P.vault=null;if(P.cave){P.cave.x=x;P.cave.z=z}else{player.x=x;player.y=z}};
 P.far=(x,z)=>{const m=P.me();return Math.hypot(m.x-x,m.z-z)};
-P.land=()=>P.cave?P.cave.b:islandAt(player.x,player.y);
+P.land=()=>P.cave?P.cave.b:(P.footAt||islandAt)(player.x,player.y);
 P.ground=(x,z)=>P.cave?0:Math.max(0,vista?.height?vista.height(x,z):0);
 P.turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 P.pick=(list,r=Math.random)=>list[Math.floor(r()*list.length)];
@@ -54,7 +54,7 @@ P.shove=(dx,dz)=>{
  const m=P.me();
  if(P.cave){if(!P.cave.solid(m.x+dx,m.z))m.x+=dx;if(!P.cave.solid(m.x,m.z+dz))m.z+=dz;P.put(m.x,m.z);return}
  const b=islandAt(m.x,m.z),x=m.x+dx,z=m.z+dz;
- if(b&&islandAt(x,z)!==b)return;
+ if(islandAt(x,z)!==b)return;
  if(b&&vista?.blocked(x,z))return;
  player.x=x;player.y=z
 };
@@ -80,7 +80,7 @@ P.pace=(foot,length,dt=0)=>{
 P.steer=v=>{P.effort=Math.min(1,Math.hypot(v[0],v[1]))*(held.has('shift')?.5:1);if(held.has('shift'))v=[v[0]*.5,v[1]*.5];if(P.rule?.flip)return[-v[0],-v[1]];return v};
 P.walkBelow=(vx,vz,dt)=>{const c=P.cave;if(!c.solid(c.x+vx*dt,c.z))c.x+=vx*dt;if(!c.solid(c.x,c.z+vz*dt))c.z+=vz*dt};
 P.jumpScale=()=>(P.rule?.light?2.6:1)*(P.worn('gull')?1.75:1);
-P.canJump=()=>!P.worn('anchor')&&!P.rule?.heavy&&!P.busy();
+P.canJump=()=>!P.ship?.trip&&!P.worn('anchor')&&!P.rule?.heavy&&!P.busy();
 // ---- Losing: you wash ashore, a little poorer.
 P.hurt=(n,why,o={})=>{
  if(P.safe>0||P.busy()||P.save.hp<=0)return false;
@@ -107,6 +107,7 @@ P.shore=b=>{
  return {x:b.x,y:landing(b)}
 };
 P.ashore=b=>{
+ if(P.ship){P.ship.trip=null;P.ship.island=null}
  const q=P.shore(b);player.x=q.x;player.y=q.y;
  vista?.landAt(player);yaw=b.port?.sign===-1?Math.PI:0;pitch=.185;dir=yaw-Math.PI/2;P.goalAge=0
 };
@@ -122,6 +123,7 @@ P.tick=(dt,time)=>{
  const quiet=P.busy()||atlas||book.open;
  P.safe=Math.max(0,P.safe-dt);P.shake=Math.max(0,P.shake-dt*2.4);P.wait=Math.max(0,P.wait-dt);P.slow=Math.max(0,(P.slow||0)-dt);
  P.swing=P.swing>0?Math.min(1,P.swing+dt*4.6):0;if(P.swing>=1)P.swing=0;
+ if(P.ship?.trip){P.near=null;P.ui.tick(dt);return}
  if(!quiet){
   P.calm+=dt;
   // Between fights the captain gets their breath back.
@@ -130,7 +132,8 @@ P.tick=(dt,time)=>{
   if(Math.abs(s.x)+Math.abs(s.z)>1){P.shove(s.x*dt,s.z*dt)}s.x*=d;s.z*=d;
   const w=P.worn('heron')&&P.foes.some(f=>f.wind>0&&P.far(f.x,f.z)<16)?.38:1;
   P.near=null;
-  for(const p of P.parts)p.tick?.(dt*(p.slow?w:1))
+  for(const p of P.parts)p.tick?.(dt*(p.slow?w:1));
+  P.ship?.prompt()
  }
  if(!P.keepAt||time>P.keepAt){P.keepAt=time+4000;P.keep()}
  P.ui.tick(dt)
