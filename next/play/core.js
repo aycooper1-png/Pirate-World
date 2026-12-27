@@ -184,7 +184,7 @@ P.finishVault=()=>{
 P.parts.push({tick(dt){
  const v=P.vault;
  if(v){
-  v.t=Math.min(1,v.t+dt/.42);
+  v.t=Math.min(1,v.t+dt/(v.T||.42));
   const f=v.t*v.t*(3-2*v.t);
   player.x=v.x+(v.u-v.x)*f;player.y=v.y+(v.v-v.y)*f;
   if(v.t===1)P.finishVault();
@@ -195,7 +195,9 @@ P.parts.push({tick(dt){
  // A small thumb deflection is a walk, not an attempt to climb.
  const blocked=P.effort>.65&&(P.wallStop||vista.blocked(player.x+Math.cos(dir)*2,player.y+Math.sin(dir)*2));
  leanT=blocked&&moved<dt*17?leanT+dt:Math.max(0,leanT-dt*3);
- if(leanT>1.1){leanT=.3;if(vista.fortHit?.(player.x+Math.cos(dir)*3,player.y+Math.sin(dir)*3,1.2))return;for(let d=5;d<62;d+=3)for(const e of [0,.35,-.35]){const x=player.x+Math.cos(dir+e)*d,y=player.y+Math.sin(dir+e)*d;if(islandAt(x,y)===b&&vista.free(x,y)&&!vista.blocked(x+Math.cos(dir+e)*2,y+Math.sin(dir+e)*2)){P.vault={x:player.x,y:player.y,u:x,v:y,t:0};airFor=jumpTime=.42;P.sound('jump');return}}}
+ if(leanT>1.1){leanT=.3;if(vista.fortHit?.(player.x+Math.cos(dir)*3,player.y+Math.sin(dir)*3,1.2))return;// A fence, a cart or a heap is climbed; a house is walked round, unless there is no other way out.
+  let shut=0;for(let a=0;a<8;a++)if(vista.blocked(player.x+Math.cos(a*.785)*3,player.y+Math.sin(a*.785)*3))shut++;
+  for(let d=5;d<(shut>6?62:21);d+=3)for(const e of [0,.35,-.35]){const x=player.x+Math.cos(dir+e)*d,y=player.y+Math.sin(dir+e)*d;if(islandAt(x,y)===b&&vista.free(x,y)&&!vista.blocked(x+Math.cos(dir+e)*2,y+Math.sin(dir+e)*2)){const long=Math.max(0,d-8)/12;P.vault={x:player.x,y:player.y,u:x,v:y,t:0,T:.42+.3*Math.min(1,long)};airFor=jumpTime=P.vault.T;airLift=3.4+4.6*Math.min(1,long);P.sound('jump');return}}}
 }});
 P.act=()=>{if(!P.knockPerch&&P.near&&!P.busy()){P.sound('tap');P.near.fn()}};
 P.time0=0;
