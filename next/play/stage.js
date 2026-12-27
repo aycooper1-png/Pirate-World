@@ -12,6 +12,7 @@ const {sin,cos,PI,abs,max,min,hypot}=Math,tau=PI*2;
 
 // ---- Props. One line each: shape colour x y z w h d [turn]; T is the tint, U the second.
 const props={
+ fortgate:'box #39454d 0 14.9 0 28 .65 .70;box #39454d 0 7.2 0 28 .6 .7;box #39454d 0 .55 0 28 .65 .70;'+Array.from({length:14},(_,i)=>'box #43505b '+(-13+i*2)+' 7.6 0 .54 15.2 .54').join(';'),
  deckmast:'cylinder #795139 0 5.9 0 .72 11.8 .72;cylinder #cfad79 0 1 0 .9 2 .9;cylinder #976b45 0 10 0 .27 10 .27 1.57;box T 0 9.75 0 10.3 .55 .85;box #a78862 0 9.8 0 10.9 .20 .25;cylinder #ccae7b 0 11.6 0 .88 .45 .88;box #456681 .95 12.25 0 1.65 .9 .09;box #edf0e4 .88 12.25 .06 1.0 .22 .05',
  deckwheel:'cylinder #8c5835 0 1.55 0 .27 3.1 .27;cylinder #b1814c 0 2.6 -.08 1.07 .27 1.07 1.57;ball T 0 2.6 .13 .39 .39 .39;box #65412a 0 2.6 .15 .23 2.15 .16;box #65412a 0 2.6 .15 2.15 .23 .16',
  deckcannon:'box #77523c 0 .43 0 1.65 .85 2.8;cylinder #4e3a2d -.82 .49 -.85 .43 .18 .43 1.57;cylinder #4e3a2d .82 .49 -.85 .43 .18 .43 1.57;cylinder #4e3a2d -.82 .49 .85 .43 .18 .43 1.57;cylinder #4e3a2d .82 .49 .85 .43 .18 .43 1.57;cylinder #343b43 0 1.17 .2 .54 3.4 .54 1.57;cylinder T 0 1.17 1.76 .65 .2 .65 1.57;cylinder #1d242d 0 1.17 1.9 .39 .08 .39 1.57',
@@ -184,6 +185,65 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    };
    return {group:g,flame:1}
   }
+  if(o.kind==='emberpatch'){
+   const g=new T.Group(),scale=o.size,seed=o.seed*.707;
+   g.name='Emberwake ground fire';
+   const groundY=height(o.x,o.z),surface=[],pigment=[],tri=[];
+   const rings=[.02,.45,.83,1.13],sectors=16;
+   const colours=['#bc401b','#812e1c','#3b201c','#292221'].map(hex=>new T.Color(hex));
+   for(let r=0;r<rings.length;r++)for(let j=0;j<=sectors;j++){
+    const a=j/sectors*PI*2,d=rings[r]*(1+.12*sin(a*3+seed)+.06*cos(a*7+seed)),x=sin(a)*d,z=cos(a)*d;
+    surface.push(x,(height(o.x+x*scale,o.z+z*scale)-groundY+.08)/scale,z);
+    const tint=colours[r],k=1+.15*sin(j*2.1+seed);pigment.push(tint.r*k,tint.g*k,tint.b*k);
+    if(r<rings.length-1&&j<sectors){const n=r*(sectors+1)+j,u=n+sectors+1;tri.push(n,u,n+1,n+1,u,u+1)}
+   }
+   const crust=new T.BufferGeometry();
+   crust.setAttribute('position',new T.Float32BufferAttribute(surface,3));
+   crust.setAttribute('color',new T.Float32BufferAttribute(pigment,3));
+   crust.setIndex(tri);
+   const scorch=new T.Mesh(crust,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+   scorch.name='Scorched rim';g.add(scorch);
+   const count=7,levels=5,sparks=11,end=count*2*levels*2,positions=new Float32Array((end+sparks*3)*3),inks=new Float32Array(positions.length),indices=[];
+   const tongues=[];
+   for(let i=0;i<count;i++){
+    const a=i*2.39996+seed,spread=i?.43+.12*(i%3):.05,x=sin(a)*spread,z=cos(a)*spread,base=(height(o.x+x*scale,o.z+z*scale)-groundY)/scale;
+    tongues.push({a,x,z,base});
+    for(let c=0;c<2;c++)for(let j=0;j<levels;j++)for(let side=0;side<2;side++){
+     const n=((i*2+c)*levels+j)*2+side,u=j/(levels-1),hot=(1-u)**1.6;
+     inks.set([1,.18+.68*hot,.025+.24*hot],n*3);
+     if(!side&&j<levels-1)indices.push(n,n+1,n+2,n+1,n+3,n+2)
+    }
+   }
+   for(let i=0;i<sparks;i++){
+    const n=end+i*3;indices.push(n,n+1,n+2);
+    for(let j=0;j<3;j++)inks.set([1,.32+i%3*.19,.06+i%3*.10],(n+j)*3);
+   }
+   const glowGeo=new T.BufferGeometry();
+   glowGeo.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));
+   glowGeo.setAttribute('color',new T.BufferAttribute(inks,3));glowGeo.setIndex(indices);
+   const flames=new T.Mesh(glowGeo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,fog:false,blending:T.AdditiveBlending}));
+   flames.name='Flame tongues and sparks';flames.frustumCulled=false;g.add(flames);
+   g.userData.tick=(t,heat=1)=>{
+    scorch.material.opacity=.64*Math.min(1,heat*2.3);
+    flames.material.opacity=.86*heat;
+    for(let i=0;i<count;i++){
+     const {a,x,z,base}=tongues[i],k=t*(9+i%3)+a,h=(.72+.17*(i%3)+.17*sin(k))*Math.max(.25,heat);
+     for(let c=0;c<2;c++)for(let j=0;j<levels;j++){
+      const u=j/(levels-1),w=(.21+i%3*.04)*(1-u)**.72,dx=u*u*.32*sin(k+u*2),dz=u*u*.26*cos(k*.77+u);
+      for(let side=0;side<2;side++){
+       const n=(((i*2+c)*levels+j)*2+side)*3,p=side?w:-w;
+       positions[n]=x+dx+(c?0:p);positions[n+1]=base+.05+h*u;positions[n+2]=z+dz+(c?p:0)
+      }
+     }
+    }
+    for(let i=0;i<sparks;i++){
+     const a=seed+i*2.39996,u=(t*(.7+i%5*.12)+i*.618)%1,r=.45+u*.72,y=.16+u*(1.25+i%3*.35),x=sin(a)*r,z=cos(a)*r,w=.05*(1-.72*u);
+     positions.set([x-w,y,z,x+w,y+w,z+w,x,y+w*2.7,z-w],(end+i*3)*3)
+    }
+    glowGeo.attributes.position.needsUpdate=true
+   };
+   return {group:g,flame:1}
+  }
   if(o.kind==='flame'){// fire that lights itself: three tongues, dark red outside, almost white within
    const g=new T.Group();[['#e2371a',.62,1,2.9],['#ff8a24',.75,.72,2.2],['#ffe58a',.9,.4,1.3]].forEach(([c,a,r,h],i)=>{const cone=new T.ConeGeometry(r,h,7,3);cone.translate(0,h/2,0);const m=new T.Mesh(cone,glow(c,a));m.renderOrder=4+i;g.add(m)});
    g.userData.tick=t=>g.children.forEach((m,i)=>{const k=t*(7+i*2.3)+g.position.x*1.3+g.position.z;m.scale.set(1+.16*sin(k*1.3),1+.24*sin(k)+.12*sin(k*2.7),1+.16*cos(k*1.1));m.rotation.set(.13*sin(k*.7),k*.4,.13*cos(k*.6))});
@@ -241,7 +301,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    if(g.userData.drift)y+=.25+.2*sin(u*1.7);
    if(g.userData.hop)y+=move*abs(sin(u*6))*1.2*s;
    if(o.sink)y-=o.sink;
-   g.position.set(o.x,y,o.z);if(a.flame)g.userData.tick(t);
+   g.position.set(o.x,y,o.z);if(a.flame)g.userData.tick(t,o.heat);
    g.rotation.set(o.tilt||0,o.rot||0,a.ship?.05*sin(u):o.roll||0,'YXZ');
    g.scale.set(s*(1+.25*(o.hurt||0)),s*(1-.22*(o.hurt||0)+wind*.1),s*(1+.25*(o.hurt||0)));
    if(a.lane)g.scale.set(o.width,1,o.size);

@@ -428,7 +428,7 @@ if(typeof Play!=='undefined'){
   if(knockOwned())for(const p of K?.pending()||[]){l.push({id:'knock-seed-'+p.order,kind:'seed',x:p.x,z:p.z,lift:p.id?3:.25,tint:p.left<.3?'#ffb195':'#d78c50',tint2:'#fce1a4',size:1.4,rot:t*2});if(!p.id)l.push({id:'knock-ring-'+p.order,kind:'mark',x:p.x,z:p.z,size:5,tint:'#f9a059',fill:Math.max(.08,1-p.left/1.15)})}
   if(emberOwned()&&E){
    if(E.active&&!eyes){const m=P.me();l.push({id:'ember-body',kind:'emberbody',x:m.x,z:m.z,rot:Math.PI/2-dir,size:E.active.mode==='hearth'?1.25:1.05})}
-   for(const p of E.patches)l.push({id:'ember-patch-'+p.id,kind:'flame',x:p.x,z:p.z,size:p.size*Math.max(.25,Math.min(1,p.life/.45))});
+   for(const p of E.patches)l.push({id:'ember-patch-'+p.id,kind:'emberpatch',x:p.x,z:p.z,size:p.size,seed:p.id,heat:Math.max(0,Math.min(1,p.life/.45))});
   }
   if(!owned())return;
   for(const f of P.foes)if(f.copperShock>P.time){const actor=l.find(o=>o.id===f.id);if(actor){actor.roll=Math.sin(t*81)*.12*(f.copperShock-P.time)/.38;actor.hurt=Math.max(actor.hurt||0,.5)}}

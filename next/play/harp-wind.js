@@ -42,7 +42,7 @@ P.steps.harpwind=(s,c)=>{
   P.sound('note',3+round*2);
  }
  function windGoal(){return offset(airflow.origin,airflow.x,airflow.z,13)}
- return {goal,beam:site,takesWind:()=>phase!=='start'||P.far(site.x,site.z)<48,
+ return {goal,beam:site,takesWind:()=>phase!=='start'||P.far(site.x,site.z)<48,holdsKiriLine:()=>phase!=='start',
   bot:()=>phase==='warn'?P.me():({x:goal.x,z:goal.z}),stop,tick(dt){
   const m=P.me(),d=Math.hypot(m.x-site.x,m.z-site.z);
   if(phase==='start'){
