@@ -10,7 +10,7 @@ const kinds={
 };
 A.canFire=()=>E.some(e=>P.far(e.x,e.z)<320)||loot.some(l=>l.mine&&P.far(l.x,l.z)<200);
 A.danger=()=>E.some(e=>P.far(e.x,e.z)<700)||!!storm||!!maw||!!patch;
-A.clear=()=>{E=[];balls=[];marks=[];loot=[];storm=maw=patch=null;A.storm=A.slack=0;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
+A.clear=()=>{E=[];balls=[];marks=[];loot=[];storm=maw=patch=null;A.storm=A.slack=0;P.seaSpeed=1;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
 A.add=(kind,x,z,o={})=>{o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));const k=kinds[kind]||kinds.cutter,hp=o.hp||k.hp*(o.boss?1.7:1);const e={id:'e'+(++n),k,kind,x,z,rot:Math.random()*6,hp,max:hp,t:1.4+Math.random(),side:Math.random()<.5?1:-1,wind:0,...o};E.push(e);if(sailFast)sail(false);return e};
 const splash=(x,z,c='#dffaff',q=16)=>vista.stage.burst(x,1,z,q,c,9,15,.9);
 A.fire=()=>{
@@ -36,7 +36,12 @@ const events={
  ghost(){const p=ahead(420,.2);if(!open(p))return;A.add('ghost',p.x,p.z);P.sound('whisper');P.ui.note('A ship with no one at the wheel. It has seen you all the same.',3800);return 1},
  serpent(){const p=ahead(480,.3);if(!open(p,400))return;A.add('serpent',p.x,p.z);P.sound('roar');P.ui.note('The water folds. Something is under it. Fire when the neck comes up!',4000);return 1},
  arms(){const p=ahead(430);if(!open(p,500))return;A.add('arms',p.x,p.z);P.sound('roar');P.ui.note('Arms, taller than your mast. Watch the shadows on the water.',4000);return 1},
- storm(){storm={t:0,l:26+Math.random()*12,s:3};P.sound('thunder');P.ui.note('Storm! Stay out of the bright rings on the water.',3600);if(sailFast)sail(false);return 1},
+ storm(){
+  const m=P.me(),a=P.ship.course+(Math.random()-.5)*.6;
+  storm={start:P.time,x:m.x,z:m.z,nx:Math.cos(a),nz:Math.sin(a),l:32,
+   fronts:[{d:400,h:16},{d:690,h:22},{d:1130,h:54}]};
+  A.storm=.001;P.sound('thunder');P.ui.note('Storm! Face the crests or aim for the dark gaps.',3600);if(sailFast)sail(false);return 1
+ },
  maw(){const p=ahead(330,.12);if(!open(p,300))return;maw={id:'maw'+(++n),x:p.x,z:p.z,t:0};P.sound('roar');P.ui.note('A maelstrom. Do not let it take you to the middle.',3600);if(sailFast)sail(false);return 1},
  slack(){if(P.save.flags.ending)return;const m=P.me();patch={t:0,x:m.x,z:m.z,r:P.has('pip')?270:430,at:6};P.hush=1;P.sound('whisper');P.ui.note('No waves. No wind. No sound. This is the Slack: get out of it.',4600);if(sailFast)sail(false);return 1},
  reef(){for(let i=0;i<9;i++){const p=ahead(300+i*70,Math.sin(i*2.4)*.35);if(open(p))loot.push({id:'r'+(++n),kind:/Boreal/.test(regionAt(p.x,p.z))?'berg':'spire',x:p.x,z:p.z,rock:1,t:70,size:1+Math.random()*.6})}P.ui.note(/Boreal/.test(regionAt(player.x,player.y))?'Ice!':'Rocks!');if(sailFast)sail(false);return 1},
@@ -72,6 +77,51 @@ function take(l){
  if(l.raft){P.coins(10+Math.floor(Math.random()*10));const r=word(A.rumour());P.ui.say({name:P.pick(['A net-mender','A lost cook','A Company clerk, retired this morning']),role:'on a raft'},[P.pick(['Four days on this thing. You have the best face I ever saw.','I rowed out to look at a light. It looked back.','My ship stopped being a ship. I would rather not go into it.']),r?'For your trouble, a place: '+r:'Take this. I have nothing to spend it on out here.']);return}
  if(l.wreck){if(Math.random()<.3&&P.save.strands>2){P.sound('whisper');P.ui.note('It was not empty.');A.add('ghost',l.x+60,l.z+60)}const c=20+Math.floor(Math.random()*25);P.coins(c);P.ui.say({name:'The wreck'},[P.pick(['The clock in the cabin stopped. So did everything else, at the same minute.','A table laid for six. The soup is still warm, which cannot be right.','Someone cut the anchor rope from the inside of the locker.','The log ends in the middle of a word. The word is “slack”.']),'You find '+c+' coins.']);return}
  if(l.trader){const r=word(A.rumour());P.ui.say({name:P.pick(['Old Harrow','Bettine','The Two Brothers','Captain Osk']),role:'trader'},[P.pick(['Mind the white hulls. They ask politely the first time.','Water’s gone quiet east of here. I don’t like quiet water.','Two islands I used to sell to are not where I left them.']),r?'Heard about '+r:'You’ve been everywhere I know. Tell me something for once.'],null,[{say:'Mend my hull · 8 coins',off:P.save.coins<8,then:()=>{P.coins(-8);P.save.hull=P.hullMax();P.ui.stats()}},{say:'Fair winds'}])}
+}
+// One surface for hull motion, contact and the sea mesh. The renderer
+// requests height alone for its vertices. The hull also needs the gradient.
+const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+function height(x,z,t,vertices,index){
+ const s=storm;if(!s)return 0;
+ const age=t-s.start,dx=x-s.x,dz=z-s.z;
+ const side=dz*s.nx-dx*s.nz,along=dx*s.nx+dz*s.nz+age*48;
+ let h=0,lip=0;
+ for(const f of s.fronts){
+  if(Math.abs(along-f.d)>410)continue;
+  const phase=side*.013+f.d*.015;
+  const gap=ease((Math.abs(side-(f.d===690?-165:175)-22*Math.sin(f.d))-24)/86);
+  const u=(along-f.d+22*Math.sin(phase)+6*Math.sin(side*.037+age*.35))/110;
+  const crest=(.04+.96*gap)*Math.exp(-u*u);
+  lip=Math.max(lip,crest);
+  h+=f.h*crest*(1+.07*Math.sin(phase*3+age*.43))
+ }
+ const fade=ease(age/3)*ease((s.l-age)/4);
+ if(vertices)vertices[index+1]=lip*fade;
+ return h*fade
+}
+A.waveHeight=height;
+A.wave=(x,z,t)=>({h:height(x,z,t),sx:height(x+.5,z,t)-height(x-.5,z,t),sz:height(x,z+.5,t)-height(x,z-.5,t)});
+function ride(m,dt){
+ const s=storm,age=P.time-s.start;
+ if(age>s.l){storm=null;A.storm=0;P.ui.note('It blows itself out. The sea smells new.');return}
+ A.storm=Math.max(.001,Math.min(1,age/3,(s.l-age)/4));
+ const w=A.wave(m.x,m.z,P.time),ship=P.ship;
+ const along=(m.x-s.x)*s.nx+(m.z-s.z)*s.nz+age*48;
+ for(const f of s.fronts){
+  const distance=f.d-along;
+  if(!f.heard&&distance<405){f.heard=true;P.sound('breaker')}
+  if(f.hit||distance>105||distance< -65||w.h<Math.min(11,f.h*.64))continue;
+  f.hit=true;
+  const approach=ship.speed>5?Math.cos(ship.course)*s.nx+Math.sin(ship.course)*s.nz:0;
+  if(approach>.68){s.surge=1.25;P.sound('splash')}
+  else{
+   ship.heel+=Math.sign(Math.sin(ship.course)*s.nx-Math.cos(ship.course)*s.nz||1)*.43;
+   P.shove(-s.nx*9,-s.nz*9);A.hurt(f.h>30?2:1,'Caught broadside by a breaker.')
+  }
+  vista.stage.burst(m.x,w.h+2,m.z,32,'#d6fbff',15,18,1.2)
+ }
+ s.surge=Math.max(0,(s.surge||0)-dt);
+ P.seaSpeed*=1-Math.min(1,(s.l-age)/4)*(s.surge?.79:.875)
 }
 P.parts.push({tick(dt){
  if(P.land()){ashore=1;if(E.length||loot.length||marks.length||storm||maw||patch){const keep=E.filter(e=>e.quest);E=keep;loot=[];marks=[];balls=[];storm=maw=patch=null;A.storm=A.slack=0;if(!P.rule?.hush)P.hush=0}P.seaSpeed=1;return}
@@ -115,7 +165,7 @@ P.parts.push({tick(dt){
   if(l.whale){if(d<60&&!l.sung){l.sung=1;P.sound('note',0);P.heal(1);P.ui.note('It sings one low note as you pass. Your chest hums for a mile.')}continue}
   if(d<(l.wreck||l.trader?30:17)&&l.t>0)take(l)}
  loot=loot.filter(l=>l.t>0);
- if(storm){storm.t+=dt;A.storm=Math.min(1,storm.t/3,(storm.l-storm.t)/3);storm.s-=dt;if(storm.s<=0&&storm.t<storm.l-3){storm.s=1.1+Math.random();const vx=walking?Math.cos(dir)*180:0,vz=walking?Math.sin(dir)*180:0;marks.push({id:'k'+(++n),x:m.x+vx+(Math.random()-.5)*50,z:m.z+vz+(Math.random()-.5)*50,r:15,t:0,w:1.35,d:1,bolt:1})}if(storm.t>storm.l){storm=null;A.storm=0;P.ui.note('It blows itself out. The sea smells new.')}}
+ if(storm)ride(m,dt);
  if(maw){maw.t+=dt;const dx=maw.x-m.x,dz=maw.z-m.z,d=Math.hypot(dx,dz)||1;if(d<210){const f=(1-d/210)*165;const x=m.x+(dx/d*f-dz/d*f*.6)*dt,z=m.z+(dz/d*f+dx/d*f*.6)*dt;if(!islandAt(x,z)){player.x=x;player.y=z}}if(d<13){A.hurt(2,'The maelstrom.');const a=Math.random()*7;player.x+=Math.sin(a)*150;player.y+=Math.cos(a)*150}if(maw.t>40||d>620){maw=null;P.ui.note('The water closes over the hole as if it had never been.')}}
  if(patch){patch.t+=dt;A.slack=Math.min(1,patch.t/2);patch.at-=dt;P.calm=Math.min(P.calm,2);if(patch.at<=0&&patch.t<60){patch.at=8;const p=ahead(130,(Math.random()-.5)*2);E.length<2&&A.add('ghost',p.x,p.z,{hp:4});P.sound('whisper')}if(Math.hypot(m.x-patch.x,m.z-patch.z)>patch.r||patch.t>45){patch=null;A.slack=0;P.hush=0;P.ui.note('A wave. You never thought you would be glad of a wave.')}}
  P.ui.tone(A.slack?'#aeb6bb':A.storm>.2?'#6f7f95':'',A.slack?.35:0)

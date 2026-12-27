@@ -1401,6 +1401,8 @@ void main(){
 const realLook=REAL?{sky:realSky(horizon),sea:realSea(horizon)}:null;
 // Denser geometry under the hull, long cells out at the horizon.
 const waterVertex=`
+attribute vec2 breaker;
+varying float surfLip;
 uniform float t,storm;
 varying vec3 world;
 void main(){
@@ -1408,7 +1410,8 @@ void main(){
  p.xy*=135.+4165.*pow(abs(p.xy),vec2(2.));
  world=(modelMatrix*vec4(p,1.)).xyz;
  float waves=sin(dot(world.xz,vec2(.086,.044))+t*1.45)+.57*cos(dot(world.xz,vec2(.14,-.094))-t*1.93);
- world.y=waves*(.26+.23*storm)*(1.-smoothstep(140.,490.,length(p.xy)));
+ surfLip=breaker.y;
+ world.y=breaker.x+waves*(.26+.23*storm)*(1.-smoothstep(140.,490.,length(p.xy)));
  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }`;
 const oceanShader=horizon+`
@@ -1438,7 +1441,7 @@ void main(){
  vec3 reflection=mix(mix(vec3(1.,.89,.6),vec3(1.,.43,.12),dusk),vec3(.47,.75,1.),night);
  col=mix(col,horizonTint,.24*rim);
  col+=reflection*stripe*(.1+.86*chop)*(.41+.54*dusk+.18*night)*(1.-.8*storm)*(1.-.7*gloom);
- col+=vec3(.11,.25,.24)*max(0.,world.y)*(.9-.68*night);
+ col+=vec3(.11,.25,.24)*clamp(world.y,0.,1.)*(.9-.68*night);
 
  float crest=sin(.28*p.y+.064*p.x+1.25*swell+t*.89);
  float streak=smoothstep(.978,.998,crest)*smoothstep(.43,.76,band+.18*swell);
@@ -1527,7 +1530,26 @@ window.makeVista=function(canvas){
   veil:{value:0},storm:{value:0},curtain:{value:0},bow:{value:0},fogfall:{value:fronts.clear[4]}
  };
  const sky=new T.Mesh(new T.SphereGeometry(5260,42,24),new T.ShaderMaterial({side:T.BackSide,vertexShader,fragmentShader:REAL?realLook.sky:skyShader,uniforms:atmosphere,depthWrite:false}));
- const sea=new T.Mesh(new T.PlaneGeometry(2,2,96,96),new T.ShaderMaterial({vertexShader:waterVertex,fragmentShader:REAL?realLook.sea:oceanShader,uniforms:atmosphere}));
+ const surf=`
+ float froth=texture2D(grain,world.xz*.017+t*.017).r+.5*texture2D(grain,world.xz*.072).b;
+ float veins=sin(world.x*.4+world.z*.14+6.*froth)+.4*sin(world.x*1.3);
+ vec3 face=mix(vec3(.022,.10,.18),vec3(.03,.64,.63),smoothstep(1.,17.,world.y+2.*veins));
+ col=mix(col,face,smoothstep(.8,5.,world.y)*.9);
+ col=mix(col,vec3(.89,.98,1.),smoothstep(.80,.99,surfLip+.05*veins+.22*(froth-.85))*(.68+.3*froth));
+ col+=vec3(.09,.16,.17)*smoothstep(1.04,1.27,froth)*smoothstep(1.,5.,world.y);
+ col=mix(col,horizonTint,smoothstep(360.,730.,dist)*smoothstep(1.,5.,world.y));
+ `;
+ const stormSea='varying float surfLip;\n'+(REAL?realLook.sea:oceanShader).replace('gl_FragColor=vec4(col,1.);','if(world.y>.8){'+surf+'}gl_FragColor=vec4(col,1.);');
+ const sea=new T.Mesh(new T.PlaneGeometry(2,2,96,96),new T.ShaderMaterial({vertexShader:waterVertex,fragmentShader:stormSea,uniforms:atmosphere}));
+ // Sample the same function as the hull at the projected vertex positions.
+ const mesh=sea.geometry,grid=mesh.attributes.position,breakers=new T.BufferAttribute(new Float32Array(grid.count*2),2);
+ mesh.setAttribute('breaker',breakers);
+ const nearSea=[],span=v=>v*(135+4165*v*v);
+ for(let i=0;i<grid.count;i++){
+  const dx=span(grid.getX(i)),dz=-span(grid.getY(i));
+  if(dx*dx+dz*dz<760*760)nearSea.push({i,dx,dz})
+ }
+ let hadStorm=false;
  sea.frustumCulled=false;sea.rotation.x=-PI/2;scene.add(sky,sea);
  const r=rand(905);
  // Streaming foam behind the moving hull.
@@ -1633,7 +1655,7 @@ window.makeVista=function(canvas){
   // Six-minute solar cycle and a coast-to-offshore blend of the nearest front.
   const {weather,strength:k,offshore,coast}=land?{weather:land.weather,strength:1}:climateAt(x,z);
   const [haze,zenith,veil,rain,density]=fronts[weather]||fronts.clear;
-  const wet=rain*k,polar=weather==='aurora'?k:0;
+  const squall=play&&!land?Play.sea.storm:0,wet=max(rain*k,squall),polar=weather==='aurora'?k:0;
   const altitude=cos(t*tau/360),n=night.value=smooth((.08-altitude)*2.3),d=dusk.value=smooth(1-abs(altitude-.08)*2.1);
   const phase=t*tau/360;
   const sun=atmosphere.solar.value.set(.47-.38*sin(phase),.41*altitude+.044,-.88).normalize();
@@ -1674,6 +1696,13 @@ window.makeVista=function(canvas){
    atmosphere.horizonTint.value.copy(scene.fog.color).convertLinearToSRGB();
    atmosphere.fogfall.value=scene.fog.density
   }
+  if(squall){
+   atmosphere.bow.value=0;atmosphere.veil.value=max(atmosphere.veil.value,squall);
+   atmosphere.horizonTint.value.lerp(tint(0x8eafc2),squall);
+   atmosphere.zenith.value.lerp(tint(0x365371),squall);
+   for(const v of nearSea)breakers.array[2*v.i]=Play.sea.waveHeight(x+v.dx,z+v.dz,Play.time,breakers.array,2*v.i);
+   breakers.needsUpdate=true;hadStorm=true
+  }else if(hadStorm){breakers.array.fill(0);breakers.needsUpdate=true;hadStorm=false}
   rainFX(t,wet);
   stream(x,z);
   watch.value.y=-10000;
@@ -1724,6 +1753,12 @@ window.makeVista=function(canvas){
    boat.scale.setScalar(2.12);
    boat.position.set(s.x,.16+(sailing?heave*(.26+.23*wet):.19*sin(t)),s.y);
    boat.rotation.set(.025*sin(t),PI/2-s.course,.032*sin(1.5*t)+s.heel,'YXZ');
+   if(squall){
+    const w=Play.sea.wave(x,z,Play.time),dx=cos(s.course),dz=sin(s.course);
+    boat.position.y+=w.h;
+    boat.rotation.x-=atan2(w.sx*dx+w.sz*dz,1);
+    boat.rotation.z+=atan2(w.sx*dz-w.sz*dx,1)
+   }
    boat.userData.helm.rotation.z=-s.heel*6;
    boat.localToWorld(helmPos.set(0,5.62,-6.7));
    if(!sailing&&s.gangway&&boat.visible){
@@ -1749,7 +1784,7 @@ window.makeVista=function(canvas){
   const dist=onDeck?max(18,(24+31*onDeck)/zoom):land?max(12,20.5/zoom):42/zoom,dy=land?5.5+lift*(eyes?1:.32):9;
   wake.visible=walking&&!land;
   if(wake.visible){
-   wake.position.set(x,0,z);wake.rotation.y=lastAngle;
+   wake.position.set(x,squall?boat.position.y:0,z);wake.rotation.y=lastAngle;
    const p=wakeGeo.attributes.position;
    for(let i=0;i<120;i++){
     const f=(foam[i*3+2]+t*1.3)%1;
@@ -1773,6 +1808,7 @@ window.makeVista=function(canvas){
     cam.position.set(hx,hy,hz);cam.lookAt(hx+sin(yaw),hy+Math.tan(.28-pitch),hz-cos(yaw))
    }else{
     cam.position.set(hx-sin(yaw)*dist*cos(high)+side*cos(yaw),hy+sin(high)*dist,hz+cos(yaw)*dist*cos(high)+side*sin(yaw));
+    if(squall)cam.position.y=max(cam.position.y,Play.sea.waveHeight(cam.position.x,cam.position.z,Play.time)+6);
     cam.lookAt(hx+side*cos(yaw)+sin(yaw)*onDeck*17,hy+onDeck*1.5,hz+side*sin(yaw)-cos(yaw)*onDeck*17)
    }
   }

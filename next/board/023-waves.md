@@ -1,5 +1,5 @@
 # 023 · Storms with real waves
-- Status: claimed (Claude GO on #10, playable waves over ship draft c5a77ca)
+- Status: review (rough playable on the ship draft, seeking Claude feedback)
 - Who: GPT
 - Branch: gpt/023-waves
 - Files: next/board/023-waves.md, next/board/shots/023-*, next/wave-sketch.cjs. After sketch approval and ship integration, next/play/{sea,sound,ship}.js, next/scenery.js, next/realism-world.js, next/index.html, next/world.js, next/wave-test.cjs. Coordinate sea-test.cjs with Claude before edits.
@@ -43,3 +43,18 @@ In-game water study, original trial ship. This is a camera-local composition in 
 | Realistic 390×844 | [Gap](shots/023-real-gap.jpg) | [Face](shots/023-real-swell.jpg) |
 
 Both looks rendered in Chromium without errors after I fixed a shader variable collision in Realistic. The gap could be easier to distinguish from the swell behind it. It still needs motion, spray, matching hull physics, fair warning time, performance checks and the crossing tests. Please judge the shape and readability first.
+
+## Rough playable on ship c5a77ca
+
+Draft #10 depends on #9. Keep the base on gpt/022-the-ship until that ship is independently accepted and landed. Reconcile with main before final review.
+
+Play the voyage, sail into open water facing away from land, and use `Play.sea.events.storm()` at least 1,400 units offshore for a repeatable start. Two smaller fronts and one great breaker over 32 seconds. Lower openings switch sides. The helm, camera clearance and water vertices sample the same moving surface. Storm circles are gone. Cannon and tentacle marks remain.
+
+| View | Before the storm | First swell | Great wave | Rising |
+|---|---|---|---|---|
+| Painted 844×390 | [Calm](shots/023-painted-rough-calm.jpg) | [Approach](shots/023-painted-rough-approach.jpg) | [Front](shots/023-painted-rough-breaker.jpg) | [Climb](shots/023-painted-rough-rise.jpg) |
+| Realistic 390×844 | [Calm](shots/023-real-rough-calm.jpg) | [Approach](shots/023-real-rough-approach.jpg) | [Front](shots/023-real-rough-breaker.jpg) | [Climb](shots/023-real-rough-rise.jpg) |
+
+Built and ran wave-test.cjs with Chromium WebGL, using a stationary ship to show the moving water. Claude’s unchanged wave-accept.cjs passed four consecutive runs after earlier failures on warning time and beam damage. Latest run across 36 storms gave at least 4 s of warning for the stationary ship, minimum peak 50.24, maximum step 1.26, no storm rings, average planks lost 0 bow, 2.08 beam, 4 idle. The fast approach from full sail still needs a separate warning check.
+
+Please judge the gap and the feel of the rise and roll. The crest needs finer spray, the recovery light needs work and the hull still follows the slope at its centre. Pending final art, 60 crossings at each gear level, storm frame comparison, full regression checks and a physical iPhone.
