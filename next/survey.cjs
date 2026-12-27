@@ -3,6 +3,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
 const {berth}=require('./waterfront.js');
 const {buildDistrict}=require('./districts.js');
 const {settlement}=require('./settlements.js'),{wonderSite}=require('./wonders.js');
+const {buildFort}=require('./marine-fort.js');
 class Path2D{lineTo(){}closePath(){}}
 class Blueprint{
  constructor(){this.blocks=[]}
@@ -49,6 +50,7 @@ for(const b of islands){
    }
    if(s.kind==='capital')assert.ok(!B.blocks.some(([x,z,r])=>Math.abs(x-s.x)<r&&z>s.z-60),b.name+' gate obstructed')
   }
+  else if(s.kind==='fort')buildFort(B,b,s,()=>0,true);
   else if(s.kind==='town')settlement(B,b,s.x,s.z,()=>0,r,true);
   else if(s.kind!=='center')wonderSite(B,b,s.x,s.z,()=>0,r,true,s.kind);
   else if(['town','canal','desert','sakura'].includes(b.type)){
@@ -79,7 +81,7 @@ for(const b of islands){
 }
 console.log(piers,'piers aligned,',berths,'boats moored');
 console.log(homes,'market buildings in',markets,'towns');
-assert.equal(sites,875+piers);assert.equal(channels,49);
+assert.equal(sites,876+piers); // one new surveyed fort, no island IDs changedassert.equal(channels,49);
 console.log('Chart verified',islands.length,'islands,',sites,'sites,',channels,'channels. Median east-west span in seconds',times.sort((a,b)=>a-b)[64].toFixed(1));
 
 // Verify ground paths against the actual town footprints over a full orbit.

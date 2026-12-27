@@ -1,0 +1,93 @@
+// Lark Quay's Breakwater Station. The footprint is shared by collision,
+// presentation and the watch's local coordinates. No borrowed crest or model.
+export const fortSite=b=>b?.name==='Lark Quay'&&b.sites.find(s=>s.kind==='fort');
+export const fortRects=[
+ // Long curtain walls, then a genuine service passage at the western wall.
+ [-72,-36,5,62],[-72,40,5,54],[72,0,5,134],
+ [0,-66,148,5],[-44,66,58,5],[44,66,58,5],
+ // Passage chicane: a Marine can simply walk through the south gate.
+ [-59,-2,4,24],[-48,7,24,4],
+ // Arsenal and administrative walls; the open court remains accessible.
+ [47,-39,30,28],[-43,-39,32,28],
+ // Cell yard has open front for speaking to detainees.
+ [0,-47,28,4],[-15,-38,4,19],[15,-38,4,19],[0,-38,2,19],
+ [0,-29,28,2]
+];
+const rectHit=(u,v,r,[x,z,w,d])=>Math.abs(u-x)<w/2+r&&Math.abs(v-z)<d/2+r;
+export function fortSolid(b,x,z,r=0,pirate=false){
+ const s=fortSite(b);if(!s)return false;const u=x-b.x-s.x,v=z-b.y-s.z;
+ if(Math.abs(u)>90+r||Math.abs(v)>82+r)return false;
+ return fortRects.some(q=>rectHit(u,v,r,q))||[-72,72].some(a=>[-66,66].some(c=>Math.hypot(u-a,v-c)<8.2+r))||[-17,17].some(a=>rectHit(u,v,r,[a,66,8,11]))||pirate&&rectHit(u,v,r,[0,66,29,5]);
+}
+export const fortLocal=(b,x,z)=>{const s=fortSite(b);return s?{u:x-b.x-s.x,v:z-b.y-s.z}:null};
+const letters={B:['11110','10001','10001','11110','10001','10001','11110'],R:['11110','10001','10001','11110','10100','10010','10001'],E:['11111','10000','10000','11110','10000','10000','11111'],A:['01110','10001','10001','11111','10001','10001','10001'],K:['10001','10010','10100','11000','10100','10010','10001'],W:['10001','10001','10001','10101','10101','11011','10001'],T:['11111','00100','00100','00100','00100','00100','00100'],S:['01111','10000','10000','01110','00001','00001','11110'],O:['01110','10001','10001','10001','10001','10001','01110']};
+function inscription(box,c,text,u,y,v,size){
+ let left=u-text.length*6*size/2;
+ for(const ch of text){const rows=letters[ch];if(rows)for(let j=0;j<7;j++)for(let i=0;i<5;){if(rows[j][i]!=='1'){i++;continue}let k=i+1;while(k<5&&rows[j][k]==='1')k++;box(c,left+(i+k-1)*size/2,y+(3-j)*size,v,(k-i)*size*.97,size*.97,.15);i=k}left+=6*size}
+}
+export function buildFort(B,b,s,at,detail){
+ const stone='#c5c3ae',dark='#647679',trim='#e1dac3',ocean='#25495d',brass='#bc9158',wood='#694a35';
+ const x=s.x,z=s.z;
+ const ground=(u,v)=>at(x+u,z+v);
+ const box=(c,u,y,v,w,h,d)=>B.part('box',c,x+u,y,z+v,w,h,d);
+ const cyl=(c,u,y,v,r,h)=>B.part('cylinder',c,x+u,y,z+v,r,h,r);
+ const roof=(u,y,v,w,h,d)=>B.part('roof',ocean,x+u,y,z+v,w,h,d);
+ const base=ground(0,0);
+ // Walls keep their true height from the almost flat cut terrace.
+ for(const [i,[u,v,w,d]] of fortRects.entries()){
+  if(i>=8)break;
+  const y=ground(u,v),h=i<6?16:9;
+  box(dark,u,y+.65,v,w+1.6,1.4,d+1.6);
+  box(stone,u,y+h/2,v,w,h,d);
+  box(trim,u,y+h-.25,v,w+1.1,1.1,d+1.1);
+  if(detail){const along=w>d,n=Math.ceil(Math.max(w,d)/7);for(let j=0;j<n;j++)box(stone,u+(along?((j+.5)/n-.5)*w:0),y+h+1.7,v+(!along?((j+.5)/n-.5)*d:0),along?3.7:w+1,3.4,along?d+1:3.7)}
+ }
+ for(const u of [-72,72])for(const v of [-66,66]){
+  const y=ground(u,v);box(dark,u,y+1,v,15,2,15);cyl(stone,u,y+12,v,8,24);cyl(trim,u,y+24.5,v,9,1.2);
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;cyl(stone,u+Math.sin(a)*7.2,y+26,v+Math.cos(a)*7.2,1.6,2.5)}
+  for(const side of [-1,1])box(dark,u+side*3,y+15,v+7.5,1,5,.36)
+ }
+ // Gate towers and open lintel. Portcullis is a dynamic prop: genuinely
+ // absent for those allowed in, physically present and shut for pirates.
+ for(const u of [-17,17]){
+  const y=ground(u,66);box(dark,u,y+1,66,8,2,11);box(stone,u,y+11,66,8,22,11);box(trim,u,y+21,66,9,2,12);roof(u,y+26,66,11,8,13);
+ }
+ box(ocean,0,Math.max(ground(-17,66),ground(17,66))+17,66,28,5,5);
+ box(brass,0,base+20,68.7,27,1.1,.5);
+ if(detail)inscription(box,'#f4df9c','BREAKWATER',0,base+17,68.66,.42);
+ for(const side of [-1,1]){
+  const y=ground(side*25,68);cyl(wood,side*25,y+14,70,.35,28);
+  const p=(a,h)=>[x+side*25+a,y+26+h,z+70+.25*Math.sin(a)];
+  B.tri(p(0,0),p(11,0),p(11,-7),trim);B.tri(p(0,0),p(11,-7),p(0,-7),trim);
+  for(let j=0;j<4;j++)for(let k=0;k<2;k++)B.bar(ocean,p(1.6+j*2,-3.4-k*1.2+(j%2?.55:0)),p(3.6+j*2,-3.4-k*1.2+(j%2?0:.55)),.16);
+  box(brass,side*25+5, y+24.5,70.4,1.9,2.9,.2)
+ }
+ // Arsenal and the command house: separate doors and visible shutter slots.
+ for(const side of [-1,1]){
+  const u=side*(side<0?43:47),v=-39,y=ground(u,v);
+  box(dark,u,y+1,v,34,2,30);box(stone,u,y+9,v,32,18,28);box(trim,u,y+17.5,v,33,1.1,29);roof(u,y+23,v,35,11,31);
+  for(const j of [-1,1]){box(ocean,u+j*9,y+10,v+14.1,3.2,6,.3);box(trim,u+j*9,y+6.6,v+14.3,4,.7,.6)}
+  box(wood,u,y+4.1,v+14.2,6,8,.55);box(brass,u,y+8.6,v+14.5,8,.7,.8);
+  if(side<0)for(let j=0;j<4;j++){const X=u-11+j*7,V=-18;box(wood,X,ground(X,V)+.65,V,4,1.2,3)}
+ }
+ // Two open-air holding cells, iron grilles, benches and posted notices.
+ for(const [u,v,w,d] of fortRects.slice(10,15)){
+  const y=ground(u,v);box(dark,u,y+.5,v,w,1,d);box(trim,u,y+7.5,v,w,.7,d);
+  const along=w>d,n=Math.ceil(Math.max(w,d)/2.2);
+  for(let i=0;i<n;i++)cyl('#374851',u+(along?((i+.5)/n-.5)*w:0),y+4,v+(!along?((i+.5)/n-.5)*d:0),.17,7)
+ }
+ for(const side of [-1,1])box(wood,side*7,ground(side*7,-42)+.85,-42,9,1.7,2.3);
+ // Courtyard markings and signal bell. The center and services stay walkable.
+ if(detail){
+  // The paved harbour apron leads directly off the surveyed road.
+  for(let j=-1;j<=1;j++)for(let v=35;v<=100;v+=5){const u=j*5;box((v+j)%2?'#aba998':'#c9c4af',u,ground(u,v)+.075,v,4.85,.15,4.8)}
+  // A visible brass path and blue stores sign identify the western service way.
+  for(const [u,v] of [[-90,3],[-79,3],[-65,3],[-65,12],[-56,12],[-44,12],[-31,12],[-31,2]]){box('#b99052',u,ground(u,v)+.065,v,2.2,.12,2.2)}
+  box(ocean,-83,ground(-83,15)+3.3,15,12,3.1,.5);inscription(box,'#f4df9c','STORES',-83,ground(-83,15)+3.3,15.32,.25);
+  for(let j=-3;j<=3;j++)for(const v of [4,21,38])box(trim,j*10,ground(j*10,v)+.05,v,6,.08,.35);
+  for(const u of [-52,52])for(const v of [20,48]){const y=ground(u,v);cyl(wood,u,y+2.6,v,.26,5.2);box(ocean,u,y+5.25,v,1.4,1.2,1.4);box('#ffe3a9',u,y+5.25,v,1.1,.85,1.47)}
+  // Practice racks and covered powder barrels outside the arsenal.
+  for(let j=0;j<3;j++){const u=-47+j*6,v=-12,y=ground(u,v);cyl(wood,u,y+1.4,v,1.6,2.8);cyl(dark,u,y+.6,v,1.66,.13);cyl(dark,u,y+2.2,v,1.66,.13)}
+ }
+ return true
+}
