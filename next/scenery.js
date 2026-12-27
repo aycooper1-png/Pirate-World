@@ -2080,7 +2080,7 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   dressHighreach(hero.group,high);
   if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat});
   if(giant)theater.sword(false);
-  if(play&&land&&(Play.cloudkeel?.form===2||Play.rimeward?.active))hero.group.visible=false;
+  if(play&&land&&(Play.cloudkeel?.form===2||Play.rimeward?.active||Play.driftgrain?.form))hero.group.visible=false;
  if(play&&land&&Play.emberwake?.active){hero.group.visible=false;lantern.position.set(x,y+3.5,z);lantern.color.set(0xff8a39);lantern.intensity=160;lantern.distance=26}
   const wildLight=play&&Play.wild?.light();
   if(wildLight){
