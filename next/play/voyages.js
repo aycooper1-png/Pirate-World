@@ -93,7 +93,7 @@ const pirate=[
  {do:'fight',at:'manor',foe:'duelist',boss:'Mr. Loss',epithet:'He settles her accounts',hp:13,look:{coat:'#20242c',hair:'#7d8288',style:1,seed:140,armed:1,body:'reach'},ways:['dash','slam'],text:'The bookkeeper has put down his pen',shout:'“Nothing personal, Captain. It’s an audit.”'},
  {do:'talk',who:'quill',text:'Collect what you won',lines:['He’ll want a lie-down. Here. The page. I had it framed, and then I couldn’t stand it looking at me.','It’s a list. You’ll see. Every line’s a thing, and a place, and a day. And there’s a space at the end of each, where you’d write “returned”. Nobody ever has.'],ask:[
   {say:'What do you want for it?',note:'Nobody gives a page away.',flag:'owes',reply:['I want to be asked, one day, by somebody I can’t outwait: “Hester, what did *you* never give back?” You’ll know when. Now off with you.']},
-  {say:'I took something from a burning ship. A letter.',note:'If you saved the paymaster’s chest.',flag:'letter',run:()=>{if(P.save.arc.saved?.chest)P.coins(80)},reply:['The paymaster’s seal. So the Marines have a page as well! Oh, you *have* been worth the cake.','Eighty coins, for the look on my face. Go on, take it. I shan’t offer twice.']}]},
+  {say:'I took something from a burning ship. A letter.',note:'From the paymaster’s chest.',need:'chest',flag:'letter',run:()=>P.coins(80),reply:['The paymaster’s seal. So the Marines have a page as well! Oh, you *have* been worth the cake.','Eighty coins, for the look on my face. Go on, take it. I shan’t offer twice.']}]},
  {do:'tell',who:'The first page',lines:['“One bell, from Bellwater. Borrowed, for a wedding.”','“The word for *home*, in the old speech of Greenhook.”','“A boy’s left shoe.”','It goes on. In the margin, in a hand that isn’t Hester’s, somebody has written: *Begin with the small ones.*']}],
  fame:250,why:'because Hester Quill blinked',after:'You hold the first page of the Unpaid Hoard. Four captains have the others.'}
 ];
@@ -158,6 +158,7 @@ P.parts.push({tick(dt){
  if(!F.on){// a pirate who closed the game on the burning ship wakes up on it again
   if(P.on&&side()==='pirate'&&P.save.name&&!P.save.arc?.ch&&!P.busy()&&!P.panel)burn();return}
  P.goal={sea:1,text:F.t>0?'She’s burning. What do you save?':'',count:F.t>0?Math.ceil(F.t)+' s · '+F.got.size+' of 3':''};P.hour='night';P.calm=0;
+ const next=F.list.filter(f=>!F.got.has(f.id)).sort((a,b)=>P.far(a.x,a.z)-P.far(b.x,b.z))[0];if(next&&F.t>0){P.goal.x=next.x;P.goal.z=next.z}// the needle shows the nearest light; which one you steer for is yours
  if(F.t<=0)return;F.t-=dt;F.k=(F.k||0)-dt;if(F.k<0){F.k=9;P.sea.clear();P.sound('crack')}
  for(const f of F.list)if(!F.got.has(f.id)){const d=P.far(f.x,f.z);if(d<62){F.got.add(f.id);P.sound('win');P.shake=.3;vista.stage.burst(f.x,2,f.z,26,'#dffaff',8,12,1);P.ui.note(f.got[0],4400)}else if(d<330&&!f.said){f.said=1;P.ui.note(f.text,2600)}}
  const heat=1-F.t/52,c=Math.cos(P.ship.course),z=Math.sin(P.ship.course),u=(Math.random()-.5)*(10+26*heat),v=(Math.random()-.5)*9;

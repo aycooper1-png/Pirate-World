@@ -23,7 +23,7 @@ Without `body` people look like the island's own people. If the strand is let go
 **Steps** (`do`), all with `text` (what the screen says; keep it short) and optionally `lines`+`who` said first, `pay`, `flag`, `if`/`unless` (a flag), `met`/`unmet` (another island's name: the step is only there if that island is settled, or only if it isn't), `rule` (changes the island's rule from here on; `null` ends it):
 | do | what | fields |
 |---|---|---|
-| talk | speak with someone | who, lines, ask:[{say,note,reply:[],flag,pay}] |
+| talk | speak with someone | who, lines, ask:[{say,note,reply:[],flag,pay,need (a flag: only then the answer is offered),run}] |
 | tell | narration | who (a name), lines |
 | go | reach a place | at, within (seconds), late, prop |
 | use | do something there | at, prop, label, sound |
