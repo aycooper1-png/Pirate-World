@@ -10,7 +10,8 @@ import {bladeContact} from './combat-contact.js';
 import {ATTACKS,weaponAttacks,combatPose,combatBlade,combatBlades,weaponHoldPose,cutlassGuardPose,cutlassReaction} from './combat-pose.js';
 import {AttackTimeline} from './combat-timeline.js';
 import {WEAPONS,weaponProfile} from './weapon-data.js';
-import {rollPose,prepareRollPose} from './roll-pose.js';
+import {rollPose,prepareRollPose,groundPose} from './roll-pose.js';
+import {movementAttackPose,movementAirPose,movementBlend} from './movement-pose.js';
 import {createLightControls,createSpeedMeter} from './light-controls.js';
 import {shadowOffset} from './light-math.js';
 import {stage} from './play/stage.js';
@@ -1726,6 +1727,24 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
  const theater=stage(scene,ActorBatch,Batch,groundAt,islandAt,hero);
  let rollOutfit=hero.group;prepareRollPose(rollOutfit);
  function rollPrepare(){if(rollOutfit!==hero.group){rollOutfit=hero.group;prepareRollPose(rollOutfit)}}
+ const bridge=movementBlend();
+ const airPose=()=>movementAirPose(hero.group,Play.motion,Play.airMotion?.(),lastAngle,Play.time-(Play.motion?.at??-Infinity));
+ function finishMotion(y,grounded=false){
+  const g=hero.group,blend=bridge.apply(g,Play.motion,Play.time);
+  if(grounded||blend)groundPose(g,y);
+  bridge.capture(g)
+ }
+ function drawRoll(x,y,z,lift){
+  if(Play.dodge.entry>0){airPose();finishMotion(y+lift,true);return}
+  lastAngle=PI/2-Play.dodge.a;rollPose(hero.group,Play.dodge,x,y,z);
+  finishMotion(y)
+ }
+ const foot=new T.Vector3();
+ render.motionSample=()=>{
+  const g=hero.group,b=g.userData.bones;
+  return {root:g.quaternion.toArray(),joints:Object.values(b).map(k=>k.quaternion.toArray()),
+   hips:b.hips.getWorldPosition(foot).toArray(),feet:['-','+'].map(k=>b['foot'+k].getWorldPosition(foot).toArray())}
+ };
  // A cave, a hold or a crypt is drawn alone: everything of the open world rests until you're out.
  let resting=null;
  function under(time,yaw,pitch,eyes){
@@ -1744,9 +1763,9 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   const lift=jumpHeight();
   hero.group.visible=!eyes;boat.visible=plank.visible=wake.visible=false;
   hero.group.position.set(x,lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.set(0,lastAngle,0);
-  if(!Play.dodge)cutlassLook();
+  if(!Play.dodge){const inAir=airPose(),cut=cutlassLook(0+lift);finishMotion(lift,inAir&&!cut)}
   Play.pose(t,theater);
-  if(Play.dodge){lastAngle=PI/2-Play.dodge.a;rollPose(hero.group,Play.dodge,x,0,z)}
+  if(Play.dodge)drawRoll(x,0,z,lift);
   // From above and behind, over the tops of the walls: you see the room, not the stone.
   const P=c.plan?.boarding?max(.88,min(1.34,pitch+.53)):c.ownShip?max(.94,min(1.3,pitch+.61)):max(.74,min(1.3,pitch+.45)),dist=(c.plan?.boarding?35:c.ownShip?27:30)/zoom;
   if(eyes){cam.position.set(x,5.5+lift,z);cam.lookAt(x+sin(yaw),5.5+lift+Math.tan(.28-pitch),z-cos(yaw))}
@@ -1754,9 +1773,12 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   b.detail?.view(cam.position,eyes,t);
   watch.value.y=-10000;focus.value.set(x,3,z);dusk.value=0;night.value=.4;wind.value=t;illustrate()
  }
- function cutlassLook(){
+ function cutlassLook(floor){
   const pose=Play.cutlassPose?.();
-  if(pose){combatPose(hero.group,pose.index,pose.elapsed,{...pose,running:walking});return}
+  if(pose){
+   if(movementAttackPose(hero.group,pose,lastAngle)){groundPose(hero.group,floor);return true}
+   combatPose(hero.group,pose.index,pose.elapsed,{...pose,running:walking});return true
+  }
   if(Play.cutlassGuard?.()){cutlassGuardPose(hero.group);weaponHoldPose(hero.group,Play.weaponId?.());return}
   const flinch=Play.cutlassFlinch;
   if(flinch&&Play.time-flinch.at<.31)cutlassReaction(hero.group,Play.time-flinch.at,false,flinch.side)
@@ -1766,7 +1788,10 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   for(const f of [-.13,-.065,0,.065,.13]){
    g.position.set(m.x,base,m.z);g.rotation.set(0,Play.attackAngle,0);
    g.userData.tick(Play.time,walking,gait,groundSpeed);
-   if(combatPose(g,index,attack.seconds*clamp(phase+f,0,1),{...flags,running:walking})){
+   const sample=clamp(phase+f,0,1);
+   const special=movementAttackPose(g,{...flags,phase:sample},Play.attackAngle);
+   if(special){bridge.apply(g,Play.motion,Play.time);groundPose(g,base)}
+   if(special||combatPose(g,index,attack.seconds*sample,{...flags,running:walking})){
     edges.push(...combatBlades(g,weapon))
    }
   }
@@ -2045,7 +2070,9 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
    }
    p.needsUpdate=true
   }
-  if(play&&land&&!sailing&&!trip&&!Play.dodge&&!form)cutlassLook();
+  if(play&&land&&!sailing&&!trip&&!Play.dodge&&!form){
+   const inAir=airPose(),cut=cutlassLook(y+lift);finishMotion(y+lift,inAir&&!cut)
+  }
   if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat});
   if(play&&land&&(Play.cloudkeel?.form===2||Play.rimeward?.active))hero.group.visible=false;
  if(play&&land&&Play.emberwake?.active){hero.group.visible=false;lantern.position.set(x,y+3.5,z);lantern.color.set(0xff8a39);lantern.intensity=160;lantern.distance=26}
@@ -2063,7 +2090,7 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
    }
   }
 
-  if(play&&Play.dodge&&land&&!sailing&&!trip){lastAngle=PI/2-Play.dodge.a;rollPose(hero.group,Play.dodge,x,y,z)}
+  if(play&&Play.dodge&&land&&!sailing&&!trip)drawRoll(x,y,z,lift);
   if(eyes){
    cam.position.set(x,y+dy,z);cam.lookAt(x+sin(yaw),y+dy+Math.tan(.28-pitch),z-cos(yaw))
   }else{

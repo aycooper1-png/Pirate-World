@@ -54,7 +54,7 @@ U.start=()=>{
  }
  roll.onpointerup=e=>releaseGuard(e,false);
  roll.onpointercancel=roll.onlostpointercapture=e=>releaseGuard(e,true);
- roll.onclick=e=>{if(keyboardClick(e)&&e.target.closest('#roll'))P.rollStart()};
+ roll.onclick=e=>{if(keyboardClick(e)&&e.target.closest('#roll'))P.requestMotion?P.requestMotion('roll'):P.rollStart()};
  const act=el('button','act');act.hidden=true;act.onpointerdown=e=>{e.preventDefault();P.act()};act.onclick=e=>{if(keyboardClick(e))P.act()};
  if(P.on){const b=el('button','logb','Log',document.querySelector('nav'));document.querySelector('nav').prepend(b);b.onclick=()=>U.log('now')}
  el('div','tone');el('div','dusk');el('div','wash');el('div','note');
@@ -148,7 +148,9 @@ U.tick=()=>{
   const n=aim.querySelector('svg');n.style.opacity=g.x==null?.25:1;if(g.x!=null){const m=P.me();n.style.transform='rotate('+(Math.atan2(g.x-m.x,-(g.z-m.z))-yaw)+'rad)'}
  }
  const atSea=!P.land();
- const roll=$('roll');roll.hidden=!!(P.knockPerch||P.knockFlight)||P.busy()||atSea||P.ship?.trip||P.ship?.aboard&&!P.cave?.plan?.boarding||!!P.ride;roll.classList.toggle('resting',!P.rollReady());roll.setAttribute('aria-disabled',String(!P.rollReady()&&!P.cutlassGuard?.()));
+ const roll=$('roll'),ready=P.rollReady()||P.rollCanTap?.();
+ roll.hidden=!!(P.knockPerch||P.knockFlight)||P.busy()||atSea||P.ship?.trip||P.ship?.aboard&&!P.cave?.plan?.boarding||!!P.ride;
+ roll.classList.toggle('resting',!ready);roll.setAttribute('aria-disabled',String(!ready&&!P.cutlassGuard?.()));
  const anchor=atSea&&P.helm?.anchorable()&&(P.helm.anchor||!P.sea.canFire());
  const hit=$('hit'),charge=atSea?0:P.cutlassProgress?.()||0;
  const action=anchor?(P.helm.anchor?'Lift anchor':'Anchor'):atSea?'Fire':charge===1?'Release':'Strike';
