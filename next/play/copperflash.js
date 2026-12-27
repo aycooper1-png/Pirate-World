@@ -357,7 +357,7 @@ if(typeof Play!=='undefined'){
   button.onpointerup=e=>{e.preventDefault();release(e.pointerId,e.timeStamp)};
   button.onpointercancel=button.onlostpointercapture=reset;
   button.onclick=e=>{if(!e.detail&&heldId===null)cast(false)};
-  addEventListener('keydown',e=>{if(e.key.toLowerCase()==='k'&&!e.repeat&&heldId===null&&actionReady()){e.preventDefault();heldId='key';downAt=e.timeStamp}});
+  addEventListener('keydown',e=>{if(e.key.toLowerCase()==='k'&&!e.repeat&&heldId===null&&actionReady()){e.preventDefault();heldId='key';downAt=e.timeStamp??performance.now()}});
   addEventListener('keyup',e=>{if(e.key.toLowerCase()==='k')release('key',e.timeStamp)});
   addEventListener('blur',reset);addEventListener('resize',reset);document.addEventListener('visibilitychange',reset);
   if(!state().id&&!P.save.shown.stray&&(P.save.side||'adventure')==='adventure'){P.save.shown.stray=1;P.ui.note('A strange copper spark was found near the Petalwind landing. Look for its blue light.',4200);P.keep()}
