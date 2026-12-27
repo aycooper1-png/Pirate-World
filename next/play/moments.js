@@ -55,6 +55,8 @@ S.balance=(s,c)=>{
   if(u>=1){c.rec.moved=c.rec.moved||{};A.x=mid.x-ax*3;A.z=mid.z-az*3;B.x=mid.x+ax*3;B.z=mid.z+az*3;home=null;end();P.sound('win');c.next()}
  },draw(l){if(on){const m=P.me();l.push({id:'pot',kind:'jar',tint:'#c96a4a',x:mid.x+ax*Math.max(-R,Math.min(R,tip*R*1.4))+az*9,z:mid.z+az*Math.max(-R,Math.min(R,tip*R*1.4))-ax*9,rot:tip*9,size:.6,lift:.2})}}}
 };
+// Both ships lie still at the line until the gun, whatever the thumb does.
+let line=null;const pace0=P.pace;P.pace=(...a)=>line?0:pace0(...a);
 // {do:'regatta',ship:'raider',gates:6,…} A race under sail round the island. The other ship knows the wind; so do you, if you use it.
 S.regatta=(s,c)=>{
  const b=c.b,n=s.gates||6,r=P.seed(b.name+'regatta'),a0=b.port?Math.atan2(b.port.x,b.port.shore):r()*6,turn=s.back?-1:1,ps=[];
@@ -64,10 +66,10 @@ S.regatta=(s,c)=>{
  for(let i=0;i<ps.length-1&&ps.length<26;i++)if(!wet(ps[i],ps[i+1])){const p=ps[i],q=ps[i+1],m={x:(p.x+q.x)/2-b.x,z:(p.z+q.z)/2-b.y},l=Math.hypot(m.x,m.z)||1,far=Math.max(Math.hypot(p.x-b.x,p.z-b.y),Math.hypot(q.x-b.x,q.z-b.y))*1.12;ps.splice(i+1,0,{x:b.x+m.x/l*far,z:b.y+m.z/l*far});i--}
  const len=l=>l.reduce((q,p,i)=>i?q+Math.hypot(p.x-l[i-1].x,p.z-l[i-1].z):0,0),all=len(ps),way=(l,k)=>{let q=0;for(let i=1;i<=k;i++)q+=Math.hypot(l[i].x-l[i-1].x,l[i].z-l[i-1].z);return q};
  let i=0,on=0,count=0,h=null,hi=0,ang=0,said=0,mine=0,theirs=0,bump=0;
- return {sea:1,gates:ps,rival:()=>h,goal:{text:s.text},tick(dt){
+ return {sea:1,gates:ps,rival:()=>h,stop(){line=null},goal:{text:s.text},tick(dt){
   const p=ps[i];this.goal.x=p.x;this.goal.z=p.z;const m=P.me();
-  if(!on){this.goal.count='Go to the start';if(!P.land()&&P.far(p.x,p.z)<120){on=1;count=3.2;const q=ps[1],a=Math.atan2(q.x-p.x,q.z-p.z);h={x:p.x+Math.cos(a)*55,z:p.z-Math.sin(a)*55};ang=a;i=1;P.ui.note(s.shout||'Three. Two. …',3000);P.sound('bell')}return}
-  if(count>0){count-=dt;this.goal.count='Ready…';if(count<=0){P.sound('cannon');P.ui.note(s.go||'Go!',1400)}else return}
+  if(!on){this.goal.count='Go to the start';if(!P.land()&&P.far(p.x,p.z)<120){on=1;count=3.2;line=1;if(sailFast)sail(false);if(P.ship)P.ship.speed=0;const q=ps[1],a=Math.atan2(q.x-p.x,q.z-p.z);h={x:p.x+Math.cos(a)*55,z:p.z-Math.sin(a)*55};ang=a;i=1;P.ui.note(s.shout||'Three. Two. …',3000);P.sound('bell')}return}
+  if(count>0){count-=dt;this.goal.count='Ready…';if(sailFast)sail(false);if(count<=0){line=null;P.sound('cannon');P.ui.note(s.go||'Go!',1400)}else return}
   // She keeps to the wind as you must, and a little slower when far ahead: it should be a race to the last gate.
   mine=way(ps,i-1)+Math.max(0,Math.hypot(ps[i].x-ps[i-1].x,ps[i].z-ps[i-1].z)-P.far(p.x,p.z));theirs=hi<ps.length-1?way(ps,hi)+Math.max(0,Math.hypot(ps[hi+1].x-ps[hi].x,ps[hi+1].z-ps[hi].z)-Math.hypot(ps[hi+1].x-h.x,ps[hi+1].z-h.z)):all;
   const lead=theirs-mine,q=ps[Math.min(hi+1,ps.length-1)],want=Math.atan2(q.x-h.x,q.z-h.z);ang+=P.turn(ang,want)*Math.min(1,dt*1.3);
