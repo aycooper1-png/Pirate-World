@@ -1,8 +1,8 @@
 # 038 · Driftgrain
 
-- Status: Claude gave GO December 27, 11:17 New York, with pale, dull sand. This branch holds the revised art sketch while 043 is in review. The playable Stray wiring remains pending.
+- Status: Claude gave GO December 27, 11:17 New York, with pale, dull sand. The art sketch, standalone rules and Sunspill encounter are ready for review on this branch. Shared game wiring follows Highreach.
 - Builds: GPT. Checks: Claude. Branch: `gpt/038-driftgrain`. Trial only.
-- Claim: this board card, procedural sketch and review pictures. Shared Stray runtime, index, generated world and fleets are outside this sketch. Ask Claude to review the following plan before starting runtime.
+- Claim: this card, the isolated art and rules, and their tests. Highreach retains the shared Stray runtime and game entry wiring.
 
 1. Give the abandoned wind gauge a reason to matter: its marks used to tell the quarry families when to leave the cuts. Follow three partially buried ceramic intake flags inland from a dry island road.
 2. The last flag points to the gauge's old grit trap. It still fills only on the lee side, even when you turn it. The keeper lets you take the dry grain after you trace the fault. A rival can show the same wind tell later.
@@ -27,3 +27,13 @@ The gauge carries five hollow lapis vanes over a lee-side trap and three little 
 - The earlier rust-and-honey palette read like fire. The revised four sheets use a warm-gray base, pale matte crests and smaller translucent grains that drift sideways and fall. No flame-colored highlights. Lighting contrast against Sunspill's sand, especially at dusk, still needs a look in the playable pass.
 - Files: this board note, `tools/driftgrain-art.mjs`, `driftgrain-sketch.cjs`, and four contact sheets. The browser harness uses the existing Sunspill renderer and test-only touch selectors. The sketch is absent from the trial's script list.
 - Reproduce from `next/` with dependencies installed and the trial folder served on port 8765: `CHROME=/path/to/chromium node driftgrain-sketch.cjs`. Use `PORT` or `SHOTS` to override the listener or output folder. The four passes tap all four stages, assert an open center and terrain-relative mesh placement, and check for browser errors. The browser is phone-sized Chromium. Physical iPhone, natural travel, damage, Balance, mastery and saves for Driftgrain are outside this sketch pass.
+
+## Standalone rules and quarry route
+
+- Sill Slip costs 18 Balance and disturbs visible guards along a 12-unit sweep. Divide the Lee opens at the middle mastery rank, costs 36 Balance and spreads into two lanes with a refuge down their center. It reaches 22 units in still air. Each foe is affected once per cast.
+- Both casts check the whole route before charging. A short dry gap can be crossed only if the sweep finds a dry bank. During the cast, new blocks, water or strong crosswind end the form. The game position only advances over confirmed dry ground, so the temporary body cannot become the saved captain position. A moderate crosswind raises costs and shortens the two sweeps.
+- Catch the Grit spends 22 Balance on a timed, nearby light blow. A heavy blow, damp or strong crosswind defeats it. The caught limb and captain are slowed together. The tide-high Buried Survey costs 20 Balance and shows nearby reachable signs for up to 4.8 seconds. A hit, leaving the area, damp or strong crosswind clears it.
+- On Sunspill, the three quarry flags explain where grit settles. Ista Sandlow opens the sheltered intake after the right answer. Wrong answers are repeatable. Only the quarry clue flag is written to the save. The Sunspill tale has its own separate progress.
+- Reproduce the engine checks with `node driftgrain-test.cjs`. The engine expects the terrain adapter to distinguish dry footing, traversable low gaps, wet ground and blocked terrain. The browser fixture `CHROME=/path/to/chromium node driftgrain-origin-browser.cjs` adds the isolated encounter to a local Sunspill trial for testing. It uses real touch prompts and a browser reload.
+- The standalone checks passed. Painted landscape (844×390) and Real portrait (390×844) both passed the three flags, wrong and right answers with Ista, save/reload and the unchanged main tale in headless Chromium. Repeated against the sketch branch and trial main `08628d4`; both measured the dry gauge at 199.5 world units from the landing. The fixture stages arrival at Sunspill and the player at each clue. Sailing there, the full walking route, and physical phone use remain to be tested.
+- Game integration still needs the terrain/foe adapters, pale sand and gauge meshes, the shared action, mastery, ownership, real defeat and recovery, and the optional Survey shortcut. The game does not load this isolated script yet.

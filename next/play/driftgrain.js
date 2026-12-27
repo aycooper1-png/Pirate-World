@@ -1,0 +1,209 @@
+'use strict';
+
+// The host supplies terrain and Balance. Only confirmed dry positions are put
+// into the player state, so the transient dune never becomes an unsafe save.
+function driftgrainEngine(env) {
+ const stride = .25, gapLimit = 3.1, laneWidth = 3.05, crosswindStop = .67;
+ const limits = {
+  slip: {rank:1,cost:18,seconds:.54,reach:12,cooldown:.95},
+  divide: {rank:2,cost:36,seconds:.98,reach:22,cooldown:1.65},
+  meeting: {rank:2,cost:22,seconds:.48,cooldown:1.12},
+  survey: {rank:3,cost:20,seconds:4.8,cooldown:1.25}
+ };
+ const D = {form:null,grit:null,survey:null,wake:[],cooldown:0};
+ const dist = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
+ const crosswind = (dx,dz) => {
+  const wind = env.wind();
+  return Math.abs(wind.x*dz-wind.z*dx);
+ };
+ const weak = (dx,dz) => env.damp() || crosswind(dx,dz)>=crosswindStop;
+ function cost(move,wind) {return Math.ceil(limits[move].cost*(wind>=.32?1.25:1))}
+ function charge(move,wind) {
+  const balance = cost(move,wind);
+  if(env.balance()<balance || !env.spend(balance))return false;
+  const spec = limits[move];
+  D.cooldown = spec.cooldown;
+  return true;
+ }
+ function permitted(move) {
+  return env.ready() && !D.form && !D.grit && !D.survey && D.cooldown<=0 && env.rank()>=limits[move].rank;
+ }
+ function section(form,progress) {
+  const center = {x:form.origin.x+form.dx*progress,z:form.origin.z+form.dz*progress};
+  if(form.mode==='slip')return {center,lanes:[{...center,side:0}]};
+  // Leave a dry leader-length to fan out and gather back into one body.
+  const spread = laneWidth*Math.min(1,progress/4,(form.reach-progress)/4);
+  const lanes = [-1,1].map(side=>({x:center.x-form.dz*spread*side,z:center.z+form.dx*spread*side,side}));
+  return {center,lanes};
+ }
+ function passRow(form,progress,lastDry) {
+  const row = section(form,progress);
+  const ground = [row.center,...row.lanes].map(q=>env.surface(q));
+  for(const [i,kind] of ground.entries()){
+   if(kind==='dry')lastDry[i]=progress;
+   else if(kind!=='gap' || progress-lastDry[i]>gapLimit || progress>=form.reach)return null;
+  }
+  return {...row,dry:ground[0]==='dry'};
+ }
+ function dryReturn(form) {
+  const lastDry = [0,0,0];
+  for(let d=stride;d<form.reach+stride;d+=stride) {
+   const progress = Math.min(d,form.reach);
+   if(!passRow(form,progress,lastDry))return false;
+   if(progress===form.reach)return true;
+  }
+  return false;
+ }
+ D.cast = (mode='slip') => {
+  if((mode!=='slip' && mode!=='divide') || !permitted(mode))return false;
+  const origin = {...env.me()},a = env.bearing(),dx = Math.sin(a),dz = -Math.cos(a);
+  if(env.surface(origin)!=='dry' || weak(dx,dz))return false;
+  const spec = limits[mode],wind = crosswind(dx,dz);
+  const form = {mode,origin,dx,dz,at:origin,lanes:[],elapsed:0,distance:0,lastDry:[0,0,0],lastWake:-2,
+   reach:spec.reach*(wind>=.32?.78:1),hit:new Set()};
+  if(!dryReturn(form) || !charge(mode,wind))return false;
+  D.form = form;
+  env.tell?.(mode);
+  return true;
+ };
+ D.meet = (foe,hit) => {
+  if(!foe || !hit?.timed || hit.heavy || !permitted('meeting'))return false;
+  const from = env.me(),bearing = env.bearing(),dx = Math.sin(bearing),dz = -Math.cos(bearing);
+  if(env.surface(from)!=='dry' || weak(dx,dz) || dist(from,foe)>5 || !env.visible(from,foe))return false;
+  if(!charge('meeting',crosswind(dx,dz)))return false;
+  const life = env.rank()>=3?.67:limits.meeting.seconds;
+  D.grit = {foe,life};
+  env.disturb(foe,'meeting',from,0);
+  env.tell?.('meeting');
+  return true;
+ };
+ D.pace = () => D.form ? 0 : D.grit ? .42 : 1;
+ D.read = marks => {
+  if(!permitted('survey'))return false;
+  const from = env.me(),a = env.bearing(),dx = Math.sin(a),dz = -Math.cos(a);
+  if(env.surface(from)!=='dry' || weak(dx,dz))return false;
+  const found = marks.filter(q=>dist(from,q)<=24 && env.surface(q)==='dry' && env.visible(from,q));
+  if(!found.length || !charge('survey',crosswind(dx,dz)))return false;
+  D.survey = {from:{...from},dx,dz,marks:found.slice(0,8),life:limits.survey.seconds};
+  env.tell?.('survey');
+  return true;
+ };
+ D.reset = () => {D.form=D.grit=D.survey=null;D.wake.length=0;D.cooldown=0};
+ D.tick = (dt,interrupted=false) => {
+  if(!env.ready()){D.reset();return}
+  if(!Number.isFinite(dt) || dt<=0)return;
+  dt = Math.min(.1,dt);
+  D.cooldown = Math.max(0,D.cooldown-dt);
+  for(const mark of D.wake)mark.life-=dt;
+  while(D.wake.length && D.wake[0].life<=0)D.wake.shift();
+  if(D.grit && (interrupted || (D.grit.life-=dt)<=0 || env.damp()))D.grit=null;
+  const S = D.survey;
+  if(S && (interrupted || weak(S.dx,S.dz) || dist(S.from,env.me())>10 || (S.life-=dt)<=0))D.survey=null;
+  const F = D.form;
+  if(!F)return;
+  if(interrupted || weak(F.dx,F.dz)){D.form=null;return}
+  F.elapsed += dt;
+  const next = F.reach*Math.min(1,F.elapsed/limits[F.mode].seconds);
+  while(next-F.distance>1e-7){
+   const progress = Math.min(next,F.distance+stride);
+   const row = passRow(F,progress,F.lastDry);
+   if(!row){D.form=null;return}
+   const {center,lanes,dry} = row;
+   F.at=center;F.lanes=lanes;F.distance=progress;
+   if(dry)env.put(center);
+   if(progress-F.lastWake>=1.4){
+    F.lastWake=progress;
+    for(const q of lanes){
+     if(D.wake.length>=40)D.wake.shift();
+     D.wake.push({...q,mode:F.mode,life:2.2});
+    }
+   }
+   // A wide stance is two hazards, with a refuge down its middle.
+   if(F.mode==='divide' && dist(lanes[0],lanes[1])<3.8)continue;
+   for(const foe of env.targets()){
+    if(F.hit.has(foe))continue;
+    const lane=lanes.find(q=>dist(q,foe)<(F.mode==='divide'?1.15:1.3) && env.visible(q,foe));
+    if(lane){F.hit.add(foe);env.disturb(foe,F.mode,lane,lane.side)}
+   }
+  }
+  if(next>=F.reach)D.form=null;
+ };
+ return D;
+}
+
+function driftgrainOrigin(P, eligible) {
+ const keeper = {name:'Ista Sandlow',role:'Quarry gauge keeper',look:{seed:776,coat:'#a7a286',hair:'#453d35',style:9}};
+ const clues = [
+  'The old flag says: Watch the dust before you enter the cut.',
+  'The vane points into the wind. The notch in the flag points the other way.',
+  'The grit gathers behind the vane, where the wind lets go.'
+ ];
+ let cachedIsland, points;
+ const step = () => P.save.flags.driftgrainClues || 0;
+ const ready = () => step()===4;
+ function sites(b=P.land()) {
+  if(b?.name!=='Sunspill' || P.cave)return null;
+  if(cachedIsland===b)return points;
+  const shore = P.shore(b),dry = (x,z) => islandAt(x,z)===b && !P.wade?.(x,z) && !vista.solid(x,z,1.25);
+  for(let i=0;i<145;i++){
+   const a = i*2.39996,r = 186+i*.62;
+   const x = shore.x+Math.cos(a)*r,z = shore.y+Math.sin(a)*r;
+   if(!dry(x,z))continue;
+   const base = P.ground(x,z);
+   const [first,second,third,gauge,guide,slot] = [[-3,10],[1,2],[3,-6],[3,-12],[-2,-14],[7,-12]]
+    .map(([dx,dz])=>({x:x+dx,z:z+dz}));
+   const route = [first,second,third,gauge,guide,slot];
+   if(!route.every(q=>dry(q.x,q.z) && Math.abs(P.ground(q.x,q.z)-base)<2.4))continue;
+   // Keep the existing tale's landmarks and search route clear.
+   const talePlaces = ['hourglass','manor','falls','fossil','ruins'].map(name=>P.at(name,b));
+   if(talePlaces.some(q=>Math.hypot(x-q.x,z-q.z)<74))continue;
+   cachedIsland=b;
+   points={flags:[first,second,third],gauge,guide,slot};
+   return points;
+  }
+  return null;
+ }
+ function note(text) {
+  P.sound('find');P.ui.note(text,2300);
+ }
+ function speak() {
+  if(ready()){
+   P.ui.say(keeper,['Leave the vane to the wind. The grit in the intake has been keeping its own counsel for years.']);
+   return;
+  }
+  if(step()<3){
+   P.ui.say(keeper,['There are three old quarry flags on the path. Read their notches in order and come back.']);
+   return;
+  }
+  P.ui.say(keeper,['We used the vane to know when the cut was safe. The vane still turns, but the intake is always full. Where does the grit collect?'],null,[
+   {say:'On the sheltered side.',then:()=>{
+    if(step()!==3)return;
+    P.save.flags.driftgrainClues=4;P.keep();note('Ista cleared the sheltered intake.');
+   }},
+   {say:'Facing into the wind.',then:()=>note('Read the last flag again. Watch where the wind lets go.')}
+  ]);
+ }
+ function offer(pos,label,fn) {
+  const d=P.far(pos.x,pos.z);
+  if(d<5 && (!P.near || P.near.d>d))P.near={label,d,fn};
+ }
+ return {
+  sites,
+  point:b=>ready()?sites(b)?.slot:null,
+  tick(){
+   if(!P.on || P.roam || !eligible())return;
+   const q=sites();if(!q)return;
+   const i=step();
+   if(i<clues.length)offer(q.flags[i],'Read quarry flag '+(i+1),()=>{
+    if(step()!==i)return;
+    P.save.flags.driftgrainClues=i+1;P.keep();note(clues[i]);
+   });
+   offer(q.guide,'Speak to Ista',speak);
+  },
+  draw(list){
+   if(!P.on || P.roam)return;
+   const q=sites();if(!q || P.far(q.gauge.x,q.gauge.z)>180)return;
+   list.push({id:'driftgrain-ista',kind:'person',...q.guide,...keeper,rot:.85});
+  }
+ };
+}
