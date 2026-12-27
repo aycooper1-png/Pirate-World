@@ -6,7 +6,7 @@ async function run(){
  try{
   for(const [look,width,height] of [['painted',844,390],['real',390,844]]){
    const p=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true});
-   const errors=[];p.on('pageerror',e=>errors.push(e.message));
+   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&/WebGLProgram|shader error/i.test(m.text()))errors.push(m.text())});
    await p.addInitScript(()=>{requestAnimationFrame=()=>0;
     if(!sessionStorage.driftSeed){sessionStorage.driftSeed='1';localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',coins:40,hp:5,hull:6,knots:['gull'],worn:['gull']}))}
    });
@@ -20,11 +20,12 @@ async function run(){
      window.F=(n=1)=>{for(let i=0;i<n;i++){step(1/30,time+=33.4);P.tick(1/30,time)}frame(time+=34)};
      window.arriveDrift=name=>{P.ashore(P.isle(name));P.ship.sync();vista.landAt(player);F()};
      window.approachDrift=q=>{P.put(q.x,q.z);vista.landAt(player);F();return P.near?.label};
+     window.driftSideView=()=>vista(P.clock(time),P.land(),yaw+.82,.24,false);
      window.driftActors=()=>{const list=[];for(const part of P.parts)part.draw?.(list,time/1000);return list};
      window.alignDrift=()=>{const m=P.me();yaw=P.helm.windAt(m.x,m.z,P.time)+Math.PI/2;dir=yaw-Math.PI/2};
      window.findDrift=()=>{
       const b=P.land(),start=P.me(),D=P.driftgrain;
-      for(let r=1;r<=90;r+=3)for(let k=0;k<20;k++){
+      for(let r=22;r<=110;r+=3)for(let k=0;k<20;k++){
        const q={x:start.x+r*Math.cos(k*2.39996),z:start.z+r*Math.sin(k*2.39996)};
        if(islandAt(q.x,q.z)!==b||!vista.strayFit(q.x,q.z,1.1))continue;
        const a=P.helm.windAt(q.x,q.z,P.time)+Math.PI/2,dx=Math.sin(a),dz=-Math.cos(a);yaw=a;
@@ -62,11 +63,17 @@ async function run(){
    // No artificial wind; choose the direction of the game's prevailing wind.
    const place=async()=>p.evaluate(r=>{Play.foes=[];approachDrift(r.q);yaw=r.a;dir=r.a-Math.PI/2;Play.cutlassBalance=100},route);
    await place();
+   // Choose the ordinary daylight hour for readable matched review captures.
+   await p.evaluate(()=>{Play.hour='noon';F()});
    const spawn=await p.evaluate(r=>{const x=r.q.x+r.dx*7,z=r.q.z+r.dz*7;window.guardDrift=Play.spawn('duelist',x,z,{born:1,hp:20});guardDrift.state='rest';guardDrift.t=20;guardDrift.wind=0;return guardDrift.hp},route);
-   await tap(p.locator('#copper-action'));await p.evaluate(()=>F(8));
+   await tap(p.locator('#copper-action'));
+   assert(await p.evaluate(()=>driftActors().some(o=>o.kind==='driftgrain-breakup'&&o.progress<.31)));
+   await p.evaluate(()=>driftSideView());await photo('body-break');await p.evaluate(()=>F(7));
    const slip=await p.evaluate(()=>({mode:Play.driftgrain.form?.mode,balance:Play.cutlassBalance,d:Play.driftgrain.form?.distance,hit:Play.driftgrain.form?.hit.has(guardDrift),actors:driftActors().filter(o=>o.kind==='driftgrain-ridge').length}));
    assert(slip.mode==='slip'&&slip.d>4&&slip.hit&&slip.balance<90&&slip.actors===1,JSON.stringify(slip));
-   await photo('slip');await p.evaluate(()=>F(60));assert(await p.evaluate(()=>!Play.driftgrain.form&&Play.driftgrain.surface(Play.me())==='dry'));
+   await photo('slip');await p.evaluate(()=>F(1));
+   assert(await p.evaluate(()=>driftActors().some(o=>o.kind==='driftgrain-breakup'&&o.progress>.72)));
+   await p.evaluate(()=>driftSideView());await photo('body-reform');await p.evaluate(()=>F(56));assert(await p.evaluate(()=>!Play.driftgrain.form&&Play.driftgrain.surface(Play.me())==='dry'));
    await place();
    await p.evaluate(r=>{
     window.splitFoes=[-1,0,1].map(side=>{const l=side*2.65,x=r.q.x+r.dx*10-r.dz*l,z=r.q.z+r.dz*10+r.dx*l;const f=Play.spawn('duelist',x,z,{born:1,hp:20});f.state='rest';f.t=20;return f});

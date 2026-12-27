@@ -5,6 +5,7 @@ globalThis.pirateFleetLayout=fleetLayout;
 import {knockseed,KNOCKSEED} from './play/knockseed.js';
 import {knockseedImpact} from './play/knockseed-fx.js';
 import {addCrownbackHybrid,makeCrownback,poseCrownback,hybridMotion,crownbackImpact} from './play/crownback-mesh.js';
+import {driftgrainCostume} from './play/driftgrain-body.js';
 import {highreachCostume} from './play/highreach-pose.js';
 import {copperLight} from './copper-light.js';
 import {bladeContact} from './combat-contact.js';
@@ -1849,9 +1850,10 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   cam.aspect=(globalThis.pirateViewport?.width||innerWidth)/(globalThis.pirateViewport?.height||innerHeight);cam.fov=cam.aspect<.8?74:60;cam.updateProjectionMatrix()
  }
  resize();addEventListener('resize',resize);
- const dressHighreach=highreachCostume();
+ const dressHighreach=highreachCostume(),sandCostume=driftgrainCostume();
  function render(time,land,yaw,pitch,eyes){
   dressHighreach();
+  sandCostume.restore();
   const play=typeof Play!=='undefined'&&(Play.on||Play.roam);
   if(play&&Play.cave&&theater.below){if(bearModel)bearModel.group.visible=false;if(bearWas){bearHybrid?.show(false);bearWas=false}if(copperFX){copperFX.restore();copperFX.mesh.visible=false}under(time,yaw,pitch,eyes);speedMeter?.sample(performance.now());return}
   if(resting){for(const o of resting)o.visible=true;resting=null;scene.background=null;lantern.color.set(0xffc681)}
@@ -2080,7 +2082,9 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   dressHighreach(hero.group,high);
   if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat});
   if(giant)theater.sword(false);
-  if(play&&land&&(Play.cloudkeel?.form===2||Play.rimeward?.active||Play.driftgrain?.form))hero.group.visible=false;
+  if(play&&land&&(Play.cloudkeel?.form===2||Play.rimeward?.active))hero.group.visible=false;
+  const sand=play&&land?Play.driftgrain?.form:null;
+  if(sand)sandCostume.apply(hero.group,sand.distance/sand.reach);
  if(play&&land&&Play.emberwake?.active){hero.group.visible=false;lantern.position.set(x,y+3.5,z);lantern.color.set(0xff8a39);lantern.intensity=160;lantern.distance=26}
   const wildLight=play&&Play.wild?.light();
   if(wildLight){

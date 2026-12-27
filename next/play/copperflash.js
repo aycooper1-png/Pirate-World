@@ -589,7 +589,12 @@ if(typeof Play!=='undefined'){
   origin?.draw(l);cliff?.draw(l);service?.draw(l);hoist?.draw(l);drift?.origin.draw(l);
   if(driftOwned()&&D){
    const F=D.form;
-   if(F)for(const [i,q] of (F.lanes.length?F.lanes:[F.origin]).entries())l.push({id:'sand-body-'+i,kind:'driftgrain-ridge',x:q.x,z:q.z,rot:Math.atan2(F.dx,-F.dz)+Math.PI,size:F.mode==='divide'?1.28:.72,heat:1});
+   if(F){
+    const progress=F.distance/F.reach,angle=Math.atan2(F.dx,-F.dz)+Math.PI;
+    for(const [i,q] of (F.lanes.length?F.lanes:[F.origin]).entries())
+     l.push({id:'sand-body-'+i,kind:'driftgrain-ridge',x:q.x,z:q.z,rot:angle,mode:F.mode,progress,age:F.elapsed});
+    if(progress<.31||progress>.72)l.push({id:'sand-breakup',kind:'driftgrain-breakup',...P.me(),rot:angle,progress,age:F.elapsed});
+   }
    for(const [i,q] of D.wake.entries())l.push({id:'sand-track-'+i,kind:'driftgrain-track',x:q.x,z:q.z,rot:q.a||0,size:q.mode==='divide'?1.12:.6,heat:Math.min(1,q.life/.7)});
    if(D.grit){const f=D.grit.foe;l.push({id:'sand-grit',kind:'driftgrain-ridge',x:f.x,z:f.z,size:.64,heat:1})}
    if(D.survey)for(const [i,q] of D.survey.marks.entries())l.push({id:'sand-sign-'+i,kind:'mark',...q,tint:'#9ee2e6',size:1.7,fill:.33});
