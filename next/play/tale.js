@@ -295,9 +295,13 @@ T.land=b=>{
  // On a pirate's or a marine's voyage their own story comes first, and the island's trouble after it.
  const ours=P.story?.goesFirst?.(b);
  if(cur&&!rec.done&&!ours)begin(cur);
- T.side=null;P.story?.land(b,(sp,rc)=>{T.side=open(b,sp,rc,false);T.side.first=ours;if(ours||!cur||cur.rec.done)begin(T.side)});P.keep()
+ T.side=null;{const o=P.story?.past?.(b);T.past=o?open(b,{people:o},{i:1e4,done:1,flags:{}},false):null}
+ P.story?.land(b,(sp,rc)=>{T.side=open(b,sp,rc,false);T.side.first=ours;if(ours||!cur||cur.rec.done)begin(T.side)});P.keep()
 };
-T.leave=()=>{for(const c of [cur,T.side])c?.step?.stop?.();cur=T.side=T.now=null;P.goal=null;P.foes=[];P.shots=[];P.setRule(null);P.hour=null;P.leaveCave()};
+// The story's own people stand there while it's their turn, and stay when it's over. Nobody stands there twice.
+// Whoever you met here in an earlier chapter is still about, after a reload too, unless the story needs them now.
+const onStage=()=>T.side&&(T.side.first||T.side.step||T.side.over)?T.side:null,has=(o,p)=>!!o&&Object.values(o.people).some(q=>q.name===p.name&&!q.gone),twin=(p,o)=>has(onStage(),p)||o===cur&&has(T.past,p);
+T.leave=()=>{for(const c of [cur,T.side])c?.step?.stop?.();cur=T.side=T.past=T.now=null;P.goal=null;P.foes=[];P.shots=[];P.setRule(null);P.hour=null;P.leaveCave()};
 let was=null,wet=0;
 P.parts.push({tick(dt){
  if(P.cave?.ownShip)return;
@@ -315,18 +319,19 @@ P.parts.push({tick(dt){
  if(active){active.step.tick(dt);P.goal=active.step?.goal?.text?active.step.goal:P.goal}
  else P.goal=P.story?.pointer?.()||null;
  // People you know keep their places, and have something to say for as long as you ask.
- if(cur&&!P.cave)for(const p of Object.values(cur.people)){
-  if(p.busy||p.gone)continue;if(P.far(p.x,p.z)<300)P.settle(p,b);
-  if(near(p,10)&&!(active?.def?.do==='talk'&&active.def.who===p.key)){const r=cur.rec,l=r.done?p[r.choice]||p.after||p.idle:p.idle;if(l)offer('Talk to '+P.short(p.name),()=>{const a=[].concat(l);p.n=(p.n||0);P.ui.say(p,[a[p.n++%a.length]])},2)}
+ for(const o of [cur,T.past,T.side?.over?T.side:null])if(o&&!P.cave)for(const p of Object.values(o.people)){
+  if(p.busy||p.gone||p.from&&o.rec.i<p.from||p.till&&o.rec.i>=p.till||(o===cur||o===T.past)&&twin(p,o))continue;if(P.far(p.x,p.z)<300)P.settle(p,b);
+  if(near(p,10)&&!(active?.def?.do==='talk'&&active.def.who===p.key)){const r=o.rec,l=o!==cur?p.after||p.idle:r.done?p[r.choice]||p.after||p.idle:p.idle;if(l)offer('Talk to '+P.short(p.name),()=>{const a=[].concat(l);p.n=(p.n||0);P.ui.say(p,[a[p.n++%a.length]])},2)}
  }
 },draw(list,t){
  if(P.cave?.ownShip)return;
  const c=P.tale.current;
- for(const o of [cur,T.side?.first||T.side?.over&&P.save.side!=='adventure'?T.side:null])if(o&&!P.cave)for(const p of Object.values(o.people)){
+ for(const o of [cur,T.past,onStage()])if(o&&!P.cave)for(const p of Object.values(o.people)){
+  if((o===cur||o===T.past)&&twin(p,o))continue;
   if(p.gone||p.from&&o.rec.i<p.from||p.till&&o.rec.i>=p.till)continue;if(P.far(p.x,p.z)>240)continue;const m=P.me(),d=P.far(p.x,p.z);
   if(o!==cur)P.settle(p,o.b);
   if(!p.busy)p.rot=d<30?(p.rot||0)+P.turn(p.rot||0,Math.atan2(m.x-p.x,m.z-p.z))*.08:p.rot||0;
-  list.push({id:(o===cur?'p':'q')+p.key,kind:p.kind,look:p.look,tint:p.tint,tint2:p.tint2,x:p.x,z:p.z,rot:p.rot,move:p.move||0,size:p.size||1,talk:P.speaker===p.name});
+  list.push({id:(o===cur?'p':o===T.past?'r':'q')+p.key,kind:p.kind,look:p.look,tint:p.tint,tint2:p.tint2,x:p.x,z:p.z,rot:p.rot,move:p.move||0,size:p.size||1,talk:P.speaker===p.name});
   if(c?.def?.do==='talk'&&c.def.who===p.key||c?.def?.do==='give'&&c.def.who===p.key||c?.def?.do==='answer'&&c.def.who===p.key)if(d>13)list.push({id:'pb',kind:'beam',x:p.x,z:p.z})
  }
  if(c?.step){c.step.draw?.(list,t);const g=P.land()?c.step.beam:null;if(g&&P.far(g.x,g.z)>(P.cave?5:15))list.push({id:'goal',kind:P.cave?'mark':'beam',x:g.x,z:g.z,size:P.cave?3.5:1,fill:.6,tint:P.cave?'#ffd257':null})}
