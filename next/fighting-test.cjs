@@ -50,6 +50,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     };
     const arrow=vista.stage.group.children.find(g=>g.children.some(m=>m.geometry?.type==='ShapeGeometry'&&m.position.y===.5));
     const tip=arrow?.children[1];
+    if(!arrow?.children.every(m=>m.material.depthTest))throw Error('Warning covers captain');
     const forward=tip&&tip.getWorldPosition(tip.position.clone()).z-P.foes[0].z;
     P.safe=0;return {hp:P.save.hp,forward,lit:$('jump').classList.contains('evade')}
    });
@@ -93,6 +94,20 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    assert.equal(evidence.families,12);assert.equal(evidence.count,3);assert.ok(evidence.cue);
    await tap('jump');
    assert.deepEqual(await p.evaluate(()=>{advance(29);return [Play.save.hp,events18.includes('evade')]}),[evidence.hp,true])
+   const cargo=await p.evaluate(()=>{
+    const P=Play,out=[];
+    for(const id of [15,46,109]){
+     const b=worlds[id],s=P.tales[b.name].steps.find(v=>v.care==='jump');
+     const task=P.steps.carry(s,{b,next:()=>{throw Error('Unexpected delivery')}});
+     P.near=null;task.tick(.02);P.put(task.beam.x,task.beam.z);task.tick(.02);P.near.fn();
+     const held=()=>{const l=[];task.tick(.02);task.draw(l);return l[0].lift>0};
+     P.vault={t:.2};jumpTime=airFor=.42;jumpTime/=2;
+     const auto=held();P.vault=null;airFor=.72;jumpTime=.36;
+     out.push([id,auto,held()]);jumpTime=0
+    }
+    return out
+   });
+   assert.deepEqual(cargo,[[15,true,false],[46,true,false],[109,true,false]])
   }
   assert.deepEqual(errors,[]);await p.close();
  }

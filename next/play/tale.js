@@ -126,7 +126,7 @@ S.carry=(s,c)=>{
  return {goal:{text:s.text},tick(dt){P.settle(a,c.b);P.settle(z,c.b);const p=have?z:a;this.beam=p;this.goal.x=p.x;this.goal.z=p.z;
   if(!have){this.goal.count='';if(near(p,11))offer(s.grab||'Pick it up',()=>{have=1;hp0=P.save.hp;P.sound('find');if(s.warn)P.ui.note(s.warn)},-1);return}
   if(s.time){t-=dt;this.goal.count=Math.ceil(t)+' s'}else this.goal.count=s.care==='jump'?"Don't jump":s.care==='run'?'Walk softly':s.care==='hit'?"Don't get hit":'';
-  if(s.time&&t<=0||s.care==='jump'&&jumpHeight()>.4||P.save.hp<hp0&&s.care==='hit'){have=0;t=full||0;P.sound('crack');P.ui.note(s.drop||'It slipped away. Back to where it was.')}
+  if(s.time&&t<=0||s.care==='jump'&&!P.vault&&jumpHeight()>.4||P.save.hp<hp0&&s.care==='hit'){have=0;t=full||0;P.sound('crack');P.ui.note(s.drop||'It slipped away. Back to where it was.')}
   if(s.care==='run'&&have){P.ruleSpeed=.72;P.softly=1}
   if(s.foe&&!P.foes.length&&Math.random()<dt*.12){const m=P.me(),u=Math.random()*6;P.spawn(s.foe,m.x+34*Math.sin(u),m.z+34*Math.cos(u),{group:'step'})}
   if(near(z,11)){P.softly=0;P.ruleSpeed=P.rule?.speed??1;c.next()}},stop(){P.softly=0;P.ruleSpeed=P.rule?.speed??1},

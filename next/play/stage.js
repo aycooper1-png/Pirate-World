@@ -124,7 +124,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   if(o.kind==='lane'){
    // Attackers face local +Z. Mark the swept width, with arrowheads towards
    // the far end. Stealth sight cones have their own geometry.
-   const g=new T.Group(),mat=new T.MeshBasicMaterial({color:o.tint,transparent:true,opacity:.23,depthTest:false,depthWrite:false,side:T.DoubleSide,fog:false});
+   const g=new T.Group(),mat=new T.MeshBasicMaterial({color:o.tint,transparent:true,opacity:.23,depthTest:true,depthWrite:false,side:T.DoubleSide,fog:false});
    const strip=new T.Mesh(new T.PlaneGeometry(2,1),mat);
    strip.rotation.x=-PI/2;strip.position.set(0,.48,.5);g.add(strip);
    const ink=mat.clone();ink.opacity=.76;
