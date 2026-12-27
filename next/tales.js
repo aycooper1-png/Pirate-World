@@ -99,7 +99,7 @@ steps:[
  {do:'fight',at:'wild2',foe:'lizard',n:3,text:'He wasn’t the only one looking'},
  {do:'talk',who:'rafi',text:'Get Rafi out',lines:['Don’t pull! The more you pull. …Just stand with me a bit. There. They let go when you’re not going anywhere.','I was moving something for the Company. A box, for the Colonnade. It hums. I opened it. I shouldn’t have. There’s a day in it.','Not a calendar. A *day*. A Thursday. Somebody’s still in it, washing up.']},
  {do:'carry',from:'wild2+20+10',to:'ruins',care:'run',prop:'chest',size:.7,text:'Carry the box to the Colonnade. Softly',warn:'Something in it is singing, quite cheerfully.',foe:'snake'},
- {do:'order',at:'ruins',prop:'statue',names:['the pillar with the long shadow','the pillar with no shadow','the pillar whose shadow points at you'],answer:[1,2,0],verb:'Press',text:'A door that only opens yesterday',clue:'Shadows shrink towards noon. Start at noon, and go on into the afternoon',foe:'lizard',hint:'None, then yours, then long.'},
+ {do:'yesterday',at:'ruins',text:'Take Dewi’s ferry through yesterday'},
  {do:'below',at:'ruins',theme:'temple',name:'The Colonnade, Yesterday',size:3,dark:.3,text:'Go in, by yesterday’s door',steps:[
   {do:'sneak',at:'c',n:3,foe:'gunner',text:'Yesterday’s Company men are still here',caught:'“It’s the captain! From, from tomorrow!”'},
   {do:'tell',who:'The store room',lines:['Shelves and shelves of boxes, each one with a day in it, labelled in neat white ink. Tuesdays. A birthday. “Harvest supper, fair, some dancing.”','They’re not only cutting the rope. They’re unpicking it.']},
