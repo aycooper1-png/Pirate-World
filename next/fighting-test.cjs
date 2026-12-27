@@ -61,11 +61,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     return {hp:Play.save.hp,dodges:events18.filter(n=>n==='evade').length,open:$('hit').classList.contains('counter'),foe:f.hp}
    });
    assert.deepEqual(dodge,{hp:start.hp,dodges:1,open:true,foe:2});
+   // The blade needs its moment: the cut lands when it gets there, not when you press.
    await tap('hit');await p.waitForTimeout(120);
-   assert.deepEqual(await p.evaluate(()=>[Play.foes[0].hp,events18.includes('counter')]),[.5,true]);
+   assert.deepEqual(await p.evaluate(()=>{advance(14);return [Play.foes[0]?.hp,events18.includes('counter')]}),[.5,true]);
    await p.evaluate(()=>{prepare('hound',5);advance(1)});
    await tap('hit');await p.waitForTimeout(120);
-   assert.deepEqual(await p.evaluate(()=>[foe18.hp,events18.includes('hit'),events18.includes('counter')]),[7,true,false]);
+   assert.deepEqual(await p.evaluate(()=>{Play.cutlassCancel?.();return 1}),1);
+   await p.evaluate(()=>{prepare('hound',5);advance(1)});await tap('hit');await p.waitForTimeout(120);
+   assert.deepEqual(await p.evaluate(()=>{advance(14);return [foe18.hp,events18.includes('hit'),events18.includes('counter')]}),[7,true,false]);
    const evidence=await p.evaluate(()=>{
     const P=Play,hp=P.save.hp;
     prepare('wasp',20,{group:'step',state:'wind',wind:.77,w:.7});advance(22);

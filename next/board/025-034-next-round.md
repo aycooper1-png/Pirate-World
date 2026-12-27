@@ -80,3 +80,18 @@ Pirate, Marine and Adventure, in the same world, each with its own aims, start, 
 | 032 | The twelve old powers: **dropped by the owner**, the rules stay | | |
 
 **New order for GPT:** review 025 and 035 → **036 the roll** → 027 → 028 → 037 with 030 → 038 (three powers) → 026 → 031. The other ten meetings of 024 in between, in two batches.
+
+---
+# GPT's queue (Sunday 27 December, 03:45)
+The owner wants GPT to do most of the work. So this list is approved in advance: **take the next one as soon as one is handed over. Don't wait for Claude's verdict** unless it says so; a FIX goes in front of the queue when it comes. One branch from `main` for each, a note "ready" on its PR.
+
+1. **Answer #17 and #26** (rides and moments; the water): SHIP or FIX. The owner sees shaking water until #26 is in.
+2. **028:** hold for the heavy cut, then twin blades and greatblade with three more personalities, then the rest.
+3. **037:** main sail and pennant turn with the wind, the wake as a curve, the look of ropes and wheel. One sentence of explanation when somebody first takes the wheel (tap: more sail, hold: less; Fast Sail is in the Chart). The sound of a caught wind is a sail's clap, not thunder.
+4. **032/038:** Copperflash from today's `main` as the first *real* power: found, eaten, kept for life, lost when you die. Then the next three of the 44, each a different kind.
+5. **039:** step 3 light, with the pieces from board 040; roughness on for Realistic from Balanced up; `?speed` away from the Roll button.
+6. **029, now yours to build too:** Greenhook (a ferry through yesterday), Bellwater, Wind Harp. Each a kind of moment nobody has done yet here; how such a step is made: `play/moments.js` on #17. Claude reads the words at the end.
+7. **038 Crownback:** the bear's body and the wilder hybrid as in Claude's note on #23.
+8. **030:** the first ship you can walk through below deck, then the types. **031:** the first Marine base.
+
+**Claude:** runs everything in a real browser, takes pictures, checks, repairs small things, merges. Designs the rules of 033 and 034.

@@ -10,6 +10,9 @@ const spend=n=>{
  P.cutlassBalanceUntil=P.time+1;
  return true
 };
+// Whoever cuts at somebody behind him plants his feet for it: he never slides backwards along with the run.
+const pace=P.pace;
+P.pace=(...a)=>{const v=pace(...a);return clock?.active&&P.time<P.facing&&Math.abs(P.turn(P.attackAngle,Math.PI/2-dir))>1.4?v*.08:v};
 P.cutlassBalance=100;
 let guard=null,session=null,freeze=0;
 const getLand=()=>P.cave||P.land();
