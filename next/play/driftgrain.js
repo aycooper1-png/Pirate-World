@@ -6,8 +6,8 @@ function driftgrainEngine(env) {
  const stride = .25, gapLimit = 3.1, laneWidth = 3.05, crosswindStop = .67;
  const limits = {
   slip: {rank:1,cost:18,seconds:.54,reach:12,cooldown:.95},
-  divide: {rank:2,cost:36,seconds:.98,reach:22,cooldown:1.65},
-  meeting: {rank:2,cost:22,seconds:.48,cooldown:1.12},
+  divide: {rank:1,cost:36,seconds:.98,reach:22,cooldown:1.65},
+  meeting: {rank:3,cost:22,seconds:.67,cooldown:1.12},
   survey: {rank:3,cost:20,seconds:4.8,cooldown:1.25}
  };
  const D = {form:null,grit:null,survey:null,wake:[],cooldown:0};
@@ -16,17 +16,22 @@ function driftgrainEngine(env) {
   const wind = env.wind();
   return Math.abs(wind.x*dz-wind.z*dx);
  };
- const weak = (dx,dz) => env.damp() || crosswind(dx,dz)>=crosswindStop;
+ const weather = (dx,dz) => env.damp()?'Wet sand will not flow.':crosswind(dx,dz)>=crosswindStop?'The crosswind scatters the sand.':null;
+ const weak = (dx,dz) => !!weather(dx,dz);
+ function refuse(message){env.notice?.(message);return false}
  function cost(move,wind) {return Math.ceil(limits[move].cost*(wind>=.32?1.25:1))}
  function charge(move,wind) {
   const balance = cost(move,wind);
-  if(env.balance()<balance || !env.spend(balance))return false;
+  if(env.balance()<balance || !env.spend(balance))return refuse('You need more Balance.');
   const spec = limits[move];
   D.cooldown = spec.cooldown;
   return true;
  }
  function permitted(move) {
-  return env.ready() && !D.form && !D.grit && !D.survey && D.cooldown<=0 && env.rank()>=limits[move].rank;
+  if(!env.ready())return refuse('Driftgrain needs dry footing.');
+  if(env.rank()<limits[move].rank)return refuse('This move opens at tide-high.');
+  if(D.form || D.grit || D.survey || D.cooldown>0)return refuse('Wait for the sand to settle.');
+  return true;
  }
  function section(form,progress) {
   const center = {x:form.origin.x+form.dx*progress,z:form.origin.z+form.dz*progress};
@@ -46,32 +51,46 @@ function driftgrainEngine(env) {
   return {...row,dry:ground[0]==='dry'};
  }
  function dryReturn(form) {
-  const lastDry = [0,0,0];
-  for(let d=stride;d<form.reach+stride;d+=stride) {
-   const progress = Math.min(d,form.reach);
-   if(!passRow(form,progress,lastDry))return false;
-   if(progress===form.reach)return true;
+  // Shorten at the first obstructed row, then check the new convergence.
+  // A ridge must have room to fold back in before the captain reforms.
+  while(form.reach>=3){
+   const lastDry=form.mode==='divide'?[0,0,0]:[0,0];
+   let progress=0;
+   do{
+    progress=Math.min(form.reach,progress+stride);
+    if(!passRow(form,progress,lastDry))break;
+    if(progress===form.reach)return true;
+   }while(progress<form.reach);
+   form.reach=Math.min(form.reach-stride,progress-stride,...lastDry);
   }
-  return false;
+  return refuse('Too little room for the sand to re-form.');
  }
  D.cast = (mode='slip') => {
   if((mode!=='slip' && mode!=='divide') || !permitted(mode))return false;
   const origin = {...env.me()},a = env.bearing(),dx = Math.sin(a),dz = -Math.cos(a);
-  if(env.surface(origin)!=='dry' || weak(dx,dz))return false;
+  const condition=weather(dx,dz);
+  if(condition)return refuse(condition);
+  const ground=env.surface(origin);
+  if(ground!=='dry')return refuse(ground==='wet'?'Wet sand will not flow.':'Driftgrain needs dry footing.');
   const spec = limits[mode],wind = crosswind(dx,dz);
   const form = {mode,origin,dx,dz,at:origin,lanes:[],elapsed:0,distance:0,lastDry:[0,0,0],lastWake:-2,
-   reach:spec.reach*(wind>=.32?.78:1),hit:new Set()};
+   reach:(spec.reach+(mode==='divide' && env.rank()>=2?3:0))*(wind>=.32?.78:1),hit:new Set()};
   if(!dryReturn(form) || !charge(mode,wind))return false;
   D.form = form;
   env.tell?.(mode);
   return true;
  };
  D.meet = (foe,hit) => {
-  if(!foe || !hit?.timed || hit.heavy || !permitted('meeting'))return false;
+  if(!foe || !hit?.timed)return false;
+  if(hit.heavy)return refuse('That blow is too heavy to catch.');
+  if(!permitted('meeting'))return false;
   const from = env.me(),bearing = env.bearing(),dx = Math.sin(bearing),dz = -Math.cos(bearing);
-  if(env.surface(from)!=='dry' || weak(dx,dz) || dist(from,foe)>5 || !env.visible(from,foe))return false;
+  const condition=weather(dx,dz);
+  if(condition)return refuse(condition);
+  if(env.surface(from)!=='dry')return refuse('Driftgrain needs dry footing.');
+  if(dist(from,foe)>5 || !env.visible(from,foe))return refuse('The blow is beyond the sand.');
   if(!charge('meeting',crosswind(dx,dz)))return false;
-  const life = env.rank()>=3?.67:limits.meeting.seconds;
+  const life = limits.meeting.seconds;
   D.grit = {foe,life};
   env.disturb(foe,'meeting',from,0);
   env.tell?.('meeting');
@@ -81,9 +100,12 @@ function driftgrainEngine(env) {
  D.read = marks => {
   if(!permitted('survey'))return false;
   const from = env.me(),a = env.bearing(),dx = Math.sin(a),dz = -Math.cos(a);
-  if(env.surface(from)!=='dry' || weak(dx,dz))return false;
+  const condition=weather(dx,dz);
+  if(condition)return refuse(condition);
+  if(env.surface(from)!=='dry')return refuse('Driftgrain needs dry footing.');
   const found = marks.filter(q=>dist(from,q)<=24 && env.surface(q)==='dry' && env.visible(from,q));
-  if(!found.length || !charge('survey',crosswind(dx,dz)))return false;
+  if(!found.length)return refuse('The sand shows no nearby sign.');
+  if(!charge('survey',crosswind(dx,dz)))return false;
   D.survey = {from:{...from},dx,dz,marks:found.slice(0,8),life:limits.survey.seconds};
   env.tell?.('survey');
   return true;
@@ -101,13 +123,14 @@ function driftgrainEngine(env) {
   if(S && (interrupted || weak(S.dx,S.dz) || dist(S.from,env.me())>10 || (S.life-=dt)<=0))D.survey=null;
   const F = D.form;
   if(!F)return;
-  if(interrupted || weak(F.dx,F.dz)){D.form=null;return}
+  const condition=weather(F.dx,F.dz);
+  if(interrupted || condition){D.form=null;env.notice?.(condition||'The blow scatters the sand.');return}
   F.elapsed += dt;
   const next = F.reach*Math.min(1,F.elapsed/limits[F.mode].seconds);
   while(next-F.distance>1e-7){
    const progress = Math.min(next,F.distance+stride);
    const row = passRow(F,progress,F.lastDry);
-   if(!row){D.form=null;return}
+   if(!row){D.form=null;env.notice?.('The sand re-forms at the obstruction.');return}
    const {center,lanes,dry} = row;
    F.at=center;F.lanes=lanes;F.distance=progress;
    if(dry)env.put(center);
