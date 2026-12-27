@@ -22,7 +22,7 @@ Hm.atWheel=()=>{
  P.save.shown.helm=1;
  P.ui.note('Tap Sail for more canvas, hold for less, or use Fast Sail in the Chart.',4800)
 };
-Hm.anchorable=()=>!!(S.aboard&&!S.trip&&!P.busy()&&!atlas&&!book.open&&!P.land());
+Hm.anchorable=()=>!!(S.aboard&&!S.trip&&!S.moor&&!P.busy()&&!atlas&&!book.open&&!P.land());
 Hm.toggleAnchor=()=>{
  if(!Hm.anchorable())return false;
  if(Hm.anchor){Hm.release();P.sound('tap');return true}

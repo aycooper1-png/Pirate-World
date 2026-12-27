@@ -31,7 +31,7 @@ function driftgrainVoyage(P,{owned,eligible,bearing,visible}) {
   damp:()=>['rain','squall','snow','ice'].includes(climate()),
   balance:()=>P.cutlassBalance,
   spend:n=>{if(P.cutlassBalance<n)return false;P.cutlassBalance-=n;P.cutlassBalanceUntil=P.time+1;return true},
-  targets:()=>P.foes.filter(f=>f.hp>0&&!P.airy?.has(f.kind)&&!f.under),
+  targets:()=>P.foes.filter(f=>f.hp>0&&!P.airy?.has(f.kind)&&f.state!=='under'&&!f.hidden),
   disturb:(f,move,q,side)=>{
    if(f.boss||f.state==='dying')return;
    const pause=move==='meeting'?.66:move==='divide'?.52:.36;
@@ -46,5 +46,6 @@ function driftgrainVoyage(P,{owned,eligible,bearing,visible}) {
   },
   notice:note
  });
- return {engine,origin:driftgrainOrigin(P,eligible),surface};
+ const origin=driftgrainOrigin(P,eligible,{available:()=>owned()&&P.save.stray?.rank>=3,read:marks=>engine.read(marks)});
+ return {engine,origin,surface};
 }

@@ -33,12 +33,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    }dy=0};
    window.view=()=>{frame(t+=34);$('postcard').style.display='none';$('tip').hidden=true};
    view();Play.ui.close();Play.panel=Play.talking=false;advance(2);
-   const s=Play.ship,g=s.gangway;Play.put(g.x,g.y);yaw=Math.atan2(s.x-g.x,g.y-s.y);pitch=.28;advance(2);view();return Play.near?.label
+   const s=Play.ship,g=s.gangway;window.G0={...g};Play.put(g.x,g.y);yaw=Math.atan2(s.x-g.x,g.y-s.y);pitch=.28;advance(2);view();return Play.near?.label
   }));
-  await shot('shore');await tap();
-  assert.ok(await p.evaluate(()=>{advance(19);view();return !!Play.ship.trip}));
+  await shot('shore');
+  assert.ok(await p.evaluate(()=>{advance(9,yaw);view();return !!Play.ship.trip?.walked}));
   await shot('climb');
-  assert.ok(await p.evaluate(()=>{advance(48);advance(46,yaw);view();return Play.ship.aboard&&!Play.land()}));
+  assert.ok(await p.evaluate(()=>{let k=0;while(!/wheel/.test(Play.near?.label||'')&&k++<200)advance(1,yaw);Play.act();advance(46,yaw);view();return Play.ship.aboard&&!Play.ship.deck&&!Play.land()}));
   await shot('helm');
   const gear=await p.evaluate(()=>{
    const scene=vista.stage.group.parent,boat=scene.children.find(o=>o.userData.helm);
@@ -66,12 +66,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.equal(gear.added,19/* fifteen fittings and people, and four things the people carry */);assert.ok(Math.max(...gear.before,...gear.after)<.35);
   await p.evaluate(()=>resetCrew());
   const label=await p.evaluate(()=>{
-   const g=Play.ship.gangway;
+   const g=window.G0;
    for(let j=0;j<120&&!/anchor/i.test(Play.near?.label);j++)advance(1,Math.atan2(g.x-player.x,player.y-g.y));
    view();return Play.near?.label
   });
   assert.match(label,/anchor/i);await tap();
-  assert.ok(await p.evaluate(()=>{advance(105);return !Play.ship.aboard&&!!Play.land()}));
+  assert.ok(await p.evaluate(()=>{advance(60);const g=Play.ship.gangway;let k=0;while((Play.ship.aboard||Play.ship.trip)&&k++<300)advance(1,Math.atan2(g.x-Play.ship.x,Play.ship.y-g.y));advance(3);return !Play.ship.aboard&&!!Play.land()}));
   assert.equal(await p.evaluate(()=>{
    const q=Play.tale.current;
    q.step={sea:1};Play.goal={text:'Buoy',x:player.x+200,z:player.y+800};

@@ -1,3 +1,4 @@
+import {fleetModel} from './fleet-model.js';
 import {combatBlade,combatBlades,weaponHoldPose,cutlassReaction,opponentCutlassPose} from '../combat-pose.js';
 import {weaponProfile} from '../weapon-data.js';
 // The actors, props and effects of the adventure. The logic (plain scripts in
@@ -12,10 +13,12 @@ import {holdDetail} from './hold-detail.js';
 import {keelArt} from './keel-art.js';
 import {rimeBody} from './rime-art.js';
 import {cloudBird} from './cloudkeel-art.js';
+import {driftgrainArt} from './driftgrain-art.js';
 const {sin,cos,PI,abs,max,min,hypot}=Math,tau=PI*2;
 
 // ---- Props. One line each: shape colour x y z w h d [turn]; T is the tint, U the second.
 const props={
+ deckhatch:'box #754b31 0 .17 0 1.75 .34 1.55;box #b28b57 0 .36 0 1.6 .12 1.45;box #e3b86d 0 .44 .32 .52 .10 .13;box T 0 .40 -.56 1.55 .09 .10',
  fortgate:'box #39454d 0 14.9 0 28 .65 .70;box #39454d 0 7.2 0 28 .6 .7;box #39454d 0 .55 0 28 .65 .70;'+Array.from({length:14},(_,i)=>'box #43505b '+(-13+i*2)+' 7.6 0 .54 15.2 .54').join(';'),
  cellgate:'box #43505a 0 .52 0 5.98 .72 .56;box #43505a 0 6.99 0 5.98 .4 .56;'+Array.from({length:7},(_,i)=>'cylinder #32444b '+(-2.7+i*.9)+' 3.79 0 .112 6.54 .112').join(';'),
  deckmast:'cylinder #795139 0 5.9 0 .72 11.8 .72;cylinder #cfad79 0 1 0 .9 2 .9;cylinder #976b45 0 10 0 .27 10 .27 1.57;box T 0 9.75 0 10.3 .55 .85;box #a78862 0 9.8 0 10.9 .20 .25;cylinder #ccae7b 0 11.6 0 .88 .45 .88;box #456681 .95 12.25 0 1.65 .9 .09;box #edf0e4 .88 12.25 .06 1.0 .22 .05',
@@ -80,6 +83,11 @@ const props={
  bones:'cylinder #efe6d0 0 .3 0 .15 2 .15 1;round #efe6d0 .9 .5 .4 .5 .45 .55;box #17131f 1 .55 .85 .15 .15 .1;cylinder #efe6d0 -.6 .2 .5 .12 1.4 .12;box #efe6d0 -.4 .2 -.5 1.3 .15 .15 .6',
  rope:'cylinder T 0 .15 0 1.1 .22 1.1;cylinder #cfae72 0 .4 0 .95 .22 .95;cylinder T 0 .62 0 .8 .2 .8',
  tomb:'box #77737f 0 .8 0 2.4 1.6 4.4;box #8f8b98 0 1.75 0 2.7 .3 4.7;box T 0 1.95 0 .4 .1 3;box T 0 1.95 .8 1.4 .1 .3',
+ rivetcase:'box #3b4d5b 0 .64 0 1.13 .96 .69;box #859da0 0 1.11 0 1.27 .18 .81;box #bc7345 0 .7 .4 .14 .76 .13',
+ rivetpress:'box #45382c 0 .37 0 3.4 .74 2.4;cylinder #506676 0 1.02 0 .62 1.3 .62;box #6b6760 .93 1.8 0 2.62 .44 .59 .21;box #ab6c42 2.01 1.72 -.02 .5 .58 .81',
+ rivetarms:'round #3e5265 -1.32 2.58 .03 .69 1.46 .72;round #3e5265 1.32 2.58 .03 .69 1.46 .72;box #8da1a6 -1.32 2.9 .44 .5 .24 .15;box #8da1a6 1.32 2.9 .44 .5 .24 .15;box #ab744a -1.32 2.21 .46 .44 .15 .13;box #ab744a 1.32 2.21 .46 .44 .15 .13',
+ rivetcoat:'round #3f556a 0 3.62 .48 1.76 .96 .67;round #526d86 0 3.57 -.48 1.78 .84 .58;box #90a4ab 0 3.93 .52 1.69 .15 .56;box #687f91 0 3.45 .75 1.65 .22 .22;box #677c8c 0 3.16 .73 1.52 .22 .21;box #ac7c52 0 2.98 .69 1.49 .12 .24;ball #ddaa6c -.59 3.67 .84 .09 .09 .11;ball #ddaa6c .59 3.67 .84 .09 .09 .11',
+ rivetshoulders:'round #728991 -1.13 4.49 -.03 .93 .32 .87;round #728991 1.13 4.49 -.03 .93 .32 .87;round #40566d -1.37 4.29 .03 .66 .26 .65;round #40566d 1.37 4.29 .03 .66 .26 .65;box #bd8856 -1.34 4.47 .42 .35 .22 .15;box #bd8856 1.34 4.47 .42 .35 .22 .15;round #72818b 0 2.55 .42 1.61 .68 .49;box #b78359 0 2.54 .69 1.36 .08 .1',
  cloudcase:'box #b7875e 0 .6 0 1.55 .72 1.04;box #64737a 0 1.02 0 1.6 .16 1.05;cone #dbccac -.12 1.43 .04 .3 .91 .16 .65',
  rimepin:'cylinder #203f63 0 .94 0 .21 1.7 .21;cone #b4effe 0 1.55 0 .48 .86 .48;box #cfebf1 0 .59 0 .75 .13 .22',
  rimecrate:'box #694a30 0 .53 0 2.6 .96 1.6;box #513d30 0 1.055 0 2.7 .13 1.69;box T 0 1.14 0 .2 .17 1.72;box T -.72 1.13 0 .14 .17 1.7;box #c1ad84 0 .72 .84 .72 .26 .1',
@@ -120,7 +128,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   crown:{'#fff1c7':'#7a2036','#f32c23':'#ffd257','#1d4265':'#2a1d3a','#197d85':'#a83246'}
  };
  function buildShip(flag){
-  Dyed.map=c=>fleets[flag]?.[c]||c;return {group:ship(Dyed,{Group:T.Group}),ship:true}
+  const vessel=fleetModel(Batch,T,flag);if(vessel)return {group:vessel,ship:true};Dyed.map=c=>fleets[flag]?.[c]||c;return {group:ship(Dyed,{Group:T.Group}),ship:true}
  }
  const cutlass=(()=>{const B=new Batch();B.part('box','#dfe9f2',0,0,1.7,.09,.34,3);B.part('cone','#dfe9f2',0,.1,3.3,.05,.7,.17);B.part('box','#ffc64f',0,0,.15,.6,.5,.14);B.part('cylinder','#6a3026',0,0,-.3,.12,.12,.8);return B})();
  const blade=()=>{const m=cutlass.finish();m.castShadow=false;return m};
@@ -140,6 +148,18 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   return {group:wrap,person:g}
  }
  function make(o){
+  if(o.kind?.startsWith('driftgrain-'))return driftgrainArt(o.kind);
+  if(o.kind==='highreachring'){
+   const group=new T.Group();
+   const metal=new T.MeshStandardMaterial({color:o.tint||'#cd985c',metalness:.52,roughness:.5});
+   const ring=new T.Mesh(new T.TorusGeometry(.74,.115,8,24),metal);
+   group.add(ring);
+   for(let i=0;i<3;i++){
+    const a=(i+1)*Math.PI/2,notch=new T.Mesh(new T.BoxGeometry(.21,.37,.18),metal);
+    notch.position.set(Math.cos(a)*.65,Math.sin(a)*.65,0);notch.rotation.z=a-Math.PI/2;group.add(notch);
+   }
+   return {group}
+  }
   if(o.kind?.startsWith('keel-'))return keelArt(o.kind);
   if(o.kind==='cloudbird'||o.kind==='cloudwings')return cloudBird(Batch,o.kind==='cloudwings');
   if(o.kind==='rimebody')return rimeBody();
@@ -291,7 +311,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   console.warn('Unknown actor',o.kind);return buildProp('crate')
  }
  // People carry a painted face each: let go of it too.
- function drop(a){group.remove(a.group);if(a.flame){const materials=new Set();a.group.traverse(m=>{if(m.isMesh)for(const v of [].concat(m.material))materials.add(v)});for(const m of materials)m.dispose()}if(a.rime)for(const m of a.group.children){m.material.dispose();if(m.isLineSegments)m.geometry.dispose()}if(a.lane||a.keel)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
+ function drop(a){group.remove(a.group);if(a.driftArt)a.group.traverse(m=>{m.material?.dispose();if(m.isPoints)m.geometry.dispose()});if(a.flame){const materials=new Set();a.group.traverse(m=>{if(m.isMesh)for(const v of [].concat(m.material))materials.add(v)});for(const m of materials)m.dispose()}if(a.rime)for(const m of a.group.children){m.material.dispose();if(m.isLineSegments)m.geometry.dispose()}if(a.lane||a.keel)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
  const height=(x,z)=>groundAt(islandAt(x,z),x,z);
  let below=null;
  // A beam is for finding somebody. Close by it steps aside, so that you can see them.
@@ -318,7 +338,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    g.scale.set(s*(1+.25*(o.hurt||0)),s*(1-.22*(o.hurt||0)+wind*.1),s*(1+.25*(o.hurt||0)));
    if(a.lane)g.scale.set(o.width,1,o.size);
    if(a.keel)a.keel(o,y,below?()=>0:(at||height));
-   a.cloudBird?.(t,o);
+   a.cloudBird?.(t,o);if(a.driftArt)a.tick?.(t,o,y,below?()=>0:(at||height));
    // Load weight on the feet, fold to spring, or flare before a dive.
    if(o.attack&&wind){
     const w=wind*wind;
@@ -340,6 +360,11 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    g.visible=!o.hidden;
    if(a.person){
     const d=a.person.userData;
+    const watching=typeof Play!=='undefined'&&Play.highreach?.giant&&!o.talk&&Play.far(o.x,o.z)<24;
+    if(watching){
+     const captain=Play.me();g.rotation.y=Math.atan2(captain.x-o.x,captain.z-o.z);
+     a.highreachLean??=a.person.rotation.x;a.person.rotation.x=a.highreachLean-.14;
+    }else if(a.highreachLean!==undefined){a.person.rotation.x=a.highreachLean;delete a.highreachLean}
     if(d.move)d.move(u,u*8,move*.48);
     if(d.gesture)d.gesture.value=wind?1.6+wind:o.talk?.7+.5*sin(t*4):.3;
     if(d.blink)d.blink.value=max(0,.95-abs((u%4)-2)*11);
@@ -495,8 +520,8 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
      // bulkheads and cap rails preserve room boundaries without hiding actors.
      for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]])if(!solid(i+u,j+v)){
       const wx=x+u*(cell*.5-.16),wz=z+v*(cell*.5-.16),w=u?.32:cell+.06,d=v?.32:cell+.06;
-      B.part('box',plan.boarding?'#394d60':'#724727',wx,h/2,wz,w,h,d);
-      if(plan.boarding)B.part('box','#b29a68',wx,-1.05,wz,w+.16,1.9,d+.16);
+      B.part('box',plan.boarding?(plan.hullTint||'#394d60'):'#724727',wx,h/2,wz,w,h,d);
+      if(plan.boarding)B.part('box',plan.bandTint||'#b29a68',wx,-1.05,wz,w+.16,1.9,d+.16);
       B.part('box','#ae814f',wx,h,wz,w+.10,.16,d+.10);
       B.part('box','#986744',wx+u*.17,.48,wz+v*.17,u?.08:cell-.25,.68,v?.08:cell-.25);
       for(const k of [-1,1])B.part('box','#52331f',wx+u*.20+v*k*cell*.38,.54,wz+v*.20+u*k*cell*.38,.14,1,.14)
@@ -507,8 +532,8 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    }else{
     // A floor of slabs or planks, each a shade off its neighbour.
     const shade=(c,k)=>'#'+new T.Color(c).multiplyScalar(k).getHexString(),r=(k)=>abs(sin(i*12.9+j*78.2+k*37.7)*43758.5)%1;
-    if(plan?.boarding)B.part('box','#344b5e',x,-1.35,z,cell,1.7,cell);
-    if(theme==='hold')for(let k=0;k<5;k++)B.part('box',shade(floor,1.15+.35*r(k)),x+(k-2)*cell/5,-.5,z,cell/5-.14,1,cell);
+    if(plan?.boarding)B.part('box',plan.hullTint||'#344b5e',x,-1.35,z,cell,1.7,cell);
+    if(theme==='hold')for(let k=0;k<5;k++)B.part('box',shade(plan?.deckTint||floor,1.15+.35*r(k)),x+(k-2)*cell/5,-.5,z,cell/5-.14,1,cell);
     else for(let k=0;k<4;k++)B.part('box',shade(floor,1.12+.3*r(k)),x+(k%2-.5)*cell/2,-.5+.05*r(k+4),z+((k>>1)-.5)*cell/2,cell/2-.12,1,cell/2-.12);
     B.part('box',shade(floor,.6),x,-.62,z,cell,1,cell);
     // What has been left lying about, against the walls and out of the way.

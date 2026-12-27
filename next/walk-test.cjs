@@ -40,7 +40,9 @@ for(const id of ids){
    // Obey the island: shelter, stand, move or tread softly, as a player who has read the warning would.
    // Tasks on the water need the ship: walk to her, climb aboard, and drop anchor again for whatever waits on land.
    const ship=Play.ship,wet=['sail','sink'].includes(d);let crew=0;
-   if(ship&&!Play.cave&&!ship.trip){if(wet&&!ship.aboard&&ship.gangway&&!foe){g={x:ship.gangway.x,z:ship.gangway.y};go=true;crew=/aboard/i}else if(!wet&&ship.aboard){if(!g)g={x:w.x,z:w.y};go=true;crew=/anchor/i}}
+   if(ship&&!Play.cave&&ship.trip?.walked){const e=wet?ship.trip.end:{x:2*ship.trip.start.x-ship.trip.end.x,y:2*ship.trip.start.y-ship.trip.end.y};g={x:e.x,z:e.y};go=true}
+   else if(ship&&!Play.cave&&ship.moor){const q=ship.moor.g,k=wet?-1:1;g={x:m.x+(q.x-m.x)*k*5,z:m.z+(q.y-m.z)*k*5};go=true;if(wet)crew=/wheel/i}
+   else if(ship&&!Play.cave&&!ship.trip){if(wet&&!ship.aboard&&ship.gangway&&!foe){g={x:ship.gangway.x,z:ship.gangway.y};if(Play.far(g.x,g.z)<4.5)g={x:ship.x,z:ship.y};go=true}else if(!wet&&ship.aboard){if(!g)g={x:w.x,z:w.y};go=true;crew=/anchor/i}}
    let soft=false;const R=!Play.cave&&Play.rule&&Play.ruleState(),q0=Play.rule?.pulse,k0=Play.rule?.meter,near=R&&R.havens.slice().sort((a,b)=>Play.far(a.x,a.z)-Play.far(b.x,b.z))[0];
    if(R&&k0){if(['run','loud'].includes(k0.up)&&R.m>.55)hold=1;if(R.m<.15)hold=0;if(['run','loud'].includes(k0.up)&&hold)soft=true;if(['away','dark'].includes(k0.up)&&R.m>.6)hold=2;if(hold===2&&near){g=near;go=Play.far(near.x,near.z)>5;if(R.m<.12)hold=0}if(['still'].includes(k0.up)&&R.m>.7&&!go){go=true;g={x:m.x+30*Math.sin(t*.1),z:m.z+30*Math.cos(t*.1)}}if(false){const w1=Play.land().sites.map(q=>({x:Play.land().x+q.x,z:Play.land().y+q.z})).sort((a,b)=>Play.far(a.x,a.z)-Play.far(b.x,b.z))[0];g=w1}}else hold=0;
    if(R&&q0&&R.pulse?.t>-(q0.warn||2.6)&&R.pulse.t<=(q0.len||1.4)){if(q0.safe==='haven'&&near){g=near;go=Play.far(near.x,near.z)>5}if(q0.safe==='still')go=false;if(q0.safe==='move'&&!go){go=true;g={x:m.x+40*Math.sin(t*.05),z:m.z+40*Math.cos(t*.05)}}if(q0.safe==='jump'&&R.pulse.t>-.3&&R.pulse.t<0)jump()}
@@ -51,12 +53,12 @@ for(const id of ids){
      const C=13,at=(x,z)=>[Math.round(x/C),Math.round(z/C)],[i0,j0]=at(m.x,m.z),[i1,j1]=at(g.x,g.z),q=[[i0,j0]],from={[i0+','+j0]:null};let hit;for(let n=0;n<q.length;n++){const [i,j]=q[n];if(i===i1&&j===j1){hit=q[n];break}for(const [a1,b1] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=(i+a1)+','+(j+b1);if(!(k in from)&&!Play.cave.solid((i+a1)*C,(j+b1)*C)){from[k]=[i,j];q.push([i+a1,j+b1])}}}
      if(hit){let c=hit,prev=hit;while(from[c+'']&&!(from[c+''][0]===i0&&from[c+''][1]===j0)){c=from[c+'']}if(!(c[0]===i0&&c[1]===j0)&&!(hit[0]===i0&&hit[1]===j0)){const tx=c[0]*C,tz=c[1]*C;a=Math.atan2(tx-m.x,-(tz-m.z));if(Math.hypot(m.x-i0*C,m.z-j0*C)>4&&Math.abs(tx-m.x)>3&&Math.abs(tz-m.z)>3)a=Math.atan2(i0*C-m.x,-(j0*C-m.z))}}
     }
-    if(t%20===0){if(Math.hypot(m.x-lx,m.z-lz)<6)stuck++;else stuck=Math.max(0,stuck-1);lx=m.x;lz=m.z;side=stuck>1?(Math.random()<.5?1:-1)*(1+Math.random()):0}
-    const flip=Play.rule?.flip&&!Play.cave?-1:1;const lean=!Play.cave&&t-since>900&&t%500<90;if(lean)side=0;/* now and then push straight at the wall, as a person does: the captain climbs over */if(!Play.cave&&!lean){const free=e=>!vista.blocked(m.x+Math.sin(e)*3,m.z-Math.cos(e)*3)&&!vista.blocked(m.x+Math.sin(e)*7,m.z-Math.cos(e)*7);if(t%160===0&&stuck>2)hand=-hand;for(const k of [0,.35,.7,1.05,1.4,1.75,2.1,2.5])if(free(a+k*hand)){a+=k*hand;break}}yaw=a+side;priorInput=null;dx=0;dy=-(soft?.5:1)*flip}
+    if(Play.ship?.deck||Play.ship?.trip)stuck=side=0;else if(t%20===0){if(Math.hypot(m.x-lx,m.z-lz)<6)stuck++;else stuck=Math.max(0,stuck-1);lx=m.x;lz=m.z;side=stuck>1?(Math.random()<.5?1:-1)*(1+Math.random()):0}
+    const flip=(Play.ship?.trip?.walked?Play.ship.trip.flip:Play.rule?.flip&&!Play.cave&&!Play.ship?.aboard)?-1:1;const lean=!Play.cave&&t-since>900&&t%500<90;if(lean)side=0;/* now and then push straight at the wall, as a person does: the captain climbs over */if(!Play.cave&&!lean&&!Play.ship?.deck&&!Play.ship?.trip){const free=e=>!vista.blocked(m.x+Math.sin(e)*3,m.z-Math.cos(e)*3)&&!vista.blocked(m.x+Math.sin(e)*7,m.z-Math.cos(e)*7);if(t%160===0&&stuck>2)hand=-hand;for(const k of [0,.35,.7,1.05,1.4,1.75,2.1,2.5])if(free(a+k*hand)){a+=k*hand;break}}yaw=a+side;priorInput=null;dx=0;dy=-(soft?.5:1)*flip}
    else{dx=dy=0}
    last=now;step(.05,now);Play.tick(.05,now);
    if(!Play.land()&&T?.def?.do==='sink'){Play.sea.fire();if(t%200===0)Play.save.hull=Play.hullMax()}
-   if(Play.near&&!Play.busy()&&!/Harbour|Climb aboard|Drop anchor/.test(Play.near.label)&&(!s?.bot||s.bot()&&Play.far(s.bot().x,s.bot().z)<8)&&(!/^Talk/.test(Play.near.label)||d==='talk'))Play.act();
+   if(Play.near&&!Play.busy()&&!/Harbour|Climb aboard|Drop anchor|the wheel|below deck|lookout/.test(Play.near.label)&&(!s?.bot||s.bot()&&Play.far(s.bot().x,s.bot().z)<8)&&(!/^Talk/.test(Play.near.label)||d==='talk'))Play.act();
    if(crew&&Play.near&&!Play.busy()&&crew.test(Play.near.label))Play.act();
    if(t%2000===0){dx=dy=0;await new Promise(r=>setTimeout0(r,0))}
   }

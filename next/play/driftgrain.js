@@ -138,14 +138,14 @@ function driftgrainEngine(env) {
     F.lastWake=progress;
     for(const q of lanes){
      if(D.wake.length>=40)D.wake.shift();
-     D.wake.push({...q,mode:F.mode,life:2.2});
+     D.wake.push({...q,mode:F.mode,a:Math.atan2(F.dx,-F.dz)+Math.PI,life:2.2});
     }
    }
    // A wide stance is two hazards, with a refuge down its middle.
    if(F.mode==='divide' && dist(lanes[0],lanes[1])<3.8)continue;
    for(const foe of env.targets()){
     if(F.hit.has(foe))continue;
-    const lane=lanes.find(q=>dist(q,foe)<(F.mode==='divide'?1.15:1.3) && env.visible(q,foe));
+    const lane=lanes.find(q=>dist(q,foe)<(F.mode==='divide'?1.65:1.3) && env.visible(q,foe));
     if(lane){F.hit.add(foe);env.disturb(foe,F.mode,lane,lane.side)}
    }
   }
@@ -154,7 +154,7 @@ function driftgrainEngine(env) {
  return D;
 }
 
-function driftgrainOrigin(P, eligible) {
+function driftgrainOrigin(P, eligible, survey=null) {
  const keeper = {name:'Ista Sandlow',role:'Quarry gauge keeper',look:{seed:776,coat:'#a7a286',hair:'#453d35',style:9}};
  const clues = [
   'The old flag says: Watch the dust before you enter the cut.',
@@ -173,15 +173,15 @@ function driftgrainOrigin(P, eligible) {
    const x = shore.x+Math.cos(a)*r,z = shore.y+Math.sin(a)*r;
    if(!dry(x,z))continue;
    const base = P.ground(x,z);
-   const [first,second,third,gauge,guide,slot] = [[-3,10],[1,2],[3,-6],[3,-12],[-2,-14],[7,-12]]
+   const [first,second,third,gauge,guide,slot,cache] = [[-3,10],[1,2],[3,-6],[3,-12],[-2,-14],[7,-12],[13,-20]]
     .map(([dx,dz])=>({x:x+dx,z:z+dz}));
-   const route = [first,second,third,gauge,guide,slot];
+   const route = [first,second,third,gauge,guide,slot,cache];
    if(!route.every(q=>dry(q.x,q.z) && Math.abs(P.ground(q.x,q.z)-base)<2.4))continue;
    // Keep the existing tale's landmarks and search route clear.
    const talePlaces = ['hourglass','manor','falls','fossil','ruins'].map(name=>P.at(name,b));
    if(talePlaces.some(q=>Math.hypot(x-q.x,z-q.z)<74))continue;
    cachedIsland=b;
-   points={flags:[first,second,third],gauge,guide,slot};
+   points={flags:[first,second,third],gauge,guide,slot,cache};
    return points;
   }
   return null;
@@ -191,7 +191,7 @@ function driftgrainOrigin(P, eligible) {
  }
  function speak() {
   if(ready()){
-   P.ui.say(keeper,['Leave the vane to the wind. The grit in the intake has been keeping its own counsel for years.']);
+   P.ui.say(keeper,['The old survey cylinder lies beyond the intake. The old flags point to it; at tide-high the grain can show the buried line directly.','Leave the vane to the wind. The grit in the intake has been keeping its own counsel for years.']);
    return;
   }
   if(step()<3){
@@ -222,11 +222,21 @@ function driftgrainOrigin(P, eligible) {
     P.save.flags.driftgrainClues=i+1;P.keep();note(clues[i]);
    });
    offer(q.guide,'Speak to Ista',speak);
+   if(ready()&&survey&&!P.save.flags.driftgrainSurvey){
+    if(survey.available())offer(q.gauge,'Read the buried survey',()=>{if(survey.read([q.cache]))note('The hidden line ends at a survey cylinder.')});
+    offer(q.cache,'Uncover survey cylinder',()=>{
+     if(P.save.flags.driftgrainSurvey)return;
+     P.save.flags.driftgrainSurvey=1;P.coins(8);P.keep();note('Quarry survey recovered · +8.');
+    });
+   }
   },
   draw(list){
    if(!P.on || P.roam)return;
    const q=sites();if(!q || P.far(q.gauge.x,q.gauge.z)>180)return;
-   list.push({id:'driftgrain-ista',kind:'person',...q.guide,...keeper,rot:.85});
+   list.push({id:'driftgrain-ista',kind:'person',...q.guide,...keeper,rot:.85},
+    {id:'driftgrain-gauge',kind:'driftgrain-gauge',...q.gauge,rot:(P.helm?.windAt(q.gauge.x,q.gauge.z,P.time)||0)+Math.PI/2});
+   q.flags.forEach((p,i)=>list.push({id:'driftgrain-flag-'+i,kind:'driftgrain-flag',...p,rot:.25+i*.23}));
+   if(ready()&&!P.save.flags.driftgrainSurvey)list.push({id:'driftgrain-cache',kind:'driftgrain-vessel',...q.cache,size:.5});
   }
  };
 }
