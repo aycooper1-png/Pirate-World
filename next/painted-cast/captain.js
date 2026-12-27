@@ -34,11 +34,18 @@ function dispose(actor){
 }
 export function fitCaptain(make,own){
  const tones=own||colors;
- const build=p=>make(own&&p.none?{}:{skin:tones.skin[p.skin],hair:tones.hair[p.hair],female:!p.face,seed:p.face===2?17:16,
-  // Realistic gives both male hero seeds a beard by default. Its existing
-  // smooth-faced variant keeps the middle choice consistent across looks.
-  youth:!!own&&p.face===1,
-  uniform:[colors.coat[p.coat],trims[p.coat]]});
+ const regalia=()=>{
+  if(typeof location!=='undefined'&&new URLSearchParams(location.search).has('roam'))return -1;
+  if(typeof Play!=='undefined'&&Play.mode==='roam')return -1;
+  if(typeof Play!=='undefined'&&Play.on&&Play.save?.side)return Play.save.side==='marine'?Math.max(0,Math.min(5,Number(Play.save.rank)||0)):-1;
+  try{const save=JSON.parse(localStorage.getItem('pirate-next.play'+(door==='adventure'?'':'.'+door)+'.v1'));return (save?.side||door)==='marine'?Math.max(0,Math.min(5,Number(save?.rank)||0)):-1}catch{return door==='marine'?0:-1}
+ };
+ const build=(p,rank=regalia())=>{
+  const choices=own&&p.none?{}:{skin:tones.skin[p.skin],hair:tones.hair[p.hair],female:!p.face,seed:p.face===2?17:16,
+   youth:!!own&&p.face===1,uniform:[colors.coat[p.coat],trims[p.coat]]};
+  if(rank>=0)Object.assign(choices,{marine:true,marineRank:rank,uniform:['#edf0e6','#274b63']});
+  const a=make(choices);a.group.userData.marineRank=rank;return a
+ };
  let saved=load();
  const hero=build(saved);
  if(typeof document==='undefined'||!document.getElementById('chart')||document.getElementById('fitHero'))return hero;
@@ -51,6 +58,7 @@ export function fitCaptain(make,own){
  #tailor::backdrop{background:#041425be}
  .sideways #tailor{position:fixed;inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%) rotate(90deg);width:min(624px,93dvh);max-width:93dvh;max-height:96vw}
  #tailor section{display:grid;gap:5px;align-content:center;min-width:0}
+ #tailor .row[hidden]{display:none}
  #tailor .row{display:flex;align-items:center;gap:5px}
  #tailor label,#tailor .label{width:50px;font-size:15px}
  #tailor input{width:0;flex:1;min-width:0;font:16px Georgia;padding:8px;border-radius:7px;background:#fff1cd;color:#143043;user-select:text;-webkit-user-select:text}
@@ -87,7 +95,7 @@ export function fitCaptain(make,own){
  // icon. Cache once for each fit, then dispose the temporary GL context.
  let likenessKey='',likeness='';
  globalThis.pirateCaptainLikeness=()=>{
-  const sig=[saved.skin,saved.hair,saved.face,saved.coat,!!saved.none].join('/');
+  const sig=[saved.skin,saved.hair,saved.face,saved.coat,!!saved.none,regalia()].join('/');
   if(likenessKey===sig)return likeness;
   if(renderer)return '';
   let r,a;
@@ -100,6 +108,13 @@ export function fitCaptain(make,own){
   finally{if(a)dispose(a);if(r){r.dispose();r.forceContextLoss()}}
  };
 
+ // Rank/allegiance can change without changing the underlying identity or saved wardrobe.
+ function uniformChanged(){
+  const rank=regalia();if(hero.group.userData.marineRank===rank)return;
+  const parent=hero.group.parent,a=build(saved,rank);a.group.position.copy(hero.group.position);a.group.quaternion.copy(hero.group.quaternion);a.group.visible=hero.group.visible;
+  dispose(hero);Object.assign(hero,a);parent?.add(hero.group);
+ }
+ addEventListener('pirate-regalia',uniformChanged);
  function draw(){
   if(!renderer)return;
   const h=full?4.1:2.03,y=full?3.72:5.34,w=h*.8;
@@ -112,6 +127,7 @@ export function fitCaptain(make,own){
    const active=draft[row.dataset.k]===i;
    b.setAttribute('aria-pressed',String(active));if(b.className==='tone')b.textContent=active?'✓':''
   });
+  const rank=regalia(),coat=box.querySelector('[data-k=coat]');coat.hidden=rank>=0;
   if(preview)dispose(preview);
   preview=build(draft);scene.add(preview.group);draw()
  }

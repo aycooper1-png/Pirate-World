@@ -32,6 +32,7 @@ P.keep=()=>{
  if(!P.on)return;
  if(!P.cave&&!P.falling)P.save.pos=P.ride?.from??P.ship?.trip?.start??(P.vault?{x:P.vault.u,y:P.vault.v}:{x:player.x,y:player.y});
  try{localStorage.setItem(playKey,JSON.stringify(P.save))}catch{}
+ const uniform=P.save.side+":"+(P.save.rank||0);if(P.uniform!==uniform){P.uniform=uniform;dispatchEvent(new Event("pirate-regalia"))}
 };
 P.setMode=m=>{P.keep();try{localStorage.setItem(modeKey,m)}catch{}location.href=location.pathname};
 // Through another door: this voyage is kept, the other one goes on where it was.

@@ -21,7 +21,7 @@ P.regard=(honour,standing,why)=>{
  P.ui.note([say('Honour',honour),say('Standing',standing)].filter(Boolean).join('  ·  ')+(why?' · '+why:''),3600)
 };
 P.remember=k=>{const a=A();a.saved={...a.saved,[k]:1};a.flags[k]=1};
-P.promote=n=>{P.save.rank=Math.max(P.save.rank||0,n);P.sound('win');P.log('The coat','You are a '+ranks[P.save.rank].toLowerCase()+' now.')};
+P.promote=n=>{P.save.rank=Math.max(P.save.rank||0,n);dispatchEvent(new Event('pirate-regalia'));P.sound('win');P.log('The coat','You are a '+ranks[P.save.rank].toLowerCase()+' now.')};
 P.deed=(what,o)=>{
  if(side()==='marine'){if(what==='sink'&&['raider','ghost','crown'].includes(o.kind))P.regard(1,1,'for the sea lane you cleared');if(what==='tale')P.regard(1,0,'they’ll remember it at '+o.name);return}
  if(side()!=='pirate')return;

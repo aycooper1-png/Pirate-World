@@ -144,7 +144,7 @@ export function costume(M,o){
  }
  // Drapery around the waist and the lower edge of the sash.
  part('silk');
- const obi=hero?ruby:robe?accent:lining;
+ const obi=hero?(o.marine?'#24384b':ruby):robe?accent:lining;
  const sash=loft([
   [3.134,.646,.469,-.006,tone(obi,.62),0,.004,-.028],[3.245,.649,.451,-.006,obi,0,.015,-.061],
   [3.346,.599,.422,-.009,tone(obi,.72),0,.013,-.027],[3.391,.59,.397,-.013,obi,0,.013,.022],
@@ -213,7 +213,7 @@ export function costume(M,o){
     M.quad(P[j-1],P[j],Q[j],Q[j-1],apron?tone(lite,.8):ox)
   }
  }
- if(hero){
+ if(hero&&!o.marine){
   part('leather');
   const baldric=(t,v,extra=0)=>fabric(lerp(-1.204,.916,t)+.18*v,4.79-1.181*t+.068*v,.114+extra);
   for(const [a,b,c] of [[-1,-.812,tan],[-.812,.81,ox],[.81,1,tan]])strip((t,v)=>baldric(t,lerp(a,b,v)),22,c);

@@ -6,6 +6,7 @@ import {costume} from './costume.js';
 import {visage} from './likeness.js';
 import {millinery} from './millinery.js';
 import {bind} from './rig.js';
+import {marineCoat,marineCap} from '../marine-regalia.js';
 // The same creator and the same saved captain as in Painted, in natural colours.
 // Whoever has not made one yet still meets the first captain.
 const natural={skin:['#cc8862','#e6b594','#a9683f','#7d4a2e','#4f2f22'],hair:['#4a2733','#1d1a22','#8a3d20','#c99a52','#b9bcc0']};
@@ -19,6 +20,7 @@ export function outfit(o){
  cargo(M,o);
  const map=visage(M,o);
  millinery(M,o);
+ if(o.marine){marineCoat(M,o);marineCap(M,o)}
  folk(M,o);
  const geometry=M.finish();
  if(!hero&&job==='gardener'){
