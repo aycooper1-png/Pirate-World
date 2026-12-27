@@ -1791,6 +1791,7 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   return forests.get(k)
  };
  render.rocks=b=>nearby.get(b)?.parts.get('p')?.userData.blocks||[];
+ render.uniformRank=()=>hero.group.userData.marineRank;
  render.facing=()=>new T.Vector3(0,0,1).applyQuaternion(hero.group.quaternion);
  render.stage=theater;render.folk=population;
  let sharp=1,steady=0,fell=0,tries=0;

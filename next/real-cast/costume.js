@@ -23,7 +23,7 @@ const market=[
 ];
 export function costume(M,o){
  // Your own captain's coat colour, taken down to wool and sea light. Without one, the first captain's cloth.
- const cloth=(c,to,t)=>'#'+new Color(c).lerp(new Color(to),t).getHexString(),slate=o.uniform?cloth(o.uniform[0],'#23242e',.34):SLATE,teal=o.uniform?cloth(o.uniform[1],'#2a2620',.42):TEAL;
+ const cloth=(c,to,t)=>'#'+new Color(c).lerp(new Color(to),t).getHexString(),slate=o.marine?'#e2e9e5':o.uniform?cloth(o.uniform[0],'#23242e',.34):SLATE,teal=o.marine?'#28475e':o.uniform?cloth(o.uniform[1],'#2a2620',.42):TEAL;
  const {hero,job,female,skin,seed=0,plain,kind,b}=o;
  const armed=hero||job==='watch',trader=job==='trader',canal=trader&&b.culture==='roma';
  const field=job==='gardener',craft=field||job==='artisan'||job==='porter',bare=(craft||job==='sailor')&&!o.rugged;
@@ -276,7 +276,7 @@ export function costume(M,o){
    seal(cowl(-.44,4.669,.031),hero?.168:.139,'#6ab5af')
   }
  }
- if((hero||trader)&&!organic){
+ if((hero||trader)&&!organic&&!o.marine){
   part('cloth','cape');
   const cape=(u,t,d=0)=>[(u-.5)*((hero?1.286:1.227)+.186*t)-.044*t,
     4.956-.126*(2*u-1)**2-t*((hero?2.093:.992)-.31*abs(u-.5)+.103*sin(u*9))+.396*max(0,1-abs(u-.5)*9)*t**7,

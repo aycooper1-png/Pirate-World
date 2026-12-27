@@ -204,7 +204,7 @@ export function millinery(M,o){
   part('metal');around(0,6.031,.516,.094,.102,.036,gold,9,5);
   around(0,6.034,.543,.056,.076,.021,job==='watch'?ruby:aqua,8,4)
  }
- if(hero)tricorn(M,part,grid,strand,around)
+ if(hero&&!o.marine)tricorn(M,part,grid,strand,around)
 }
 function tricorn(M,part,grid,strand,around){
  // Lift the leather lip of the brim into three sweeping arcs. A fitted
