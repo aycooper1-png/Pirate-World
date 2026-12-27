@@ -2,12 +2,14 @@
 // 036: a short committed dodge, not a sprint. State is transient and never saved.
 {
 const P=Play, duration=.44, distance=16, rest=.28;
-P.rollReady=()=>!!((P.on||P.roam)&&P.land()&&!P.busy()&&!P.vault&&!P.ride&&!P.ship?.trip&&(!P.ship?.aboard||!!P.cave?.plan?.boarding)&&!atlas&&!book.open&&!jumpTime&&!P.dodge&&!(P.rollRest>0)&&(P.wait<=0||P.swing>=.65));
-P.rollStart=()=>{
- if(!P.rollReady())return false;
+let spring=null;
+P.rollReady=(air=false,transition=false)=>!!((P.on||P.roam)&&P.land()&&!P.busy()&&!P.vault&&!P.ride&&!P.ship?.trip&&(!P.ship?.aboard||!!P.cave?.plan?.boarding)&&!atlas&&!book.open&&(!jumpTime||air)&&!P.dodge&&!(P.rollRest>0)&&(transition||P.wait<=0||P.swing>=.65));
+P.rollStart=(entry=0,transition=false,heading=null)=>{
+ if(!P.rollReady(entry>0,transition))return false;
  P.cutlassCancel?.();
- const [x,z]=P.rollInput(),a=Math.atan2(z,x),m=P.me(),b=P.land();
- P.dodge={a,t:0,d:0,b,cave:P.cave,wet:!P.cave&&!!P.wade?.(m.x,m.z),blocked:false,cut:false,evaded:false};
+ const [x,z]=heading||P.rollInput(),a=Math.atan2(z,x),m=P.me(),b=P.land();
+ P.dodge={a,t:0,d:0,b,cave:P.cave,entry,entryFor:entry,wet:!P.cave&&!!P.wade?.(m.x,m.z),blocked:false,cut:false,evaded:false};
+ P.motionMark?.(entry?'tumble':'roll');
  dir=a;walking=false;groundSpeed=0;P.stride=0;P.push.x=P.push.z=0;P.swing=0;P.wait=0;P.facing=P.time+.8;dirty=true;P.sound('swing');
  return true
 };
@@ -18,7 +20,11 @@ P.rollEvade=()=>{
  if(!P.dodge.evaded){P.dodge.evaded=true;P.evade?.()}
  return true
 };
-P.rollBuffer=()=>{if(!P.dodge)return false;P.dodge.cut=true;return true};
+P.rollBuffer=()=>{
+ if(!P.dodge)return false;
+ if(P.requestMotion&&P.requestMotion('cut'))return true;
+ P.dodge.cut=true;return true
+};
 // A body that already brushes another may retreat, but may not move closer.
 // Cache the nearby moving bodies for the small sweep of this single tick.
 function obstacles(){
@@ -39,12 +45,33 @@ function path(r,amount){
  }
 }
 const track=u=>u*u*(3-2*u);
+P.springPath=roll=>{spring={...roll,remaining:.27,blocked:false}};
+P.springCancel=()=>{spring=null};
+P.springAdvance=dt=>{
+ if(!spring)return false;
+ if(P.cave!==spring.cave||P.land()!==spring.b||spring.blocked||!jumpTime){spring=null;return false}
+ const elapsed=Math.min(dt,spring.remaining);
+ path(spring,elapsed*31);
+ spring.remaining-=elapsed;
+ if(spring.remaining<=1e-8||spring.blocked)spring=null;
+ dirty=true;walking=false;return true
+};
 P.rollAdvance=dt=>{
  P.rollRest=Math.max(0,(P.rollRest||0)-dt);
  const r=P.dodge;if(!r)return false;
  if(P.busy()||atlas||book.open||P.cave!==r.cave||P.land()!==r.b||P.ship?.trip||P.ship?.aboard&&!P.cave?.plan?.boarding||P.vault||P.ride){P.rollCancel();return false}
+ if(r.entry){
+  const lead=Math.min(r.entry,dt);
+  if(!r.blocked)path(r,lead*26);
+  r.entry-=lead;dt-=lead;
+  if(r.entry>1e-8){dirty=true;return true}
+  r.entry=0
+ }
  r.t=Math.min(duration,r.t+dt);
- const target=distance*track(r.t/duration);
+ const phase=r.t/duration;
+ // Preserve the tumble's forward entry speed across touchdown, and keep
+ // the same grounded distance and protection window as an ordinary roll.
+ const target=distance*track(phase)+(r.entryFor?26*duration*phase*(1-phase)**2:0);
  if(!r.blocked)path(r,target-r.d);
  r.d=target;dir=r.a;walking=false;P.facing=P.time+.3;dirty=true;
  // Two brief ground puffs, at contact, not a continuous screen-filling trail.
@@ -52,6 +79,7 @@ P.rollAdvance=dt=>{
    vista.stage.burst(m.x,P.ground(m.x,m.z)+.22,m.z,8,wet?'#b9eaff':snow?'#effcff':'#cbb49a',4,4,.34)}
  if(r.t>=duration-1e-8){
   P.dodge=null;P.rollRest=rest;P.facing=P.time+.3;
+  P.motionMark?.('unroll');
   if(r.cut){P.wait=0;P.strike(true)}
  }
  return true

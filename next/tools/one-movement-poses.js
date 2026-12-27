@@ -1,18 +1,18 @@
-// 043 review only. Named poses describe silhouette and weight transfer.
-// Runtime will blend from the sampled outgoing rig before consuming an input.
+// 043 posed silhouettes shared by the preview and the trial renderer.
 import {Quaternion, Vector3} from 'three';
 import {weaponHoldPose} from '../combat-pose.js';
 
 const rad = Math.PI / 180;
 const stance = {legs: [-5, 9, -8, 13], arms: [2, -12, -9, -19]};
-const load = {lean: 27, legs: [-45, 83, -48, 91], arms: [25, -20, 32, -27]};
+const load = {lean: 27, legs: [-45, 83, -48, 91], arms: [-31, -54, -33, -48]};
+const runLoad = {lean: 41, hips: -15, legs: [-58, 84, 23, 40], arms: [31, -50, -45, -63]};
 const lift = {lean: -14, legs: [-20, 22, -9, 19], arms: [-48, -46, -60, -43], height: 1.15};
-const tuck = {lean: 14, legs: [-81, 119, -96, 132], arms: [-38, -105, -46, -96], height: 2.8};
+const tuck = {lean: 14, legs: [-94, 125, -98, 132], arms: [-64, -103, -68, -101], height: 2.8};
 const reach = {lean: 10, legs: [-21, 29, -25, 30], arms: [-14, -42, -24, -32], height: 1.2};
 const catchGround = {lean: 31, legs: [-54, 93, -44, 77], arms: [18, -36, 34, -36]};
 const stride = {lean: 19, hips: -9, legs: [-50, 58, 24, 61], arms: [19, -59, -38, -79]};
 const runLift = {lean: 13, hips: 10, legs: [23, 69, -69, 26], arms: [26, -85, -71, -38], height: .85};
-const runTuck = {lean: 6, hips: -9, legs: [-28, 112, -99, 89], arms: [-72, -53, 26, -66], height: 2.3};
+const runTuck = {lean: 31, hips: -16, legs: [43, 23, -109, 105], arms: [-77, -45, 38, -66], height: 2.3};
 const runReach = {lean: 18, hips: 10, legs: [12, 69, -51, 19], arms: [29, -55, -35, -73], height: .75};
 const rollEntry = {lean: 31, hips: 13, legs: [-56, 100, -75, 104], arms: [-67, -35, -63, -27], tumble: 26};
 const rollBall = {lean: 27, hips: 20, legs: [-92, 141, -98, 140], arms: [-68, -113, -74, -103]};
@@ -35,7 +35,7 @@ const air = (pose, height) => ({...pose, height});
 
 export const sequences = [
   {name: 'Standing jump', duration: .72, frames: [stance, load, lift, tuck, tuck, reach, catchGround, stance]},
-  {name: 'Running jump', duration: .64, frames: [stride, load, runLift, runTuck, air(runTuck, 2.65), runReach, catchGround, stride]},
+  {name: 'Running jump', duration: .64, frames: [stride, runLoad, runLift, runTuck, air(runTuck, 2.65), runReach, catchGround, stride]},
   {name: 'Shoulder roll', duration: .44, frames: [stance, rollEntry, roll(112), roll(195), roll(267), rollHands, rollExit, roll(360, stance)]},
   {name: 'Jump → tumble landing', duration: .70, frames: [air(reach, 2.1), air(rollEntry, .9), roll(96), roll(182), roll(265), rollHands, rollExit, roll(360, stride)]},
   {name: 'Roll → spring out', duration: .67, frames: [roll(230), roll(296), rollHands, spring, bound, roll(360, air(runReach, .9)), roll(360, catchGround), roll(360, stride)]},

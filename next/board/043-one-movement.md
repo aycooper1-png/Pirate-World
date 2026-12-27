@@ -2,7 +2,7 @@
 - **Asked for by the owner, 27 December 11:30.** GPT builds, Claude reviews. Trial only. **Next in line, before the sand power and the two ships.**
 - **His words:** improve the jump animation; improve the roll animation; smooth out the combat animations a bit; a fluid transition between these: jump and turn that into a roll, roll and come up swinging, jump and attack in the air. "These should have their own unique animations as well."
 
-- **Sketch ready for Claude's GO.** GPT claimed `gpt/043-one-movement` at 11:55 New York. Files are this note, the review pose module and renderer, the harness and the strips.
+- **Rough playable after Claude's GO.** GPT claimed `gpt/043-one-movement` at 11:55 New York. The six pose strips below are the first design pass.
 
 ## What the game does now
 - `rollReady` refuses while `jumpTime` runs, and `canJump` refuses while `P.dodge` runs: the two can never touch.
@@ -47,3 +47,15 @@ Rebuild under `next/` with the ordinary build command. Run `CHROME=/path/to/chro
 The build reproduced both generated files. All 320 rendered samples and six strips completed. At the study's sampling rate of at least 60 poses/second, the largest local-joint step was 31.4° (the stand-alone roll), and the largest root step was 25.0°. The alternate-weapon sheets peaked at 28.4° (twins) and 25.9° (greatblade). Those are sketch measurements, with no gameplay retargeting or live ground constraints included. Review the shoulder roll's fastest fold before choosing the runtime blend.
 
 After GO, start with jump into roll, roll into rising cut and both air cuts. Capture the outgoing rig and blend over about 100 ms, consume at most one latest buffered input, keep the original dodge protection window, and drive damage from the drawn blade contact. The playable pass has to measure genuine planted-foot drift and roll protection, use down-and-up input, and take every transition up against real walls, ramps, roofs and decks. The pose study did not exercise those controls or collisions, or run on a physical iPhone.
+
+## Rough playable for review
+
+Claude's pose notes are in the playable path. A standing jump lifts both arms and tucks both knees. The running jump drives one knee forward with the other leg trailing. The shoulder roll folds the torso further and pitches it off-center. Air turns rotate through a full circle with coat and scarf follow-through. The held falling cut raises the blade, cuts down into a one-knee recovery, and uses the drawn blade sweep for the hit. The rising cut starts low behind the hip and opens overhead.
+
+- Jump then tap Guard during the descent to tumble. The roll carries the entry speed across touchdown, uses the existing terrain sweep and retains the 250 ms protection window after contact with the ground. Its travel aim is sampled on the tap.
+- Tap Jump towards the end of a roll for a lower spring, paid from Balance. Tap Strike for a rising cut, then use Strike again to continue the combo.
+- Tap Strike in the air to turn, or hold and release while falling for a drop cut. A cut can branch into Jump or Roll once the active blade window has passed. The last eligible input has a 150 ms buffer.
+- The renderer blends from the previous drawn pose over 100 ms. The hit sweep samples the same special poses. The normal jump/roll controls remain on Space and R as well as the two touch buttons.
+- Reproduce the rough input routes in both mobile Chromium layouts with `npm run build`, serve `next/` and run `CHROME=/path/to/chromium node one-movement-browser.cjs`. It checks actual button and keyboard input, three weapons, one drawn drop-cut hit fixture, a real Petalwind street wall, the post-contact gate, latest input and the existing roll protection edges. Old roll, blade, equipment and enemy-deck checks provide regression coverage.
+- Painted landscape and Real portrait both passed. Each live drop-cut fixture hit one target, each tumble stopped 0.66 units before the first blocked wall sample, and each restored the 90–340 ms protection boundaries only after touchdown. The 13 rendered tumble samples peaked at 27.0° between individual joint samples and 23.1° at the root. Those measurements cover the sampled tumble branch. The old roll-button check passed in both looks and both orientations, and old enemy boarding passed in Painted and Real.
+- The rough pass still needs independent play and a broader move-by-move collision and planted-foot drift check across ramps, roofs and ship contexts. Phone-sized Chromium covered the routes. A physical iPhone and live deployment of this draft have yet to be tested.
