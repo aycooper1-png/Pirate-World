@@ -84,7 +84,8 @@ P.pace=(foot,length,dt=0)=>{
 };
 P.steer=v=>{P.effort=Math.min(1,Math.hypot(v[0],v[1]))*(held.has('shift')?.5:1);if(held.has('shift'))v=[v[0]*.5,v[1]*.5];if(P.rule?.flip)return[-v[0],-v[1]];return v};
 P.walkBelow=(vx,vz,dt)=>{const c=P.cave;if(!c.solid(c.x+vx*dt,c.z))c.x+=vx*dt;if(!c.solid(c.x,c.z+vz*dt))c.z+=vz*dt};
-P.jumpScale=()=>(P.rule?.light?2.6:1)*(P.worn('gull')?1.75:1);
+// Light islands and the Gull Knot lift you well above a common jump, but never over the roofs.
+P.jumpScale=()=>Math.min(1.9,(1+.55*(P.rule?.light||0))*(P.worn('gull')?1.45:1));
 P.canJump=()=>!P.ship?.trip&&!P.worn('anchor')&&!P.rule?.heavy&&!P.busy();
 // ---- Losing: you wash ashore, a little poorer.
 P.hurt=(n,why,o={})=>{

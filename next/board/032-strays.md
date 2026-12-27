@@ -1,4 +1,6 @@
 # 032 · Strays: powers with a price
+> **Sunday 27 December, 00:02: the owner does not like the twelve powers below.** The rules stay, the powers are replaced by [038](038-many-more-strays.md). Don't build Featherweight, Margin or Counterweight.
+
 - Status: design by Claude, for GPT's review · Builds: GPT (look, movement, effects), Claude (rules, story, places)
 - **The owner's answers (26 December):** one power for life; **if you die, you lose it.** The knots are **replaced** by these powers.
 
@@ -44,3 +46,27 @@ The eight people who taught knots stay. They now teach the first steps of Will (
 
 **Kept bold**
 The owner wants powers that are a joy: big, a little absurd, seen from far away. So **Furnace stays hot** but as *Kiln* it also bakes and sets what it touches (mud to stairs, sand to glass). **Weatherhead keeps its lightning,** small and earned, when you're truly angry. **Undergrowth** and **Hive** may be used in a fight. Each Stray needs one moment a player will show to a friend.
+
+## How each one fights (the owner, 26 December, 23:36: "unique combat mechanics for each special ability")
+Every Stray changes *how you fight*, not only what flies out of your hand. Tap = the quick use, hold = the great one. **Meeting** is what happens when you use it in the last moment before a blow lands. Two Strays may never feel alike with the eyes shut.
+
+| Stray | Tap | Hold | Meeting | What the fight becomes | Weak against |
+|---|---|---|---|---|---|
+| **Featherweight** | glide on in a straight line, blade out | go up, hang for a moment, come down on a spot you choose | the blow blows you away unhurt, and you come back off the nearest wall | never standing still, bouncing from wall to wall | wind, open ground |
+| **Kiln** | a glowing stroke that leaves the ground hot | bake the ground: mud becomes a wall, sand becomes glass that breaks under heavy feet | your guard sets hard, bursts, and the pieces fly outwards | you build the battlefield while you fight | rain, water |
+| **Anchorbone** | pin a foe, or yourself, to the place | pull a chain from the sea floor and swing whatever is on it | you don't move an inch, the other one does | slow, final, one blow counts | anybody quick |
+| **Bellmetal** | a note; everybody who has heard it is marked | all marked ones ring at once | you answer with the note of the blow, and it goes back | rhythm: strike on the beat and it grows | silence, single foes who keep away |
+| **Backwash** | take the water from here and put it there: they stand on mud, or swim | a wave that carries everybody one way, you too | the blow lands in water and is slow | you move foes, not hurt them: off piers, into each other | dry land without a well |
+| **Undergrowth** | a root holds one foot | a living wall or bridge grows where you ran | a thorn hedge between you and the blow | traps: run first, fight where you have sown | fire, ships' decks |
+| **Weatherhead** | a gust in the direction you're looking | what you feel breaks out: fog when afraid, wind when glad, lightning when hurt | thunder: everybody near flinches | the worse it goes, the stronger you get | patience |
+| **Glasswright** | put up a pane; your blow goes through it, theirs doesn't, once | set three panes and send one beam round them | the pane breaks into the attacker's face | angles, like a game of billiards | heavy blows, the first blow |
+| **Hive** | send the bees at one foe: he can't aim | they carry you a short way, or lift his weapon out of his hand | he hits the swarm and wishes he hadn't | two places at once: they hold one, you fight the other | smoke, cold |
+| **Margin** | draw a line; whoever crosses it stumbles out at the other end | two doors: strike in here, hit over there | you step off the page and come back behind him | you're never where the blow is | wet ground, darkness |
+| **Doubletake** | back to where you stood three seconds ago | your last footsteps walk the same way again and strike as you did | you were never there | plan: set up a blow, go back, strike from both sides | foes who don't stand still |
+| **Counterweight** | give your weight to the blade: light feet, terrible blow | take the weight out of him and put it into a stone above him | his blow weighs nothing | a pair of scales: every strength is a weakness somewhere else | empty hands |
+
+- **Three steps, three new things:** *borrowed* tap, *yours* hold, *tide-high* the meeting at its fullest and one finishing blow of its own per Stray, with a name the captain calls out.
+- **Two together:** the Stray changes the heavy stroke of the weapon you carry (028). At least one surprising pair for each.
+- **Enemies use them too:** the first foe with a Stray teaches you how it can be beaten before you can own it.
+- **Build three first,** as different as possible: **Featherweight, Margin, Counterweight.** I check them in play; then the other nine in threes.
+- GPT: if a move comes too close to a work you know, say which, and propose another.

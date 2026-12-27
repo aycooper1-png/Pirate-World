@@ -1682,10 +1682,10 @@ window.makeVista=function(canvas){
   ambient.intensity=c.dark?.28:.85;ambient.color.set(b.lampc);
   lantern.color.set(0xffd9a0);lantern.position.set(x,6.5,z);lantern.intensity=c.dark?70:120;
   hero.group.userData.tick(t,walking,gait,groundSpeed);
-  if(Play.swing)lastAngle=Play.attackAngle;else if(walking||Play.facing>Play.time)lastAngle=PI/2-dir;
+  if(Play.swing&&!(walking&&Play.swing>.6))lastAngle=Play.attackAngle;else if(walking||Play.facing>Play.time)lastAngle=PI/2-dir;
   const lift=jumpHeight();
   hero.group.visible=!eyes;boat.visible=plank.visible=wake.visible=false;
-  hero.group.position.set(x,lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.y=lastAngle;
+  hero.group.position.set(x,lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.set(0,lastAngle,0);
   Play.pose(t,theater);
   // From above and behind, over the tops of the walls: you see the room, not the stone.
   const P=max(.74,min(1.3,pitch+.45)),dist=30/zoom;
@@ -1693,6 +1693,7 @@ window.makeVista=function(canvas){
   else{cam.position.set(x-sin(yaw)*dist*cos(P),3+sin(P)*dist,z+cos(yaw)*dist*cos(P));cam.lookAt(x+sin(yaw)*3,2.5,z-cos(yaw)*3)}
   watch.value.y=-10000;focus.value.set(x,3,z);dusk.value=0;night.value=.4;wind.value=t;illustrate()
  }
+ render.facing=()=>new T.Vector3(0,0,1).applyQuaternion(hero.group.quaternion);
  render.stage=theater;render.folk=population;
  let lastAngle=PI,ratio=1,prev=0,frameCount=0,interval=0;
  function resize(){
@@ -1806,7 +1807,7 @@ window.makeVista=function(canvas){
   }
   const vessel=typeof Play!=='undefined'&&Play.ship,trip=vessel?.trip,sailing=vessel?.aboard&&!trip;
   wind.value=t;hero.group.userData.tick(t,walking&&!sailing,gait,groundSpeed);boat.userData.tick(t,walking);
-  if(play&&Play.swing)lastAngle=Play.attackAngle;else if(walking||dir===-PI/2||play&&Play.facing>Play.time)lastAngle=PI/2-dir;
+  if(play&&Play.swing&&!(walking&&Play.swing>.6))lastAngle=Play.attackAngle;else if(walking||dir===-PI/2||play&&Play.facing>Play.time)lastAngle=PI/2-dir;
   // At a high frontal camera angle the captain follows the viewer's gaze.
   // Rotate the skull and its fitted hat around the same neck joint.
   if(!walking&&hero.group.userData.bones){
@@ -1815,7 +1816,7 @@ window.makeVista=function(canvas){
   }
   hero.group.visible=!!land&&!eyes;boat.visible=!land&&!eyes;
   const lift=land&&typeof jumpHeight==='function'?jumpHeight():0;
-  hero.group.position.set(x,y+lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.y=lastAngle;
+  hero.group.position.set(x,y+lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.set(0,lastAngle,0);
   for(let j=0;j<2;j++){const f=walking?sin(gait+j*PI):0;hero.legs[j].rotation.x=f*.69+lift*(j?.15:-.2);hero.arms[j].rotation.x=-f*.52-lift*.26}
   const heave=sin(x*.086+z*.044+t*1.45)+.57*cos(x*.14-z*.094-t*1.93);
   boat.position.set(x,.16+heave*(.26+.23*wet),z);boat.rotation.set(.03*sin(t),lastAngle,.055*sin(1.5*t),'YXZ');
