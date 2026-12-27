@@ -60,7 +60,7 @@ function gamePoint(e){
 let flatBearing=1,baseX=0,baseY=0,stickRadius=0,heading=0,priorInput=null,hold=0;
 const angleDelta=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function releaseStick(){pointer=null;Play.stride=Play.effort=0;dx=dy=0;pad.hidden=!touchGame;priorInput=null;$('knob').style.transform=''}
-function stop(){Play.finishVault?.();flatBearing=1;jumpTime=peekX=peekY=0;held.clear();releaseStick();drag=pinch=null;walking=false;chartDrag=null;save();dirty=true}
+function stop(){Play.rollCancel?.();Play.finishVault?.();flatBearing=1;jumpTime=peekX=peekY=0;held.clear();releaseStick();drag=pinch=null;walking=false;chartDrag=null;save();dirty=true}
 addEventListener('blur',stop);addEventListener('pagehide',stop);document.addEventListener('visibilitychange',stop);
 function steer(e){
  const x=e.clientX-baseX,y=e.clientY-baseY,r=stickRadius,l=Math.hypot(x,y);
@@ -193,6 +193,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));
 const down=(a,b)=>Number(held.has(a)||held.has(b));
+Play.rollInput=()=>{let x=dx+down('d','arrowright')-down('a','arrowleft'),z=dy+down('s','arrowdown')-down('w','arrowup');if(Math.hypot(x,z)<.1)return[-Math.cos(dir),-Math.sin(dir)];const i=Math.atan2(z,x),h=priorInput===null||Math.abs(angleDelta(i-priorInput))>(pointer!==null?.24:0)?yaw:heading;const u=x*Math.cos(h)-z*Math.sin(h),v=x*Math.sin(h)+z*Math.cos(h);return Play.steer([u,v])};
 let yaw=0,pitch=.185,eyes=false,vista=null,drag=null;
 const canvas=$('vista');
 setTimeout(()=>{$('tip').hidden=true},6500);
@@ -376,7 +377,7 @@ function step(dt,time){
  groundSpeed=0;
  Play.wallStop=false;
  if(atlas)return;
- if((Play.on||Play.roam)&&Play.busy()){walking=false;return}
+ if((Play.on||Play.roam)&&Play.busy()){Play.rollCancel?.();walking=false;return}
  if(!vista&&!drag&&(peekX||peekY)){
   peekX*=Math.exp(-dt*8);peekY*=Math.exp(-dt*8);
   if(Math.hypot(peekX,peekY)<.4)peekX=peekY=0;
@@ -391,6 +392,7 @@ function step(dt,time){
  if(jumpTime){
   jumpTime=islandAt(player.x,player.y)?Math.max(0,jumpTime-dt):0;dirty=true
  }
+ if((Play.on||Play.roam)&&Play.rollAdvance?.(dt))return;
  if(Play.on&&Play.vault){walking=false;dirty=true;return}
  let x=dx+down('d','arrowright')-down('a','arrowleft'),y=dy+down('s','arrowdown')-down('w','arrowup');
  const length=Math.hypot(x,y),turn=Number(held.has('e'))-Number(held.has('q'));

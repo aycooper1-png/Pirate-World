@@ -1,3 +1,4 @@
+import {rollPose,prepareRollPose} from './roll-pose.js';
 import {stage} from './play/stage.js';
 import {lightShore} from './starlight.js';
 import {alienMonument} from './alien-cities.js';
@@ -1671,6 +1672,8 @@ window.makeVista=function(canvas){
   }
  }
  const theater=stage(scene,ActorBatch,Batch,groundAt,islandAt,hero);
+ let rollOutfit=hero.group;prepareRollPose(rollOutfit);
+ function rollPrepare(){if(rollOutfit!==hero.group){rollOutfit=hero.group;prepareRollPose(rollOutfit)}}
  // A cave, a hold or a crypt is drawn alone: everything of the open world rests until you're out.
  let resting=null;
  function under(time,yaw,pitch,eyes){
@@ -1683,12 +1686,13 @@ window.makeVista=function(canvas){
   light.intensity=.35;light.color.copy(moonlight);light.position.set(x+40,90,z+60);light.target.position.set(x,0,z);
   ambient.intensity=c.dark?.28:.85;ambient.color.set(b.lampc);
   lantern.color.set(0xffd9a0);lantern.position.set(x,6.5,z);lantern.intensity=c.dark?70:120;
-  hero.group.userData.tick(t,walking,gait,groundSpeed);
+  rollPrepare();hero.group.userData.tick(t,walking,gait,groundSpeed);
   if(Play.swing&&!(walking&&Play.swing>.6))lastAngle=Play.attackAngle;else if(walking||Play.facing>Play.time)lastAngle=PI/2-dir;
   const lift=jumpHeight();
   hero.group.visible=!eyes;boat.visible=plank.visible=wake.visible=false;
   hero.group.position.set(x,lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.set(0,lastAngle,0);
   Play.pose(t,theater);
+  if(Play.dodge){lastAngle=PI/2-Play.dodge.a;rollPose(hero.group,Play.dodge,x,0,z)}
   // From above and behind, over the tops of the walls: you see the room, not the stone.
   const P=max(.74,min(1.3,pitch+.45)),dist=30/zoom;
   if(eyes){cam.position.set(x,5.5+lift,z);cam.lookAt(x+sin(yaw),5.5+lift+Math.tan(.28-pitch),z-cos(yaw))}
@@ -1809,7 +1813,7 @@ window.makeVista=function(canvas){
    g.rotation.y=a;g.children[0].rotation.z=sin(t*4+i)*.4;g.children[1].rotation.z=-g.children[0].rotation.z
   }
   const vessel=typeof Play!=='undefined'&&Play.ship,trip=vessel?.trip,sailing=vessel?.aboard&&!trip;
-  wind.value=t;hero.group.userData.tick(t,walking&&!sailing,gait,groundSpeed);boat.userData.tick(t,walking);
+  wind.value=t;rollPrepare();hero.group.userData.tick(t,walking&&!sailing,gait,groundSpeed);boat.userData.tick(t,walking);
   if(play&&Play.swing&&!(walking&&Play.swing>.6))lastAngle=Play.attackAngle;else if(walking||dir===-PI/2||play&&Play.facing>Play.time)lastAngle=PI/2-dir;
   // At a high frontal camera angle the captain follows the viewer's gaze.
   // Rotate the skull and its fitted hat around the same neck joint.
@@ -1898,6 +1902,7 @@ window.makeVista=function(canvas){
    }
   }
 
+  if(play&&Play.dodge&&land&&!sailing&&!trip){lastAngle=PI/2-Play.dodge.a;rollPose(hero.group,Play.dodge,x,y,z)}
   if(eyes){
    cam.position.set(x,y+dy,z);cam.lookAt(x+sin(yaw),y+dy+Math.tan(.28-pitch),z-cos(yaw))
   }else{

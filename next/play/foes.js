@@ -52,22 +52,24 @@ function evade(){
  P.sound('evade');
  vista.stage.burst(m.x,P.ground(m.x,m.z)+.8,m.z,18,'#53ffdb',12,3,.42)
 }
-P.strike=()=>{
+P.evade=evade;
+P.strike=(rise=false)=>{
  if(P.busy()||atlas||book.open||P.ship?.trip)return;
+ if(P.rollBuffer?.())return;
  if(!P.land()){P.sea.fire();return}
  if(P.wait>0)return;
  const m=P.me();let best,bd=17;
  for(const f of P.foes){if(f.state==='under')continue;const d=P.far(f.x,f.z)-f.size;if(d<bd){bd=d;best=f}}
- if(best)dir=Math.atan2(best.z-m.z,best.x-m.x);
- else if(eyes)dir=yaw-Math.PI/2;
+ if(!rise&&best)dir=Math.atan2(best.z-m.z,best.x-m.x);
+ else if(!rise&&eyes)dir=yaw-Math.PI/2;
  P.facing=P.time+.35;
  P.combo=P.time-(P.lastHit||0)<.95?(P.combo+1)%3:0;P.lastHit=P.time;
- P.swing=.001;P.wait=P.combo===2?.5:.32;P.sound('swing');
+ P.riseCut=!!rise;P.swing=.001;P.wait=P.combo===2?.5:.32;P.sound('swing');
  const face=Math.PI/2-dir,heavy=P.combo===2;
  P.attackAngle=face;
- if(best&&bd>5&&bd<13)P.shove(Math.cos(dir)*3,Math.sin(dir)*3);
+ if(!rise&&best&&bd>5&&bd<13)P.shove(Math.cos(dir)*3,Math.sin(dir)*3);
  const start=P.me();
- vista.stage.slash(start.x,start.z,face,heavy?'#ffe9a0':'#e2fbff',heavy?1.25:1,3+jumpHeight());
+ vista.stage.slash(start.x,start.z,face,heavy?'#ffe9a0':'#e2fbff',heavy?1.25:1.0,(rise?1.3:3)+jumpHeight());
  const ready=new Set(P.foes.filter(opening));
  const blows=(first=false)=>{
   for(const f of P.foes.slice()){
@@ -78,7 +80,7 @@ P.strike=()=>{
   }
   for(const p of P.parts)if(P.on||p.combat)p.struck?.(m,face)
  };
- setTimeout(()=>blows(true),70);if(P.worn('echo'))setTimeout(()=>{if(P.busy())return;const a=P.me();vista.stage.slash(a.x,a.z,face,'#c9a8ff',1,3);blows()},330)
+ setTimeout(()=>blows(true),70);if(P.worn('echo'))setTimeout(()=>{if(P.busy()||P.dodge)return;const a=P.me();vista.stage.slash(a.x,a.z,face,'#c9a8ff',1,3);blows()},330)
 };
 P.wound=(f,d,heavy,timed=false)=>{
  if(f.hp<=0||f.safe>0)return;
@@ -109,6 +111,7 @@ P.shot=(x,z,tx,tz,o={})=>{const d=Math.hypot(tx-x,tz-z)||1,v=o.v||38;P.shots.pus
 function land(f,d,r,minHeight=1.2){
  if(f.dodged||P.far(f.x,f.z)>=r)return;
  // One pass, one outcome. A landing inside the tail of the same dash is safe.
+ if(P.rollEvade?.()){f.dodged=true;f.open=Math.max(f.open||0,.58);return}
  if(jumpHeight()>minHeight){f.dodged=true;evade();return}
  return P.hurt(f.d||d,f.name||f.k.man?'You were struck down.':'Teeth and claws.',{from:f})
 }
@@ -193,10 +196,11 @@ P.parts.push({combat:true,slow:1,tick(dt){
  }
  P.ui.bar(boss?boss.name||'':null,boss?boss.hp/boss.max:0);
  for(const s of P.shots){s.t-=dt;const n=Math.max(1,Math.ceil(Math.hypot(s.vx,s.vz)*dt/.5)),at=s.y<2.2?1:s.y<3.7?2:s.y<5.2?4:0;// above head height nothing is in the way
- 
+
   for(let i=0;i<n&&s.t>0;i++){s.x+=s.vx*dt/n;s.z+=s.vz*dt/n;if(P.cave?P.cave.solid(s.x,s.z):vista.solid?.(s.x,s.z,.3,at)){s.t=0;P.sound('tap');vista.stage.burst(s.x,P.ground(s.x,s.z)+s.y,s.z,5,s.tint,5,4,.3)}}
   if(P.far(s.x,s.z)<s.r&&s.t>0){
-   if(!s.evaded&&jumpHeight()<s.y-.4){s.t=0;P.hurt(s.d,'Shot down.',{air:1})}
+   if(!s.evaded&&P.rollEvade?.()){s.evaded=true;s.t=0}
+   else if(!s.evaded&&jumpHeight()<s.y-.4){s.t=0;P.hurt(s.d,'Shot down.',{air:1})}
    else if(!s.evaded){s.evaded=true;evade()}
   }
   if(!s.evaded&&P.swing>0&&P.far(s.x,s.z)<7&&s.t>0&&!s.big){s.t=0;P.sound('tap');vista.stage.burst(s.x,P.ground(s.x,s.z)+3,s.z,5,s.tint,5,4,.3)}}
@@ -208,6 +212,8 @@ P.parts.push({combat:true,slow:1,tick(dt){
    &&(1-f.wind)*f.w+Math.max(0,along-radius(f))/runs.swoop[0]<.47
  });
  $('jump').classList.toggle('evade',cue);
+ $('roll')?.classList.toggle('evade',cue);
+ if(cue&&!P.save.shown.roll){P.save.shown.roll=1;P.ui.note('Roll as the blow comes, then strike as you rise.')}
  $('hit').classList.toggle('counter',!cue&&P.wait<=0&&P.foes.some(f=>opening(f)&&P.far(f.x,f.z)-f.size<12))
 },draw(list){
  for(const f of P.foes){

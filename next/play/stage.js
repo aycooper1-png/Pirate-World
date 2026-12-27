@@ -254,17 +254,18 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
  // A newly dressed captain is a new figure, and gets the blade back.
  let bones,held;
  function arm(){if(held===hero.group)return;held=hero.group;bones=held.userData.bones;(bones?.['hand+']||held).add(heroBlade);if(bones?.['hand+'])heroBlade.position.set(.03,-.2,.1)}
- function sword(show,swing){
+ function sword(show,swing,roll){
   arm();
   heroBlade.visible=show;if(!show)return;
   const k=max(0,min(1,swing)),up=sin(k*PI);
   if(bones?.['hand+']){
+   if(roll){heroBlade.rotation.set(-Math.PI/2,0,-.15);return}
    heroBlade.rotation.set(k?-.1:.75,0,0);
    if(k){bones['upper+'].rotation.set(-1.5-.5*up,.9-2.3*k,.25,'YXZ');bones['forearm+'].rotation.set(-.25*(1-k),0,0);bones.chest.rotation.y+=.5-k;
     // Cancel the wrist and elbow tilt so the blade sweeps through local +Z.
     bones['hand+'].getWorldQuaternion(grip).invert();
     heroBlade.quaternion.copy(grip).multiply(held.quaternion).multiply(
-     grip.setFromEuler(sweep.set(.34*(k-.5),1.04-2.08*k,0,'YXZ')))
+     grip.setFromEuler(sweep.set(Play.riseCut?1.05-2.0*k:.34*(k-.5),1.04-2.08*k,0,'YXZ')))
    }
   }else{heroBlade.position.set(1.05-1.7*k,2.95+.6*up,.45+.9*up);heroBlade.rotation.set(k?.1:-.62,k?1.5-3*k:.12,0,'YXZ')}
  }

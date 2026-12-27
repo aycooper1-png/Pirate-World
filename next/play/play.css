@@ -48,3 +48,6 @@ dialog.log::backdrop{background:#02111ea8}
 
 /* Wildlife names do not cover the animal above the captain. */
 #note.sighting{top:auto;bottom:calc(var(--bottom,12px) + 38px);max-width:42%;padding:5px 12px;font-size:14px}
+/* Dodge sits left of Strike, without shrinking Jump or covering the interaction prompt. */
+#roll{position:absolute;right:calc(var(--edge) + clamp(68px,21vmin,94px) + clamp(70px,22vmin,98px) + 34px);bottom:calc(var(--bottom) + 17px);width:clamp(56px,15vmin,68px);aspect-ratio:1;border-radius:50%;flex-direction:column;gap:0;font-size:13px;background:radial-gradient(circle at 45% 22%,#507f77,#183f40 72%);touch-action:none}
+#roll svg{width:25px;height:25px}#roll.resting{opacity:.56}#roll.evade{outline:3px solid #51ffdb;outline-offset:2px}.atlas #roll,.talking #roll{display:none!important}
