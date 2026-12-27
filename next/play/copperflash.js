@@ -96,7 +96,7 @@ function strayState(save){
 if(typeof Play!=='undefined'){
  const P=Play,baseHurt=P.hurt,fall=P.fall,pace=P.pace,tick=P.tick,strike=P.strike,shove=P.shove,canJump=P.canJump,
  advance=P.cutlassAdvance,press=P.cutlassPress,guardDown=P.cutlassGuardDown,rollStart=P.rollStart,begin=P.begin,load=P.load;
- const state=()=>P.save.stray,owned=()=>P.on&&state()?.id==='copperflash',bearOwned=()=>P.on&&state()?.id==='crownback',knockOwned=()=>P.on&&state()?.id==='knockseed',emberOwned=()=>P.on&&state()?.id==='emberwake',rimeOwned=()=>P.on&&state()?.id==='rimeward',anyOwned=()=>owned()||bearOwned()||knockOwned()||emberOwned()||rimeOwned();
+ const state=()=>P.save.stray,owned=()=>P.on&&state()?.id==='copperflash',bearOwned=()=>P.on&&state()?.id==='crownback',knockOwned=()=>P.on&&state()?.id==='knockseed',emberOwned=()=>P.on&&state()?.id==='emberwake',rimeOwned=()=>P.on&&state()?.id==='rimeward',cloudOwned=()=>P.on&&state()?.id==='cloudkeel',anyOwned=()=>owned()||bearOwned()||knockOwned()||emberOwned()||rimeOwned()||cloudOwned();
  const eligible=()=>!!P.on&&!P.roam&&!P.cave&&!P.vault&&!P.ride&&!P.dodge&&!P.ship?.trip&&!P.ship?.aboard&&!!islandAt(player.x,player.y)&&!P.busy()&&!atlas&&!book.open&&!jumpHeight();
  const ready=()=>owned()&&eligible();
  let barrelIsland=null,barrels=[],barrelSites=[];
@@ -158,7 +158,7 @@ if(typeof Play!=='undefined'){
  Object.defineProperty(C,'energy',{get:()=>P.cutlassBalance??100,set:v=>{P.cutlassBalance=v}});
  C.available=false;
  // Crownback uses the same saved power slot, shared balance and input.
- const kinds={copperflash:{name:'Copperflash',site:'Petalwind',tint:'#d8f7ff',rim:'#c97d42',prop:'jar'},crownback:{name:'Crownback',site:'Green Cathedral',tint:'#e4c09a',rim:'#a45d37',prop:'crown'},knockseed:{name:'Knockseed',site:'Smugglers Bell',tint:'#deb06d',rim:'#ca533b',prop:'pod'},emberwake:{name:'Emberwake',site:'Coconut Cay',tint:'#ffad49',rim:'#cb3d23',prop:'emberstray'},rimeward:{name:'Rimeward',site:'The White Choir',tint:'#b7edff',rim:'#314d6d',prop:'rimepin'}};
+ const kinds={copperflash:{name:'Copperflash',site:'Petalwind',tint:'#d8f7ff',rim:'#c97d42',prop:'jar'},crownback:{name:'Crownback',site:'Green Cathedral',tint:'#e4c09a',rim:'#a45d37',prop:'crown'},knockseed:{name:'Knockseed',site:'Smugglers Bell',tint:'#deb06d',rim:'#ca533b',prop:'pod'},emberwake:{name:'Emberwake',site:'Coconut Cay',tint:'#ffad49',rim:'#cb3d23',prop:'emberstray'},rimeward:{name:'Rimeward',site:'The White Choir',tint:'#b7edff',rim:'#314d6d',prop:'rimepin'},cloudkeel:{name:'Cloudkeel',site:'Springtide',tint:'#e4e8d4',rim:'#b87956',prop:'cloudcase'}};
  const kindSite=(id,s)=>s.lostId===id?s.site:id==='copperflash'&&!s.lostId?(s.site||kinds[id].site):kinds[id].site;
  const clearForm=(q,r,moving=false)=>{
   const b=islandAt(q.x,q.z);if(!b||P.cave||P.ship?.trip||P.ship?.aboard)return false;
@@ -190,6 +190,39 @@ if(typeof Play!=='undefined'){
  }):null;
  const origin=R?rimewardOrigin(P,rimeOwned,eligible,spendRime):null;
  if(R)R.sites=origin.sites;
+ const beforeCloudLand=P.land;
+ const cloudRegatta=()=>P.tale.current?.def?.do==='regatta'||P.helm?.regatta;
+ const cloudFit=(q,b)=>!!b&&islandAt(q.x,q.z)===b&&!vista.solid(q.x,q.z,1.5)&&!P.wade?.(q.x,q.z);
+ const A=P.cloudkeel=typeof cloudkeelEngine==='function'?cloudkeelEngine({
+  ready:()=>cloudOwned()&&eligible()&&!cloudRegatta(),
+  flyReady:()=>cloudOwned()&&!P.busy()&&!P.cave&&!P.ship?.aboard&&!P.ship?.trip&&!P.ride&&!P.falling&&!atlas&&!book.open&&!cloudRegatta(),
+  balance:()=>P.cutlassBalance,spend:spendRime,rank:()=>state()?.rank||1,
+  me:P.me,bearing:()=>yaw,landHere:beforeCloudLand,fit:cloudFit,pass:(q,b)=>!!b&&islandAt(q.x,q.z)===b,
+  clearAbove:(q,h)=>!vista.solid(q.x,q.z,1.5)||Number.isFinite(vista.roofAt?.(q.x,q.z)?.y)&&vista.roofAt(q.x,q.z).y+.8<h,
+  height:q=>P.ground(q.x,q.z),
+  put:q=>{P.put(q.x,q.z);walking=false},
+  land:q=>{P.put(q.x,q.z);vista.landAt?.(player);P.keep()},
+  space:()=>clearForm(P.me(),3.6),
+  wet:()=>!!P.wade?.(player.x,player.y)||P.land()?.weather==='squall'||(P.sea?.storm||0)>.65,
+  wind:a=>-Math.cos(P.turn(a-Math.PI/2,P.helm.windAt(player.x,player.y,P.time))),
+  change:form=>{P.cutlassCancel?.();P.sound('jump');P.ui.note(['Cloudkeel · human','Cloudkeel · hybrid','Cloudkeel · albatross'][form],1300)},
+  start:(mode,form)=>{P.cutlassCancel?.();P.push.x=P.push.z=0;P.sound('jump');P.ui.note(mode==='bank'?'Meeting · Crosswind Fold':['Cloudkeel hop','Cloudkeel glide','Cloudkeel lift'][form],1300)},
+  hit:(at,move)=>{
+   let best=6,target=null;
+   for(const f of env.targets()){
+    const u=f.x-at.x,v=f.z-at.z,d=Math.hypot(u,v);
+    if(d>=best||Math.abs(P.turn(dir,Math.atan2(v,u)))>1.07||!C.clear(at,f))continue;
+    best=d;target=f
+   }
+   if(target&&(!A.flight||A.flight.h<(target.size||1)*3+3)){
+    P.wound(target,(move==='dive'?7:4)*(target.boss?.58:1),move==='dive');
+    vista.stage.burst(target.x,P.ground(target.x,target.z)+2,target.z,12,'#d5ebea',5,4,.55);P.sound('hit')
+   }else P.sound('swing');
+  }
+ }):null;
+ const cliff=A?cloudkeelOrigin(P,cloudOwned,eligible):null;
+ if(A)A.sites=cliff.sites;
+ P.cloudAdvance=dt=>{if(!A?.flight)return false;A.tick(Math.min(.08,dt));return true};
  const damp=()=>{const m=P.me(),b=P.land();return !!(b?.weather==='rain'||b?.weather==='squall'||b?.cold||P.wade?.(m.x,m.z))};
  const E=P.emberwake=typeof emberwakeEngine==='function'?emberwakeEngine({
   ready:()=>emberOwned()&&eligible()&&!P.wade?.(player.x,player.y),balance:()=>P.cutlassBalance,rank:()=>state()?.rank||1,damp,
@@ -243,7 +276,7 @@ if(typeof Play!=='undefined'){
  const knockReach=(a,b)=>a.id||b.id?true:C.clear(a,b);
  const resolveSeed=p=>{if(!p.id)return p;const e=P.sea.hullById?.(p.id);return e?{...p,x:e.x,z:e.z}:null};
  P.knockImpacts=[];P.knockFlight=null;P.knockPerch=null;
- P.land=()=>P.knockFlight?.land||land0();
+ P.land=()=>P.knockFlight?.land||A?.flight?.land||land0();
  P.knockCancelFlight=()=>{const f=P.knockFlight||P.knockPerch;if(!f)return false;P.knockFlight=P.knockPerch=null;const safe=f.safe||f.from;P.put(safe.x,safe.z);vista.landAt?.(player);return true};
  function landingClear(q){return !!islandAt(q.x,q.z)&&!vista.solid(q.x,q.z,1.8)&&(!vista.free||vista.free(q.x,q.z))&&!(P.bodies?.()||[]).some(([x,z,r])=>Math.hypot(q.x-x,q.z-z)<r+1.5)}
  function launch(user,p){
@@ -308,8 +341,9 @@ if(typeof Play!=='undefined'){
  const reset=()=>{heldId=null;C.charge=0;C.marks=[]};
  function point(id='copperflash'){
   const s=state(),b=P.land();
-  if(!s||s.id||!b?.culture||b.name!==kindSite(id,s)||P.cave||P.ship?.aboard||P.ship?.trip||id==='crownback'&&!B||id==='knockseed'&&!K||id==='emberwake'&&!E||id==='rimeward'&&!R)return null;
+  if(!s||s.id||!b?.culture||b.name!==kindSite(id,s)||P.cave||P.ship?.aboard||P.ship?.trip||id==='crownback'&&!B||id==='knockseed'&&!K||id==='emberwake'&&!E||id==='rimeward'&&!R||id==='cloudkeel'&&!A)return null;
   if(id==='rimeward'&&s.lostId!==id)return origin.point(b);
+  if(id==='cloudkeel'&&s.lostId!==id)return cliff.point(b);
   if(siteIsland!==b){siteIsland=b;sitePoints.clear()}
   const home=P.shore(b);
   if(P.far(home.x,home.y)>230)return null;
@@ -329,8 +363,8 @@ if(typeof Play!=='undefined'){
   if(!eligible()||s.id||!q||P.far(q.x,q.z)>8)return false;
   const recovered=(s.lostId||'copperflash')===id;
   s.id=id;s.site=null;s.rank=recovered?Math.max(1,s.rank):1;s.uses=s.rank===2?8:0;s.lostId=null;s.legacyOffer=!!s.legacyOffer;
-  C.available=id==='copperflash';C.cancel();C.cooldown=0;B?.reset();K?.cancel();E?.reset();R?.cancel();reset();P.ui.note(k.name+' · one Stray for this life. Defeat will scatter it.',3500);
-  P.sound('find');P.log?.(k.name,id==='rimeward'?'Tap for Rime Wedge or to chill Sefa’s chest. Hold to glide as Cold Keel. Heat shortens the ice.':id==='emberwake'?'Become living fire: tap Cinder Rush to sweep forward and leave hot ground; hold Hearthstorm for three expanding fire fronts. Rain and cold cost more, water extinguishes it.':id==='knockseed'?'Tap to plant a delayed seed, hold for Fivefold. Aim down at your feet to launch yourself, or plant on a nearby hostile hull.':id==='crownback'?'Tap Stray to cycle human, hybrid and whole bear. Strike with claws or paws; hold Stray for Housebreaker Roar.':'A cold copper spark lives in your chest. Tap Stray for an arc; hold for Harbour Circuit. Both spend your combat Balance.');P.keep();return true
+  C.available=id==='copperflash';C.cancel();C.cooldown=0;B?.reset();K?.cancel();E?.reset();R?.cancel();A?.reset(false);reset();P.ui.note(k.name+' · one Stray for this life. Defeat will scatter it.',3500);
+  P.sound('find');P.log?.(k.name,id==='cloudkeel'?'Tap to cycle shapes, hold for flight. In full form, take off into the wind and use Strike with the beak.':id==='rimeward'?'Tap for Rime Wedge or to chill Sefa’s chest. Hold to glide as Cold Keel. Heat shortens the ice.':id==='emberwake'?'Become living fire: tap Cinder Rush to sweep forward and leave hot ground; hold Hearthstorm for three expanding fire fronts. Rain and cold cost more, water extinguishes it.':id==='knockseed'?'Tap to plant a delayed seed, hold for Fivefold. Aim down at your feet to launch yourself, or plant on a nearby hostile hull.':id==='crownback'?'Tap Stray to cycle human, hybrid and whole bear. Strike with claws or paws; hold Stray for Housebreaker Roar.':'A cold copper spark lives in your chest. Tap Stray for an arc; hold for Harbour Circuit. Both spend your combat Balance.');P.keep();return true
  }
  function mastery(){const s=state();s.uses++;s.rank=Math.max(s.rank,s.uses>=24?3:s.uses>=8?2:1);P.keep()}
  function bearCast(big){
@@ -347,7 +381,14 @@ if(typeof Play!=='undefined'){
   if(ok)mastery();else P.ui.note('Rimeward needs room and Balance.',950);
   return ok
  }
- function cast(big){return rimeOwned()?rimeCast(big):emberOwned()?emberCast(big):knockOwned()?knockCast(big):bearOwned()?bearCast(big):fire(big)}
+ function cloudCast(big,meeting=false){
+  if(!A||!cloudOwned()||!eligible()||cloudRegatta())return false;
+  const ok=meeting?A.meeting():big?A.launch():A.tap();
+  if(ok)mastery();
+  else P.ui.note(A.form===2?'Find a clear headwind and enough room to take off.':'Cloudkeel needs open dry ground and Balance.',1300);
+  return ok
+ }
+ function cast(big){return cloudOwned()?cloudCast(big):rimeOwned()?rimeCast(big):emberOwned()?emberCast(big):knockOwned()?knockCast(big):bearOwned()?bearCast(big):fire(big)}
  function bearStrike(){
   if(!B?.form)return false;
   if(B.attack(false)){mastery();return true}
@@ -372,24 +413,24 @@ if(typeof Play!=='undefined'){
  }
  function release(id,at=performance.now()){if(heldId!==id)return;const big=at-downAt>=420;reset();cast(big)}
  // Do not replace the existing voyage begin/load, normal combat, or input dispatch.
- P.load=()=>{load();if(P.mode==='voyage'){strayState(P.save);C.available=state().id==='copperflash';B?.reset();K?.cancel();E?.reset();R?.cancel();P.knockFlight=P.knockPerch=null}};
+ P.load=()=>{load();if(P.mode==='voyage'){strayState(P.save);C.available=state().id==='copperflash';B?.reset();K?.cancel();E?.reset();R?.cancel();A?.reset(false);P.knockFlight=P.knockPerch=null}};
  // While other Strays are unfinished, preserve the old knots for unpowered captains.
  // They cannot be combined with the new power, nor can a new power be stacked.
  const worn=P.worn;P.worn=k=>!anyOwned()&&worn(k);
- P.strike=(...a)=>{if(P.knockFlight||P.knockPerch)return false;if(B?.form)return bearStrike();if(!C.active&&!E?.active&&!R?.active)return strike(...a)};
- if(press)P.cutlassPress=(...a)=>{if(P.knockFlight||P.knockPerch)return false;if(B?.form){bearStrike();return false}return !C.active&&!E?.active&&!R?.active&&press(...a)};
- P.pace=(...a)=>C.active||E?.active||R?.active||B?.action?0:pace(...a)*(B?.form===2?.76:B?.form===1?1.18:1);
+ P.strike=(...a)=>{if(P.knockFlight||P.knockPerch)return false;if(A?.form===2)return A.strike();if(A?.flight)return false;if(B?.form)return bearStrike();if(!C.active&&!E?.active&&!R?.active)return strike(...a)};
+ if(press)P.cutlassPress=(...a)=>{if(P.knockFlight||P.knockPerch)return false;if(A?.form===2){A.strike();return false}if(A?.flight)return false;if(B?.form){bearStrike();return false}return !C.active&&!E?.active&&!R?.active&&press(...a)};
+ P.pace=(...a)=>C.active||E?.active||R?.active||B?.action?0:pace(...a)*(B?.form===2?.76:B?.form===1?1.18:A?.form===2?.82:1);
  P.shove=(dx,dz)=>{
-  if(C.protected()||E?.phase()||B?.action||P.knockFlight||P.knockPerch)return;
+  if(A?.flight||C.protected()||E?.phase()||B?.action||P.knockFlight||P.knockPerch)return;
   if(!B?.form)return shove(dx,dz);
   const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.5));for(let i=0;i<n;i++){const m=P.me(),x=m.x+dx/n,z=m.z+dz/n;if(!P.strayFootClear(x,z))break;P.put(x,z)}
  };
- P.canJump=()=>!C.active&&!E?.active&&!R?.active&&!B?.form&&!P.knockFlight&&!P.knockPerch&&canJump();
- if(guardDown)P.cutlassGuardDown=(...a)=>!C.active&&!E?.active&&!R?.active&&!B?.form&&!P.knockFlight&&!P.knockPerch&&guardDown(...a);
- if(rollStart)P.rollStart=(...a)=>!C.active&&!E?.active&&!R?.active&&!B?.form&&!P.knockFlight&&!P.knockPerch&&rollStart(...a);
- if(advance)P.cutlassAdvance=dt=>{if(!C.active&&!E?.active&&!R?.active&&!B?.form)advance(dt)};
- const actionReady=()=>emberOwned()?eligible()&&!P.wade?.(player.x,player.y):knockOwned()?knockReady():anyOwned()&&eligible();
- P.tick=(dt,time)=>{if(!ready())C.cancel();if(emberOwned()&&!actionReady())E?.cancel();if(!actionReady()){B?.reset();reset();if(button)button.hidden=true}if(knockOwned()&&!P.knockFlight&&(!knockReady()||P.busy()))K?.cancel();return tick(dt,time)};
+ P.canJump=()=>!C.active&&!E?.active&&!R?.active&&!A?.flight&&A?.form!==2&&!B?.form&&!P.knockFlight&&!P.knockPerch&&canJump();
+ if(guardDown)P.cutlassGuardDown=(...a)=>!C.active&&!E?.active&&!R?.active&&!A?.flight&&A?.form!==2&&!B?.form&&!P.knockFlight&&!P.knockPerch&&guardDown(...a);
+ if(rollStart)P.rollStart=(...a)=>!C.active&&!E?.active&&!R?.active&&!A?.flight&&A?.form!==2&&!B?.form&&!P.knockFlight&&!P.knockPerch&&rollStart(...a);
+ if(advance)P.cutlassAdvance=dt=>{if(!C.active&&!E?.active&&!R?.active&&!A?.flight&&A?.form!==2&&!B?.form)advance(dt)};
+ const actionReady=()=>cloudOwned()?eligible()&&!cloudRegatta():emberOwned()?eligible()&&!P.wade?.(player.x,player.y):knockOwned()?knockReady():anyOwned()&&eligible();
+ P.tick=(dt,time)=>{if(A?.flight&&(atlas||book.open||P.busy()||!cloudOwned()))A.reset();if(cloudOwned()&&!A?.flight&&(P.ship?.aboard||P.ship?.trip||P.cave||cloudRegatta()))A?.reset(false);if(!ready())C.cancel();if(emberOwned()&&!actionReady())E?.cancel();if(!actionReady()){B?.reset();reset();if(button)button.hidden=true}if(knockOwned()&&!P.knockFlight&&(!knockReady()||P.busy()))K?.cancel();return tick(dt,time)};
  P.hurt=(n,why,o={})=>{
   // Invulnerability is a finite transformed window, not immunity to water, hazards,
   // magic/energy or heavy grounded counters.
@@ -408,6 +449,10 @@ if(typeof Play!=='undefined'){
    if(E?.evade(direct,douse)){P.sound('emberWake');return false}
    if(douse&&E?.active)E.cancel()
   }
+  if(cloudOwned()&&direct&&!counter&&state().rank>=3&&heldId!==null&&performance.now()-downAt<=180&&cloudCast(false,true)){
+   reset();return false
+  }
+  if(A?.flight&&(counter||!direct))A.reset();
   if(rimeOwned()&&direct&&!counter&&state().rank>=3&&heldId!==null&&performance.now()-downAt<=180&&rimeCast(false,true)){
    R.brake(o.from);reset();return false
   }
@@ -421,7 +466,7 @@ if(typeof Play!=='undefined'){
    const s=state(),here=P.land()?.name,id=s.id;
    // Recovery remains reachable even if the captain has not visited another island.
    s.id=null;s.lostId=id;s.rank=Math.max(1,s.rank-1);s.uses=s.rank===2?8:0;
-   s.site=here==='Petalwind'?'Green Cathedral':'Petalwind';C.lose();B?.reset();K?.cancel();E?.reset();R?.cancel();P.knockCancelFlight();reset();sitePoints.clear();
+   s.site=here==='Petalwind'?'Green Cathedral':'Petalwind';C.lose();B?.reset();K?.cancel();E?.reset();R?.cancel();A?.reset(false);P.knockCancelFlight();reset();sitePoints.clear();
    P.log?.(kinds[id].name,'The Stray drifted to '+s.site+'. Search near its landing to reclaim it.');
   }
   return fall(why)
@@ -440,28 +485,33 @@ if(typeof Play!=='undefined'){
    if(islandAt(x,z)===barrelIsland&&!vista.solid(x,z,1))l.push({id:'flying-cargo-'+i,kind:'barrel',x,z,size:1.27,tint:'#c99665',lift:4.2*Math.sin(Math.PI*a/.85),roll:a*6,rot:o.angle+a*3})}
  }});
  P.parts.push({tick(dt){
-  origin?.tick();
+  origin?.tick();cliff?.tick();
   if(anyOwned()){
    if(heldId!==null&&!actionReady())reset();
-   if(owned())C.tick(dt);else if(bearOwned())B?.tick(dt);else if(knockOwned()&&K)K.tick(dt);else if(emberOwned())E?.tick(dt);else if(rimeOwned())R?.tick(dt);P.knockImpacts=P.knockImpacts.filter(p=>P.time-p.at<1.4);
+   if(owned())C.tick(dt);else if(bearOwned())B?.tick(dt);else if(knockOwned()&&K)K.tick(dt);else if(emberOwned())E?.tick(dt);else if(rimeOwned())R?.tick(dt);else if(cloudOwned()&&!A?.flight)A?.tick(dt);P.knockImpacts=P.knockImpacts.filter(p=>P.time-p.at<1.4);
   }else{
    C.cancel();B?.reset();E?.cancel();R?.cancel();
    for(const id of Object.keys(kinds)){const q=point(id);if(q){const d=P.far(q.x,q.z);if(d<8&&eligible()&&(!P.near||P.near.d>d))P.near={label:'Take '+kinds[id].name,d,fn:()=>consume(id)}}}
   }
   if(button){
-   button.hidden=!actionReady();const label=heldId!==null?'Release':bearOwned()?['Human','Hybrid','Bear'][B.form]:knockOwned()?'Seed':emberOwned()?'Flame':rimeOwned()?'Rime':'Stray';
-   const icon=rimeOwned()?'<path d="M12 2v20M3 7l18 10M3 17l18-10M8 5l4 4 4-4M8 19l4-4 4 4" fill="none"/>':emberOwned()?'<path d="M12 2c3 5 1 6 5 8 4 3 4 7 1 10-3 3-9 3-12-1-3-4 0-8 3-11 0 4 1 5 3 5-1-4 4-6 0-11Z" fill="currentColor" stroke="none"/>':knockOwned()?'<path fill="currentColor" d="M5 10c0-4 3-6 7-6s7 2 7 6c0 5-3 9-7 10-4-1-7-5-7-10z"/><path d="M12 4c0-3 2-3 4-3" fill="none" stroke="currentColor" stroke-width="2"/>':bearOwned()?'<path fill="currentColor" stroke="none" d="M12 10c3 0 6.5 4 6.5 6.7 0 1.9-2 3.1-4 2.4L12 18l-2.5 1.1c-2 .7-4-.5-4-2.4C5.5 14 9 10 12 10Z"/><ellipse cx="5" cy="8" rx="2" ry="3"/><ellipse cx="10" cy="5" rx="2" ry="3"/><ellipse cx="15" cy="5" rx="2" ry="3"/><ellipse cx="20" cy="8" rx="2" ry="3"/>':'<path d="M14 2 5 14h6l-1 8 9-12h-6z" fill="currentColor" stroke="none"/>';
-   if(button._strayLabel!==label||button._strayOwner!==state()?.id){button._strayLabel=label;button._strayOwner=state()?.id;button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg><span>'+label+'</span>';button.setAttribute('aria-label',rimeOwned()?'Rimeward: tap wedge, hold Cold Keel':emberOwned()?'Emberwake: tap Cinder Rush, hold Hearthstorm':knockOwned()?'Knockseed: aim down for leap; tap seed, hold five':bearOwned()?'Crownback: tap to transform, hold for roar':'Copperflash: tap arc, hold circuit')}
+   button.hidden=!actionReady();const label=heldId!==null?'Release':bearOwned()?['Human','Hybrid','Bear'][B.form]:knockOwned()?'Seed':emberOwned()?'Flame':rimeOwned()?'Rime':cloudOwned()?['Cloud','Glide','Wing'][A.form]:'Stray';
+   const icon=cloudOwned()?'<path fill="currentColor" stroke="none" d="M1 5c4 0 8 3 11 9 3-6 7-9 11-9-2 5-6 8-11 13C7 13 3 10 1 5Z"/>':rimeOwned()?'<path d="M12 2v20M3 7l18 10M3 17l18-10M8 5l4 4 4-4M8 19l4-4 4 4" fill="none"/>':emberOwned()?'<path d="M12 2c3 5 1 6 5 8 4 3 4 7 1 10-3 3-9 3-12-1-3-4 0-8 3-11 0 4 1 5 3 5-1-4 4-6 0-11Z" fill="currentColor" stroke="none"/>':knockOwned()?'<path fill="currentColor" d="M5 10c0-4 3-6 7-6s7 2 7 6c0 5-3 9-7 10-4-1-7-5-7-10z"/><path d="M12 4c0-3 2-3 4-3" fill="none" stroke="currentColor" stroke-width="2"/>':bearOwned()?'<path fill="currentColor" stroke="none" d="M12 10c3 0 6.5 4 6.5 6.7 0 1.9-2 3.1-4 2.4L12 18l-2.5 1.1c-2 .7-4-.5-4-2.4C5.5 14 9 10 12 10Z"/><ellipse cx="5" cy="8" rx="2" ry="3"/><ellipse cx="10" cy="5" rx="2" ry="3"/><ellipse cx="15" cy="5" rx="2" ry="3"/><ellipse cx="20" cy="8" rx="2" ry="3"/>':'<path d="M14 2 5 14h6l-1 8 9-12h-6z" fill="currentColor" stroke="none"/>';
+   if(button._strayLabel!==label||button._strayOwner!==state()?.id){button._strayLabel=label;button._strayOwner=state()?.id;button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg><span>'+label+'</span>';button.setAttribute('aria-label',cloudOwned()?'Cloudkeel: tap form, hold flight':rimeOwned()?'Rimeward: tap wedge, hold Cold Keel':emberOwned()?'Emberwake: tap Cinder Rush, hold Hearthstorm':knockOwned()?'Knockseed: aim down for leap; tap seed, hold five':bearOwned()?'Crownback: tap to transform, hold for roar':'Copperflash: tap arc, hold circuit')}
   }
-  if(button){button.classList.toggle('charging',heldId!==null);button.setAttribute('aria-disabled',String(rimeOwned()?P.cutlassBalance<(R?.cost('wedge')||16):emberOwned()?P.cutlassBalance<(E?.cost(false)||20):knockOwned()?P.cutlassBalance<19:bearOwned()?P.cutlassBalance<([9,16,0][B.form]):C.energy<18))}
+  if(button){button.classList.toggle('charging',heldId!==null);button.setAttribute('aria-disabled',String(cloudOwned()?P.cutlassBalance<(A?.price(false)||0):rimeOwned()?P.cutlassBalance<(R?.cost('wedge')||16):emberOwned()?P.cutlassBalance<(E?.cost(false)||20):knockOwned()?P.cutlassBalance<19:bearOwned()?P.cutlassBalance<([9,16,0][B.form]):C.energy<18))}
  },draw(l,t){
-  origin?.draw(l);
+  origin?.draw(l);cliff?.draw(l);
+  if(cloudOwned()&&A?.form&&!eyes){
+   const m=P.me(),rot=A.flight?Math.PI+A.flight.a:Math.PI/2-dir;
+   l.push({id:'cloudkeel-player',kind:A.form===2?'cloudbird':'cloudwings',x:m.x,z:m.z,rot,lift:A.flight?.h||0,
+    airborne:!!A.flight,size:A.form===2?1.04:.72,roll:A.flight?Math.sin(Math.PI*A.flight.t/A.flight.duration)*.22:0})
+  }
   if(rimeOwned()&&R){
    if(R.active&&!eyes){const m=P.me();l.push({id:'rimeward-body',kind:'rimebody',x:m.x,z:m.z,rot:R.active.a+Math.PI,size:1.15})}
    if(R.wedge)l.push({id:'rimeward-wedge',kind:'rimebody',...R.wedge.at,rot:R.wedge.a+Math.PI,size:.53});
    for(const frost of R.trail)l.push({id:'rime-track-'+frost.serial,kind:'rimeskid',x:frost.x,z:frost.z,rot:frost.a,fade:frost.life/frost.max});
   }
-  for(const [id,k] of Object.entries(kinds)){const q=point(id);if(q){const key=id==='copperflash'?'stray-copper':id==='crownback'?'stray-crown':id==='emberwake'?'stray-ember':id==='rimeward'?'stray-rime':'stray-knock';l.push({id:key,kind:k.prop,x:q.x,z:q.z,lift:1.1+Math.sin(t*2)*.3,tint:k.tint,tint2:k.rim,size:1.1,rot:t*.5});l.push({id:key+'-beam',kind:'beam',x:q.x,z:q.z,tint:k.tint})}}
+  for(const [id,k] of Object.entries(kinds)){const q=point(id);if(q){const key=id==='copperflash'?'stray-copper':id==='crownback'?'stray-crown':id==='emberwake'?'stray-ember':id==='rimeward'?'stray-rime':id==='cloudkeel'?'stray-cloud':'stray-knock';l.push({id:key,kind:k.prop,x:q.x,z:q.z,lift:1.1+Math.sin(t*2)*.3,tint:k.tint,tint2:k.rim,size:1.1,rot:t*.5});l.push({id:key+'-beam',kind:'beam',x:q.x,z:q.z,tint:k.tint})}}
   if(bearOwned())for(const f of P.foes)if(f.crownDrop>P.time){l.push({id:'drop-'+f.id,kind:'looseblade',x:f.x+1.7,z:f.z+1.4,size:.85,rot:1.6,lift:.14,tint:'#d5c9b8'})}
   localBarrels().forEach((b,i)=>{if(!b.broken&&P.far(b.x,b.z)<150)l.push({id:'loose-dock-cargo-'+i,kind:'barrel',x:b.x,z:b.z,tint:'#c99665',rot:b.angle,size:1.27})});
   if(knockOwned())for(const p of K?.pending()||[]){l.push({id:'knock-seed-'+p.order,kind:'seed',x:p.x,z:p.z,lift:p.id?3:.25,tint:p.left<.3?'#ffb195':'#d78c50',tint2:'#fce1a4',size:1.4,rot:t*2});if(!p.id)l.push({id:'knock-ring-'+p.order,kind:'mark',x:p.x,z:p.z,size:5,tint:'#f9a059',fill:Math.max(.08,1-p.left/1.15)})}
@@ -474,12 +524,13 @@ if(typeof Play!=='undefined'){
   for(let i=0;i<C.beacons.length;i++){const q=C.beacons[i];l.push({id:'cu-live'+i,kind:'mark',x:q.x,z:q.z,size:2.8,tint:'#b9edff',fill:.24})}
  }});
  P.strayStatus=()=>{const s=state();if(!s)return null;
+  if(s.id==='cloudkeel')return 'Cloudkeel · '+(['','Borrowed','Yours — longer lift','Tide-high — Crosswind Fold'][s.rank]||'Borrowed')+' · Tap for forms; hold to fly into a headwind. Defeat scatters it.';
   if(s.id==='rimeward')return 'Rimeward · '+(['','Borrowed','Yours — longer Cold Keel','Tide-high — Last Brake'][s.rank]||'Borrowed')+' · Tap for the Wedge; hold to glide. Heat weakens the ice.';
   if(s.id==='emberwake')return 'Emberwake · '+(['','Borrowed','Yours — longer rush and wider storm','Tide-high — timed flame Meeting'][s.rank]||'Borrowed')+' · Tap Cinder Rush; hold Hearthstorm. Rain and cold cost more. Defeat scatters it.';
   if(s.id==='copperflash')return 'Copperflash · '+(['','Borrowed','Yours — double arc','Tide-high — timed Meeting'][s.rank]||'Borrowed')+' · Tap for arc; hold for Harbour Circuit. Defeat scatters it.';
   if(s.id==='knockseed')return 'Knockseed · '+(['','Borrowed','Yours — longer leap','Tide-high — wider burst'][s.rank]||'Borrowed')+' · Tap seed; aim down for a leap; hold Fivefold. Defeat scatters it.';
   if(s.id==='crownback')return 'Crownback · '+(['','Borrowed','Yours — wider Roar','Tide-high — stronger Roar'][s.rank]||'Borrowed')+' · Tap to cycle human, hybrid and whole bear; Strike for claws/paws; hold for Housebreaker Roar. Defeat scatters it.';
-  return 'Copperflash: '+kindSite('copperflash',s)+'. Crownback: '+kindSite('crownback',s)+'. Knockseed: '+kindSite('knockseed',s)+'. Emberwake: '+kindSite('emberwake',s)+'. Rimeward: '+kindSite('rimeward',s)+'. Only one Stray can be held in a life.'};
+  return 'Copperflash: '+kindSite('copperflash',s)+'. Crownback: '+kindSite('crownback',s)+'. Knockseed: '+kindSite('knockseed',s)+'. Emberwake: '+kindSite('emberwake',s)+'. Rimeward: '+kindSite('rimeward',s)+'. Cloudkeel: '+kindSite('cloudkeel',s)+'. Only one Stray can be held in a life.'};
  P.begin=()=>{
   begin();
   if(!P.on)return;
