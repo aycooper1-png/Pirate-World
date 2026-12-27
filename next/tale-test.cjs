@@ -55,6 +55,7 @@ const out=await p.evaluate(async({first,last,story,pirate,pick,marine})=>{
   if(!r.ok){Play.ui.next(true);while(Play.talking){const c=[...document.querySelectorAll('#choices button')].filter(x=>!x.disabled);performanceShift();c.length?c[0].click():Play.ui.next(true)}Play.leaveCave()}
   await new Promise(r=>setTimeout(r,0))
  }
+ if(story&&Play.story.between){Play.save.flags={};for(const c of Play.story.between){const b=Play.isle(c.at);Play.save.chapter=c.from;Play.save.strands=c.need;Play.save.tales[b.name]={i:99,done:1,flags:{},choice:'tie'};const hint=Play.story.summary().includes(c.hint);player.x=b.x;player.y=b.y+b.h*3;player.x+=1e5;Play.tick(.05,now+=50);player.x-=1e5;player.y=landing(b);if(islandAt(player.x,player.y)!==b)player.y=b.y;Play.goal=null;Play.tick(.05,now+=50);const r=drive(()=>Play.save.between?.[c.id]?.done&&!Play.talking,40000);res.push(['between',c.at,r.ok&&hint,r.sec||0,r.why,(r.hist||[]).join(' ')]);await new Promise(r=>setTimeout(r,0))}}
  if(story){Play.save.chapter=0;Play.save.strands=200;for(const c of Play.story.chapters){
   const b=Play.isle(c.at);Play.save.tales[b.name]={i:99,done:1,flags:{},choice:'tie'};Play.save.tied=['a','b','c','d','e'];Play.save.loosed=['a','b','c','d','e'];
   player.x=b.x;player.y=b.y+b.h*3;player.x+=1e5;Play.tick(.05,now+=50);player.x-=1e5;player.y=landing(b);if(islandAt(player.x,player.y)!==b)player.y=b.y;const n=Play.save.chapter;Play.goal=null;Play.tick(.05,now+=50);
