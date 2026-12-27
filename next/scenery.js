@@ -2011,7 +2011,7 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
    if(boat.visible)manDeck(t);
    boat.userData.helm.rotation.z=clamp(-s.heel*3,-.52,.52);
    boat.localToWorld(helmPos.set(0,5.62,-6.15));
-   if(!sailing&&s.gangway&&boat.visible){
+   if((!sailing||s.moor&&s.moor.t>.8)&&s.gangway&&boat.visible){
     const g=s.gangway;
     pier.set(g.x,max(0,groundAt(islandAt(g.x,g.y),g.x,g.y))+.25,g.y);
     boat.localToWorld(deck.set(0,5.62,-8.6));
@@ -2027,7 +2027,8 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
      const f=onDeck*onDeck*(3-2*onDeck);
      const start=trip.up?trip.start:trip.end;
      const foot=new T.Vector3(start.x,groundAt(islandAt(start.x,start.y),start.x,start.y),start.y);
-     if(f<.18)hero.group.position.lerpVectors(foot,pier,f/.18);
+     if(trip.walked){const k=max(0,1-trip.t*7);hero.group.position.lerpVectors(pier,deck,min(1,trip.t/.93));if(trip.t>.93){helmPos.set(0,5.62,-7.9);boat.localToWorld(helmPos);hero.group.position.lerp(helmPos,(trip.t-.93)/.07)}hero.group.position.x+=trip.off.x*k;hero.group.position.z+=trip.off.y*k}
+     else if(f<.18)hero.group.position.lerpVectors(foot,pier,f/.18);
      else if(f<.85)hero.group.position.lerpVectors(pier,deck,(f-.18)/.67);
      else hero.group.position.lerpVectors(deck,helmPos,(f-.85)/.15)
     }else if(s.deck){
