@@ -63,7 +63,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   });
   console.log(gear);
   if(process.env.SHOTS==='crew')await p.screenshot({path:'board/shots/022-'+look+'-crew.jpg',quality:90});
-  assert.equal(gear.added,15);assert.ok(Math.max(...gear.before,...gear.after)<.35);
+  assert.equal(gear.added,19/* fifteen fittings and people, and four things the people carry */);assert.ok(Math.max(...gear.before,...gear.after)<.35);
   await p.evaluate(()=>resetCrew());
   const label=await p.evaluate(()=>{
    const g=Play.ship.gangway;
