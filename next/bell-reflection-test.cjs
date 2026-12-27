@@ -46,8 +46,19 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright');
      return {d,echo:echo&&Math.hypot(echo.x-f.x,echo.z-f.z),dry:P.land()?.name,count:P.goal.count};
     });
     assert(r.d<=3&&r.echo<=3&&r.dry==='Bellwater'&&r.count===i+' of 3',JSON.stringify(r));
+    if(i===1){
+     const view=await page.evaluate(()=>{
+      const P=Play,m=P.me(),far=props().find(o=>o.id==='bellwater-far');
+      const toward=Math.atan2(far.x-m.x,m.z-far.z),prior=yaw;
+      hold=.25;F(1);
+      const respectedManualCamera=yaw===prior;
+      hold=0;F(12);F(1,true);
+      const behind=[10,15,20,25,30].every(d=>!vista.solid(m.x-Math.sin(yaw)*d,m.z+Math.cos(yaw)*d,2));
+      return {respectedManualCamera,behind,offset:Math.abs(P.turn(yaw,toward))};
+     });
+     if(!process.env.BASELINE)assert(view.respectedManualCamera&&view.behind&&view.offset<.48,JSON.stringify(view));
+    }
     if(i===1&&process.env.SHOTS){
-     await page.evaluate(()=>F(1,true));
      await page.screenshot({path:process.env.SHOTS+'/029-bell-reflection-'+look+'-'+width+'.jpg',quality:85,timeout:90000});
     }
     await page.evaluate(()=>{F(27);if(Play.save.tales.Bellwater.i===1){Play.put(here.x,here.z);F(2)}});
@@ -55,7 +66,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright');
    assert.equal(await page.evaluate(()=>Play.tale.current.def.do),'sail');
    assert.equal(await page.evaluate(()=>Play.save.tales.Bellwater.i),2);
    assert.deepEqual(errors,[]);
-   console.log(look,width,height,'wrong bank refused, real flipped movement aligned three echoes and the sea soundings opened');
+   console.log(look,width,height,'wrong bank refused, real flipped movement aligned three echoes and the sea soundings opened',process.env.BASELINE?'(baseline)':'with a clear second-ring camera');
    await page.close();
   }
  }finally{await browser.close()}
