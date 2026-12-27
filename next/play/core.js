@@ -13,6 +13,7 @@ P.fresh=fresh;P.save=fresh();
 P.load=()=>{
  try{P.mode=localStorage.getItem(modeKey)==='roam'?'roam':'voyage'}catch{}
  if(new URLSearchParams(location.search).has('roam'))P.mode='roam';
+ if(P.mode==='roam')return;
  try{const s=JSON.parse(localStorage.getItem(playKey));if(s&&s.v===1){P.save=Object.assign(fresh(),s);P.save.gear=Object.assign(fresh().gear,s.gear)}}catch{}
 };
 P.keep=()=>{
@@ -25,11 +26,8 @@ P.restart=()=>{try{localStorage.removeItem(playKey)}catch{}P.on=false;location.h
 // One name for one captain: whoever changes it, here or in the fitting room, tells the other.
 P.rename=n=>{P.save.name=n;P.keep();dispatchEvent(new CustomEvent('captain-name',{detail:n}))};
 P.onName=()=>{
- let kept;try{kept=JSON.parse(localStorage.getItem(playKey))}catch{}
- if(kept?.name)dispatchEvent(new CustomEvent('captain-name',{detail:kept.name}));
- addEventListener('captain-saved',e=>{P.save.name=e.detail;if(P.on)return P.keep();
-  // In Free roam the voyage lies still, but it is the same captain.
-  try{const s=JSON.parse(localStorage.getItem(playKey));if(s){s.name=e.detail;localStorage.setItem(playKey,JSON.stringify(s))}}catch{}})
+ if(P.save.name)dispatchEvent(new CustomEvent('captain-name',{detail:P.save.name}));
+ addEventListener('captain-saved',e=>{P.save.name=e.detail;P.keep()})
 };
 // ---- Small tools
 P.seed=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}};
@@ -53,10 +51,15 @@ P.rot=(x,z)=>Math.atan2(x,z);
 P.shove=(dx,dz)=>{
  const m=P.me();
  if(P.cave){if(!P.cave.solid(m.x+dx,m.z))m.x+=dx;if(!P.cave.solid(m.x,m.z+dz))m.z+=dz;P.put(m.x,m.z);return}
- const b=islandAt(m.x,m.z),x=m.x+dx,z=m.z+dz;
- if(islandAt(x,z)!==b)return;
- if(b&&vista?.blocked(x,z))return;
- player.x=x;player.y=z
+ // In small steps, so that no thin wall is jumped over; along it when straight ahead is shut.
+ const b=islandAt(m.x,m.z),n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.5)),ok=(x,z)=>islandAt(x,z)===b&&!(b&&vista?.blocked(x,z));dx/=n;dz/=n;
+ for(let i=0;i<n;i++){
+  const x=player.x+dx,z=player.y+dz;
+  if(ok(x,z)){player.x=x;player.y=z}
+  else if(Math.abs(dx)>.004&&ok(x,player.y))player.x=x;
+  else if(Math.abs(dz)>.004&&ok(player.x,z))player.y=z;
+  else return
+ }
 };
 // ---- What the walking and sailing code of voyage.js asks
 P.busy=()=>!!(P.talking||P.fading||P.panel);
@@ -81,13 +84,14 @@ P.steer=v=>{P.effort=Math.min(1,Math.hypot(v[0],v[1]))*(held.has('shift')?.5:1);
 P.walkBelow=(vx,vz,dt)=>{const c=P.cave;if(!c.solid(c.x+vx*dt,c.z))c.x+=vx*dt;if(!c.solid(c.x,c.z+vz*dt))c.z+=vz*dt};
 // Light islands and the Gull Knot lift you well above a common jump, but never over the roofs.
 P.jumpScale=()=>Math.min(1.9,(1+.55*(P.rule?.light||0))*(P.worn('gull')?1.45:1));
-P.canJump=()=>!P.ship?.trip&&!P.worn('anchor')&&!P.rule?.heavy&&!P.busy();
+P.canJump=()=>!P.ship?.trip&&!P.worn('anchor')&&!P.rule?.heavy&&!P.busy()&&!P.dodge;
 // ---- Losing: you wash ashore, a little poorer.
 P.hurt=(n,why,o={})=>{
  if(P.safe>0||P.busy()||P.save.hp<=0)return false;
+ if(P.rollEvade?.())return false;
  if(!o.air&&typeof jumpHeight==='function'&&jumpHeight()>1.2)return false;
  n=Math.max(.5,n*(P.worn('echo')?1.5:1)*(P.has('bram')&&Math.random()<.2?0:1));
- P.save.hp-=n;P.safe=1.1;P.calm=0;P.shake=.9;P.sound('hurt');P.ui.flash('#c4182b');P.ui.stats();
+ P.rollCancel?.();P.save.hp-=n;P.safe=1.1;P.calm=0;P.shake=.9;P.sound('hurt');P.ui.flash('#c4182b');P.ui.stats();
  const m=P.me();vista?.stage.burst(m.x,P.ground(m.x,m.z)+3.4,m.z,9,'#ff5a4a',7,7);
  if(o.from&&!P.worn('anchor')){const a=Math.atan2(m.x-o.from.x,m.z-o.from.z);P.push.x+=Math.sin(a)*46;P.push.z+=Math.cos(a)*46}
  if(P.save.hp<=0)P.fall(why);
@@ -95,6 +99,7 @@ P.hurt=(n,why,o={})=>{
 };
 P.heal=n=>{P.save.hp=Math.min(P.hearts(),P.save.hp+n);P.ui.stats()};
 P.fall=why=>{
+ if(P.roam)return P.wild.washUp();
  const b=P.land(),lost=Math.min(60,Math.ceil(P.save.coins*.15)),home=b?.culture?b:P.isle(P.save.last||'Petalwind');
  // The whole loss is settled and saved at once; the fade only shows it. Close the game in the middle and you still wake up ashore, once.
  P.save.falls++;P.save.coins-=lost;P.save.hp=P.hearts();P.save.hull=P.hullMax();P.save.pos=P.shore(home);P.falling=true;P.keep();P.sound('fall');
@@ -119,7 +124,7 @@ P.fade=(middle,lines)=>{
 };
 // ---- One step of the adventure, after the captain has moved
 P.tick=(dt,time)=>{
- if(!P.on)return;
+ if(!P.on&&!P.roam)return;
  P.time=time/1000;P.save.secs+=dt;
  const quiet=P.busy()||atlas||book.open;
  P.safe=Math.max(0,P.safe-dt);P.shake=Math.max(0,P.shake-dt*2.4);P.wait=Math.max(0,P.wait-dt);P.slow=Math.max(0,(P.slow||0)-dt);
@@ -133,7 +138,7 @@ P.tick=(dt,time)=>{
   if(Math.abs(s.x)+Math.abs(s.z)>1){P.shove(s.x*dt,s.z*dt)}s.x*=d;s.z*=d;
   const w=P.worn('heron')&&P.foes.some(f=>f.wind>0&&P.far(f.x,f.z)<16)?.38:1;
   P.near=null;
-  for(const p of P.parts)p.tick?.(dt*(p.slow?w:1));
+  for(const p of P.parts)if(P.on||p.combat)p.tick?.(dt*(p.slow?w:1));
   P.ship?.prompt()
  }
  if(!P.keepAt||time>P.keepAt){P.keepAt=time+4000;P.keep()}
@@ -141,11 +146,12 @@ P.tick=(dt,time)=>{
 };
 P.pose=(t,stage,world)=>{
  const list=[];
- for(const p of P.parts)p.draw?.(list,t);
+ for(const p of P.parts)if(P.on||p.combat)p.draw?.(list,t);
+ P.things=list.filter(o=>o.kind!=='person'&&!o.lift).map(o=>[o.kind,o.x,o.z,o.size]);
  stage.sync(list,t);stage.tick(t);
  const land=P.land();
- stage.sword(!!land&&(P.calm<4||P.swing>0||P.foes.length>0),P.swing);
- world&&P.weatherLook?.(world,t)
+ stage.sword(!!land&&(P.calm<4||P.swing>0||P.foes.length>0||P.dodge),P.swing,P.dodge);
+ P.on&&world&&P.weatherLook?.(world,t)
 };
 // Push against a wall or a hedge for a moment, and the captain climbs over it. Nobody should have to hunt for a gap with a thumb.
 let leanT=0,lean={x:0,y:0};
@@ -173,7 +179,7 @@ P.act=()=>{if(P.near&&!P.busy()){P.sound('tap');P.near.fn()}};
 P.time0=0;
 P.clock=(time,land)=>{
  // Some islands keep an hour of their own.
- const h=P.on&&(P.rule?.hour??P.hour);if(h==null)return time;
+ const h=P.on?(P.rule?.hour??P.hour):null;if(h==null)return time;
  const turn=360000,phase={noon:.02,dusk:.225,night:.5,dawn:.77}[h]??h;return Math.floor(time/turn)*turn+phase*turn+(time%turn)*.06
 };
 P.begin=()=>{
@@ -181,8 +187,10 @@ P.begin=()=>{
  if(visit||!vista){P.mode='roam';return}
  P.on=P.mode==='voyage';
  document.body.classList.add(P.on?'voyage':'roam');
- P.ui.start();P.onName();
- if(!P.on)return;
+ P.roam=!P.on;
+ P.ui.start();
+ if(P.roam)return P.wild.start();
+ P.onName();
  if(P.save.pos){player.x=P.save.pos.x;player.y=P.save.pos.y}else P.ashore(P.isle('Petalwind'));
  P.tale.mend();vista.landAt(player);
  seen.clear();for(const s of P.save.spirits)seen.add(s);

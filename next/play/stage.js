@@ -155,7 +155,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
  const height=(x,z)=>groundAt(islandAt(x,z),x,z);
  let below=null;
  // A beam is for finding somebody. Close by it steps aside, so that you can see them.
- const play0=()=>typeof Play!=='undefined'&&Play.on?Play.me():null;
+ const play0=()=>typeof Play!=='undefined'&&(Play.on||Play.roam)?Play.me():null;
  function sync(list,t,at){
   const used=new Set();
   for(const o of list){
@@ -214,11 +214,14 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    if(m){
     const d=g.userData;
     if(a.warning!==(wind>0)){a.warning=wind>0;a.warn(a.warning,o.attack)}
-    if(d.coil)m.forEach((c,i)=>{c.position.x=.55*sin(u*5-i*.9)*(.3+move);c.position.y=.6+(i===0?wind*1.8:i===1?wind*1:0)});
+    if(d.fans)m.forEach((c,i)=>c.rotation.z=.09*sin(t*1.08-i*.4));
+    else if(o.kind==='dunesail')m.forEach((c,i)=>{if(c.userData.retract){c.scale.y=1-.95*(o.shell||0)}else c.rotation.x=.3*move*sin(u*5+i)})
+    else if(o.kind==='skipper')m.forEach((c,i)=>{const p=u*10+i*PI*.5;c.rotation.x=.47*sin(p)*move;c.position.y=2.16+.17*max(0,cos(p))*move});
+    else if(d.coil)m.forEach((c,i)=>{c.position.x=.55*sin(u*5-i*.9)*(.3+move);c.position.y=.6+(i===0?wind*1.8:i===1?wind*1:0)});
     else if(a.o.hump)m.forEach((c,i)=>{if(i<m.length-1)c.position.y=(a.o.big?1.4:.7)*(1.4*sin(u*2-i*1.1)-1.2);else{c.position.y=-1+1.2*sin(u*1.6)+wind*3;c.rotation.x=wind*.5}});
     else if(a.o.arms)m.forEach((c,i)=>{c.rotation.x=.25*sin(u*1.5+i)+wind*.3;c.rotation.z=.25*cos(u*1.3+i*2)});
     else if(d.spin)m.forEach((c,i)=>{c.rotation.z=-t*(1+.5*i)});
-    else if(a.o.wings)m.forEach((c,i)=>{c.rotation.z=(i%2?1:-1)*(.2+.65*(1-wind)*sin(u*(a.o.wings>2.5?7:13))+wind*.85)});
+    else if(a.o.wings)m.forEach((c,i)=>{c.rotation.z=(i%2?1:-1)*(o.settled?.85:.2+.65*(1-wind)*sin(u*(a.o.wings>2.5?7:13))+wind*.85)});
     else if(a.o.golem)m.forEach((c,i)=>{const arm=i%2===0,s=i<2?1:-1;c.rotation.x=arm?-wind*(i===0||o.attack==='slam'?2.65:.65)+move*.6*sin(u*6)*s:move*.7*sin(u*6)*-s});
     else if(a.o.whale)m.forEach(c=>{c.rotation.x=.3*sin(u*1.4)});
     else if(a.o.ghost)m.forEach((c,i)=>{c.rotation.x=i<2?-.35-wind*1.5+.2*sin(u*2+i):.3*sin(u*2.6+i)});
@@ -256,17 +259,18 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
  // A newly dressed captain is a new figure, and gets the blade back.
  let bones,held;
  function arm(){if(held===hero.group)return;held=hero.group;bones=held.userData.bones;(bones?.['hand+']||held).add(heroBlade);if(bones?.['hand+'])heroBlade.position.set(.03,-.2,.1)}
- function sword(show,swing){
+ function sword(show,swing,roll){
   arm();
   heroBlade.visible=show;if(!show)return;
   const k=max(0,min(1,swing)),up=sin(k*PI);
   if(bones?.['hand+']){
+   if(roll){heroBlade.rotation.set(-Math.PI/2,0,-.15);return}
    heroBlade.rotation.set(k?-.1:.75,0,0);
    if(k){bones['upper+'].rotation.set(-1.5-.5*up,.9-2.3*k,.25,'YXZ');bones['forearm+'].rotation.set(-.25*(1-k),0,0);bones.chest.rotation.y+=.5-k;
     // Cancel the wrist and elbow tilt so the blade sweeps through local +Z.
     bones['hand+'].getWorldQuaternion(grip).invert();
     heroBlade.quaternion.copy(grip).multiply(held.quaternion).multiply(
-     grip.setFromEuler(sweep.set(.34*(k-.5),1.04-2.08*k,0,'YXZ')))
+     grip.setFromEuler(sweep.set(Play.riseCut?1.05-2.0*k:.34*(k-.5),1.04-2.08*k,0,'YXZ')))
    }
   }else{heroBlade.position.set(1.05-1.7*k,2.95+.6*up,.45+.9*up);heroBlade.rotation.set(k?.1:-.62,k?1.5-3*k:.12,0,'YXZ')}
  }

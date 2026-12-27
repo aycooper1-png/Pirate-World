@@ -1,0 +1,58 @@
+'use strict';
+// 036: a short committed dodge, not a sprint. State is transient and never saved.
+{
+const P=Play, duration=.44, distance=16, rest=.28;
+P.rollReady=()=>!!((P.on||P.roam)&&P.land()&&!P.busy()&&!P.vault&&!P.ride&&!P.ship?.trip&&!P.ship?.aboard&&!atlas&&!book.open&&!jumpTime&&!P.dodge&&!(P.rollRest>0)&&(P.wait<=0||P.swing>=.65));
+P.rollStart=()=>{
+ if(!P.rollReady())return false;
+ const [x,z]=P.rollInput(),a=Math.atan2(z,x),m=P.me(),b=P.land();
+ P.dodge={a,t:0,d:0,b,cave:P.cave,wet:!P.cave&&!!P.wade?.(m.x,m.z),blocked:false,cut:false,evaded:false};
+ dir=a;walking=false;groundSpeed=0;P.stride=0;P.push.x=P.push.z=0;P.swing=0;P.wait=0;P.facing=P.time+.8;dirty=true;P.sound('swing');
+ return true
+};
+P.rollCancel=()=>{if(!P.dodge)return;P.dodge=null;P.rollRest=Math.max(P.rollRest||0,rest);walking=false;dirty=true};
+P.rollInvulnerable=()=>!!(P.dodge&&P.dodge.t>=.09-1e-8&&P.dodge.t<duration-.10-1e-8);
+P.rollEvade=()=>{
+ if(!P.rollInvulnerable())return false;
+ if(!P.dodge.evaded){P.dodge.evaded=true;P.evade?.()}
+ return true
+};
+P.rollBuffer=()=>{if(!P.dodge)return false;P.dodge.cut=true;return true};
+// A body that already brushes another may retreat, but may not move closer.
+// Cache the nearby moving bodies for the small sweep of this single tick.
+function obstacles(){
+ const all=P.cave?[]:(P.bodies?.()||[]);
+ for(const f of P.foes)if(f.hp>0&&f.state!=='under'&&!P.airy?.has(f.kind))
+  all.push([f.x,f.z,f.k?.man?1.1:Math.min(5,.9+(f.size||1)*1.05)]);
+ return all
+}
+function path(r,amount){
+ const n=Math.max(1,Math.ceil(amount/.4)),v=amount/n,dx=Math.cos(r.a)*v,dz=Math.sin(r.a)*v,all=obstacles();
+ for(let i=0;i<n;i++){
+  const m=P.me(),x=m.x+dx,z=m.z+dz;
+  if(r.cave? r.cave.solid(x,z) :
+    (P.footAt||islandAt)(x,z)!==r.b||(!r.wet&&islandAt(x,z)!==r.b)||vista.blocked(x,z)||
+    Math.abs(P.ground(x,z)-P.ground(m.x,m.z))>.72){r.blocked=true;return}
+  if(all.some(([u,w,q])=>{const rr=q+1.15,d=(x-u)**2+(z-w)**2;return d<rr*rr&&d<(m.x-u)**2+(m.z-w)**2-1e-7})){r.blocked=true;return}
+  P.put(x,z)
+ }
+}
+const track=u=>u*u*(3-2*u);
+P.rollAdvance=dt=>{
+ P.rollRest=Math.max(0,(P.rollRest||0)-dt);
+ const r=P.dodge;if(!r)return false;
+ if(P.busy()||atlas||book.open||P.cave!==r.cave||P.land()!==r.b||P.ship?.trip||P.ship?.aboard||P.vault||P.ride){P.rollCancel();return false}
+ r.t=Math.min(duration,r.t+dt);
+ const target=distance*track(r.t/duration);
+ if(!r.blocked)path(r,target-r.d);
+ r.d=target;dir=r.a;walking=false;P.facing=P.time+.3;dirty=true;
+ // Two brief ground puffs, at contact, not a continuous screen-filling trail.
+ if(!r.dust&&r.t>=.11){r.dust=true;const m=P.me();const wet=r.wet||P.wade?.(m.x,m.z),snow=/snow|ice|tundra/i.test(r.b?.biome||r.b?.weather||'');
+   vista.stage.burst(m.x,P.ground(m.x,m.z)+.22,m.z,8,wet?'#b9eaff':snow?'#effcff':'#cbb49a',4,4,.34)}
+ if(r.t>=duration-1e-8){
+  P.dodge=null;P.rollRest=rest;P.facing=P.time+.3;
+  if(r.cut){P.wait=0;P.strike(true)}
+ }
+ return true
+};
+}
