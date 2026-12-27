@@ -11,10 +11,11 @@ export function copperArcs(C,origin,t,height,blocked=()=>false){
  const epoch=Math.floor(t*24),seed=epoch+1;
  function zig(a,b,n,amp,width,alpha,s,fork=false){
   let last=a;
+  const taper=k=>Math.min(1,.035+4*(1-k));
   for(let i=1;i<=n;i++){
    const k=i/n,f=i===n?0:amp*Math.sin(Math.PI*k);
    const q=i===n?b:point(a.x+(b.x-a.x)*k+(random(s,i*3)-.5)*f,a.y+(b.y-a.y)*k+(random(s,i*3+1)-.5)*f,a.z+(b.z-a.z)*k+(random(s,i*3+2)-.5)*f);
-   if(dist(last,q)>.001&&out.length<MAX_SEGMENTS)out.push({a:last,b:q,width,alpha});
+   if(dist(last,q)>.001&&out.length<MAX_SEGMENTS)out.push({a:last,b:q,width:width*taper((i-1)/n),endWidth:width*taper(k),alpha,endAlpha:alpha*Math.min(1,.035+5*(1-k))});
    if(fork&&i===Math.ceil(n*.5)){
     const q2=point(q.x+(b.x-q.x)*.6+(random(s,81)-.5)*2,q.y+(b.y-q.y)*.7+(random(s,83)-.5)*2,q.z+(b.z-q.z)*.6+(random(s,82)-.5)*2);
     zig(q,q2,2,amp*.54,width*.58,alpha*.82,s+77);
@@ -79,9 +80,13 @@ export function copperLight(scene){
    mid.addVectors(a,b).multiplyScalar(.5);view.subVectors(cam.position,mid);
    side.crossVectors(d,view);if(side.lengthSq()<1e-8)side.crossVectors(d,new T.Vector3(0,1,0));
    if(side.lengthSq()<1e-8)continue;
-   side.normalize().multiplyScalar(o.width); // halo half width; core ~1/5.
+   side.normalize(); // halo half width; core ~1/5.
    const corners=[[a,-1,-1,0],[a,1,1,0],[b,1,1,1],[a,-1,-1,0],[b,1,1,1],[b,-1,-1,1]];
-   for(const [p,k,u,v] of corners){pos[3*n]=p.x+side.x*k;pos[3*n+1]=p.y+side.y*k;pos[3*n+2]=p.z+side.z*k;uv[2*n]=u;uv[2*n+1]=v;opacity[n]=o.alpha;n++}
+   for(const [p,k,u,v] of corners){
+    const w=k*(v?o.endWidth:o.width);
+    pos[3*n]=p.x+side.x*w;pos[3*n+1]=p.y+side.y*w;pos[3*n+2]=p.z+side.z*w;
+    uv[2*n]=u;uv[2*n+1]=v;opacity[n]=v?o.endAlpha:o.alpha;n++
+   }
   }
   geometry.setDrawRange(0,n);pa.needsUpdate=ua.needsUpdate=oa.needsUpdate=true;mesh.visible=n>0;
   return {segments:n/6,heroCharged:!!glowing,flash:C?.flash||0,trail:C?.trail.length||0}
