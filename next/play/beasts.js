@@ -7,8 +7,9 @@ export const beasts={
  bellreef:{c:['#4864ae','#164155','#ffe553']},
  skipper:{legs:4,h:2.16,body:[.57,.63,1.45],head:.49,snout:.93,tail:3,c:['#b65a27','#253645','#ffe1a6']},
  threadwing:{wings:2.9,fly:3.8,body:[.31,.34,1.1],head:.32,c:['#baf1f2','#285464','#fff6b5']},
- glassmoth:{wings:2.8,fly:3.5,body:[.4,.45,.9],head:.34,stalks:1,c:['#b7e8ee','#335b79','#fff9e0']},
- dunesail:{c:['#cdb479','#68523a','#e5e6af']},
+ glassmoth:{wings:2.8,fly:3.5,body:[.4,.45,.9],head:.34,stalks:1,c:['#89f9ee','#234891','#ffeab7']},
+ glassbloom:{c:['#7eece4','#245b5d','#fff7bd']},
+ dunesail:{c:['#cf9252','#72432e','#ffdd8f']},
  tidebeetle:{legs:6,h:1.35,body:[1.23,.86,1.6],head:.57,horns:1,c:['#284c64','#182e34','#a6e5cd']},
  driftwood:{c:['#a48660','#605139','#e9c5a1']},
  rimehorn:{legs:4,h:2.65,body:[1.32,1.48,2.46],head:.91,snout:.52,tail:1,c:['#6b8397','#121f2f','#ffbd66']},
@@ -136,9 +137,25 @@ export const beastMaker=(ActorBatch,glow)=>{
    B.part('round',b,0,1.15,0,2.4,1.1,3.1);
    B.part('round',a,0,1.6,-.2,2.2,1.35,2.6);
    for(let j=0;j<9;j++){const u=j*2.4,r=.2+.12*j;B.part('cliff',j%3?b:'#d8c38d',1.8*r*sin(u),2.5-.55*r,1.7*r*cos(u),.65,.42,.7)}
-   const sail=sub(0,2.1,-.35,q=>{q.tri([0,.1,-2.5],[0,3.2,.15],[0,.1,2.1],a);for(let i=0;i<7;i++)q.bar(b,[0,.1,-2.3+i*.6],[0,2.7-.36*Math.abs(3-i),.08],.075)});sail.userData.retract=true;
+   const sail=sub(0,2.1,-.35,q=>{
+    const edge=[];for(let i=0;i<=10;i++){const k=i/10,phi=(k-.5)*PI;edge.push([3.25*Math.sin(phi),.25+5.8*Math.cos(phi),-.7+2.2*Math.abs(Math.sin(phi))])}
+    for(let i=0;i<10;i++){
+     const root=[-.6+i*.12,.05,0],a0=edge[i],a1=edge[i+1],mid=v=>[v[0]*.62,v[1]*.58,v[2]*.62];
+     q.tri(root,mid(a0),mid(a1),i%2?'#1e8b83':'#2dafa1');
+     q.tri(mid(a0),a0,a1,i%2?'#ed7644':'#ffc568');q.tri(mid(a0),a1,mid(a1),'#dc4c3e');
+     q.bar('#f6df95',root,a0,.065);q.bar('#6d3329',a0,a1,.085)
+    }
+   });sail.userData.retract=true;
    B.part('round','#8c8258',0,1.05,2.5,.78,.57,.9);for(const v of [-1,1])B.part('ball',e,v*.51,1.2,2.9,.13,.17,.12);
    for(const a0 of [-1,1])for(const z0 of [-1,1])sub(a0*1.35,.65,z0*1.36,q=>q.part('round','#776148',a0*.32,-.15,0,.48,.6,.81));
+  }else if(kind==='glassbloom'){
+   B.bar(b,[0,0,0],[0,1.35,0],.15);
+   for(let j=0;j<8;j++){const u=j*PI/4,x=sin(u),z=cos(u);
+    B.tri([0,1.3,0],[x*.7-z*.45,1.65,z*.7+x*.45],[x*1.55,2.14,z*1.55],j%2?a:'#c6fff5');
+    B.tri([0,1.3,0],[x*1.55,2.14,z*1.55],[x*.7+z*.45,1.65,z*.7-x*.45],j%2?'#c6fff5':a);
+    B.bar('#d8fff6',[0,1.48,0],[x*1.52,2.15,z*1.52],.045)
+   }
+   const center=new T.Mesh(new T.IcosahedronGeometry(.48,1),new T.MeshBasicMaterial({color:0xfff5b6}));center.position.y=1.73;g.add(center);
   }else if(kind==='driftwood'){
    B.bar(a,[-1.9,.44,-.1],[1.85,.56,.23],.37);B.bar(b,[.1,.5,0],[1.05,.86,1.05],.19);B.part('round',e,-1.92,.44,-.1,.15,.31,.31);
   }else if(kind==='pawprint'){

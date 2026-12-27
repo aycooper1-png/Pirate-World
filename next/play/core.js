@@ -51,10 +51,15 @@ P.rot=(x,z)=>Math.atan2(x,z);
 P.shove=(dx,dz)=>{
  const m=P.me();
  if(P.cave){if(!P.cave.solid(m.x+dx,m.z))m.x+=dx;if(!P.cave.solid(m.x,m.z+dz))m.z+=dz;P.put(m.x,m.z);return}
- const b=islandAt(m.x,m.z),x=m.x+dx,z=m.z+dz;
- if(islandAt(x,z)!==b)return;
- if(b&&vista?.blocked(x,z))return;
- player.x=x;player.y=z
+ // In small steps, so that no thin wall is jumped over; along it when straight ahead is shut.
+ const b=islandAt(m.x,m.z),n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.5)),ok=(x,z)=>islandAt(x,z)===b&&!(b&&vista?.blocked(x,z));dx/=n;dz/=n;
+ for(let i=0;i<n;i++){
+  const x=player.x+dx,z=player.y+dz;
+  if(ok(x,z)){player.x=x;player.y=z}
+  else if(Math.abs(dx)>.004&&ok(x,player.y))player.x=x;
+  else if(Math.abs(dz)>.004&&ok(player.x,z))player.y=z;
+  else return
+ }
 };
 // ---- What the walking and sailing code of voyage.js asks
 P.busy=()=>!!(P.talking||P.fading||P.panel);
@@ -77,7 +82,8 @@ P.pace=(foot,length,dt=0)=>{
 };
 P.steer=v=>{P.effort=Math.min(1,Math.hypot(v[0],v[1]))*(held.has('shift')?.5:1);if(held.has('shift'))v=[v[0]*.5,v[1]*.5];if(P.rule?.flip)return[-v[0],-v[1]];return v};
 P.walkBelow=(vx,vz,dt)=>{const c=P.cave;if(!c.solid(c.x+vx*dt,c.z))c.x+=vx*dt;if(!c.solid(c.x,c.z+vz*dt))c.z+=vz*dt};
-P.jumpScale=()=>(P.rule?.light?2.6:1)*(P.worn('gull')?1.75:1);
+// Light islands and the Gull Knot lift you well above a common jump, but never over the roofs.
+P.jumpScale=()=>Math.min(1.9,(1+.55*(P.rule?.light||0))*(P.worn('gull')?1.45:1));
 P.canJump=()=>!P.ship?.trip&&!P.worn('anchor')&&!P.rule?.heavy&&!P.busy();
 // ---- Losing: you wash ashore, a little poorer.
 P.hurt=(n,why,o={})=>{
@@ -140,6 +146,7 @@ P.tick=(dt,time)=>{
 P.pose=(t,stage,world)=>{
  const list=[];
  for(const p of P.parts)if(P.on||p.combat)p.draw?.(list,t);
+ P.things=list.filter(o=>o.kind!=='person'&&!o.lift).map(o=>[o.kind,o.x,o.z,o.size]);
  stage.sync(list,t);stage.tick(t);
  const land=P.land();
  stage.sword(!!land&&(P.calm<4||P.swing>0||P.foes.length>0),P.swing);

@@ -52,16 +52,35 @@ function start(k){
 let actor=start('threadwing');assert(draw().some(o=>o.id==='thread1'));
 for(let i=0;i<150;i++){actor=get();if(!actor)break;player.x=actor.x;player.y=actor.z+(i>100?4:9);tick(.1)}
 assert(!get(),'threadwing follow completes');
-actor=start('dunesail');player.x=actor.x;player.y=actor.z+8;for(let i=0;i<15;i++)tick(.1);
+actor=start('dunesail');assert.equal(actor.shell,0,'sail remains open through first sighting');player.x=actor.x;player.y=actor.z+8;for(let i=0;i<15;i++)tick(.1);
 assert(get().shell>.8,'sail folds head-on');
 actor=get();player.x=actor.x;player.y=actor.z-8;for(let i=0;i<60&&get();i++)tick(.1);
 assert(!get(),'sailback side approach completes');
 actor=start('tidebeetles');assert(draw().some(o=>o.id==='rival'));
 for(let i=0;i<200;i++)tick(.1);assert(!draw().some(o=>o.id==='rival'),'beetle winner');actor=get();assert(actor);player.x=actor.x;player.y=actor.z;tick(.1);assert(!get(),'beetle find');
-actor=start('glassmoths');assert.equal(draw().filter(o=>o.kind==='glassmoth').length,4);
+actor=start('glassmoths');assert.equal(draw().filter(o=>o.kind==='glassmoth'&&o.size>=2.4).length,4);assert(draw().some(o=>o.kind==='glassbloom'));assert(P.wild.light().strength>.5);
 for(let i=0;i<52;i++)tick(.1);
 assert(draw().filter(o=>o.kind==='glassmoth').every(o=>o.settled),'moths settle');
 actor=start('hollowbride');const initial=P.far(actor.x,actor.z);c.walking=true;
 for(let i=0;i<9;i++)tick(.1);actor=get();assert(P.far(actor.x,actor.z)<initial,'bride follows running player');
 c.walking=false;for(let i=0;i<20;i++)tick(.1);actor=get();assert(P.far(actor.x,actor.z)>initial-3,'bride returns when player stops');
 console.log('Five new staged meetings: visibility direction, journal, follow/resolve, folding, territorial pair, moth settling and bride movement pass (mocked terrain).');
+
+// Use the actual Petalwind coastline and habitat, not the rain-island or staged shortcut.
+const {worlds:coasts,coastDistance,islandAt}=new Function('Path2D',fs.readFileSync('seas.js','utf8')+';return {worlds,coastDistance,islandAt}')(class{moveTo(){}lineTo(){}closePath(){}});
+const beach=coasts.find(o=>o.name==='Petalwind');
+assert(beach&&!beach.wet);let successes=0;
+P.wild.dismiss();P.time+=101;land=beach;P.clock=()=>90000;c.coastDistance=coastDistance;c.islandAt=islandAt;
+for(let j=0;j<100;j+=5){
+ P.wild.dismiss();P.time+=101;const [x,z]=beach.points[j],d=Math.hypot(x,z);player.x=beach.x+x*(1-72/d);player.y=beach.y+z*(1-72/d);
+ if(islandAt(player.x,player.y)!==beach||beach.sites.some(o=>P.far(o.x+beach.x,o.z+beach.y)<48))continue;
+ c.yaw=Math.atan2(-x,z);c.walking=true;
+ for(let i=0;i<901;i++)tick(.1);
+ const sign=draw().find(o=>o.kind==='pawprint');if(!sign)continue;
+ assert(coastDistance(beach,sign.x-beach.x,sign.z-beach.y)<=115);
+ const a=Math.atan2(sign.x-player.x,player.y-sign.z);player.x=sign.x-10*Math.sin(a);player.y=sign.z+10*Math.cos(a);c.yaw=a;c.walking=false;
+ for(let i=0;i<30;i++){tick(.1);const o=get();if(o)aim(o)}
+ if(get()?.kind==='tidebeetle'){assert(coastDistance(beach,get().x-beach.x,get().z-beach.y)<=115);successes++}
+}
+assert(successes>=5,'actual Petalwind coastline encounters: '+successes);
+console.log('Natural daytime dry-weather Petalwind coast: '+successes+' successful track-to-beetle approaches, actual 2D coast, mocked height/obstacles.');

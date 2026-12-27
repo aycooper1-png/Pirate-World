@@ -84,11 +84,13 @@
   for(const offset of (b?(kind==='skipper'?[.38,-.38,.55,-.55,.8,-.8]:[.36,-.36,.55,-.55,.8,-.8]):[-.42,.42,-.6,.6])){
    const a=yaw+offset,x=m.x+r*Math.sin(a),z=m.z-r*Math.cos(a);
    if(islandAt(x,z)!==b)continue;
-   if(['skipper','tidebeetles'].includes(kind)&&coastDistance(b,x-b.x,z-b.y)>40)continue;
+   if(kind==='skipper'&&coastDistance(b,x-b.x,z-b.y)>40)continue;
+   if(kind==='tidebeetles'&&coastDistance(b,x-b.x,z-b.y)>115)continue;
    if(b&&(vista.blocked(x,z)||b.sites.some(o=>Math.hypot(b.x+o.x-x,b.y+o.z-z)<12)))continue;
    if(b){
     const h=P.ground(m.x,m.z),rise=P.ground(x,z)-h;
     if(Math.abs(rise)>r*.25)continue;
+    if(kind==='glassmoths'&&[0,1,2,3,4,5].some(i=>{const u=x+7*Math.cos(i*Math.PI/3),v=z+7*Math.sin(i*Math.PI/3);return islandAt(u,v)!==b||vista.blocked(u,v)||Math.abs(P.ground(u,v)-P.ground(x,z))>3}))continue;
     let clear=true;
     for(let i=1;i<6;i++){
      const t=i/6,u=m.x+(x-m.x)*t,v=m.z+(z-m.z)*t;
@@ -112,7 +114,7 @@
  W.meet=kind=>{
   const b=P.land();
   if(meeting||unsafe(b)||!notes[kind]||recent(kind)||!!b===(kind==='bellreef'))return false;
-  let q;for(const r of (kind==='skipper'?[32,54,76,102]:b?[kind==='rimehorn'?33:23]:[245])){q=place(b,r,kind);if(q)break}
+  let q;for(const r of (kind==='skipper'?[32,54,76,102]:b?(kind==='tidebeetles'?[23,16,32,12]:kind==='glassmoths'?[23,30,16]:[kind==='rimehorn'?33:23]):[245])){q=place(b,r,kind);if(q)break}
   if(!q)return false;
   return reveal(kind,b,q)
  };
@@ -122,13 +124,14 @@
    const q=place(b,32,kind)||place(b,54,kind)||place(b,76,kind);
    if(!q)return false;sign={kind,b,...q,t:0};return true
   }
-  const q=place(b,kind==='rimehorn'?35:27,kind);
+  const q=kind==='tidebeetles'||kind==='glassmoths'?[27,18,13,36].map(r=>place(b,r,kind)).find(Boolean):place(b,kind==='rimehorn'?35:27,kind);
   if(!q)return false;sign={kind,b,...q,t:0};
   P.sound(kind==='rimehorn'?'warn':'find');return true
  }
  W.light=()=>{
   const o=meeting;if(!o||P.busy()||o.t>29)return null;
   if(o.kind==='bellreef')return {x:o.x,z:o.z,y:40,strength:Math.max(0,Math.min(1,(400-dist(o.x,o.z))/230)),kind:o.kind,t:o.t};
+  if(o.kind==='glassmoths')return {x:o.x,z:o.z,y:P.ground(o.x,o.z)+2.6,strength:o.settled?.9:.6,kind:o.kind,t:o.t};
   if(o.kind==='reedlamp')return {x:o.x,z:o.z,y:P.ground(o.x,o.z)+4,strength:o.dark?.06:.8,kind:o.kind,t:o.t};
   return null
  };
@@ -137,7 +140,7 @@
   if(!b)return phase>.12&&phase<.32&&climateAt(player.x,player.y).offshore>900?'bellreef':null;
   if(b.cold||b.weather==='snow')return phase>.68||phase<.1?'rimehorn':null;
   const coast=coastDistance(b,player.x-b.x,player.y-b.y);
-  if(b.wet&&b.biome!=='marsh'&&coast<70&&!b.cold&&!recent('tidebeetles'))return 'tidebeetles';
+  if(!b.dry&&b.biome!=='marsh'&&coast<105&&!b.cold&&phase>=.18&&phase<.38&&!recent('tidebeetles'))return 'tidebeetles';
   if(b.dry&&phase<.18)return 'dunesail';
   if(b.sites.some(s=>s.kind==='ruins'&&Math.hypot(b.x+s.x-player.x,b.y+s.z-player.y)<125)&&phase>.38&&phase<.68)return 'hollowbride';
   if(['cloudwood','forest','bamboo','palm','sakura','cypress','spore'].includes(b.biome)){
@@ -220,7 +223,7 @@
    }else if(o.kind==='dunesail'){
     o.heading??=angleToPlayer;
     const front=Math.abs(P.turn(o.heading,angleToPlayer))<1.05;
-    o.shell=Math.max(0,Math.min(1,(o.shell||0)+dt*((front&&range<22||running&&range<18)?2.5:-.7)));
+    o.shell=Math.max(0,Math.min(1,(o.shell||0)+dt*((o.t>2.2&&(front&&range<13||running&&range<18))?3.2:-.7)));
     if(!front&&range<12&&o.shell<.1&&o.t>3)o.d+=dt;
     if(o.d>2)reward(0,1)
    }else if(o.kind==='tidebeetles'){
@@ -278,7 +281,7 @@
    if(o.d>=34)local({id:'fruit',kind:'wakeglow',size:1.1,tint:'#ffcf66'},0,2);return
   }
   if(kind==='dunesail'){
-   l.push({id:'wild',kind,x,z,rot:o.heading??Math.PI-a,move:0,shell:o.shell||0,size:1.55,lift:-2.1*(o.shell||0)});return
+   l.push({id:'wild',kind,x,z,rot:o.heading??Math.PI-a,move:0,shell:o.shell||0,size:1.55,lift:-.45*(o.shell||0)});return
   }
   if(kind==='tidebeetles'){
    l.push({id:'wild',kind:'tidebeetle',x,z,rot:o.t>12?facing:a-Math.PI/2,move:o.t>12?1:.45,size:1.45});
@@ -286,9 +289,10 @@
    local({id:'driftwood',kind:'driftwood',rot:a+.5,size:1.2},1.45,o.t>12?1.5:.4);return
   }
   if(kind==='glassmoths'){
-   const r=3.5+2.7*(1-Math.min(1,o.d/5));
-   for(let i=0;i<4;i++){const u=i*Math.PI/2+t*Math.max(0,1-o.d/5)*.4;local({id:i?'moth'+i:'wild',kind:'glassmoth',rot:u,move:o.settled?0:.45,settled:o.settled,size:1.15,lift:(o.settled?-2:0)+Math.sin(t+i)*.6},Math.sin(u)*r,Math.cos(u)*r)}
-   l.push({id:'bloom',kind:'wakeglow',x,z,size:2.8,y:P.ground(x,z)+.2,tint:'#d2f1ff'});return
+   const r=4.4+4.3*(1-Math.min(1,o.d/5));
+   for(let i=0;i<4;i++){const u=i*Math.PI/2+t*Math.max(0,1-o.d/5)*.4;local({id:i?'moth'+i:'wild',kind:'glassmoth',rot:u,move:o.settled?0:.45,settled:o.settled,size:2.45,lift:(o.settled?-5.5:-3.5)+Math.sin(t+i)*.8},Math.sin(u)*r,Math.cos(u)*r)}
+   l.push({id:'bloom',kind:'glassbloom',x,z,size:1.65});
+   l.push({id:'bloom-halo',kind:'wakeglow',x,z,size:5.1,y:P.ground(x,z)+.2,tint:'#d2f1ff'});return
   }
   if(kind==='hollowbride'){l.push({id:'wild',kind:'bride',x,z,rot:facing,move:+o.move,size:1.45,lift:.7});return}
   const rot=o.move?Math.PI-a:Math.atan2(player.x-x,player.y-z);
