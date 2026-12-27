@@ -5,7 +5,7 @@ import {illuminate} from './starlight.js';
 import {alienResident} from './envoys.js';
 import {Group,Float32BufferAttribute} from 'three';
 import {colors} from './heritage.js';
-import {isAcademy} from './academy.js';
+import {isAcademy,verdict} from './academy.js';
 import {realm} from './realms.js';
 const {cos,sin,PI,hypot}=Math;
 const timber='#67412e',cream='#fff0bd',brass='#efb64d',ink='#292336';
@@ -169,7 +169,7 @@ const trades={
 export function resident(Batch,i,b,kind,guest,site,quality='balanced'){
  const seed=(Math.abs(Math.round((site?.x||0)*7+(site?.z||0)*17))+b.id*199+i*313)%991;
  const jobs=trades[site?.kind]||trades.town;
- const drill=!guest&&site&&isAcademy(b,site),marine=drill||!!guest?.marine;
+ const drill=!guest&&site&&isAcademy(b,site)&&verdict()!=='break',marine=drill||!!guest?.marine;
  const job=drill?'watch':guest?'traveler':i===2||i===3?'neighbor':jobs[(i+b.id)%jobs.length];
  const elder=!drill&&!guest&&i>0&&(i+b.id)%6===2;
  const youth=!drill&&!guest&&i>1&&(i+b.id)%7===4&&!elder&&job!=='watch';
@@ -596,7 +596,7 @@ export function crowdSize(b,s){
 // Hold the last part of each half-trip for a task. Shoulder motion, body
 // turns and walk phase use one analytical clock, with no background AI.
 export function streetLife(scene,Batch,at,quality='balanced'){
- let people=[],home,wide,mode;
+ let people=[],home,wide,mode;let temper='';
  return Object.assign((t,b,X,Z,preset=quality,guard,alarm,clear)=>{
   let s,best=Infinity;
   if(b)for(const d of b.districts){
@@ -608,7 +608,9 @@ export function streetLife(scene,Batch,at,quality='balanced'){
    if(score<best){best=score;s=d}
   }
   if(!s){for(const g of people)g.visible=false;return}
-  if(home!==s||mode!==preset){
+  const mood=isAcademy(b,s)?verdict():'';
+  if(home!==s||mode!==preset||temper!==mood){
+   temper=mood;
    for(const g of people){
     scene.remove(g);g.children[0].geometry.dispose();g.children[0].material.dispose()
    }
@@ -616,7 +618,7 @@ export function streetLife(scene,Batch,at,quality='balanced'){
   }
   const ward=s.kind==='ward',farm=s.kind==='farm',cap=s.kind==='capital';
   const full=crowdSize(b,s),day=cos(t*PI/180);
-  const drill=isAcademy(b,s),count=drill?(preset==='lite'?6:10):preset==='lite'?Math.max(3,Math.ceil(full*.64)):full;
+  const drill=isAcademy(b,s)&&verdict()!=='break',count=drill?(preset==='lite'?6:10):preset==='lite'?Math.max(3,Math.ceil(full*.64)):full;
   while(people.length<count){
    const g=b.alien?alienResident(Batch,people.length,b,preset):resident(Batch,people.length,b,population(b),null,s,preset);
    if(b.alien)illuminate(g.children[0],b.alien);

@@ -37,7 +37,7 @@ import {encounters} from './encounters.js';
 import {regionalWildlife,skySpecies} from './fauna.js';
 import {building,colors} from './heritage.js';
 import {buildDistrict} from './districts.js';
-import {academy} from './academy.js';
+import {academy,verdict,isAcademy} from './academy.js';
 import {buildFort,fortSolid,fortLocal} from './marine-fort.js';
 import {character,ship} from './voyager.js';
 import {settlement,wardBuildings} from './settlements.js';
@@ -1165,7 +1165,7 @@ function districtCache(scene,settings){
     const s=b.districts[i],d=hypot(X-s.x,Z-s.z);
     if(d>(s.kind==='ward'?1320:2300))continue;
     const near=d<(s.kind==='capital'?525:390);
-    const m=use('s'+i+':'+near,()=>district(b,s,i,near));
+    const m=use('s'+i+':'+near+(isAcademy(b,s)?verdict():''),()=>district(b,s,i,near));
     if(near){state.blocks.push(...m.userData.blocks);state.near.push(m)}
     if(m.userData.fleet)state.fleet.push(...m.userData.fleet);
     if(m.userData.rotor)state.rotors.push(m.userData.rotor)
