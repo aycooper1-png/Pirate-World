@@ -161,7 +161,7 @@ P.pose=(t,stage,world)=>{
  P.things=list.filter(o=>o.kind!=='person'&&!o.lift).map(o=>[o.kind,o.x,o.z,o.size]);
  stage.sync(list,t);stage.tick(t);
  const land=P.land();
- stage.sword(!!land&&(P.calm<4||P.swing>0||P.foes.length>0||P.dodge||P.cutlassGuard?.()),P.swing,P.dodge);
+ stage.sword(!P.crownback?.form&&!!land&&(P.calm<4||P.swing>0||P.foes.length>0||P.dodge||P.cutlassGuard?.()),P.swing,P.dodge);
  P.on&&world&&P.weatherLook?.(world,t)
 };
 // Push against a wall or a hedge for a moment, and the captain climbs over it. Nobody should have to hunt for a gap with a thumb.

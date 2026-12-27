@@ -116,6 +116,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
  }
  function make(o){
   if(o.kind==='person')return buildPerson(o);
+  if(o.kind==='looseblade'){const g=new T.Group();g.add(blade());return {group:g}};
   if(o.kind==='ship')return buildShip(o.tint);
   if(o.kind==='beam'){
    const m=new T.Mesh(new T.CylinderGeometry(1.5,2.2,90,14,1,true),glow(o.tint||'#ffe08a',.3));m.position.y=45;
@@ -207,7 +208,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
     if(d.move)d.move(u,u*8,move*.48);
     if(d.gesture)d.gesture.value=wind?1.6+wind:o.talk?.7+.5*sin(t*4):.3;
     if(d.blink)d.blink.value=max(0,.95-abs((u%4)-2)*11);
-    const w=g.userData.sword;if(w){w.rotation.x=-.5-wind*(o.attack==='guard'?.65:1.5)+(o.swing||0)*2.1;w.rotation.y=(o.swing||0)*.8-(o.attack==='guard'?wind*1.6:0)}
+    const w=g.userData.sword;if(w){w.visible=!o.disarmed;w.rotation.x=-.5-wind*(o.attack==='guard'?.65:1.5)+(o.swing||0)*2.1;w.rotation.y=(o.swing||0)*.8-(o.attack==='guard'?wind*1.6:0)}
    }
    if(a.beam){const c=play0(),k=c?max(.12,min(1,(hypot(c.x-o.x,c.z-o.z)-16)/60)):1;a.beam.material.opacity=(.2+.1*sin(t*3))*k;a.ring.scale.setScalar(1+.2*sin(t*3));a.beam.visible=!below}
    if(a.mark){g.scale.set(o.size,1,o.size);a.mark.scale.setScalar(max(.02,o.fill||0))}

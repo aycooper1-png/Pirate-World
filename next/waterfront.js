@@ -571,7 +571,7 @@ export function crowdSize(b,s){
 // turns and walk phase use one analytical clock, with no background AI.
 export function streetLife(scene,Batch,at,quality='balanced'){
  let people=[],home,wide,mode;
- return Object.assign((t,b,X,Z,preset=quality,guard)=>{
+ return Object.assign((t,b,X,Z,preset=quality,guard,alarm,clear)=>{
   let s,best=Infinity;
   if(b)for(const d of b.districts){
    if(!trades[d.kind])continue;
@@ -634,17 +634,27 @@ export function streetLife(scene,Batch,at,quality='balanced'){
    const stride=sentinel?0:sin(5.2*t/g.scale.x+i)*(.11+.37*Math.abs(cos(a)))*(1-pause);
    const facing=cross?Math.atan2(L*cos(a),-4*sin(a)):Math.atan2(-4*sin(a),L*cos(a))+(ward?Math.atan2(s.dx,s.dz):0);
    const target=pair?-Math.sign(u)*PI/2+(ward?Math.atan2(s.dx,s.dz):0):shopper?Math.sign(u)*PI/2:facing+.83;
+   let fleeing=0,runAngle=facing;
+   if(alarm&&alarm.age>=0&&alarm.age<2.4){
+    const dx=b.x+x-alarm.x,dz=b.y+z-alarm.z,d=Math.hypot(dx,dz);
+    if(d<alarm.range&&d>.1){
+     const u=Math.min(1,alarm.age/.54),fade=Math.min(1,(2.4-alarm.age)/.65),r=13*u*fade*(1-d/alarm.range*.6);
+     for(let j=1;j<=Math.ceil(r);j++){const step=Math.min(j,r),nx=x+dx/d*step,nz=z+dz/d*step;if(clear&&!clear(b.x+nx,b.y+nz))break;fleeing=step;runAngle=Math.atan2(dx,dz)}
+     x+=dx/d*fleeing;z+=dz/d*fleeing
+    }
+   }
    g.position.set(b.x+x,at(b,x,z)+.14,b.y+z);
    g.rotation.y=facing+pause*Math.atan2(sin(target-facing),cos(target-facing));
+   if(fleeing>0)g.rotation.y=runAngle;
    if(sentinel&&guard)guard.copy(g.position);
    if(sentinel)g.rotation.y=({velshari:1.13,skaari:-1.14,stone:1.04,rem:.39,thal:.23,arb:.22}[b.alien]||0)+.105*sin(.68*t);
    g.children[0].position.y=.075*Math.abs(stride);
-   data.stride.value=stride;
+   data.stride.value=fleeing>0?Math.sin(t*13+i)*.58:stride;
    if(data.clock)data.clock.value=t;
    const meal=pair&&preset!=='lite'&&Math.abs(sin((t+3)*PI/180))<.43;
    data.gesture.value=pause*(meal?.65+1.98*Math.max(0,sin(2*t+i)):pair?.66+.49*sin(4*t+i*3):job==='artisan'?.85+.47*sin(t*7):shopper?1.04+.26*sin(t*3):.44+.16*sin(t*4));
    data.blink.value=Math.max(0,.95-Math.abs((t+i*1.37)%(3.36+.31*(i%5))-2.24)*11);
-   if(data.move)data.move(t,5.2*t/(g.scale.z*(data.stepScale||1))+i,elapsed>=duration?0:.48*Math.hypot(cos(a),(pair||shopper?0:(wide?3:4)/L)*sin(a)));
+   if(data.move)data.move(t,(fleeing>0?12:5.2)*t/(g.scale.z*(data.stepScale||1))+i,fleeing>0?1:elapsed>=duration?0:.48*Math.hypot(cos(a),(pair||shopper?0:(wide?3:4)/L)*sin(a)));
    else g.scale.y=g.scale.x*(1+.012*cos(4*t+i))
   }
  },{people:()=>people})
