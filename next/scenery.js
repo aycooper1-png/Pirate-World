@@ -14,6 +14,7 @@ import {pageant} from './pageant.js';
 import {bestiary,legend} from './bestiary.js';
 import {peopleName,resident} from './waterfront.js';
 import {berth,streetLife,population} from './waterfront.js';
+import {solidWorld} from './solids.js';
 import {realm,routeNames,wild} from './realms.js';
 import {encounters} from './encounters.js';
 import {regionalWildlife,skySpecies} from './fauna.js';
@@ -672,7 +673,8 @@ leaves.onBeforeCompile=shader=>{
  #include <color_fragment>
  vec3 r=focus-cameraPosition,rel=foliage-cameraPosition;
  float d=dot(rel,r)/max(dot(r,r),.001);
- if(d<1.&&length(rel-d*r)<5.5)discard;
+ // What stands between you and the captain gives way. A trunk beside the captain stays as a veil: it stops you, so you must see it.
+ if(d<1.&&length(rel-d*r)<5.5&&(d<.5||foliage.y>focus.y+4.5||fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))>.42))discard;
  vec2 stroke=foliage.xy+vec2(.71,.31)*foliage.z;
  vec4 leaves=texture2D(washMap,stroke*vec2(.026,.048));
  float daub=dot(leaves,vec4(.34,.35,.23,.08));
@@ -1121,7 +1123,7 @@ function districtCache(scene,settings){
    planRoads(b);
    const state=old||{parts:new Map(),blocks:[]},parts=state.parts,used=new Set();
    state.rotors=[];state.fleet=[];
-   state.blocks=[];nearby.set(b,state);
+   state.blocks=[];state.near=[];state.groves=[];nearby.set(b,state);
    function use(key,f){
     if(!parts.has(key)){
      const obj=f();parts.set(key,obj);
@@ -1136,7 +1138,7 @@ function districtCache(scene,settings){
     if(d>(s.kind==='ward'?1320:2300))continue;
     const near=d<(s.kind==='capital'?525:390);
     const m=use('s'+i+':'+near,()=>district(b,s,i,near));
-    if(near)state.blocks.push(...m.userData.blocks);
+    if(near){state.blocks.push(...m.userData.blocks);state.near.push(m)}
     if(m.userData.fleet)state.fleet.push(...m.userData.fleet);
     if(m.userData.rotor)state.rotors.push(m.userData.rotor)
    }
@@ -1150,7 +1152,7 @@ function districtCache(scene,settings){
    }
    tiles(tileSize,2620,(i,j,d)=>{const fine=d<645;use('g'+i+':'+j+':'+fine,()=>terrainTile(b,i,j,fine))});
    const lite=settings.mode==='lite',ultra=settings.mode==='ultra';
-   tiles(144,lite?650:ultra?1030:870,(i,j,d)=>{const level=d<(lite?105:ultra?225:160)?2:0;use('t'+i+':'+j+':'+level,()=>grove(b,i,j,level))});
+   tiles(144,lite?650:ultra?1030:870,(i,j,d)=>{const level=d<(lite?105:ultra?225:160)?2:0;const m=use('t'+i+':'+j+':'+level,()=>grove(b,i,j,level));if(m&&d<165)state.groves.push(m)});
    if(abs(coastDistance(b,X,Z))<510)tiles(144,335,(i,j)=>use('beach'+i+':'+j,()=>littoral(b,i,j)));
    tiles(48,lite?74:ultra?142:113,(i,j)=>use('f'+i+':'+j,()=>grove(b,i,j,3)));
    for(const [key,o] of parts)if(!used.has(key)){discard(o);parts.delete(key)}
@@ -1215,7 +1217,7 @@ function wildlife(scene){
  const palette={snow:0xffffff,crystal:0xbdffff,sakura:0xffb5cd,volcano:0xff8125,spore:0xffec88,forest:0xfffb8b,coral:0xb3ffff,sky:0xfffabf};
  const wrap=(n,d)=>n-d*Math.floor(n/d)-d*.5;
  let ax=-9999,az=0,seaLevel=false;
- return (t,b,x,y,z,m,influence)=>{
+ return Object.assign((t,b,x,y,z,m,influence)=>{
   const power=m.power*influence;
   animalPaint.color.setRGB(1,1,1).lerp(m.stone,.73*power);
   animalPaint.emissive.copy(m.glow).multiplyScalar(.057*power);
@@ -1248,7 +1250,7 @@ function wildlife(scene){
     z+wrap(d-z+cos(t+i)*spin,86))
   }
   coords.needsUpdate=true
- }
+ },{grazer})
 }
 const horizon=`
 uniform float t,dusk,night,storm,curtain,bow,veil,fogfall,gloom,spell,ember,joy;
@@ -1621,7 +1623,7 @@ window.makeVista=function(canvas){
  const visitors=travelers(scene,ActorBatch,elevation,worlds);
  const residents=streetLife(scene,ActorBatch,elevation);
  const roam=encounters(scene,ActorBatch,elevation);
- const fauna=regionalWildlife(ActorBatch,scene,elevation,nearby);
+ const fauna=regionalWildlife(ActorBatch,scene,elevation,nearby),walls=solidWorld(nearby,elevation);
  // Use each recruit's own island look, with a fixed station on the moving deck.
  const stations=[[-1.6,5.62,-5.6,-.45],[1.42,5.62,-7.75,.7],[-1.5,2.06,-2,-1.2],
   [1.15,2.35,4.4,.4],[-1.15,2.35,4.4,-.55],[1.5,1.95,.85,1.25],
@@ -1680,10 +1682,10 @@ window.makeVista=function(canvas){
   ambient.intensity=c.dark?.28:.85;ambient.color.set(b.lampc);
   lantern.color.set(0xffd9a0);lantern.position.set(x,6.5,z);lantern.intensity=c.dark?70:120;
   hero.group.userData.tick(t,walking,gait,groundSpeed);
-  if(Play.swing)lastAngle=Play.attackAngle;else if(walking||Play.facing>Play.time)lastAngle=PI/2-dir;
+  if(Play.swing&&!(walking&&Play.swing>.6))lastAngle=Play.attackAngle;else if(walking||Play.facing>Play.time)lastAngle=PI/2-dir;
   const lift=jumpHeight();
   hero.group.visible=!eyes;boat.visible=plank.visible=wake.visible=false;
-  hero.group.position.set(x,lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.y=lastAngle;
+  hero.group.position.set(x,lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.set(0,lastAngle,0);
   Play.pose(t,theater);
   // From above and behind, over the tops of the walls: you see the room, not the stone.
   const P=max(.74,min(1.3,pitch+.45)),dist=30/zoom;
@@ -1691,6 +1693,7 @@ window.makeVista=function(canvas){
   else{cam.position.set(x-sin(yaw)*dist*cos(P),3+sin(P)*dist,z+cos(yaw)*dist*cos(P));cam.lookAt(x+sin(yaw)*3,2.5,z-cos(yaw)*3)}
   watch.value.y=-10000;focus.value.set(x,3,z);dusk.value=0;night.value=.4;wind.value=t;illustrate()
  }
+ render.facing=()=>new T.Vector3(0,0,1).applyQuaternion(hero.group.quaternion);
  render.stage=theater;render.folk=population;
  let lastAngle=PI,ratio=1,prev=0,frameCount=0,interval=0;
  function resize(){
@@ -1804,16 +1807,16 @@ window.makeVista=function(canvas){
   }
   const vessel=typeof Play!=='undefined'&&Play.ship,trip=vessel?.trip,sailing=vessel?.aboard&&!trip;
   wind.value=t;hero.group.userData.tick(t,walking&&!sailing,gait,groundSpeed);boat.userData.tick(t,walking);
-  if(play&&Play.swing)lastAngle=Play.attackAngle;else if(walking||dir===-PI/2||play&&Play.facing>Play.time)lastAngle=PI/2-dir;
+  if(play&&Play.swing&&!(walking&&Play.swing>.6))lastAngle=Play.attackAngle;else if(walking||dir===-PI/2||play&&Play.facing>Play.time)lastAngle=PI/2-dir;
   // At a high frontal camera angle the captain follows the viewer's gaze.
   // Rotate the skull and its fitted hat around the same neck joint.
   if(!walking&&hero.group.userData.bones){
    const front=max(0,cos(lastAngle+yaw));
    hero.group.userData.bones.head.rotation.x-=front*min(.21,max(0,pitch-.11)*.54)
   }
-  hero.group.visible=!!land&&!eyes;boat.visible=!land&&!eyes;
+  hero.group.visible=!!land&&!eyes&&!Play.copperflash?.active;boat.visible=!land&&!eyes;
   const lift=land&&typeof jumpHeight==='function'?jumpHeight():0;
-  hero.group.position.set(x,y+lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.y=lastAngle;
+  hero.group.position.set(x,y+lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.set(0,lastAngle,0);
   for(let j=0;j<2;j++){const f=walking?sin(gait+j*PI):0;hero.legs[j].rotation.x=f*.69+lift*(j?.15:-.2);hero.arms[j].rotation.x=-f*.52-lift*.26}
   const heave=sin(x*.086+z*.044+t*1.45)+.57*cos(x*.14-z*.094-t*1.93);
   boat.position.set(x,.16+heave*(.26+.23*wet),z);boat.rotation.set(.03*sin(t),lastAngle,.055*sin(1.5*t),'YXZ');
@@ -1910,11 +1913,12 @@ window.makeVista=function(canvas){
  render.landAt=p=>{
   const b=islandAt(p.x,p.y);if(!b)return;
   stream(p.x,p.y,true);
+  walls.work(b);
   const blocks=nearby.get(b).blocks.slice();
   if(b.type==='ridge')for(const [other,entry] of nearby){
    if(other!==b&&other.type==='ridge')for(const [u,v,r] of entry.blocks)blocks.push([u+other.x-b.x,v+other.y-b.y,r])
   }
-  const clear=(x,z)=>!blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<r*r);
+  const clear=(x,z)=>!blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<r*r)&&!walls.hit(b,x-b.x,z-b.y,1.4);
   if(clear(p.x,p.y))return;
   for(let d=3;d<max(b.w,b.h);d+=3)for(let j=0;j<36;j++){
    const x=p.x+sin(j*tau/36)*d,z=p.y+cos(j*tau/36)*d;
@@ -1933,12 +1937,24 @@ window.makeVista=function(canvas){
    })
   }
   if(hitBlock(b,entry))return true;
+  // Never hold on to somebody who is already inside something.
+  // Whoever is already too close to a wall may come away from it, but not go on through it.
+  for(const r of [1,.3])if(!walls.hit(b,player.x-b.x,player.y-b.y,r)){if(walls.hit(b,x-b.x,z-b.y,r))return true;break}
   if(b.type==='ridge')for(const [other,data] of nearby){
    if(other!==b&&other.type==='ridge'&&hitBlock(other,data))return true
   }
   return false
  };
- render.free=(x,z)=>{const b=islandAt(x,z),e=nearby.get(b);return !!e&&!e.blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<(r+1.5)**2)};
+ render.free=(x,z)=>{const b=islandAt(x,z),e=nearby.get(b);return !!e&&!e.blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<(r+1.5)**2)&&!walls.hit(b,x-b.x,z-b.y,1.8)};
+ // Everybody who stands or walks near you, as circles. Those who fly are left out.
+ render.bodies=()=>{
+  const out=[],here=islandAt(player.x,player.y);if(here)walls.work(here,4);
+  for(const g of residents.people())if(g.visible)out.push([g.position.x,g.position.z,1.1*g.scale.x]);
+  for(const [g,r] of fauna.bodies())out.push([g.position.x,g.position.z,r]);
+  if(animate.grazer.visible)out.push([animate.grazer.position.x,animate.grazer.position.z,6]);
+  return out
+ };
+ render.solid=(x,z,r,at)=>{const b=islandAt(x,z);return !!b&&walls.hit(b,x-b.x,z-b.y,r,at)};
  render.height=(x,z)=>groundAt(islandAt(x,z),x,z);
  render.legend=legend;render.sightings=legends.sites;
  render.quality=(mode)=>{

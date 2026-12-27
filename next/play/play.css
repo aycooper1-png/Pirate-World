@@ -45,3 +45,6 @@ dialog.log::backdrop{background:#02111ea8}
 .talking #pad,.talking #jump,.talking #tools,.talking #hit,.talking #act,.talking #sail,.talking #operate,.talking #voice,.talking #trial{display:none!important}
 .voyage #spot,.voyage #guests{display:none}
 .voyage.atlas #sail{display:none}
+/* Isolated Copperflash demo only. */
+#copper-action{position:absolute;bottom:calc(var(--bottom) + 12px);left:50%;transform:translateX(-50%);max-width:32vw;min-height:48px;padding:5px 12px;z-index:5;touch-action:none;color:#e4ffff;border-color:#ffd48c;background:linear-gradient(#397483,#163147);font-size:13px}
+.copper-pilot.atlas #copper-action,.copper-pilot.talking #copper-action,.copper-pilot #logb,.copper-pilot #mode{display:none!important}
