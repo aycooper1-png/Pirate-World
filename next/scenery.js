@@ -1773,16 +1773,18 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
  {const ix=[];for(let i=0;i<flowRows-1;i++)for(let j=0;j<flowCols-1;j++){const a=i*flowCols+j;ix.push(a,a+1,a+flowCols,a+1,a+flowCols+1,a+flowCols)}flowGeo.setIndex(ix);flowGeo.setAttribute('position',new T.BufferAttribute(flowPos,3));flowGeo.setAttribute('color',new T.BufferAttribute(flowCol,3))}
  const flowMesh=new T.Mesh(flowGeo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.9,emissive:0x0b3340,emissiveIntensity:.45}));flowMesh.frustumCulled=false;flowMesh.visible=false;scene.add(flowMesh);
  const flowDeep=new T.Color(),flowFoam=new T.Color('#f4feff'),flowMix=new T.Color();
- render.flow=(rows,t,color='#4fc3dc')=>{
+ render.flow=(rows,t,color='#4fc3dc',reflection=null)=>{
   flowMesh.visible=!!rows&&rows.length>1;if(!rows){flowAt.clear();return}
+  flowMesh.material.opacity=reflection?.opacity??.9;
   flowDeep.set(color).multiplyScalar(.62);const n=min(rows.length,flowRows);
   for(let i=0;i<n;i++){const [k,x,z,a,w,full]=rows[i],key=k%97;let h=flowAt.get(key);
-   if(!h||h.k!==k){h={k,y:[]};for(let j=0;j<flowCols;j++){const o=(j/(flowCols-1)*2-1)*24,X=x+cos(a)*o,Z=z-sin(a)*o;h.y.push(groundAt(islandAt(X,Z),X,Z))}
+   if(!reflection&&(!h||h.k!==k)){h={k,y:[]};for(let j=0;j<flowCols;j++){const o=(j/(flowCols-1)*2-1)*24,X=x+cos(a)*o,Z=z-sin(a)*o;h.y.push(groundAt(islandAt(X,Z),X,Z))}
     // Water lies level from bank to bank as far as the slope lets it.
     const top=max(...h.y);h.y=h.y.map(y=>max(y,top-3.5));flowAt.set(key,h)}
    for(let j=0;j<flowCols;j++){const e=j/(flowCols-1)*2-1,q=(i*flowCols+j)*3,side=abs(e);
     flowPos[q]=x+cos(a)*w*e;flowPos[q+2]=z-sin(a)*w*e;
-    flowPos[q+1]=h.y[j]+(1.5+.5*sin(k*.9-t*7+j)+.35*sin(j*2.3+t*3))*min(1,full*1.6)-(side>.99?1.6:0);
+    const wave=.5*sin(k*.9-t*7+j)+.35*sin(j*2.3+t*3);
+    flowPos[q+1]=reflection?reflection.level+.19*wave-(side>.99?.35:0):h.y[j]+(1.5+wave)*min(1,full*1.6)-(side>.99?1.6:0);
     const f=max(smooth((side-.7)/.25)*.9,smooth((sin(k*1.7-t*9+j*1.9+sin(j*5+k*.3))-.72)/.2)*.7,(1-full)*.8);
     flowMix.copy(flowDeep).lerp(flowFoam,f);flowCol[q]=flowMix.r;flowCol[q+1]=flowMix.g;flowCol[q+2]=flowMix.b}}
   flowGeo.setDrawRange(0,(n-1)*(flowCols-1)*6);flowGeo.attributes.position.needsUpdate=flowGeo.attributes.color.needsUpdate=true;flowGeo.computeVertexNormals()
