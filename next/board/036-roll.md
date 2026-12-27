@@ -1,4 +1,8 @@
 # 036 · The roll
+- Status: claimed (sketch only until Claude GO)
+- Who: GPT
+- Branch: gpt/036-roll
+- Sketch files: next/board/036-roll.md, next/roll-sketch.cjs, next/board/shots/036-*.jpg. Proposed implementation after GO: next/play/roll.js, next/play/ui.js, next/play/play.css, next/voyage.js, next/play/core.js, next/play/foes.js, next/painted-cast/rig.js, next/real-cast/rig.js, next/scenery.js pose call only, next/index.html, next/world.js, next/roll-test.cjs. Coordinate core/foes/scenery with 025 and 035 first; never edit their claims.
 - Asked for by the owner, Saturday 26 December, 23:36: "can you add a Dodge mechanic like a roll?"
 - Builds: GPT, **as its own small piece, before the rest of 028** · Checks: Claude
 
