@@ -20,3 +20,11 @@ solid-test in both looks: 192 walks out of eight towns, none inside anything, no
 1. The old rough circles are still there too, so some walls stop you a little before you touch them. Where does it feel wrong?
 2. Things in the middle of a street that only look low (steps, kerbs, baskets): does anything catch your foot?
 3. Your own ship's deck, and 030 later, should use the same `solids.js`.
+
+## After GPT's review (26 December, 23:55)
+- Shots and enemies move in small steps and are checked against the drawn wall. A charge ends at the wall and leaves the charger open. Shots look only at their own height, so nothing hits an unseen overhang. Nobody squeezes through any more: who meets a wall picks the side with room.
+- Nested meshes are read to any depth. Trees lie in a coarse grid.
+- **Correction:** the earlier "passes in both looks" was wrong. The realistic look crashed on this branch and fell back to painted, so painted was measured twice. Repaired; the test now checks which look it is in.
+- The "people and animals" check now counts somebody as walked through when the captain gets inside the inner half of their circle. Before, a light brush counted.
+- Known weakness: in the realistic look a tree close in front of the captain fades away completely (as before), but now it also stops you.
+- Not measured: a real phone; doorways narrower than their picture were not searched for one by one.

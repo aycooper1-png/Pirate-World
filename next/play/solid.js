@@ -28,8 +28,8 @@ P.parts.push({combat:true,tick(dt){
  // Enemies give way to each other, to walls and to the people who live here.
  for(const f of P.foes){
   if(f.state==='under'||P.airy.has(f.kind))continue;const r=size(f);
-  for(const o of P.foes)if(o!==f&&o.state!=='under'&&!P.airy.has(o.kind)){const dx=f.x-o.x,dz=f.z-o.z,d=Math.hypot(dx,dz)||1,k=r+size(o)-d;if(k>0){f.x+=dx/d*k*.3;f.z+=dz/d*k*.3}}
-  for(const [u,v,q] of list){const dx=f.x-u,dz=f.z-v,d=Math.hypot(dx,dz)||1,k=r*.7+q-d;if(k>0){f.x+=dx/d*k*.6;f.z+=dz/d*k*.6}}
+  for(const o of P.foes)if(o!==f&&o.state!=='under'&&!P.airy.has(o.kind)){const dx=f.x-o.x,dz=f.z-o.z,d=Math.hypot(dx,dz)||1,k=r+size(o)-d;if(k>0)P.move(f,dx/d*k*.3,dz/d*k*.3)}
+  for(const [u,v,q] of list){const dx=f.x-u,dz=f.z-v,d=Math.hypot(dx,dz)||1,k=r*.7+q-d;if(k>0)P.move(f,dx/d*k*.6,dz/d*k*.6)}
  }
 }});
 }
