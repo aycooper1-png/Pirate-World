@@ -36,7 +36,7 @@ P.seed=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(
 P.me=()=>P.cave?{x:P.cave.x,z:P.cave.z}:{x:player.x,z:player.y};
 P.put=(x,z)=>{P.vault=null;if(P.cave){P.cave.x=x;P.cave.z=z}else{player.x=x;player.y=z}};
 P.far=(x,z)=>{const m=P.me();return Math.hypot(m.x-x,m.z-z)};
-P.land=()=>P.cave?P.cave.b:islandAt(player.x,player.y);
+P.land=()=>P.cave?P.cave.b:(P.footAt||islandAt)(player.x,player.y);
 P.ground=(x,z)=>P.cave?0:Math.max(0,vista?.height?vista.height(x,z):0);
 P.turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 P.pick=(list,r=Math.random)=>list[Math.floor(r()*list.length)];

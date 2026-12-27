@@ -317,12 +317,12 @@ function paintChannels(c,b,color){
  c.restore()
 }
 // Signed distance along a radial line to the shared 100-segment coastline.
-function coastDistance(b,x,z){
+function coastDistance(b,x,z,outerOnly=false){
  const i=Math.floor(((Math.atan2(z/b.h,x/b.w)/TAU+1)%1)*100)%100;
  const [u,v]=b.points[i],[m,n]=b.points[(i+1)%100];
  const f=(x*(n-v)-z*(m-u))/(u*n-v*m);
  let d=f>.00001?Math.hypot(x,z)*(1/f-1):Math.min(b.w,b.h);
- if(b.channels)for(const r of b.channels)d=Math.min(d,riverDistance(b,r,x,z));
+ if(!outerOnly&&b.channels)for(const r of b.channels)d=Math.min(d,riverDistance(b,r,x,z));
  return d
 }
 // Architectural influences are references for fictional societies. Individual

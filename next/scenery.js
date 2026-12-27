@@ -1628,7 +1628,9 @@ window.makeVista=function(canvas){
   const play=typeof Play!=='undefined'&&Play.on;
   if(play&&Play.cave&&theater.below)return under(time,yaw,pitch,eyes);
   if(resting){for(const o of resting)o.visible=true;resting=null;scene.background=null;lantern.color.set(0xffc681)}
-  const x=player.x,z=player.y,t=time/1000,y=groundAt(land,x,z);
+  const x=player.x,z=player.y,t=time/1000;
+  const wading=land&&Play.wade?.(x,z);
+  const y=wading?-min(1.85,.2-coastDistance(land,x-land.x,z-land.y)*.24):groundAt(land,x,z);
 
   // Six-minute solar cycle and a coast-to-offshore blend of the nearest front.
   const {weather,strength:k,offshore,coast}=land?{weather:land.weather,strength:1}:climateAt(x,z);
@@ -1746,10 +1748,11 @@ window.makeVista=function(canvas){
     }else{hero.group.position.copy(helmPos);hero.group.quaternion.copy(boat.quaternion)}
    }
   }
-  const dist=onDeck?max(18,(24+31*onDeck)/zoom):land?max(12,20.5/zoom):42/zoom,dy=land?5.5+lift*(eyes?1:.32):9;
-  wake.visible=walking&&!land;
+  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?max(12,20.5/zoom):42/zoom,dy=land?5.5+lift*(eyes?1:.32):9;
+  wake.visible=walking&&(!land||!!wading);
   if(wake.visible){
-   wake.position.set(x,0,z);wake.rotation.y=lastAngle;
+   wake.material.size=wading?.16:.56;wake.material.opacity=wading?.58:.82;
+   wake.scale.setScalar(wading?.22:1);wake.position.set(x,wading?.2:0,z);wake.rotation.y=lastAngle;
    const p=wakeGeo.attributes.position;
    for(let i=0;i<120;i++){
     const f=(foam[i*3+2]+t*1.3)%1;
@@ -1767,7 +1770,7 @@ window.makeVista=function(canvas){
    cam.lookAt(x,y+dy+(land?min(dist*.135,dist*.42-5.1):dist*.173),z)
   }
   if(onDeck){
-   const high=pitch+.26*onDeck,side=12*onDeck/zoom;
+   const high=pitch+.26*onDeck,side=8*onDeck/zoom;
    const hx=hero.group.position.x,hz=hero.group.position.z,hy=hero.group.position.y+5.4;
    if(eyes){
     cam.position.set(hx,hy,hz);cam.lookAt(hx+sin(yaw),hy+Math.tan(.28-pitch),hz-cos(yaw))

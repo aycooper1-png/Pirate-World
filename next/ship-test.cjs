@@ -10,7 +10,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    window.requestAnimationFrame=()=>0;localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',reached:{Petalwind:1}}))
   });
   await p.goto('http://localhost:8765/?look='+look);
-  const shot=async n=>{if(process.env.SHOTS)await p.screenshot({path:'board/shots/022-'+look+'-rough-'+n+'.jpg',quality:88})};
+  const shot=async n=>{if(process.env.SHOTS==='closer'&&n==='helm')await p.screenshot({path:'board/shots/022-'+look+'-closer.jpg',quality:88});
+   if(process.env.SHOTS==='rough')await p.screenshot({path:'board/shots/022-'+look+'-rough-'+n+'.jpg',quality:88})};
   const tap=async()=>{const r=await p.locator('#act').boundingBox();assert.ok(r);await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2)};
   console.log(look,await p.evaluate(()=>{
    let t=12000;
@@ -34,6 +35,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   });
   assert.match(label,/anchor/i);await tap();
   assert.ok(await p.evaluate(()=>{advance(105);return !Play.ship.aboard&&!!Play.land()}));
+  assert.equal(await p.evaluate(()=>{
+   const q=Play.tale.current;
+   q.step={sea:1};Play.goal={text:'Buoy',x:player.x+200,z:player.y+800};
+   Play.time+=.2;Play.ui.tick(0);
+   return $('aim').querySelector('span').firstChild.textContent
+  }),'Your ship');
   assert.deepEqual(errors,[]);console.log('touch up, steering and down passed');await p.close()
  }
  }finally{await b.close()}

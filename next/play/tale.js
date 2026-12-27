@@ -190,7 +190,11 @@ S.wait=(s,c)=>{let t=s.time||2;return {goal:{text:s.text||''},tick(dt){t-=dt;if(
 S.hour=(s,c)=>({tick(){P.fade(()=>{P.hour=s.to==='free'?null:s.to;c.next()},s.lines||(s.text?[s.text]:null))}});
 S.give=(s,c)=>{const p=c.person(s.who);return {goal:{text:s.text||'Bring '+s.coins+' coins to '+p.name,x:p.x,z:p.z},tick(){P.settle(p,c.b);this.goal.x=p.x;this.goal.z=p.z;if(near(p,11))offer('Give '+s.coins+' coins',()=>{if(P.save.coins<s.coins){P.ui.note('You have '+P.save.coins+'. '+(s.poor||'Wild things, wrecks and errands pay.'));if(s.kind)c.say([].concat(s.kind),c.next,s.who);return}P.coins(-s.coins);c.next()},-1)}}};
 S.sail=(s,c)=>{// Out on the water: buoys, a wreck, a drifting thing.
- const ps=[].concat(s.to).map(a=>({...P.at(a,c.b)})),full=s.time&&Math.max(s.time,ps.reduce((q,p,i)=>i?q+Math.hypot(p.x-ps[i-1].x,p.z-ps[i-1].z)/150:0,12));let i=0,t=full;
+ // A marked harbour course uses offsets from the pier, so the timed
+ // legs stay on the water and the finish brings the crew back to town.
+ const ps=s.course?s.course.map(([x,d])=>({x:c.b.x+c.b.port.x+x,z:c.b.y+c.b.port.shore+c.b.port.sign*d})):
+  [].concat(s.to).map(a=>({...P.at(a,c.b)}));
+ const full=s.time&&Math.max(s.time,ps.reduce((q,p,i)=>i?q+Math.hypot(p.x-ps[i-1].x,p.z-ps[i-1].z)/150:0,12));let i=0,t=full;
  return {sea:1,goal:{text:s.text},tick(dt){const p=ps[i];this.goal.x=p.x;this.goal.z=p.z;this.goal.count=(ps.length>1?i+' of '+ps.length:'')+(t&&i?' · '+Math.ceil(t)+' s':'');if(t&&i){t-=dt;if(t<=0){i=0;t=full;P.ui.note(s.late||'Too slow. From the first buoy again.')}}if(near(p,34)&&!P.land()){P.sound('note',i);if(s.each?.[i])P.ui.note(s.each[i]);if(++i===ps.length)c.next()}},
   draw(l){if(i<ps.length){const p=ps[i];l.push({id:'buoy'+i,kind:s.prop||'buoy',tint:s.tint||'#e8584a',tint2:s.tint2,x:p.x,z:p.z,y:0,size:s.size||1.5,rot:P.time*.2});l.push({id:'buoyb'+i,kind:'beam',x:p.x,z:p.z,y:0,size:3})}}}
 };
