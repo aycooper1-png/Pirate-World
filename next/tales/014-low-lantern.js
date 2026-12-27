@@ -5,6 +5,7 @@ rumour:'They light four hundred lamps there every evening. Nobody will say what 
 people:{
  wick:{name:'Mother Wick',role:'lamplighter, blind',at:'town+22+12',look:{coat:'#5a4632',hair:'#e8e2da',style:7,seed:9},idle:['You smell of salt and worry. Sit down.'],tie:'I still light them. It likes to know where we are. So do I.',loose:'He walked to the end of the pier and kept going. Didn’t splash.'},
  boy:{name:'Finn',role:'carries the oil',at:'windmill+20+24',size:.78,look:{coat:'#7c8f5a',hair:'#8f4a24',style:4,seed:31},idle:['Four hundred and one. I counted a lamp that wasn’t there.'],after:'He waved at me. I waved back. Was that wrong?'}},
+opening:{do:'go',at:'town+34+28',prop:'lamp',tint:'#ffd98a',text:'Step into the lamplight before the fog catches up'},
 steps:[
  {do:'talk',who:'wick',text:'Go to the woman with the taper',lines:['Is that a stranger? Stand in the light so it can see you’re a person. There.','I’m blind, and I light the lamps. People think that’s a joke. But I’m the only one here who never saw it, you see. So I’m the only one who’ll go near.','Five have gone out, down the mill road. That’s never the wind.']},
  {do:'order',near:['town-60+60','windmill+60+60','windmill-40+90','harp+50+40','harp-30+70'],names:['the first lamp','the second lamp','the third lamp','the fourth lamp','the last lamp'],prop:'beacon',lit:'lit',verb:'Light',text:'Light the five lamps along the mill road, in order',clue:'From the town outwards',foe:'slack'},

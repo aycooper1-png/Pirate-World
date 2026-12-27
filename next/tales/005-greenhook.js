@@ -4,6 +4,7 @@ rumour:'A ferrywoman there sells the truth, one day late.',
 people:{
  dewi:{name:'Dewi',role:'ferrywoman',at:'town+24+16',look:{coat:'#3e6b4f',hair:'#d0c8c0',style:11,seed:71},idle:['It rained yesterday. …See? Never wrong.'],tie:'You left in a hurry, last time. I’ll tell you about it tomorrow.',loose:'I said something today that hasn’t happened yet. I had to go and lie down.'},
  rafi:{name:'Rafi',role:'smuggler, lost',at:'wild2',look:{coat:'#a5632f',hair:'#241c1a',seed:15},idle:['I know exactly where I am. I’m here.'],after:'Turns out I live two trees from where I was lost.'}},
+opening:{do:'use',at:'town+10+24',prop:'sign',text:'A ferry ticket has your name on it',label:'Check the date · tomorrow'},
 steps:[
  {do:'talk',who:'dewi',text:'Ask the ferrywoman the way',lines:['You want the Lost Colonnade. You wanted it yesterday, too. You didn’t find it.','I only know things a day late. It’s the water here. It keeps yesterday. I can tell anyone exactly where they went wrong.','Yesterday a man called Rafi went in among the roots, running. That’s all I’ve got on Rafi.']},
  {do:'go',at:'wild2',text:'Look for the man who ran. Don’t run',r:14},

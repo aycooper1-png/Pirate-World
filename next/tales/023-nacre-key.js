@@ -3,6 +3,7 @@ rule:{say:'An oyster makes a pearl from what hurts it. So does he.',tone:'#f6eef
 rumour:'One man lives there. He’ll swap you a pearl for something you’re sorry about.',
 people:{
  perl:{name:'Halvard',role:'pearl maker',at:'nautilus+20+16',look:{coat:'#7d8fa6',hair:'#cfcac2',style:9,seed:93},idle:['Sit. There’s only one chair. You have it.'],tie:'I’m still sorry. But it’s got a shine on it.',loose:'I rowed over and told him. He’d forgotten! He’d forgotten the whole *thing*! …I could have been having dinners.'}},
+opening:{do:'listen',at:'nautilus',range:26,prop:'shell',sound:'tap',text:'Trace the sobbing along the tide line',label:'Hold the shell to your ear'},
 steps:[
  {do:'talk',who:'perl',text:'There’s one house, and one man',lines:['You’ll have come for a pearl. They all do. It’s easy. You think of something you’re sorry for. You turn it over, and over. After about a year it stops cutting.','Try it. I’ll row you nothing, there’s no need of a boat. Just sit by the water.']},
  {do:'still',at:'shore1',time:9,text:'Sit by the water, and think of something you’re sorry for',shout:'(It’s all right. Nobody else can hear.)'},

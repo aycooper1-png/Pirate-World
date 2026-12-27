@@ -4,6 +4,7 @@ rumour:'A river runs uphill there, and tastes of when you were six.',
 people:{
  ines:{name:'Inês',role:'runs the river festival',at:'falls+24+34',look:{coat:'#e0563f',hair:'#2a1a1c',style:6,seed:29},idle:['Race you to the top! …You’re no fun.'],tie:'Sundays only. One cup each. I’m the one with the cup.',loose:'It goes downhill now. We’ve had to learn to swim the other way.'},
  abel:{name:'Old Abel',role:'has a full bucket',at:'nautilus+20+20',look:{coat:'#6b7f8c',hair:'#e3ddd6',seed:44},idle:['Seven years old, today. All day. Lovely.'],after:'I’m seventy-three. I looked it up. My knees could have told me.'}},
+opening:{do:'chase',at:'falls+30+44',what:'fish',v:34,range:48,tint:'#ffb64b',text:'Catch the crown before it swims away',each:['A gold fish with a little velvet strap under its chin.']},
 steps:[
  {do:'talk',who:'ines',text:'Join the festival',lines:['You’re just in time! River goes up, we go up after it, first to the top gets crowned with a fish. It’s an honour. It’s a small fish.','Jump! You’ll see. Everything’s a bit lighter here. Watch out for my cousin, he cheats.']},
  {do:'race',at:'town+30+40',gates:7,gap:52,time:32,prop:'flag',tint:'#ffd257',rival:{seed:29,coat:'#2f8a5a',hair:'#1b1414'},text:'Beat Inês’s cousin up the river',shout:'Long jumps! He never jumps!',late:'He won. He’s wearing the fish. Again!'},
