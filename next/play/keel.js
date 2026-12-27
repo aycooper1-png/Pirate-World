@@ -23,9 +23,10 @@ K.grow=(k,n=1,pause=2.5)=>{
 };
 K.page=()=>{const l=Object.keys(sides).filter(k=>K.depth(k));return l.length?'<h4>Keel</h4>'+l.map(k=>'<p><b>'+sides[k].name+'</b> '+'❘'.repeat(K.depth(k))+'<br><span class="dim">'+sides[k].of+'</span></p>').join(''):''};
 const pay=n=>{if(P.cutlassBalance<n)return false;P.cutlassBalance-=n;P.cutlassBalanceUntil=P.time+1.2;return true};
+const surface=()=>P.cave?.plan?.boarding?'deck':P.cave?'cave':'land';
 const foot=()=>!!(P.cave||P.land())&&(!P.ship?.aboard||!!P.cave?.plan?.boarding)&&!P.ship?.trip&&!P.ride&&!P.knockFlight&&!P.knockPerch;
 // ---- Listening
-let ear=null,earAt=-9,thick=0;
+let ear=null,thick=0;
 const roll=P.rollEvade;if(roll)P.rollEvade=(...a)=>{const y=roll(...a);if(y)K.grow('listen',1);return y};
 K.slow=()=>thick>0?[1,.72,.5,.38][K.depth('listen')]:1;
 // ---- Holding, Letting be
@@ -36,7 +37,7 @@ const block=P.cutlassBlock;if(block)P.cutlassBlock=(n,from,air)=>{
  // The guard gave way. Whoever has keel doesn't.
  // Only a guard that really broke counts: a blow from behind, or one that can't be blocked, hurts as ever.
  const d=K.depth('hold');if(guarding&&!P.cutlassGuard?.()&&from&&!air&&d&&foot()&&!walking&&P.time-held>[0,14,9,6][d]){
-  held=P.time;P.cutlassBalance=Math.max(6,before*.3);P.cutlassBalanceUntil=P.time+1.2;const m=P.me(),y0=P.ground(m.x,m.z);quake={x:m.x,z:m.z,t:P.time,r:12+5*d};
+  held=P.time;P.cutlassBalance=Math.max(6,before*.3);P.cutlassBalanceUntil=P.time+1.2;const m=P.me(),y0=P.ground(m.x,m.z);quake={x:m.x,z:m.z,t:P.time,r:12+5*d,floor:surface()};
   P.sound('crack');P.sound('breaker');P.shake=1+.3*d;vista.stage.burst(m.x,y0+.6,m.z,26,'#cbb9a0',13,8,.9);
   for(const f of P.foes)if(P.far(f.x,f.z)<quake.r&&!f.boss){f.state='rest';f.wind=0;f.t=Math.max(f.t||0,.9+.3*d);f.open=Math.max(f.open||0,.6)}
   if(from?.boss){from.open=Math.max(from.open||0,.5);from.dodged=true}P.ui.note('It went through you, into the ground.',1500);return true}
@@ -68,7 +69,7 @@ function press(){
  if(!near.length)return;
  if(!d){// not yet: but standing there and looking is how it begins
   if(near.some(f=>f.boss||f.max>=5)||near.length>1)K.grow('press',1,8);return}
- if(!pay(26))return;rested=P.time+[0,9,7,5][d];ring={x:m.x,z:m.z,t:P.time,r:20+7*d};P.sound('roar');P.shake=.7+.25*d;let gone=0;
+ if(!pay(26))return;rested=P.time+[0,9,7,5][d];ring={x:m.x,z:m.z,t:P.time,r:20+7*d,floor:surface()};P.sound('roar');P.shake=.7+.25*d;let gone=0;
  for(const f of near){
   if(f.boss){if(d>1){f.state='rest';f.wind=0;f.t=Math.max(f.t||0,.5+.35*d);f.open=Math.max(f.open||0,.4+.2*d)}continue}
   if(!K.reason(f)){f.fear=3.2;f.wind=0;gone++}else{f.state='rest';f.wind=0;f.t=Math.max(f.t||0,.55+.3*d)}
@@ -79,13 +80,23 @@ P.parts.push({combat:true,tick(dt){
  if(!P.on)return;const d=K.depth('listen'),m=P.me();thick=Math.max(0,thick-dt);
  // The one who strikes next. Everything else goes quiet.
  let next=null,best=.42;if(foot())for(const f of P.foes)if(f.wind>best&&f.state==='wind'&&P.far(f.x,f.z)<30){best=f.wind;next=f}
- if(next&&next!==ear&&d){earAt=P.time;thick=.16+.07*d;P.sound('tap')}ear=d?next:null;
+ if(next&&next!==ear&&d){thick=.16+.07*d;P.sound('tap')}ear=d?next:null;
  const g=P.cutlassGuard?.()&&foot()&&!walking&&P.time>rested;still=g?still+dt:0;if(still>.95){still=-9;press()}if(!g)still=0;
 },draw(l,t){
  if(!P.on)return;const d=K.depth('listen'),m=P.me();
- if(ear&&P.foes.includes(ear)){const k=ear.wind;l.push({id:'keel-ear',kind:'mark',x:ear.x,z:ear.z,size:3.2+4*(1-k),fill:.1,tint:'#eaf6ff'})}
+ if(ear&&P.foes.includes(ear)){
+  l.push({id:'keel-ear',kind:'keel-listen',x:ear.x,z:ear.z,
+   rot:Math.atan2(m.x-ear.x,m.z-ear.z),span:Math.max(2.65,3.05*ear.size),phase:ear.wind})
+ }
  if(d>2&&foot())P.foes.forEach((f,i)=>{if((f.asleep||f.state==='under'||f.hidden)&&P.far(f.x,f.z)<70)l.push({id:'keel-far'+f.id,kind:'mark',x:f.x,z:f.z,size:2.2+.3*Math.sin(t*3+i),fill:.05,tint:'#cfe6ff'})});
- for(const [id,q,c,v] of [['keel-quake',quake,'#e8cf9a',.7],['keel-press',ring,'#f4efe2',.85]])if(q&&P.time-q.t<v){const u=(P.time-q.t)/v;l.push({id,kind:'mark',x:q.x,z:q.z,size:2+q.r*(1-(1-u)**3),fill:0,tint:c})}
- if(still>.25&&P.foes.length&&K.depth('press'))l.push({id:'keel-still',kind:'mark',x:m.x,z:m.z,size:7-4*Math.min(1,still/.95),fill:.08,tint:'#f4efe2'})
+ const floor=surface();
+ for(const [id,q,kind,life] of [['keel-quake',quake,'keel-crack',.7],['keel-press',ring,'keel-front',.85]]){
+  const age=q?P.time-q.t:Infinity;
+  if(age>=0&&age<life&&q.floor===floor&&P.far(q.x,q.z)<95)
+   l.push({id,kind,x:q.x,z:q.z,radius:q.r,phase:age/life,floor})
+ }
+ if(still>.25&&P.foes.length&&K.depth('press'))
+  l.push({id:'keel-still',kind:'keel-inhale',x:m.x,z:m.z,radius:6.7,phase:Math.min(1,still/.95),floor})
+
 }});
 }
