@@ -37,6 +37,18 @@ P.spawn=(kind,x,z,o={})=>{
 };
 P.clearFoes=who=>{P.foes=P.foes.filter(f=>who&&f.group!==who)};
 const damage=()=>(1+P.save.gear.blade*.5)*(P.worn('anchor')?1.7:1)*(P.worn('shadow')?.7:1)*(P.has('cass')?1.15:1);
+// Read the timing at the press, before the blade's travel time. Only a
+// deliberate stroke gets the opening, never a companion or an echo.
+const runs={charge:[88,.75],pounce:[70,.42],swoop:[78,.42]};
+const radius=f=>4+f.size*1.6;
+const opening=f=>f.state==='rest'?f.open>0:
+ f.attack==='drain'?f.sip>.45:
+ f.state==='wind'&&['rush','guard','shy','split'].includes(f.attack)&&f.wind>=.58;
+function evade(){
+ const m=P.me();
+ P.sound('evade');
+ vista.stage.burst(m.x,P.ground(m.x,m.z)+.8,m.z,18,'#53ffdb',12,3,.42)
+}
 P.strike=()=>{
  if(P.busy()||atlas)return;
  if(!P.land()){P.sea.fire();return}
@@ -53,25 +65,33 @@ P.strike=()=>{
  if(best&&bd>5&&bd<13)P.shove(Math.cos(dir)*3,Math.sin(dir)*3);
  const start=P.me();
  vista.stage.slash(start.x,start.z,face,heavy?'#ffe9a0':'#e2fbff',heavy?1.25:1,3+jumpHeight());
- const blows=()=>{
+ const ready=new Set(P.foes.filter(opening));
+ const blows=(first=false)=>{
   for(const f of P.foes.slice()){
    if(f.state==='under')continue;
    const a=P.me(),d=Math.hypot(f.x-a.x,f.z-a.z)-f.size*.8;if(d>(heavy?11:9.4))continue;
    if(d>3&&Math.abs(P.turn(face,Math.atan2(f.x-a.x,f.z-a.z)))>1.35)continue;
-   P.wound(f,damage()*(heavy?1.6:1),heavy)
+   P.wound(f,damage()*(heavy?1.6:1),heavy,first&&ready.has(f))
   }
   for(const p of P.parts)p.struck?.(m,face)
  };
- setTimeout(blows,70);if(P.worn('echo'))setTimeout(()=>{if(P.busy())return;const a=P.me();vista.stage.slash(a.x,a.z,face,'#c9a8ff',1,3);blows()},330)
+ setTimeout(()=>blows(true),70);if(P.worn('echo'))setTimeout(()=>{if(P.busy())return;const a=P.me();vista.stage.slash(a.x,a.z,face,'#c9a8ff',1,3);blows()},330)
 };
-P.wound=(f,d,heavy)=>{
+P.wound=(f,d,heavy,timed=false)=>{
  if(f.hp<=0||f.safe>0)return;
  const m=P.me(),front=Math.abs(P.turn(f.rot,Math.atan2(m.x-f.x,m.z-f.z)))<1.1;
- if(f.ai==='guard'&&front&&f.state!=='rest'&&f.wind<=0&&!heavy&&!(f.guarded>1)){
+ if((f.attack||f.ai)==='guard'&&front&&f.state!=='rest'&&f.wind<=0&&!heavy&&!(f.guarded>1)){
   f.guarded=(f.guarded||0)+1;P.sound('tap');vista.stage.burst(f.x,P.ground(f.x,f.z)+3.5,f.z,5,'#fff3b0',5,5,.35);
   if(!P.save.shown.guard){P.save.shown.guard=1;P.ui.note('Blocked. Every third blow breaks a guard, or strike right after they do.')}return
  }
- f.guarded=0;f.idle=0;f.sip=Math.max(0,(f.sip||0)-.7);f.hp-=d;f.hurt=1;f.safe=.12;P.calm=0;P.sound('hit');P.shake=Math.max(P.shake,heavy?.5:.25);
+ if(timed){
+  d*=1.5;f.open=0;
+  if(!f.boss&&f.state==='wind'){f.state='rest';f.t=.65;f.wind=0}
+  if(f.attack==='drain')f.sip=0;
+  vista.stage.slash(m.x,m.z,P.attackAngle,'#fff082',1.35,1.6+jumpHeight());
+  vista.stage.burst(f.x,P.ground(f.x,f.z)+3,f.z,19,'#fffbc6',15,13,.54)
+ }
+ f.guarded=0;f.idle=0;f.sip=Math.max(0,(f.sip||0)-.7);f.hp-=d;f.hurt=1;f.safe=.12;P.calm=0;P.sound(timed?'counter':'hit');P.shake=Math.max(P.shake,heavy?.5:.25);
  vista.stage.burst(f.x,P.ground(f.x,f.z)+2.6*f.size,f.z,heavy?12:7,f.spark||'#ffe1b0',8,7,.5);
  if(!f.boss&&!['slam'].includes(f.ai)){const a=Math.atan2(f.x-m.x,f.z-m.z),k=heavy?9:4,x=f.x+Math.sin(a)*k,z=f.z+Math.cos(a)*k;if(P.cave?!P.cave.solid(x,z):islandAt(x,z)===P.land()){f.x=x;f.z=z}if(heavy&&f.wind>0){f.wind=0;f.state='rest';f.t=.7}}
  if(f.hp<=0){
@@ -83,7 +103,12 @@ P.wound=(f,d,heavy)=>{
 };
 const seesMe=f=>{const m=P.me(),a=Math.atan2(f.x-m.x,-(f.z-m.z));return Math.abs(P.turn(yaw,a))<.72&&P.far(f.x,f.z)<110};
 P.shot=(x,z,tx,tz,o={})=>{const d=Math.hypot(tx-x,tz-z)||1,v=o.v||38;P.shots.push({id:'s'+(++n),x,z,vx:(tx-x)/d*v,vz:(tz-z)/d*v,t:o.t||2.2,d:o.d||1,tint:o.tint||'#ffb14a',y:o.y||3,r:o.r||2.6,kind:o.kind||'spit'})};
-const land=(f,d,r)=>{if(P.far(f.x,f.z)<r)P.hurt(f.d||d,(f.name||f.k.man?'You were struck down.':'Teeth and claws.'),{from:f})};
+function land(f,d,r,minHeight=1.2){
+ if(f.dodged||P.far(f.x,f.z)>=r)return;
+ // One pass, one outcome. A landing inside the tail of the same dash is safe.
+ if(jumpHeight()>minHeight){f.dodged=true;evade();return}
+ return P.hurt(f.d||d,f.name||f.k.man?'You were struck down.':'Teeth and claws.',{from:f})
+}
 P.parts.push({slow:1,tick(dt){
  const m=P.me(),b=P.land(),hiding=P.worn('shadow')&&!walking&&P.calm>.8;
  P.foes=P.foes.filter(f=>{if(P.far(f.x,f.z)<260)return true;if(f.stay)return true;f.lost=1;return false});
@@ -102,25 +127,32 @@ P.parts.push({slow:1,tick(dt){
   if(P.cave&&P.cave.solid(f.x,f.z)){const c=P.cave.rooms.slice().sort((a,b)=>Math.hypot(a.x-f.x,a.z-f.z)-Math.hypot(b.x-f.x,b.z-f.z))[0],l=Math.hypot(c.x-f.x,c.z-f.z)||1;f.x+=(c.x-f.x)/l*30*dt;f.z+=(c.z-f.z)/l*30*dt}
   let ai=f.ai;if(f.ways){const i=Math.min(f.ways.length-1,Math.floor((1-f.hp/f.max)*f.ways.length));ai=f.ways[i];if(f.phase!==i){if(f.phase!=null){P.sound('roar');P.shake=1.2;f.state='rest';f.t=1;f.wind=0;if(f.call){for(let j=0;j<f.call[1];j++)P.spawn(f.call[0],f.x+12*Math.sin(j*2.1),f.z+12*Math.cos(j*2.1),{group:f.group})}}f.phase=i}}
   f.idle=(f.idle||0)+dt;if(ai==='shoot'&&f.idle>9)ai='rush';// someone you can't get at comes to you
+  if(f.state==='wind'&&f.attack)ai=f.attack;
+  f.attack=ai;f.open=Math.max(0,(f.open||0)-dt);
+  const lesson=f.kind==='wasp'&&f.group==='step'&&b?.name==='Petalwind';
   const hurt=k.d+(f.boss?.5:0),reach=(k.ai==='shoot'?8:k.r)+f.size*1.2;
   // Never more than two at you at once, and only one of them from afar.
-  const windUp=()=>{if(!f.boss){const busy=P.foes.filter(o=>o!==f&&(o.state==='wind'||o.state==='dash'));if(busy.length>1||ai==='shoot'&&busy.some(o=>o.ai==='shoot')){f.t=.4+Math.random()*.6;return}}f.state='wind';f.wind=.001;f.w=k.w*(f.boss?.9:1)*(P.has('sanna')?1.2:1);if(d<60)P.sound('warn')};
+  const windUp=()=>{if(!f.boss){const busy=P.foes.filter(o=>o!==f&&(o.state==='wind'||o.state==='dash'));if(busy.length>1||ai==='shoot'&&busy.some(o=>o.ai==='shoot')){f.t=.4+Math.random()*.6;return}}f.dodged=false;f.open=0;f.state='wind';f.wind=.001;f.w=(lesson?.88:k.w)*(f.boss?.9:1)*(P.has('sanna')?1.2:1);if(d<60)P.sound('warn')};
   if(f.state==='wind'){
    f.wind=Math.min(1,f.wind+dt/f.w);
-   if(ai!=='charge'&&ai!=='pounce'||f.wind<.6)f.rot+=P.turn(f.rot,to)*Math.min(1,dt*(ai==='slam'?2:6));
+   if(!runs[ai]||f.wind<.6)f.rot+=P.turn(f.rot,to)*Math.min(1,dt*(ai==='slam'?2:6));
    if(f.wind>=1){
     f.state='rest';f.t=k.s*(f.boss?.8:1);f.wind=0;f.swing=1;
-    if(ai==='charge'||ai==='pounce'||ai==='swoop'){f.state='dash';f.t=ai==='charge'?.75:.42;f.dash=f.rot;f.v=ai==='charge'?88:ai==='swoop'?78:70}
-    else if(ai==='slam'){P.shake=Math.max(P.shake,.9);P.sound('crack');vista.stage.burst(f.x,P.ground(f.x,f.z)+.6,f.z,18,'#cbb9a0',16,5,.5);if(jumpHeight()<1)land(f,hurt,slamR(f))}
-    else if(ai==='shoot'){const c=f.boss?3:1;for(let i=0;i<c;i++){const a=to+(i-(c-1)/2)*.32;P.shot(f.x,f.z,f.x+Math.sin(a)*20,f.z+Math.cos(a)*20,{tint:k.shot||'#ffb14a',d:hurt})}P.sound('swing')}
-    else if(ai==='burst'){P.sound('splash');vista.stage.burst(f.x,P.ground(f.x,f.z)+2,f.z,26,'#d9a8e8',11,6,1);if(P.far(f.x,f.z)<12){P.hurt(hurt,'Spores.',{from:f});P.slow=2}}
+    if(runs[ai]){f.state='dash';[f.v,f.t]=runs[ai];f.dash=f.rot}
+    else if(['slam','burst','lurk','shoot'].includes(ai))f.open=.42;
+    if(runs[ai])continue;
+    if(ai==='slam'){P.shake=Math.max(P.shake,.9);P.sound('crack');vista.stage.burst(f.x,P.ground(f.x,f.z)+.6,f.z,18,'#cbb9a0',16,5,.5);land(f,hurt,slamR(f),1)}
+    else if(ai==='shoot'){const c=f.boss?3:1;for(let i=0;i<c;i++){const a=f.rot+(i-(c-1)/2)*.32;P.shot(f.x,f.z,f.x+Math.sin(a)*20,f.z+Math.cos(a)*20,{tint:k.shot||'#ffb14a',d:hurt})}P.sound('swing')}
+    else if(ai==='burst'){P.sound('splash');vista.stage.burst(f.x,P.ground(f.x,f.z)+2,f.z,26,'#d9a8e8',11,6,1);if(land(f,hurt,12))P.slow=2}
     else land(f,hurt,reach+2.5);
    }continue
   }
   if(f.state==='dash'){f.x+=Math.sin(f.dash)*f.v*dt;f.z+=Math.cos(f.dash)*f.v*dt;f.move=1;f.swing=1;
    if(P.cave?.solid(f.x,f.z)){f.x-=Math.sin(f.dash)*f.v*dt*1.5;f.z-=Math.cos(f.dash)*f.v*dt*1.5;f.t=0;f.state='rest';f.t=1.6;P.sound('crack');continue}
-   if(P.far(f.x,f.z)<4+f.size*1.6)land(f,hurt,99);if(f.t<=0){f.state='rest';f.t=k.s}continue}
-  if(f.state==='rest'){if(ai==='swoop'){f.x+=Math.sin(f.rot)*v*.5*dt;f.z+=Math.cos(f.rot)*v*.5*dt}if(f.t<=0)f.state=ai==='lurk'?'under':'come';continue}
+   land(f,hurt,radius(f));
+   // A missed dive flares its wings within reach instead of drifting away.
+   if(f.t<=0||(ai==='swoop'&&f.dodged)){f.state='rest';f.t=k.s;f.open=lesson?.68:.42}continue}
+  if(f.state==='rest'){if(ai==='swoop'&&!f.dodged){f.x+=Math.sin(f.rot)*v*.5*dt;f.z+=Math.cos(f.rot)*v*.5*dt}if(f.t<=0)f.state=ai==='lurk'?'under':'come';continue}
   if(f.state==='under'){
    f.hidden=true;if(d>9)go(to,v);if(f.t<-1.2&&d<13||f.t<-6){f.hidden=false;windUp()}else if(d<40&&Math.random()<dt*6)vista.stage.burst(f.x,P.ground(f.x,f.z)+.5,f.z,3,'#c9a878',4,4,.4);continue
   }
@@ -134,17 +166,35 @@ P.parts.push({slow:1,tick(dt){
   if(d>start*.92)go(to,v);else if(f.t<=0||d<4){f.rot=to;windUp()}else f.rot+=P.turn(f.rot,to)*dt*5
  }
  P.ui.bar(boss?boss.name||'':null,boss?boss.hp/boss.max:0);
- for(const s of P.shots){s.x+=s.vx*dt;s.z+=s.vz*dt;s.t-=dt;if(P.cave?.solid(s.x,s.z))s.t=0;if(P.far(s.x,s.z)<s.r&&jumpHeight()<s.y-.4&&s.t>0){s.t=0;P.hurt(s.d,'Shot down.',{air:1})}
-  if(P.swing>0&&P.far(s.x,s.z)<7&&s.t>0&&!s.big){s.t=0;P.sound('tap');vista.stage.burst(s.x,P.ground(s.x,s.z)+3,s.z,5,s.tint,5,4,.3)}}
- P.shots=P.shots.filter(s=>s.t>0)
+ for(const s of P.shots){s.x+=s.vx*dt;s.z+=s.vz*dt;s.t-=dt;if(P.cave?.solid(s.x,s.z))s.t=0;if(P.far(s.x,s.z)<s.r&&s.t>0){
+   if(!s.evaded&&jumpHeight()<s.y-.4){s.t=0;P.hurt(s.d,'Shot down.',{air:1})}
+   else if(!s.evaded){s.evaded=true;evade()}
+  }
+  if(!s.evaded&&P.swing>0&&P.far(s.x,s.z)<7&&s.t>0&&!s.big){s.t=0;P.sound('tap');vista.stage.burst(s.x,P.ground(s.x,s.z)+3,s.z,5,s.tint,5,4,.3)}}
+ P.shots=P.shots.filter(s=>s.t>0);
+ const cue=b?.name==='Petalwind'&&!jumpTime&&P.canJump()&&P.foes.some(f=>{
+  if(f.kind!=='wasp'||f.group!=='step'||f.state!=='wind')return false;
+  const dx=m.x-f.x,dz=m.z-f.z,along=dx*Math.sin(f.rot)+dz*Math.cos(f.rot);
+  return along>=0&&along<33+radius(f)&&Math.abs(dx*Math.cos(f.rot)-dz*Math.sin(f.rot))<radius(f)
+   &&(1-f.wind)*f.w+Math.max(0,along-radius(f))/runs.swoop[0]<.47
+ });
+ $('jump').classList.toggle('evade',cue);
+ $('hit').classList.toggle('counter',!cue&&P.wait<=0&&P.foes.some(f=>opening(f)&&P.far(f.x,f.z)-f.size<12))
 },draw(list){
  for(const f of P.foes){
-  const g=Math.min(1,f.born*3),o={id:f.id,kind:f.k.man?'person':f.kind,x:f.x,z:f.z,rot:f.rot,size:f.size*g,tint:f.tint,tint2:f.tint2,eye:f.eye,look:f.look,move:f.move,wind:f.wind,hurt:f.hurt,swing:f.swing,hidden:f.hidden};
+  const g=Math.min(1,f.born*3),o={id:f.id,kind:f.k.man?'person':f.kind,x:f.x,z:f.z,rot:f.rot,size:f.size*g,tint:f.tint,tint2:f.tint2,eye:f.eye,look:f.look,move:f.move,attack:f.attack,open:f.open,wind:f.wind,hurt:f.hurt,swing:f.swing,hidden:f.hidden};
   list.push(o);
-  if(f.wind>0&&!['drain'].includes(f.ai)){
-   const k=f.k,ai=f.ways?f.ways[f.phase||0]:f.ai,r=ai==='slam'?slamR(f):ai==='burst'?12:k.r+f.size*1.2+1;
-   if(ai==='charge'||ai==='pounce'||ai==='swoop'||ai==='shoot'){const l=ai==='charge'?50:ai==='shoot'?k.r:32;list.push({id:f.id+'c',kind:'cone',arc:.16,x:f.x,z:f.z,rot:f.rot,size:l,tint:f.wind>.6?'#ff3a24':'#ffb03a'})}
-   else list.push({id:f.id+'m',kind:'mark',x:f.x,z:f.z,size:r,fill:f.wind})
+  const ai=f.attack||f.ai;
+  if(f.wind>0&&ai!=='drain'){
+   const tint=f.wind>.6?'#ff3a24':'#ffb03a';
+   if(runs[ai]||ai==='shoot'){
+    const [speed,duration]=runs[ai]||[38,2.2];
+    const n=ai==='shoot'&&f.boss?3:1;
+    for(let i=0;i<n;i++)list.push({id:f.id+'c'+i,kind:'lane',x:f.x,z:f.z,rot:f.rot+(i-(n-1)/2)*.32,size:speed*duration,width:ai==='shoot'?2.6:radius(f),tint})
+   }else{
+    const r=ai==='slam'?slamR(f):ai==='burst'?12:(f.k.ai==='shoot'?8:f.k.r)+f.size*1.2+2.5;
+    list.push({id:f.id+'m',kind:'mark',x:f.x,z:f.z,size:r,fill:f.wind})
+   }
   }
  }
  for(const s of P.shots)list.push({id:s.id,kind:s.kind,x:s.x,z:s.z,lift:s.y,tint:s.tint,tint2:'#fff',size:s.size||1})
