@@ -76,7 +76,7 @@ if(process.env.SHOTS)mkdirSync(process.env.SHOTS,{recursive:true});
     return [...$('choices').children].map(button=>button.textContent);
    });
    const choose=async name=>{
-    assert((await options()).includes(name));await p.waitForTimeout(330);
+    assert((await options()).includes(name));await p.waitForTimeout(700);
     await tap(p.getByRole('button',{name,exact:true}));await p.evaluate(()=>tickFort(2));
    };
    const action=async label=>{
