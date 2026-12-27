@@ -10,12 +10,12 @@ function game(saved,roam=false){
  const scope={console,URLSearchParams,worlds:[b,g],player,visit:false,vista:{solid:()=>false,height:()=>4,landAt(){},stage:{burst(){}},blocked:()=>false},islandAt:(x,z)=>Math.hypot(x,z)<190?b:Math.hypot(x-1000,z)<190?g:null,landing:o=>o.y,
   yaw:0,pitch:0,dir:0,walking:false,atlas:false,book:{open:false},jumpHeight:()=>0,clamp:(v,a,c)=>Math.max(a,Math.min(c,v)),location:{search:'',pathname:'/'},performance:{now:()=>0},CustomEvent:class{},dispatchEvent(){},addEventListener:(e,f)=>{listeners[e]=f},
   localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},seen:new Set(),
-  document:{body:{classList:{add(){}},append:b=>buttons.push(b)},addEventListener(){},createElement:()=>({setAttribute(){},setPointerCapture(){},textContent:''})},
+  document:{body:{classList:{add(){}},append:b=>buttons.push(b)},addEventListener(){},createElement:()=>({classList:{toggle(){}},setAttribute(){},setPointerCapture(){},textContent:''})},
   $:()=>({classList:{add(){}}}),setTimeout(){},stop(){}};
  const ctx=vm.createContext(scope);
  vm.runInContext(fs.readFileSync(path.join(root,'play/core.js'),'utf8'),ctx);
  const P=vm.runInContext('Play',ctx);
- Object.assign(P,{cutlassBalance:100,ui:{start(){},captain(){},note:t=>notes.push(t),flash(){},stats(){},tick(){}},tale:{mend(){},resume(){},restart(){}},wild:{start(){},washUp(){P.washed=true}},sound(){},log:(where,text)=>P.save.log.unshift({where,text}),bodies:()=>[],wound:(f,d)=>{f.hp-=d},strike:()=>{P.struck=true},rollStart:()=>true,cutlassGuardDown:()=>true,cutlassAdvance:()=>{},fade:f=>{chunks.push(f)},cutlassCancel(){}});
+ Object.assign(P,{cutlassBalance:100,ui:{start(){},captain(){},note:t=>notes.push(t),flash(){},stats(){},tick(){}},tale:{mend(){},resume(){},restart(){}},wild:{start(){},washUp(){P.washed=true}},sound(){},log:(where,text)=>P.save.log.unshift({where,text}),bodies:()=>[],wound:(f,d)=>{f.hp-=d},move:(f,x,z,slide)=>{assert.equal(slide,false);f.x+=x;f.z+=z},strike:()=>{P.struck=true},rollStart:()=>true,cutlassGuardDown:()=>true,cutlassAdvance:()=>{},fade:f=>{chunks.push(f)},cutlassCancel(){}});
  vm.runInContext(fs.readFileSync(path.join(root,'play/copperflash.js'),'utf8'),ctx);
  P.begin();
  const part=P.parts.at(-1);
@@ -45,6 +45,16 @@ test('hold circuit costs 48 and every traversed landing remains on the island',(
  assert(a.P.copperflash.active);assert.equal(a.P.cutlassBalance,52);assert.equal(a.P.copperflash.route.length,3);
  for(let i=0;i<12;i++){a.part.tick(.1);assert(a.scope.islandAt(a.player.x,a.player.y))}
  assert(!a.P.copperflash.active)});
+test('a circuit breaks nearby loose cargo and throws an ordinary foe without moving the boss',()=>{
+ const a=game();a.acquire();const {P,player,listeners}=a;
+ const barrel=a.draw().find(o=>o.kind==='barrel');assert(barrel);player.x=barrel.x;player.y=barrel.z+3;
+ const foe={x:player.x+5,z:player.y,hp:20,size:1,k:{man:true}},boss={x:player.x-5,z:player.y,hp:40,boss:'test',size:1};
+ P.foes=[foe,boss];let t=0;a.scope.performance.now=()=>t;
+ listeners.keydown({key:'k',repeat:false,preventDefault(){}});t=480;listeners.keyup({key:'k'});
+ assert(!a.draw().some(o=>o.id===barrel.id));assert.equal(P.copperflash.blackout,.09);
+ assert(foe.x>player.x+11&&foe.recoil.fall&&foe.hp===14);assert.equal(boss.x,player.x-5);assert.equal(P.cutlassBalance,52);
+ a.part.tick(.1);assert.equal(P.copperflash.blackout,0);P.copperflash.cancel();assert.equal(P.copperflash.flashAt,null)
+});
 console.log(checks+' lifecycle checks passed');
 // Regression checks on the exact swept routing engine.
 const copper=vm.runInNewContext(fs.readFileSync(path.join(root,'play/copperflash.js'),'utf8')+'\ncopperEngine',{});
