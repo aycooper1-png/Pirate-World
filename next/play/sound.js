@@ -41,6 +41,7 @@ const bank={
  bell:()=>{for(const [f,v] of [[196,.35],[392,.2],[523,.14],[831,.08]])tone(f,2.8,v,'sine')},toll:()=>{for(const [f,v] of [[98,.5],[196,.25],[261,.16],[415,.1]])tone(f,3.8,v,'sine')},
  cannon:()=>{hiss(.5,3,300,70);tone(110,.45,.6,'sine',34)},splash:()=>hiss(.6,1.6,1400,300),crack:()=>{hiss(.35,2.4,1200,200);tone(140,.2,.3,'square',60)},
  breaker:()=>{hiss(2.7,1.4,620,140);hiss(1.6,1.1,180,1300,.46)},
+ sailClap:()=>{hiss(.078,2.1,2180,970,0,1.4);hiss(.15,1.27,690,390,.018,1.1);hiss(.24,.63,1180,500,.082,2)},
  thunder:()=>{hiss(2.2,3.4,180,50);tone(60,1.6,.5,'sine',30)},roar:()=>{tone(90,1.3,.5,'sawtooth',46);hiss(1.2,2,260,90)},whisper:()=>{for(let i=0;i<5;i++)hiss(.16,.7,2400+600*Math.random(),null,i*.19,5)},
  blip:()=>tone(300+Math.random()*160,.05,.06,'square'),drip:()=>tone(1500,.12,.08,'sine',700),no:()=>tone(180,.18,.14,'square',140),jump:()=>tone(260,.16,.08,'sine',480),
  note:n=>tone(330*2**([0,2,4,7,9,12,14,16][n%8]/12),.7,.28,'triangle',null,0,tuneGain),wind:()=>hiss(1.6,1.5,500,1300)

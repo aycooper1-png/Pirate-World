@@ -7,7 +7,8 @@ const Hm=P.helm={sail:1,anchor:false,angle:0,trim:1,load:0,catchFor:0,turnFor:0,
 const settings=['Furled sail','Half sail','Full sail'];
 const clamp01=n=>Math.min(1,Math.max(0,n));
 const approach=(from,to,dt)=>from+(to-from)*(1-Math.exp(-dt*5));
-let cool=0,wakeAt=0;
+let cool=0,sprayAt=0,wakeAt=0;
+const wake=[];
 Hm.label=()=>settings[Hm.sail];
 Hm.trimBy=amount=>{
  const order=Math.max(0,Math.min(2,Hm.sail+amount));
@@ -16,6 +17,11 @@ Hm.trimBy=amount=>{
  return true
 };
 Hm.release=()=>{Hm.anchor=false;Hm.pivot=0;Hm.lastTurn=0};
+Hm.atWheel=()=>{
+ if(!P.on||P.save.shown.helm)return;
+ P.save.shown.helm=1;
+ P.ui.note('Tap Sail for more canvas, hold for less, or use Fast Sail in the Chart.',4800)
+};
 Hm.anchorable=()=>!!(S.aboard&&!S.trip&&!P.busy()&&!atlas&&!book.open&&!P.land());
 Hm.toggleAnchor=()=>{
  if(!Hm.anchorable())return false;
@@ -50,7 +56,7 @@ Hm.update=(dt,power,turn)=>{
  const luff=working&&Hm.sail>0&&(driving<.44||Hm.luff&&driving<=.53);
  if(Hm.luff&&!luff&&working&&Hm.sail&&Math.abs(turn)>.14&&cool===0){
   cool=1.7;Hm.catchFor=.65;Hm.catches++;
-  P.sound('thunder');
+  P.sound('sailClap');
   vista?.stage.burst(player.x+16*Math.cos(S.course),1.4,player.y+16*Math.sin(S.course),17,'#d5f5ef',8,9,.65);
   if(Hm.catches%3===0)P.ui?.note?.('Three clean catches.',900)
  }
@@ -59,11 +65,18 @@ Hm.update=(dt,power,turn)=>{
  const hard=working&&S.speed>105&&Math.abs(turn)>.77;
  if(hard){
   Hm.turnFor=.22;
-  if((P.time||0)>wakeAt){
-   wakeAt=(P.time||0)+.09;
+  if((P.time||0)>sprayAt){
+   sprayAt=(P.time||0)+.09;
    const sign=Math.sign(turn),a=S.course-sign*Math.PI/2;
    vista?.stage.burst(player.x+Math.cos(a)*7,1.1,player.y+Math.sin(a)*7,9,'#ecffff',5,5,.45)
   }
+ }
+ const stern={x:player.x-19*Math.cos(S.course),z:player.y-19*Math.sin(S.course),course:S.course,at:P.time||0};
+ const last=wake.at(-1);
+ if(last&&Math.hypot(stern.x-last.x,stern.z-last.z)>220)wake.length=0;
+ while(wake.length&&stern.at-wake[0].at>1.5)wake.shift();
+ if(S.speed>23&&stern.at>=wakeAt){
+  wakeAt=stern.at+.105;wake.push(stern)
  }
  const slip=Hm.pivot?-.24*Math.sign(Hm.lastTurn):hard?-.17*Math.sign(turn):0;
  return {anchor:Hm.anchor,pivot:Hm.anchor&&Hm.pivot>0,slip,
@@ -75,7 +88,20 @@ Hm.update=(dt,power,turn)=>{
 P.parts.push({combat:true,draw(list,t){
  if(!S.aboard||S.trip||P.land())return;
  const wx=Math.cos(Hm.angle),wz=Math.sin(Hm.angle),p=P.me();
- const water=(x,z)=>Math.max(.19,(P.sea.storm>.04?P.sea.waveHeight(x,z,P.time):0)+.20);
+ const water=(x,z)=>(P.sea.storm>.04?P.sea.waveHeight(x,z,P.time):0)+.22;
+ // Leave both rails of the wake where the stern passed. They spread as they age.
+ for(const side of [-1,1]){
+  const points=wake.map(s=>{
+   const age=P.time-s.at,r=side*(2.1+age*3.8);
+   return {x:s.x-Math.sin(s.course)*r,z:s.z+Math.cos(s.course)*r,age}
+  });
+  for(let i=1;i<points.length;i++){
+   const a=points[i-1],b=points[i];
+   if(islandAt(a.x,a.z)||islandAt(b.x,b.z))continue;
+   list.push({id:'helm-wake-'+side+'-'+i,kind:'line',x:a.x,z:a.z,y:water(a.x,a.z),
+    x2:b.x,z2:b.z,y2:water(b.x,b.z),size:.26*(1.58-a.age),tint:'#e7fbff'})
+  }
+ }
  for(let i=0;i<14;i++){
   const pulse=(t*.41+i*.6180339)%1;
   const lane=(i%7-3)*8.4+(i<7?-2.1:2.1),along=(pulse-.5)*74;
