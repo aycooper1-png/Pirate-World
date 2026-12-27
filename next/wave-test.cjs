@@ -22,17 +22,26 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    await p.evaluate(()=>{Math.random=Play.seed(23);Play.sea.events.storm();stormFrames(110)});
    await p.waitForTimeout(3800);await shot("rings");assert.deepEqual(errors,[]);await p.close();continue
   }
+  const angles=async label=>{
+   if(!process.env.ANGLES)return;
+   await p.evaluate(()=>window.waveView={yaw,pitch});
+   for(let n=0;n<4;n++){
+    await p.evaluate(i=>{yaw=window.waveView.yaw+i*Math.PI/2;pitch=.29;stormFrames(0)},n);
+    await shot(label+'-'+n)
+   }
+   await p.evaluate(()=>{yaw=window.waveView.yaw;pitch=window.waveView.pitch;stormFrames(0)})
+  };
   await shot('calm');
   await p.evaluate(()=>{
    const rng=Math.random;Math.random=()=>.5;
    try{Play.sea.events.storm()}finally{Math.random=rng}
    stormFrames(123)
   });
-  await p.waitForTimeout(3800);await shot('approach');
+  await p.waitForTimeout(3800);await shot('approach');await angles('approach');
   console.log(look,await p.evaluate(()=>{stormFrames(496);return [Play.sea.storm,Play.save.hull,Play.time]}));
-  await p.waitForTimeout(750);await shot('breaker');
+  await p.waitForTimeout(750);await shot('breaker');await angles('breaker');
   await p.evaluate(()=>stormFrames(82));await p.waitForTimeout(750);await shot('rise');
-  await p.evaluate(()=>stormFrames(300));await p.waitForTimeout(1550);await shot('clearing');
+  await p.evaluate(()=>stormFrames(300));await p.waitForTimeout(1550);await shot('clearing');await angles('clearing');
   const result=await p.evaluate(()=>{
    const s=Play.ship,w=Play.isle('Petalwind'),A=Play.sea;
    let time=60000;

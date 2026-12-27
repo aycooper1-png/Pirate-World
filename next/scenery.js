@@ -1544,11 +1544,13 @@ window.makeVista=function(canvas){
  col+=vec3(.09,.16,.17)*smoothstep(1.04,1.27,froth)*smoothstep(1.,5.,world.y);
  col=mix(col,horizonTint,smoothstep(360.,730.,dist)*smoothstep(1.,5.,world.y));
  `;
- // Above the toe the crest replaces the calm-water reflection. Skip the
- // normal, reflection and whitecap passes there instead of painting it twice.
- const breakerPass='if(world.y>.8){vec3 col=vec3(.018,.17,.31);'+surf+'gl_FragColor=vec4(col,1.);return;}';
- const marker='float dist=length(world-cameraPosition);';
- const stormSea='varying float surfLip;\n'+(REAL?realLook.sea:oceanShader).replace(marker,marker+breakerPass);
+ // There is one sea mesh. The old height-only early return gave a dark
+ // colour to every ordinary swell above .8, even during the clearing.
+ // Blend the breaker face over the ordinary water using the actual crest
+ // attribute: clearing swells carry zero lip, so never enter this pass.
+ const facePass='if(surfLip>.045){vec3 ordinary=col;col=vec3(.018,.17,.31);'+surf+'col=mix(ordinary,col,smoothstep(.045,.32,surfLip)*smoothstep(.4,4.,world.y));}';
+ const marker='gl_FragColor=vec4(col,1.);';
+ const stormSea='varying float surfLip;\n'+(REAL?realLook.sea:oceanShader).replace(marker,facePass+marker);
  const sea=new T.Mesh(new T.PlaneGeometry(2,2,96,96),new T.ShaderMaterial({vertexShader:waterVertex,fragmentShader:stormSea,uniforms:atmosphere}));
  // Sample the same function as the hull at the projected vertex positions.
  const mesh=sea.geometry,grid=mesh.attributes.position,breakers=new T.BufferAttribute(new Float32Array(grid.count*2),2);
@@ -1556,7 +1558,7 @@ window.makeVista=function(canvas){
  const nearSea=[],span=v=>v*(135+4165*v*v);
  for(let i=0;i<grid.count;i++){
   const dx=span(grid.getX(i)),dz=-span(grid.getY(i));
-  if(dx*dx+dz*dz<760*760)nearSea.push({i,dx,dz})
+  if(dx*dx+dz*dz<760*760)nearSea.push({i,dx,dz,fade:1-smooth((hypot(dx,dz)-520)/240)})
  }
  let hadStorm=false;
  sea.frustumCulled=false;sea.rotation.x=-PI/2;scene.add(sky,sea);
@@ -1766,7 +1768,11 @@ window.makeVista=function(canvas){
    atmosphere.zenith.value.lerp(tint(0xb1ceef),glint*.7)
   }
   if(swelling){
-   for(const v of nearSea)breakers.array[2*v.i]=Play.sea.waveHeight(x+v.dx,z+v.dz,Play.time,breakers.array,2*v.i);
+   for(const v of nearSea){
+    const i=2*v.i,fade=v.fade;
+    breakers.array[i]=Play.sea.waveHeight(x+v.dx,z+v.dz,Play.time,breakers.array,i)*fade;
+    breakers.array[i+1]*=fade
+   }
    breakers.needsUpdate=true;hadStorm=true
   }else if(hadStorm){breakers.array.fill(0);breakers.needsUpdate=true;hadStorm=false}
   rainFX(t,wet);
@@ -1829,7 +1835,7 @@ window.makeVista=function(canvas){
     boat.rotation.z-=atan2(right-left,12);
     if(squall){
      lantern.position.set(x-along*17,boat.position.y+17,z-across*17);
-     lantern.intensity=110*squall;
+     lantern.intensity=54*squall;
      if(mid>10&&t>(s.sprayAt||0)){
       s.sprayAt=t+.11;
       theater.burst(x+along*14,bow+4,z+across*14,9,'#dcffff',10,13,.93)
