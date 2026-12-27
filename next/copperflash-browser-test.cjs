@@ -56,6 +56,46 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     await strip.close();
   }
   await p.evaluate(()=>{for(let j=0;j<22;j++)frame(pt+=50);Play.keep()});
+  // Use ten deterministic, standable locations in each real town. Keep the
+  // demo's original marks so non-Petalwind starts must generate local marks.
+  const towns = await p.evaluate(() => {
+    const result = [];
+    let seed = 1644;
+    const rnd = () => ((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+    for (const name of ['Petalwind','Sweetwater','Springtide']) {
+      const island=Play.isle(name), district=island.sites.find(s=>s.kind==='town')||island.sites[0];
+      const origin={x:island.x+district.x,z:island.y+district.z};
+      let tries=0, casts=0, refusals=0;
+      for (let i=0;i<240&&tries<10;i++) {
+        const a=rnd()*Math.PI*2,r=22+rnd()*103;
+        const x=origin.x+Math.sin(a)*r,z=origin.z+Math.cos(a)*r;
+        if (islandAt(x,z)!==island) continue;
+        Play.put(x,z);vista.landAt(player);
+        if (!vista.free(player.x,player.y)) continue;
+        const start=Play.me();
+        if (Math.hypot(start.x-x,start.z-z)>13) continue;
+        tries++;
+        Play.foes=[];
+        const power=Play.copperflash;
+        power.cancel();power.cooldown=0;power.energy=100;
+        if (power.fire(true)) {
+          if (!power.route.length||power.energy!==52) throw Error(name+': charged an empty route');
+          for (let j=0;j<24;j++) power.tick(.05);
+          if (power.active||Math.hypot(Play.me().x-start.x,Play.me().z-start.z)<4) {
+            throw Error(name+': circuit failed to move on its first clear link');
+          }
+          casts++;
+        } else {
+          if (power.energy!==100||power.cooldown||power.active) throw Error(name+': paid for failed activation');
+          refusals++;
+        }
+      }
+      result.push({name,tries,casts,refusals});
+    }
+    return result;
+  });
+  for (const row of towns) assert(row.tries===10&&row.casts>=8, JSON.stringify(row));
+  console.log('Town circuit samples',look,width,towns);
   assert.equal(await p.evaluate(()=>localStorage.getItem('pirate-next.play.v1')),before[2]);assert.deepEqual(errors,[]);
   await p.close();console.log(look,width,height,'tap/hold, saved voyage unchanged, no console errors');
  }}finally{await b.close()}

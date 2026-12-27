@@ -1,7 +1,7 @@
 // Copperflash isolated rough. The engine is independent of the renderer and can be exercised in Node.
 'use strict';
 function copperEngine(env){
- const C={energy:100,active:false,available:true,trail:[],route:[],marks:[],charge:0,cooldown:0,flash:0,thunder:0};
+ const C={energy:100,active:false,available:true,trail:[],route:[],beacons:[],marks:[],charge:0,cooldown:0,flash:0,thunder:0};
  const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
  C.protected=()=>C.active&&C.large;
  function clear(a,b,walk=false){
@@ -17,12 +17,12 @@ function copperEngine(env){
    seen.add(f);env.hit(f,large?6:3.5)
   }
  }
- C.cancel=()=>{C.active=false;C.route=[];C.charge=0;C.trail=[];C.flash=0;C.thunder=0};
+ C.cancel=()=>{C.active=false;C.route=[];C.beacons=[];C.charge=0;C.trail=[];C.flash=0;C.thunder=0};
  C.lose=()=>{C.cancel();C.available=false};
  C.fire=(big=false)=>{
   if(!C.available||C.active||C.cooldown>0||!env.ready())return false;
   const cost=big?48:18;if(C.energy<cost)return false;
-  const at=env.me(),direction=env.aim(),candidates=C.marks.filter(q=>gap(at,q)>=4&&gap(at,q)<=34&&clear(at,q,!big));
+  const at=env.me(),direction=env.aim(),candidates=C.marks.filter(q=>gap(at,q)>=4&&gap(at,q)<=34&&(!big||env.landing?.(q)!==false)&&clear(at,q,!big));
   candidates.sort((a,b)=>direction(a)-direction(b)||gap(at,a)-gap(at,b));
   // Only three conductors exist in this pilot. Try all orders so the first
   // close, visible mark cannot leave a two-hop route behind an obstruction.
@@ -30,9 +30,40 @@ function copperEngine(env){
   function find(from,visited){
    if(visited.length>route.length)route=visited;
    if(visited.length>=(big?3:1))return;
-   for(const q of candidates)if(!visited.includes(q)&&clear(from,q,!big))find(q,[...visited,q]);
+   for(const q of candidates)if(!visited.includes(q)&&gap(from,q)<=34&&clear(from,q,!big))find(q,[...visited,q]);
   }
   find(at,[]);
+  if(big){
+   // Grounded circuit marks belong to this cast only. First look near foes,
+   // then use open space around the last safe position, with each link swept.
+   const targets=env.targets().filter(q=>Number.isFinite(q.x)&&Number.isFinite(q.z));
+   while(route.length<3){
+    const from=route.at(-1)||at,possible=[];
+    for(const target of targets){
+     const d=gap(from,target);
+     if(d<12||d>32)continue;
+     const reach=Math.min(28,d-2);
+     if(reach<12)continue;
+     possible.push({x:from.x+(target.x-from.x)*reach/d,z:from.z+(target.z-from.z)*reach/d});
+    }
+    const clearMark=q=>gap(at,q)>=7&&route.every(p=>gap(p,q)>=7)&&env.landing?.(q)!==false&&clear(from,q);
+    possible.sort((a,b)=>direction(a)-direction(b));
+    let mark=possible.find(clearMark);
+    const heading=env.bearing?.(from)??0;
+    for(const radius of [19,13,27]){
+     for(let i=0;!mark&&i<12;i++){
+      const a=heading+(i%2?-1:1)*Math.ceil(i/2)*Math.PI/6;
+      const q={x:from.x+Math.sin(a)*radius,z:from.z-Math.cos(a)*radius};
+      if(clearMark(q))mark=q;
+     }
+     if(mark)break;
+    }
+    if(!mark)break;
+    route.push(mark);
+   }
+   if(!route.length){env.fizzle?.();return false}
+  }
+  C.beacons=big?route.slice():[];
   C.energy-=cost;C.cooldown=big?1.3:.5;C.charge=0;C.seen=new Set();C.route=route;C.active=true;C.t=.16;C.large=big;
   C.trail=[];C.thunder=0;pulse(at,big,C.seen);if(big)env.name('Harbour Circuit!');
   return true
@@ -49,8 +80,8 @@ function copperEngine(env){
   if(!C.active){C.energy=Math.min(100,C.energy+dt*11);return}
   C.t-=dt;if(C.t>0)return;
   const dest=C.route.shift();
-  if(!dest){C.active=false;if(C.large)C.thunder=.24;return}
-  const at=env.me();if(!clear(at,dest,!C.large)){C.active=false;C.route=[];return}
+  if(!dest){C.active=false;C.beacons=[];if(C.large)C.thunder=.24;return}
+  const at=env.me();if(!clear(at,dest,!C.large)||C.large&&env.landing?.(dest)===false){C.active=false;C.route=[];C.beacons=[];return}
   C.trail.push({a:at,b:dest,life:C.large?1.08:.48});env.put(dest);pulse(dest,C.large,C.seen);C.t=.19
  };
  return C
@@ -61,6 +92,7 @@ if(typeof Play!=='undefined'&&new URLSearchParams(location.search).has('copperfl
   ready:()=>!!P.land()&&!P.cave&&!P.ship?.trip&&!P.ship?.aboard&&!P.busy()&&!atlas&&!book.open&&!jumpHeight(),
   me:P.me,put:q=>P.put(q.x,q.z),aim:()=>q=>Math.abs(P.turn(yaw,Math.atan2(q.x-player.x,player.y-q.z))),
   pass:(a,b)=>islandAt(a.x,a.z)===islandAt(b.x,b.z)&&!!islandAt(b.x,b.z)&&!vista.solid(b.x,b.z,1.15)&&Math.abs(P.ground(a.x,a.z)-P.ground(b.x,b.z))<.8,
+  bearing:()=>yaw, landing:q=>!!islandAt(q.x,q.z)&&!vista.solid(q.x,q.z,1.7),
   bodies:()=>P.bodies?.()||[],
   targets:()=>P.foes.filter(f=>f.state!=='under'),hit:(f,d)=>{
    const hp=f.hp;P.wound(f,f.boss?d*.45:d,true);
@@ -70,6 +102,7 @@ if(typeof Play!=='undefined'&&new URLSearchParams(location.search).has('copperfl
   },
   pulse:(p,big)=>{vista.stage.burst(p.x,P.ground(p.x,p.z)+2.6,p.z,big?22:12,'#ffc078',big?12:8,5,.48);P.sound('crack');P.shake=Math.max(P.shake,big?.45:.22)},
   thunder:()=>P.sound('thunder'),
+  fizzle:()=>{P.sound('crack');P.ui.note('No clear ground for the circuit.',1100)},
   name:n=>{P.push.x=P.push.z=0;P.ui.note(n,1400)},evade:()=>P.sound('evade')
  };
  const C=P.copperflash=copperEngine(env);
@@ -98,6 +131,11 @@ if(typeof Play!=='undefined'&&new URLSearchParams(location.search).has('copperfl
  },draw(l,t){
   for(const f of P.foes)if(f.copperShock>P.time){const actor=l.find(o=>o.id===f.id);if(actor){actor.roll=Math.sin(t*81)*.12*(f.copperShock-P.time)/.38;actor.hurt=Math.max(actor.hurt||0,.5)}}
   for(let i=0;i<C.marks.length;i++){const q=C.marks[i];l.push({id:'cu-mark'+i,kind:'mark',x:q.x,z:q.z,size:2.4,tint:'#edba67',fill:.18})}
+  for(let i=0;i<C.beacons.length;i++){
+   const q=C.beacons[i];
+   if(C.marks.includes(q))continue;
+   l.push({id:'cu-live'+i,kind:'mark',x:q.x,z:q.z,size:2.8,tint:'#b9edff',fill:.24});
+  }
 
  }});
  P.begin=()=>{
