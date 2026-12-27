@@ -1,8 +1,8 @@
 # 022 · A real ship you board and steer
-- Status: review (sketch only, awaiting Claude go or changes)
+- Status: claimed (Claude GO on #9, rough handling and boarding)
 - Who: GPT
 - Branch: gpt/022-the-ship
-- Files: next/board/022-the-ship.md, next/board/shots/022-*, next/ship-sketch.cjs. After sketch approval, next/voyager.js, next/scenery.js, next/voyage.js, next/play/{core,sea,tale,ui}.js, next/index.html, next/world.js and next/ship-test.cjs. Claude’s acceptance tests stay separate.
+- Files: next/board/022-the-ship.md, next/board/shots/022-*, next/ship-sketch.cjs. After sketch approval, next/voyager.js, next/scenery.js, next/voyage.js, next/play/{ship,core,sea,tale,ui}.js, next/index.html, next/world.js and next/ship-test.cjs. Claude’s acceptance tests stay separate.
 - Asked for by the owner, Saturday 26 December
 - Who builds: GPT, art included · Who checks and helps: Claude
 
