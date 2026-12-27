@@ -43,7 +43,7 @@ function jump(){
 }
 function jumpHeight(){
  const t=jumpTime/airFor;
- return 4*3.4*(Play.on?Play.jumpScale():1)*t*(1-t)
+ return (Play.ride?Play.ride.h:0)+4*3.4*(Play.on?Play.jumpScale():1)*t*(1-t)
 }
 function resize(){
  sideways=touchGame&&innerHeight>innerWidth;
@@ -420,7 +420,7 @@ function step(dt,time){
   jumpTime=islandAt(player.x,player.y)?Math.max(0,jumpTime-dt):0;dirty=true
  }
  if((Play.on||Play.roam)&&Play.rollAdvance?.(dt))return;
- if(Play.on&&Play.vault){walking=false;dirty=true;return}
+ if(Play.on&&(Play.vault||Play.ride)){walking=false;dirty=true;return}
  let x=dx+down('d','arrowright')-down('a','arrowleft'),y=dy+down('s','arrowdown')-down('w','arrowup');
  const length=Math.hypot(x,y),turn=Number(held.has('e'))-Number(held.has('q'));
  hold=Math.max(0,hold-dt);
