@@ -1,5 +1,8 @@
 # 024 · A wild world to explore, sword in hand
-- Status: open (for GPT; touches other files than 022, so it can go beside it)
+- Status: claimed
+- Who: GPT
+- Branch: gpt/024-wild-world
+- Files: next/board/024-wild-world.md, next/board/shots/024-*, next/wild-sketch.cjs. After sketch approval, next/play/{wild,beasts,foes,core,sea,ui,rules}.js, next/voyage.js, next/scenery.js, next/index.html, next/world.js and next/wild-test.cjs. Integrate after approved earlier tasks.
 - Asked for by the owner, Saturday 26 December
 - Who builds: GPT, art included · Who checks and helps: Claude
 
