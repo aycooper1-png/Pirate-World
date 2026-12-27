@@ -1,6 +1,7 @@
 import {captain as seaCaptain} from './real-cast/players.js';
 import {captain} from './painted-cast/players.js';
 import {seaBoot} from './outfitter.js';
+import {shipColours} from './play/ship-colours.js';
 // The wayfarer's gold compass is repeated on the stern and the sail.
 const {PI,sin,cos}=Math, tau=2*PI;
 const gold='#ffbe3f',sun='#fff2a3',ink='#121733',blue='#1d4265',silk='#f32c23';
@@ -494,7 +495,7 @@ export function ship(Batch,T,own=false){
  if(own){
   const main=rig.finish();main.frustumCulled=false;yard.add(main);
   const cloth=main.geometry.attributes.position,rest=cloth.array.slice();
-  const flagTick=group.userData.tick;
+  const flagTick=group.userData.tick, colours=shipColours(group,yard,(x,y,d=0)=>[x,y,.36+2.34*sin((y-5.44)*PI/9)-d],pennant);
   let reef=.68;
   group.userData.tick=(t,walking)=>{
    flagTick(t,walking);
@@ -513,7 +514,7 @@ export function ship(Batch,T,own=false){
     const belly=Math.max(0,Math.min(1,(14.4-y)/8.96));
     cloth.setXYZ(i,x,y,z+ripple*belly*sin(t*(helm.luff?13:5)+x*.7-belly*5))
    }
-   cloth.needsUpdate=true;main.geometry.computeVertexNormals()
+   cloth.needsUpdate=true;main.geometry.computeVertexNormals();colours?.(Play.save,t,walking,relative,ripple,helm.luff)
   }
  }
  return group

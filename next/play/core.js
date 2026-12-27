@@ -13,13 +13,20 @@ const P=Play,fresh=()=>({v:1,name:'',coins:20,hp:5,hull:6,strands:0,tied:[],loos
  gear:{heart:0,blade:0,hull:0,sail:0,cannon:0,lamp:0},chapter:0,chapterStep:0,flags:{},log:[],leads:{},items:{},spirits:[],pos:null,mute:false,shown:{},sunk:0,falls:0,secs:0});
 P.fresh=fresh;P.save=fresh();
 P.load=()=>{
+ const q=new URLSearchParams(location.search),chosen=q.get('voyage'),explicit=Object.hasOwn(playKeys,chosen);
  try{P.mode=localStorage.getItem(modeKey)==='roam'?'roam':'voyage'}catch{}
- if(new URLSearchParams(location.search).has('roam'))P.mode='roam';
+ if(q.has('roam'))P.mode='roam';else if(explicit)P.mode='voyage';
  if(P.mode==='roam')return;
- let door=new URLSearchParams(location.search).get('voyage');try{door=door||localStorage.getItem(sideKey)}catch{}
+ let door=explicit?chosen:null;
+ try{
+  if(explicit){localStorage.setItem(sideKey,door);localStorage.setItem(modeKey,'voyage')}
+  else {const selected=localStorage.getItem(sideKey);if(Object.hasOwn(playKeys,selected))door=selected;
+   if(!door)for(const [k,key] of Object.entries(playKeys)){let s;try{s=JSON.parse(localStorage.getItem(key))}catch{}if(s?.v===1&&s.name){door=k;break}}
+  }
+ }catch{}
  playKey=playKeys[door]||playKeys.adventure;
  try{const s=JSON.parse(localStorage.getItem(playKey));if(s&&s.v===1){P.save=Object.assign(fresh(),s);P.save.gear=Object.assign(fresh().gear,s.gear)}}catch{}
- P.save.side=P.save.side||(playKeys[door]?door:'adventure');
+ P.door=Object.hasOwn(playKeys,door)?door:'adventure';P.save.side=P.save.side||P.door;
 };
 P.keep=()=>{
  if(!P.on)return;
@@ -28,7 +35,7 @@ P.keep=()=>{
 };
 P.setMode=m=>{P.keep();try{localStorage.setItem(modeKey,m)}catch{}location.href=location.pathname};
 // Through another door: this voyage is kept, the other one goes on where it was.
-P.chooseVoyage=side=>{P.keep();try{localStorage.setItem(sideKey,side);localStorage.setItem(modeKey,'voyage')}catch{}P.on=false;location.href=location.pathname};
+P.chooseVoyage=door=>{if(!Object.hasOwn(playKeys,door))return;P.keep();try{localStorage.setItem(sideKey,door);localStorage.setItem(modeKey,'voyage')}catch{}P.on=false;const q=new URLSearchParams();q.set('voyage',door);const look=new URLSearchParams(location.search).get('look');if(['painted','real'].includes(look))q.set('look',look);location.href=location.pathname+'?'+q};
 P.restart=()=>{try{localStorage.removeItem(playKey)}catch{}P.on=false;location.href=location.pathname};
 // One name for one captain: whoever changes it, here or in the fitting room, tells the other.
 P.rename=n=>{P.save.name=n;P.keep();dispatchEvent(new CustomEvent('captain-name',{detail:n}))};
