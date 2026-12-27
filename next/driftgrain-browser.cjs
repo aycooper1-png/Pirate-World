@@ -77,6 +77,28 @@ async function run(){
    await photo('divide');await p.evaluate(()=>F(80));assert(await p.evaluate(()=>!Play.driftgrain.form&&Play.driftgrain.surface(Play.me())==='dry'));
    // Simulate a player returning at tide-high rather than needing 24 repeated casts in this fixture.
    await p.evaluate(()=>{Play.save.stray.rank=3;Play.save.stray.uses=24;Play.keep();Play.foes=[]});
+   // Real input timestamp, normal damage entry, and the captain's actual shared Balance.
+   await place();
+   await p.evaluate(r=>{window.meetingFoe=Play.spawn('duelist',r.q.x+r.dx*3,r.q.z+r.dz*3,{born:1,hp:20});meetingFoe.state='wind';meetingFoe.w=1;meetingFoe.wind=.8;Play.safe=0},route);
+   const pos=await center(p.locator('#copper-action')),cdp=await p.context().newCDPSession(p);
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pos]});
+   const meeting=await p.evaluate(()=>{const before=Play.save.hp;Play.hurt(1,'light blow',{from:meetingFoe});return {hp:Play.save.hp,before,grit:!!Play.driftgrain.grit,balance:Play.cutlassBalance,slow:Play.driftgrain.pace()}});
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();
+   assert(meeting.grit&&meeting.hp===meeting.before&&meeting.balance<90&&meeting.slow<.5,JSON.stringify(meeting));
+   await p.evaluate(()=>F(65));
+   // Counter conditions staged in the real surface adapter (rather than claiming natural rain on Sunspill).
+   await place();
+   await p.evaluate(()=>{window.originalDriftWeather=Play.land().weather;Play.land().weather='dust';yaw=Play.helm.windAt(player.x,player.y,Play.time);F()});
+   await tap(p.locator('#copper-action'));
+   assert.deepEqual(await p.evaluate(()=>[!!Play.driftgrain.form,Play.cutlassBalance]),[false,100]);
+   assert.match(await p.evaluate(()=>$('note').textContent),/crosswind/i);
+   await p.evaluate(()=>{Play.land().weather='rain';alignDrift();F()});
+   await tap(p.locator('#copper-action'));
+   assert.deepEqual(await p.evaluate(()=>[!!Play.driftgrain.form,Play.cutlassBalance]),[false,100]);
+   assert.match(await p.evaluate(()=>$('note').textContent),/wet sand/i);
+   await p.evaluate(()=>{Play.land().weather=originalDriftWeather;arriveDrift('Green Cathedral')});
+   assert(await p.evaluate(()=>!driftActors().some(o=>o.id==='stray-crown')&&Play.save.stray.id==='driftgrain'));
+   await p.evaluate(()=>arriveDrift('Sunspill'));
    await p.evaluate(()=>{approachDrift(Play.driftgrain.sites().gauge);alignDrift();Play.cutlassBalance=100});
    assert.equal(await p.evaluate(()=>Play.near?.label),'Read the buried survey');
    await tap(p.locator('#act'));
@@ -92,7 +114,7 @@ async function run(){
    assert.equal(await p.evaluate(()=>Play.near?.label),'Take Driftgrain');
    await tap(p.locator('#act'));assert.equal(await p.evaluate(()=>Play.save.stray.id),'driftgrain');
    assert.deepEqual(errors,[]);
-   console.log('PASS',look,width,height,'real touch flags, gauge, both rank-one casts, foe lane contact and central refuge, Survey and cache, reload and defeat/recovery',JSON.stringify({slip,divided}));
+   console.log('PASS',look,width,height,'real touch flags, gauge, both rank-one casts, foe lane contact and central refuge, timed Meeting, weather counters, single-slot gate, Survey and cache, reload and defeat/recovery',JSON.stringify({slip,divided}));
    await p.close();
   }
  }finally{await browser.close()}

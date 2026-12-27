@@ -100,7 +100,7 @@ function dune(track) {
  const geo=new Three.BufferGeometry();
  geo.setAttribute('position',new Three.Float32BufferAttribute(positions,3));
  geo.setAttribute('color',new Three.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();geo.boundingSphere=new Three.Sphere(new Three.Vector3(0,0,-2),12);
- const mat=new Three.MeshStandardMaterial({vertexColors:true,side:Three.DoubleSide,roughness:1,transparent:track,opacity:1,depthWrite:!track});
+ const mat=new Three.MeshStandardMaterial({vertexColors:true,side:Three.DoubleSide,roughness:1,emissive:'#b1a18a',emissiveIntensity:track?.10:.30,transparent:track,opacity:1,depthWrite:!track});
  const group=new Three.Group(),mesh=new Three.Mesh(geo,mat);group.add(mesh);
  let grit;
  if(!track){
