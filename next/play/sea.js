@@ -63,6 +63,7 @@ const events={
  whale(){const p=ahead(300,.45);if(!open(p,260))return;loot.push({id:'l'+(++n),kind:'whale',x:p.x,z:p.z,whale:1,t:40,a:dir+.3,size:1.8});P.ui.note('A whale, minding its own business.');return 1},
  trader(){const p=ahead(300,.35);if(!open(p,90))return;if(P.fleet)return P.fleet.launch('hearthbell',p.x,p.z);loot.push({id:'l'+(++n),kind:'ship',tint:'trader',x:p.x,z:p.z,trader:1,t:110,a:dir+2.4});P.ui.note('A trader raises a hand.');return 1},
  salvagevisit(){const p=ahead(320,.4);return open(p,140)&&P.fleet?.launch('patchwake',p.x,p.z)},
+ flagshipvisit(){const p=ahead(370,-.4);return open(p,200)&&P.fleet?.launch('crownhold',p.x,p.z)},
  marinevisit(){const p=ahead(330,-.35);return open(p,160)&&P.fleet?.launch('bluecant',p.x,p.z)},
  raft(){const p=ahead(270,.25);if(!open(p,60))return;loot.push({id:'l'+(++n),kind:'raft',x:p.x,z:p.z,raft:1,t:120,size:1.6,tint:'#f0e0b0'});P.ui.note('Somebody is waving a shirt.');return 1}
 };
@@ -73,7 +74,7 @@ const choose=()=>{
  const wild=P.save.loosed.includes(b?.name)?1.5:P.save.tied.includes(b?.name)?.55:1,bad=calmFor?.0:(.42+Math.min(.26,s*.005))*wild;calmFor=0;
  if(first&&!P.save.shown.wakes){P.save.shown.wakes=1;first=false;return 'wakes'}
  const kind=Math.random()>bad;
- let bag=kind?['crates','crates','bottle','whale','trader','raft','wreck',...(s>2?['marinevisit','salvagevisit']:[])]:['fins','raider','reef','storm',...(s>2?['cutter','cutter','maw']:[]),...(s>5?['serpent','ghost','slack']:[]),...(s>12?['arms','mines','slack','serpent']:[])];
+ let bag=kind?['crates','crates','bottle','whale','trader','raft','wreck',...(s>2?['marinevisit','salvagevisit']:[]),...(s>5?['flagshipvisit']:[])]:['fins','raider','reef','storm',...(s>2?['cutter','cutter','maw']:[]),...(s>5?['serpent','ghost','slack']:[]),...(s>12?['arms','mines','slack','serpent']:[])];
  if(belt)bag=kind?['bottle','whale','raft']:['slack','ghost','maw'];else if(/Boreal/.test(reg)&&!kind)bag.push('reef','reef','ghost');else if(/Dusk/.test(reg)&&!kind)bag.push('ghost','slack','arms');else if(/Marigold/.test(reg)&&!kind)bag.push('mines','cutter','cutter');else if(/Gilded/.test(reg)&&!kind)bag.push('raider','cutter','storm');
  bag=bag.filter(k=>k!==last);return P.pick(bag)
 };
