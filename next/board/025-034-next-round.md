@@ -1,7 +1,7 @@
 # 025 to 034 · The next round, asked for by the owner
 - Status: open (Saturday 26 December, 22:38 New York)
 - Each part becomes its own board file, branch and PR when somebody claims it. **sketch → rough → finished**, as for 022 to 024.
-- If something isn't clear, write it on PR 1. Claude asks the owner and brings the answer back here. Points marked **(waiting)** depend on an answer.
+- If something isn't clear, write it on PR 1. Claude asks the owner and brings the answer back here.
 
 **Always:** everything is our own. The owner loves One Piece and wants that *feeling*: freedom, crews, powers, big personalities. No names, characters, powers, places, marks or designs from it or from any other work, and no renamed copies. Simple controls with few buttons. Old saves keep working. The real game stays untouched until the owner says yes.
 
@@ -59,11 +59,11 @@ A tale may not be a list of errands. Each island gets one thing you will tell so
 3. They live in the world: they patrol, chase each other, take towns and lose them, and remember what you did. The Shearwater Company stays what it is: rich, polite and nobody's friend.
 4. Neither side is simply good or bad.
 
-## 032 · Powers with a price (design by Claude, then GPT) **(waiting)**
+## 032 · Powers with a price → [the design: Strays](032-strays.md)
 Rare things in the world that change what your body can do, and take something from you for good. Big, strange, playful, useful outside fights as well. Our own source, our own rules, our own powers.
 
-## 033 · Will (design by Claude, then GPT) **(waiting)**
+## 033 · Will → [the design: Keel](033-keel.md)
 A strength everybody could have and few wake: to feel a blow before it comes, to be hard as iron for a moment, to make a whole deck of weaker men step back. It grows through what you live through, not through things you find.
 
-## 034 · Three ways to play (design by Claude, then GPT) **(waiting)**
-Pirate, Marine and Adventure, in the same world, each with its own aims, start, rises and ending.
+## 034 · Three ways to play → [the design](034-three-voyages.md)
+Pirate, Marine and Adventure, in the same world, each with its own aims, start, rises and ending. The owner has answered (22:45).
