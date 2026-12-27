@@ -57,7 +57,7 @@
     P.helm?.release();S.aboard=false;S.speed=S.heel=0;S.gangway=null;S.island=berth(b)?b:null
    }
   }else{
-   if(!S.aboard){S.course=dir;S.speed=S.heel=0}
+   if(!S.aboard){S.course=dir;S.speed=S.heel=0;P.helm?.atWheel()}
    S.aboard=true;S.x=player.x;S.y=player.y
   }
  };
@@ -77,7 +77,7 @@
   walking=true;dir=Math.atan2(c.end.y-c.start.y,c.end.x-c.start.x);gait+=dt*10;
   if(c.t>=1){
    S.trip=null;S.aboard=c.up;walking=false;priorInput=null;
-   if(!c.up)S.island=at(player);else dir=S.course;
+   if(!c.up)S.island=at(player);else{dir=S.course;P.helm?.atWheel()}
    if(P.on)P.keep();else save()
   }
  };

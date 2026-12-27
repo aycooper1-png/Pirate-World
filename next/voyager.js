@@ -30,6 +30,7 @@ function flutter(group,B,flag){
   }
   p.needsUpdate=true;mesh.geometry.computeVertexNormals()
  }
+ return mesh
 }
 
 export function character(Batch,T){
@@ -300,6 +301,9 @@ export function character(Batch,T){
 
 export function ship(Batch,T,own=false){
  const group=new T.Group(),B=new Batch();
+ const yard=own?new T.Group():group;
+ const rig=own?new Batch():B;
+ if(own)group.add(yard);
  // Width, freeboard and sheer vary independently along the keel.
  const ribs=[[-8.6,2.25,3.1],[-7,3.1,2.5],[-4.5,3.65,2],[-1,3.88,1.85],[2.9,3.7,1.96],[5.7,2.83,2.42],[8,1.35,3.18],[9,0,3.85]];
  const hull=(i,s,h)=>{
@@ -357,10 +361,23 @@ export function ship(Batch,T,own=false){
  B.bar(leather,[0,5.57,-5.6],[0,7.42,-5.6],.17);
  for(let i=0;i<12;i++){
   wheel.bar(oak,at(i,1),at(i+1,1),.115);
-  wheel.bar(gold,at(i,0),at(i,1.36),.056);
-  wheel.part('round',leather,...at(i,1.38),.12,.12,.12)
+  wheel.bar(gold,at(i,.16),at(i,1.17),.063);
+  wheel.bar(leather,at(i,1.14),at(i,1.43),.10);
+  wheel.part('ball',gold,...at(i,1.38),.16,.16,.16)
  }
  wheel.part('ball',gold,...at(0,0),.25,.25,.25);
+ wheel.part('round',teal,0,0,-.17,.42,.42,.08);
+ for(const side of [-1,1]){
+  const x=side*2.20,z=-4.62;
+  for(let j=0;j<28;j++){
+   const p=k=>{
+    const a=k*tau/13,r=.48-.006*k;
+    return [x+sin(a)*r,5.62+.017*k,z+cos(a)*r*.81]
+   };
+   B.bar(j%2?'#e5b779':'#b78854',p(j),p(j+1),.075)
+  }
+  B.part('cylinder',gold,x,5.78,z,.16,.53,.16)
+ }
 
  const helm=wheel.finish();helm.scale.setScalar(.68);helm.position.set(0,7.42,-5.6);group.add(helm);group.userData.helm=helm;
  // Each upgrade adds a visible part on the player's vessel only.
@@ -383,7 +400,7 @@ export function ship(Batch,T,own=false){
     quad(piece,corner(base,low-.8),corner(tip,low),corner(tip,14.4),corner(base,14.4),level%2?teal:linen);
     piece.bar(oak,[side*base,14.4,0],[side*tip,14.4,0],.16);
     piece.bar(gold,corner(base,low-.8),corner(tip,low),.1);
-    piece.bar(leather,corner(tip,low),[side*3,3.2,-2],.042)
+    piece.bar(leather,corner(tip,low),[side*base,14.45,0],.052)
    }else{
     const z=level===3?-6.68:-4.56;
     if(level===2){
@@ -396,7 +413,7 @@ export function ship(Batch,T,own=false){
     }
    }
   }
-  const mesh=piece.finish();mesh.visible=false;group.add(mesh);fittings.push({mesh,kind,level})
+  const mesh=piece.finish();mesh.visible=false;(kind==='sail'?yard:group).add(mesh);fittings.push({mesh,kind,level})
  }
  group.userData.fit=gear=>{for(const f of fittings)f.mesh.visible=gear[f.kind]>=f.level};
  }else B.part('roof',teal,0,5.93,-6.58,4.02,1.36,3.47);
@@ -428,10 +445,10 @@ export function ship(Batch,T,own=false){
  }
  // Rigging, mainmast and curved canvas. The emblem conforms to its belly.
  B.part('cylinder',leather,0,9.62,0,.25,16.8,.25);
- B.bar(oak,[-5.24,14.41,0],[5.24,14.41,0],.22);
+ rig.bar(oak,[-5.24,14.41,0],[5.24,14.41,0],.22);
  for(const s of [-1,1]){
-  B.bar(leather,[s*5.02,14.41,0],[s*3.28,2.17,-4.56],.068);
-  B.bar(gold,[s*5,14.41,0],[0,16.57,0],.071);
+  B.bar('#ac8155',[s*3.28,2.17,-4.56],[0,16.57,0],.087);
+  rig.bar('#c09767',[s*5,14.41,0],[0,16.57,0],.071);
   for(let j=0;j<8;j++){
    const u=j/8,v=(j+1)/8;
    const line=u=>[s*3.37*u,15.75-u*13.35,4.86*u+.45*Math.min(1,u*6)*Math.min(1,(1-u)*6)];
@@ -445,13 +462,13 @@ export function ship(Batch,T,own=false){
   const y=5.44+.5*i;
   for(const [a,b] of [[-4.75,-4.21],[-4.21,4.21],[4.21,4.75]]){
    const c=i===1||i===16?gold:i===0||i===17||a!==-4.21?teal:linen;
-   quad(B,cloth(a,y),cloth(b,y),cloth(b,y+.5),cloth(a,y+.5),c)
+   quad(rig,cloth(a,y),cloth(b,y),cloth(b,y+.5),cloth(a,y+.5),c)
   }
  }
  const seal=(a,r)=>cloth(r*sin(a),9.95+cos(a)*r,.112);
  for(let j=0;j<32;j++){
   const a=tau*j/32,b=tau*(j+1)/32;
-  quad(B,seal(a,2.09),seal(b,2.09),seal(b,2.44),seal(a,2.44),silk)
+  quad(rig,seal(a,2.09),seal(b,2.09),seal(b,2.44),seal(a,2.44),silk)
  }
  // Subdivide the central insignia so it stays in front of the convex sail.
  for(let j=0;j<8;j++){
@@ -460,9 +477,9 @@ export function ship(Batch,T,own=false){
    const p=(r,w)=>cloth(r*sin(a)+w*cos(a),9.95+r*cos(a)-w*sin(a),.26);
    const l=j%2?1.99:3.31;
    const c=s<0?blue:teal;
-   B.tri(p(0,0),p(.79,s*.49),p(.79,0),c);
-   quad(B,p(.79,0),p(.79,s*.49),p(.5*l+.395,s*.245),p(.5*l+.395,0),c);
-   B.tri(p(.5*l+.395,s*.245),p(.5*l+.395,0),p(l,0),c)
+   rig.tri(p(0,0),p(.79,s*.49),p(.79,0),c);
+   quad(rig,p(.79,0),p(.79,s*.49),p(.5*l+.395,s*.245),p(.5*l+.395,0),c);
+   rig.tri(p(.5*l+.395,s*.245),p(.5*l+.395,0),p(l,0),c)
   }
  }
  B.part('ball',gold,0,17.98,0,.34,.34,.34);
@@ -473,6 +490,31 @@ export function ship(Batch,T,own=false){
   const at=(u,s)=>[-6*u,16.63+s*(.95-.32*u)+.16*sin(5*u),0];
   quad(flag,at(a,-1),at(b,-1),at(b,1),at(a,1),i===2?gold:silk)
  }
- flutter(group,flag,true);
+ const pennant=flutter(group,flag,true);
+ if(own){
+  const main=rig.finish();main.frustumCulled=false;yard.add(main);
+  const cloth=main.geometry.attributes.position,rest=cloth.array.slice();
+  const flagTick=group.userData.tick;
+  let reef=.68;
+  group.userData.tick=(t,walking)=>{
+   flagTick(t,walking);
+   if(!group.visible||typeof Play==='undefined'||!Play.helm||!Play.ship)return;
+   const {helm,ship}=Play;
+   const bearing=helm.windAt(ship.x,ship.y,Play.time);
+   const relative=ship.course-bearing;
+   const target=helm.sail===2?1:helm.sail===1?.68:.14;
+   reef+=(target-reef)*.17;
+   yard.scale.y=reef;yard.position.y=14.41*(1-reef);
+   yard.rotation.y=sin(relative)*.66;
+   pennant.rotation.y=PI/2+relative;
+   const ripple=helm.luff?.51:.11+Math.min(.16,ship.speed/1300);
+   for(let i=0;i<cloth.count;i++){
+    const x=rest[i*3],y=rest[i*3+1],z=rest[i*3+2];
+    const belly=Math.max(0,Math.min(1,(14.4-y)/8.96));
+    cloth.setXYZ(i,x,y,z+ripple*belly*sin(t*(helm.luff?13:5)+x*.7-belly*5))
+   }
+   cloth.needsUpdate=true;main.geometry.computeVertexNormals()
+  }
+ }
  return group
 }
