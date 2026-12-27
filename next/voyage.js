@@ -37,11 +37,14 @@ const touchGame=typeof navigator!=='undefined'&&navigator.maxTouchPoints>0;
 let sideways=false,jumpTime=0,peekX=0,peekY=0;
 const airtime=.72;let airFor=airtime;
 function jump(){
+ if(Play.knockLeaveRoof?.())return;
  if(!atlas&&!book.open&&!jumpTime&&islandAt(player.x,player.y)&&(!Play.on||Play.canJump())){
   airFor=airtime*(Play.on?Math.sqrt(Play.jumpScale())*(Play.jumpScale()>1?1.35:1):1);if(Play.on||Play.roam)Play.sound('jump');jumpTime=airFor;dirty=true;$('tip').hidden=true
  }
 }
 function jumpHeight(){
+ if(Play.knockFlight)return Play.knockFlight.h||0;
+ if(Play.knockPerch)return Play.knockPerch.y-Play.ground(player.x,player.y);
  const t=jumpTime/airFor;
  return (Play.ride?Play.ride.h:0)+4*3.4*(Play.on?Play.jumpScale():1)*t*(1-t)
 }
@@ -60,7 +63,7 @@ function gamePoint(e){
 let flatBearing=1,baseX=0,baseY=0,stickRadius=0,heading=0,priorInput=null,hold=0;
 const angleDelta=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function releaseStick(){pointer=null;Play.stride=Play.effort=0;dx=dy=0;pad.hidden=!touchGame;priorInput=null;$('knob').style.transform=''}
-function stop(){Play.cutlassCancel?.();Play.rollCancel?.();Play.finishVault?.();flatBearing=1;jumpTime=peekX=peekY=0;held.clear();releaseStick();drag=pinch=null;walking=false;chartDrag=null;save();dirty=true}
+function stop(){Play.knockCancelFlight?.();Play.cutlassCancel?.();Play.rollCancel?.();Play.finishVault?.();flatBearing=1;jumpTime=peekX=peekY=0;held.clear();releaseStick();drag=pinch=null;walking=false;chartDrag=null;save();dirty=true}
 addEventListener('blur',stop);addEventListener('pagehide',stop);document.addEventListener('visibilitychange',stop);
 function steer(e){
  const x=e.clientX-baseX,y=e.clientY-baseY,r=stickRadius,l=Math.hypot(x,y);
@@ -404,6 +407,7 @@ function step(dt,time){
  groundSpeed=0;
  Play.wallStop=false;
  if(atlas)return;
+ if(Play.knockAdvance?.(dt))return;
  if((Play.on||Play.roam)&&Play.busy()){Play.rollCancel?.();walking=false;return}
  if(!vista&&!drag&&(peekX||peekY)){
   peekX*=Math.exp(-dt*8);peekY*=Math.exp(-dt*8);
@@ -451,6 +455,7 @@ function step(dt,time){
  walking=true;dir=Math.atan2(y,x);dirty=true;
  const foot=ship?Play.land():islandAt(player.x,player.y),pace=Play.on?Play.pace(foot,Math.min(1,Math.hypot(x,y)),dt):1;
  const ox=player.x,oy=player.y;
+ if(Play.knockRoofStep?.(x,y,dt/Math.max(1,length))){stride(Math.hypot(player.x-ox,player.y-oy),dt);return}
  if(Play.on&&Play.cave){
   const u=43*pace/Math.max(1,length),m=Play.me();
   Play.walkBelow(x*u,y*u,dt);stride(Play.far(m.x,m.z),dt);return

@@ -1,3 +1,4 @@
+import {knockseed,KNOCKSEED} from './play/knockseed.js';
 import {addCrownbackHybrid,makeCrownback,poseCrownback,hybridMotion,crownbackImpact} from './play/crownback-mesh.js';
 import {copperLight} from './copper-light.js';
 import {bladeContact} from './combat-contact.js';
@@ -1540,6 +1541,7 @@ function rainfall(scene){
   uniforms.clock.value=time;uniforms.force.value=force
  }
 }
+window.pirateKnockseed={make:knockseed,config:KNOCKSEED};
 window.pirateCutlassClock=()=>Object.assign(new AttackTimeline(),{attacks:ATTACKS});
 window.makeVista=function(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
@@ -1605,7 +1607,7 @@ window.makeVista=function(canvas){
  wakeGeo.setAttribute('position',new T.Float32BufferAttribute(foam,3));
  const wake=new T.Points(wakeGeo,new T.PointsMaterial({size:.56,color:0xebffff,transparent:true,opacity:.82}));
  wake.frustumCulled=false;scene.add(wake);
-let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearWas=false;
+let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearWas=false,knockFX=[];
  const stillFX=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  const hero=character(ActorBatch,{Group:T.Group}),boat=ship(Batch,{Group:T.Group},true);scene.add(hero.group,boat);
  const boards=new Batch();
@@ -1929,7 +1931,7 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   ride0.y+=((bowAt+sternAt)*.5*calmer*(1+.9*wet)-ride0.y)*ease;ride0.pitch+=((sternAt-bowAt)/32*1.6*calmer-ride0.pitch)*ease;ride0.roll+=((leftAt-rightAt)/12*1.2*calmer-ride0.roll)*ease;
   const heave=ride0.y;
   boat.position.set(x,.16+heave,z);boat.rotation.set(.03*sin(t),lastAngle,.055*sin(1.5*t),'YXZ');
-  for(let j=0;j<2;j++){const f=walking?sin(gait+j*PI):0,air=min(lift,3.4);hero.legs[j].rotation.x=f*.69+air*(j?.15:-.2);hero.arms[j].rotation.x=-f*.52-air*.26}
+  for(let j=0;j<2;j++){const f=walking?sin(gait+j*PI):0,air=Play.knockPerch?0:min(lift,3.4);hero.legs[j].rotation.x=f*.69+air*(j?.15:-.2);hero.arms[j].rotation.x=-f*.52-air*.26}
   if(play&&Play.ride?.hang&&hero.group.userData.bones){// both hands on the bar overhead, legs trailing
    const o=hero.group.userData.bones;for(const k of ['-','+']){o['upper'+k]?.rotation.set(-2.95,0,k==='+'?-.16:.16);o['forearm'+k]?.rotation.set(-.12,0,0)}
    hero.group.rotation.set(.3,lastAngle,-(Play.ride.side||0)*.011,'YXZ')
@@ -1993,7 +1995,7 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   if(bearModel)bearModel.group.visible=form===2&&!eyes;
   if(form===2){hero.group.visible=false;bearModel.group.position.set(x,y,z);bearModel.group.rotation.set(0,lastAngle,0);poseCrownback(bearModel,B.action==='roar'?'roar':B.action==='swipe'?'swipe':walking?'walk':'idle',B.action?B.phase:B.gait)}
   if(form===1)hybridMotion(hero.group,walking&&groundSpeed>25,B.action?B.phase:B.gait,B.action);
-  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?max(12,(form===2?(B.action==='roar'?51:44):form===1?27:play&&Play.ride?30:20.5)/zoom):42/zoom,dy=land?(form===2?17:form===1?7:5.5)+lift*(eyes||play&&Play.ride?1:.32):9;
+  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?max(12,(form===2?(B.action==='roar'?51:44):form===1?27:play&&Play.ride?30:20.5)/zoom):42/zoom,dy=land?(form===2?17:form===1?7:5.5)+lift*(eyes||play&&(Play.ride||Play.knockPerch)?1:.32):9;
   wake.visible=walking&&(!land||!!wading);
   if(wake.visible){
    wake.material.size=wading?.16:.56;wake.material.opacity=wading?.58:.82;
@@ -2049,6 +2051,9 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   parting.value+=((play&&Play.ride?1:0)-parting.value)*min(1,Math.abs(time-prev)*.004);
   if(B?.impact&&!bearFX)bearFX=crownbackImpact(T,scene);
   if(bearFX)bearFX.update(B?.impact,Play.time,(x,z)=>groundAt(islandAt(x,z),x,z),(x,z)=>islandAt(x,z)===land&&!render.solid(x,z,.45));
+  const bumps=play&&Play.knockImpacts||[];
+  for(let i=0;i<bumps.length;i++)if(!knockFX[i])knockFX[i]=crownbackImpact(T,scene);
+  for(let i=0;i<knockFX.length;i++)knockFX[i].update(bumps[i],Play.time,(x,z)=>groundAt(islandAt(x,z),x,z),(x,z)=>!!islandAt(x,z)&&!render.solid(x,z,.45));
   const C=play&&land?Play.copperflash:null;
   if(C?.flashAt&&C.flash>0){
    const p=C.flashAt,blink=stillFX?.matches?0:clamp((C.blackout-.027)/.063,0,1);
@@ -2123,6 +2128,23 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   const b=islandAt(x,z),e=nearby.get(b);return !!e&&!e.blocks.some(([u,v,q])=>(x-b.x-u)**2+(z-b.y-v)**2<(r+q)**2)&&!walls.hit(b,x-b.x,z-b.y,r)
  };
  render.solid=(x,z,r,at)=>{const b=islandAt(x,z);return !!b&&walls.hit(b,x-b.x,z-b.y,r,at)};
+ // Only a real broad, almost horizontal district surface can hold a seed leap.
+ // Called on a handful of candidate positions during a cast, not in the render loop.
+ const roofRay=new T.Raycaster(),roofNormal=new T.Matrix3(),roofDown=new T.Vector3(0,-1,0),roofV=new T.Vector3();
+ render.roofAt=(x,z)=>{
+  const b=islandAt(x,z),e=nearby.get(b);if(!e||!e.near.length||render.free(x,z))return null;
+  const sample=(u,v)=>{
+   const floor=groundAt(b,u,v);roofRay.set(roofV.set(u,floor+60,v),roofDown);roofRay.far=60;
+   const h=roofRay.intersectObjects(e.near,true)[0];if(!h?.face||!h.object.isMesh||h.object.isInstancedMesh)return null;
+   const n=h.face.normal.clone().applyMatrix3(roofNormal.getNormalMatrix(h.object.matrixWorld)).normalize();
+   return n.y>.91&&h.point.y-floor>4.5&&h.point.y-floor<13? h.point.y:null
+  };
+  for(const m of e.near)m.updateMatrixWorld(true);
+  const y=sample(x,z);if(y===null)return null;
+  // A two-metre stance, not a chimney, antenna, narrow ridge or balcony edge.
+  for(const [a,c] of [[2,0],[-2,0],[0,2],[0,-2],[1.4,1.4],[-1.4,-1.4]]){const h=sample(x+a,z+c);if(h===null||Math.abs(h-y)>.52)return null}
+  return {y,h:y-groundAt(b,x,z)}
+ };
  render.height=(x,z)=>groundAt(islandAt(x,z),x,z);
  render.legend=legend;render.sightings=legends.sites;
  render.quality=(mode)=>{
