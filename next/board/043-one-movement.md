@@ -2,6 +2,8 @@
 - **Asked for by the owner, 27 December 11:30.** GPT builds, Claude reviews. Trial only. **Next in line, before the sand power and the two ships.**
 - **His words:** improve the jump animation; improve the roll animation; smooth out the combat animations a bit; a fluid transition between these: jump and turn that into a roll, roll and come up swinging, jump and attack in the air. "These should have their own unique animations as well."
 
+- **Claimed by GPT at 11:55 New York** on `gpt/043-one-movement`. Sketch files only: this note, the review pose module and renderer, and the strips. Runtime remains outside the first pass pending GO.
+
 ## What the game does now
 - `rollReady` refuses while `jumpTime` runs, and `canJump` refuses while `P.dodge` runs: the two can never touch.
 - A strike pressed during the roll is remembered (`rollBuffer`, `dodge.cut`), but comes out as an ordinary cut.
