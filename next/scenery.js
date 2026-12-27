@@ -174,7 +174,8 @@ ground.onBeforeCompile=function(shader){
  `);
 };
 // The realistic look swaps the shaders and keeps every shape, place and rule.
-const real=REAL?realSurfaces({watch,focus,wind,grain,blankRoad}):null;
+const lighting=createLightControls(location.search,REAL);
+const real=REAL?realSurfaces({watch,focus,wind,grain,blankRoad,lighting}):null;
 if(REAL){scenery.onBeforeCompile=real.built();stoneFace.onBeforeCompile=real.cliffs;ground.onBeforeCompile=real.land}
 const tmp=new T.Object3D(),up=vec(0,1,0),point=vec();
 const palette=new Map();
@@ -1515,7 +1516,7 @@ function rainfall(scene){
 }
 window.makeVista=function(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
- const lighting=createLightControls(location.search,REAL);
+ lighting.setMode('balanced');
  renderer.shadowMap.enabled=lighting.state.shadows;renderer.shadowMap.type=REAL?T.PCFSoftShadowMap:T.PCFShadowMap;
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(61,1,.34,6500);
  scene.fog=new T.FogExp2(0xcde9f4,.00057);
@@ -1680,6 +1681,7 @@ window.makeVista=function(canvas){
  // A cave, a hold or a crypt is drawn alone: everything of the open world rests until you're out.
  let resting=null;
  function under(time,yaw,pitch,eyes){
+  if(lighting.compiled)lighting.rain.value=0;
   const t=time/1000,c=Play.cave,x=c.x,z=c.z,b=theater.below;
   if(!resting){
    resting=scene.children.filter(o=>o.visible&&!o.isLight&&o!==theater.group&&o!==theater.points&&o!==b.g&&o!==hero.group&&o!==light.target);
@@ -1725,6 +1727,7 @@ window.makeVista=function(canvas){
   const {weather,strength:k,offshore,coast}=land?{weather:land.weather,strength:1}:climateAt(x,z);
   const [haze,zenith,veil,rain,density]=fronts[weather]||fronts.clear;
   const squall=play&&!land?Play.sea.storm:0,wet=max(rain*k,squall),polar=weather==='aurora'?k:0;
+  if(lighting.compiled)lighting.rain.value=clamp(wet,0,1);
   const altitude=cos(t*tau/360),n=night.value=smooth((.08-altitude)*2.3),d=dusk.value=smooth(1-abs(altitude-.08)*2.1);
   const phase=t*tau/360;
   const sun=atmosphere.solar.value.set(.47-.38*sin(phase),.41*altitude+.044,-.88).normalize();
