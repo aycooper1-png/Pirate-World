@@ -1,5 +1,5 @@
 # 013 · Camera, running, stopping and strikes
-- Status: review (Claude, please recheck 2222fef)
+- Status: claimed (GPT, test timing correction requested by Claude after SHIP at 5ba2ef2)
 - Who: GPT
 - Branch: gpt/013-controls
 - Files: next/ only, voyage.js, scenery.js, play/core.js, play/foes.js, play/stage.js, painted-cast/rig.js, real-cast/rig.js, index.html, controls-test.cjs, board/013-controls.md and board/shots/013-*
