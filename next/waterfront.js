@@ -10,6 +10,8 @@ import {realm} from './realms.js';
 const {cos,sin,PI,hypot}=Math;
 const timber='#67412e',cream='#fff0bd',brass='#efb64d',ink='#292336';
 const fruit=['#f04b31','#ffba25','#92bf43','#9e5585'];
+// Fish in the snow, chillies by the volcano, mussels in the rain, dates in the dust.
+const wares={snow:['#b4cbd6','#8fa9b8','#e2a48e','#f0ead8'],ember:['#d8331f','#8f2320','#f08a24','#4d3a36'],rain:['#3d4c70','#e8e2d4','#5b7a4a','#e39a6a'],squall:['#3d4c70','#e8e2d4','#c96a4a','#6f8f94'],mist:['#6b5a86','#d7d2c2','#7f9a5a','#3d4c70'],dust:['#8a4a24','#e8b04a','#c9702e','#f3e2b2'],aurora:['#6fd8c0','#a68be8','#e6eef2','#6f9fd8']};
 const cloth=['#b83443','#277995','#208572','#eb8b2c','#6c4c96'];
 function quad(B,a,b,c,d,paint){
  B.tri(a,b,c,paint);B.tri(a,c,d,paint)
@@ -57,7 +59,7 @@ export function market(B,b,x,z,at,camp){
   for(const h of [.32,1.91])box(brass,-2.11,h,0,.15,.12,7.1);
   for(let j=-1;j<=1;j++){
    box('#b07642',-1,2.1,j*2.23,2,.42,2.11);
-   const goods=fruit[(seed+j+1)%4];
+   const goods=(wares[b.weather]||fruit)[(seed+j+1)%4];
    for(let i=0;i<5;i++)part('ball',goods,-1+.49*cos(i*1.57),i===4?2.99:2.53,j*2.23+.5*sin(i*1.57),.41,.39,.4)
   }
   part('ball',bulb,-2.15,4.68,3.61,.52,.77,.52);

@@ -401,6 +401,7 @@ vec2 lay(vec2 q,vec2 k){return q*k+fract(home*k);}
 vec2 lay(vec2 q,mat2 m,float k){return m*q*k+fract(m*home*k);}
 `;
 export const realSea=horizon=>horizon+photoLib+seaCount+`
+uniform vec3 seaTone;
 uniform sampler2D grain;
 varying vec3 world;
 varying vec3 rel;
@@ -432,6 +433,7 @@ void main(){
  float height=texture(surfaces,vec3(a,8.)).r+.5*texture(surfaces,vec3(b,8.)).r-.75;
  vec3 deep=mix(vec3(.004,.035,.062),vec3(.008,.095,.115),clamp(.45+height*1.5,0.,1.));
  deep+=vec3(.0,.055,.05)*pow(max(0.,dot(view,vec3(solar.x,0.,solar.z))),3.)*max(0.,height)*2.;
+ deep*=mix(seaTone,vec3(1.),.3);
  vec3 col=mix(deep*day,above,fresnel);
  vec3 lamp=mix(solar,luna,night);lamp.y=max(lamp.y,.05);lamp=normalize(lamp);
  float glint=max(0.,dot(bounce,lamp));
