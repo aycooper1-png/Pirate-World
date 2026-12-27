@@ -123,6 +123,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
  }
  function make(o){
   if(o.kind==='person')return buildPerson(o);
+  if(o.kind==='looseblade'){const g=new T.Group();g.add(blade());return {group:g}};
   if(o.kind==='ship')return buildShip(o.tint);
   if(o.kind==='beam'){
    const m=new T.Mesh(new T.CylinderGeometry(1.5,2.2,90,14,1,true),glow(o.tint||'#ffe08a',.3));m.position.y=45;
@@ -214,7 +215,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
     if(d.move)d.move(u,u*8,move*.48);
     if(d.gesture)d.gesture.value=wind?1.6+wind:o.talk?.7+.5*sin(t*4):.3;
     if(d.blink)d.blink.value=max(0,.95-abs((u%4)-2)*11);
-    const w=g.userData.sword;if(w){w.rotation.x=-.5-wind*(o.attack==='guard'?.65:1.5)+(o.swing||0)*2.1;w.rotation.y=(o.swing||0)*.8-(o.attack==='guard'?wind*1.6:0);
+    const w=g.userData.sword;if(w){w.visible=!o.disarmed;w.rotation.x=-.5-wind*(o.attack==='guard'?.65:1.5)+(o.swing||0)*2.1;w.rotation.y=(o.swing||0)*.8-(o.attack==='guard'?wind*1.6:0);
      if(o.fighting==='reckless'){w.rotation.z=-.45-.5*wind;w.rotation.y-=Math.sin(u*4)*.23;g.rotation.x-=.16*wind}
      if(o.fighting==='weight'){w.scale.set(1.55,1.2,1.42);w.rotation.x=-.65-2.1*wind+2.8*(o.swing||0);g.rotation.x+=.09*wind}
      if(o.fighting==='sentinel'){w.rotation.z=.62*wind;w.rotation.x=-.35-.62*wind+1.74*(o.swing||0);w.rotation.y=-1.0*wind+.1*(o.swing||0)}

@@ -1,3 +1,4 @@
+import {addCrownbackHybrid,makeCrownback,poseCrownback,hybridMotion,crownbackImpact} from './play/crownback-mesh.js';
 import {copperLight} from './copper-light.js';
 import {bladeContact} from './combat-contact.js';
 import {ATTACKS,weaponAttacks,combatPose,combatBlade,combatBlades,weaponHoldPose,cutlassGuardPose,cutlassReaction} from './combat-pose.js';
@@ -1606,7 +1607,7 @@ window.makeVista=function(canvas){
  wakeGeo.setAttribute('position',new T.Float32BufferAttribute(foam,3));
  const wake=new T.Points(wakeGeo,new T.PointsMaterial({size:.56,color:0xebffff,transparent:true,opacity:.82}));
  wake.frustumCulled=false;scene.add(wake);
- let copperFX=null;
+let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearWas=false;
  const stillFX=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  const hero=character(ActorBatch,{Group:T.Group}),boat=ship(Batch,{Group:T.Group},true);scene.add(hero.group,boat);
  const boards=new Batch();
@@ -1803,7 +1804,7 @@ window.makeVista=function(canvas){
  resize();addEventListener('resize',resize);
  function render(time,land,yaw,pitch,eyes){
   const play=typeof Play!=='undefined'&&(Play.on||Play.roam);
-  if(play&&Play.cave&&theater.below){if(copperFX){copperFX.restore();copperFX.mesh.visible=false}under(time,yaw,pitch,eyes);speedMeter?.sample(performance.now());return}
+  if(play&&Play.cave&&theater.below){if(bearModel)bearModel.group.visible=false;if(bearWas){bearHybrid?.show(false);bearWas=false}if(copperFX){copperFX.restore();copperFX.mesh.visible=false}under(time,yaw,pitch,eyes);speedMeter?.sample(performance.now());return}
   if(resting){for(const o of resting)o.visible=true;resting=null;scene.background=null;lantern.color.set(0xffc681)}
   const x=player.x,z=player.y,t=time/1000;
   const wading=land&&Play.wade?.(x,z);
@@ -1880,7 +1881,8 @@ window.makeVista=function(canvas){
   rainFX(t,wet);
   stream(x,z);
   watch.value.y=-10000;
-  residents(t,land,x,z,settings.mode,watch.value);
+  const scare=play&&Play.scatterCrowd,alarm=scare&&Play.time-scare.at<2.4?{...scare,age:Play.time-scare.at}:null;
+  residents(t,land,x,z,settings.mode,watch.value,alarm,(a,b)=>islandAt(a,b)===land&&!render.solid(a,b,1.1));
   render.visitor=visitors.update(t,land,x,z,settings.mode);
   legends(t,land,x,y,z);
   spirits(t,land,x,z);
@@ -1984,7 +1986,16 @@ window.makeVista=function(canvas){
     }else{hero.group.position.copy(helmPos);hero.group.quaternion.copy(boat.quaternion);holdWheel()}
    }
   }
-  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?max(12,(play&&Play.ride?30:20.5)/zoom):42/zoom,dy=land?5.5+lift*(eyes||play&&Play.ride?1:.32):9;
+  const B=play&&land&&!sailing&&!trip?Play.crownback:null,form=B?.form||0;
+  if(bearWas&&(!form||bearHero!==hero.group)){bearHybrid?.show(false);bearWas=false}
+  if(form===1&&bearHero!==hero.group){bearHero=hero.group;bearHybrid=addCrownbackHybrid(hero.group,!REAL);bearWas=true}
+  if(form===1&&!bearWas){bearHybrid.show(true);bearWas=true}
+  if(form!==1&&bearWas){bearHybrid.show(false);bearWas=false}
+  if(form===2&&!bearModel){bearModel=makeCrownback(!REAL);scene.add(bearModel.group)}
+  if(bearModel)bearModel.group.visible=form===2&&!eyes;
+  if(form===2){hero.group.visible=false;bearModel.group.position.set(x,y,z);bearModel.group.rotation.set(0,lastAngle,0);poseCrownback(bearModel,B.action==='roar'?'roar':B.action==='swipe'?'swipe':walking?'walk':'idle',B.action?B.phase:B.gait)}
+  if(form===1)hybridMotion(hero.group,walking&&groundSpeed>25,B.action?B.phase:B.gait,B.action);
+  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?max(12,(form===2?(B.action==='roar'?51:44):form===1?27:play&&Play.ride?30:20.5)/zoom):42/zoom,dy=land?(form===2?17:form===1?7:5.5)+lift*(eyes||play&&Play.ride?1:.32):9;
   wake.visible=walking&&(!land||!!wading);
   if(wake.visible){
    wake.material.size=wading?.16:.56;wake.material.opacity=wading?.58:.82;
@@ -1996,7 +2007,7 @@ window.makeVista=function(canvas){
    }
    p.needsUpdate=true
   }
-  if(play&&land&&!sailing&&!trip&&!Play.dodge)cutlassLook();
+  if(play&&land&&!sailing&&!trip&&!Play.dodge&&!form)cutlassLook();
   if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat});
   const wildLight=play&&Play.wild?.light();
   if(wildLight){
@@ -2038,6 +2049,8 @@ window.makeVista=function(canvas){
   atmosphere.base.value.set(x-buoy.x,z-buoy.y);atmosphere.lens.value.copy(cam.position).sub(sea.position);
   atmosphere.phase.value.fromArray(SWELL.map(([u,w,s])=>(u*x+w*z-s*t)%(2*PI)));
   parting.value+=((play&&Play.ride?1:0)-parting.value)*min(1,Math.abs(time-prev)*.004);
+  if(B?.impact&&!bearFX)bearFX=crownbackImpact(T,scene);
+  if(bearFX)bearFX.update(B?.impact,Play.time,(x,z)=>groundAt(islandAt(x,z),x,z),(x,z)=>islandAt(x,z)===land&&!render.solid(x,z,.45));
   const C=play&&land?Play.copperflash:null;
   if(C?.flashAt&&C.flash>0){
    const p=C.flashAt,blink=stillFX?.matches?0:clamp((C.blackout-.027)/.063,0,1);
@@ -2108,6 +2121,9 @@ window.makeVista=function(canvas){
   if(animate.grazer.visible)out.push([animate.grazer.position.x,animate.grazer.position.z,6]);
   return out
  };
+ render.strayFit=(x,z,r)=>{
+  const b=islandAt(x,z),e=nearby.get(b);return !!e&&!e.blocks.some(([u,v,q])=>(x-b.x-u)**2+(z-b.y-v)**2<(r+q)**2)&&!walls.hit(b,x-b.x,z-b.y,r)
+ };
  render.solid=(x,z,r,at)=>{const b=islandAt(x,z);return !!b&&walls.hit(b,x-b.x,z-b.y,r,at)};
  render.height=(x,z)=>groundAt(islandAt(x,z),x,z);
  render.legend=legend;render.sightings=legends.sites;
@@ -2128,4 +2144,3 @@ window.makeVista=function(canvas){
  render.realm=realm;render.routeNames=routeNames;
  return render
 }
-

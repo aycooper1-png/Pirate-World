@@ -463,15 +463,15 @@ function step(dt,time){
   ship.edge();walking=false;return
  }
  if(next.crossed){
-  if(!vista||!vista.blocked(next.x,next.y)){
+  if(!vista||!vista.blocked(next.x,next.y)&&(!Play.strayFootClear||Play.strayFootClear(next.x,next.y))){
    player.x=next.x;player.y=next.y;dir+=PI;
    if(vista){heading+=PI;yaw+=PI}else flatBearing*=-1
   }
   save();return
  }
  const X=next.x,Y=next.y;
- if(!vista||(!ship||Play.footAt(X,player.y)===foot)&&!vista.blocked(X,player.y))player.x=X;
- if(!vista||(!ship||Play.footAt(player.x,Y)===foot)&&!vista.blocked(player.x,Y))player.y=Y;
+ if(!vista||(!ship||Play.footAt(X,player.y)===foot)&&!vista.blocked(X,player.y)&&(!Play.strayFootClear||Play.strayFootClear(X,player.y)))player.x=X;
+ if(!vista||(!ship||Play.footAt(player.x,Y)===foot)&&!vista.blocked(player.x,Y)&&(!Play.strayFootClear||Play.strayFootClear(player.x,Y)))player.y=Y;
  // A diagonal can jam on both axis checks even when the line ahead is clear.
  Play.wallStop=!!(vista&&foot&&v>0&&player.x===ox&&player.y===oy);
  if(vista&&foot){
