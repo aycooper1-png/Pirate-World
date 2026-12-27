@@ -17,6 +17,8 @@ const {sin,cos,PI,abs,max,min,hypot}=Math,tau=PI*2;
 
 // ---- Props. One line each: shape colour x y z w h d [turn]; T is the tint, U the second.
 const props={
+ brokenmast:'cylinder #6c4731 0 1.46 0 .78 2.92 .78;cone #ba9167 -.22 3.12 .12 .22 .76 .17;cone #af7d4c .26 3.11 -.10 .23 .72 .24;cylinder #d1b68a 0 .25 0 .94 .32 .94',
+ 'fallen-yard':'box #654331 0 .36 0 3.4 .42 .48;box #9a644f -.52 .18 .58 1.84 .07 1.3;box #c8ab88 .23 .31 -.12 .12 .13 1.15;box #ad885e -1.12 .31 -.12 .12 .13 1.15',
  deckhatch:'box #754b31 0 .17 0 1.75 .34 1.55;box #b28b57 0 .36 0 1.6 .12 1.45;box #e3b86d 0 .44 .32 .52 .10 .13;box T 0 .40 -.56 1.55 .09 .10',
  fortgate:'box #39454d 0 14.9 0 28 .65 .70;box #39454d 0 7.2 0 28 .6 .7;box #39454d 0 .55 0 28 .65 .70;'+Array.from({length:14},(_,i)=>'box #43505b '+(-13+i*2)+' 7.6 0 .54 15.2 .54').join(';'),
  cellgate:'box #43505a 0 .52 0 5.98 .72 .56;box #43505a 0 6.99 0 5.98 .4 .56;'+Array.from({length:7},(_,i)=>'cylinder #32444b '+(-2.7+i*.9)+' 3.79 0 .112 6.54 .112').join(';'),
