@@ -17,7 +17,7 @@ P.load=()=>{
 };
 P.keep=()=>{
  if(!P.on)return;
- if(!P.cave&&!P.falling)P.save.pos={x:player.x,y:player.y};
+ if(!P.cave&&!P.falling)P.save.pos=P.vault?{x:P.vault.u,y:P.vault.v}:{x:player.x,y:player.y};
  try{localStorage.setItem(playKey,JSON.stringify(P.save))}catch{}
 };
 P.setMode=m=>{P.keep();try{localStorage.setItem(modeKey,m)}catch{}location.href=location.pathname};
@@ -34,7 +34,7 @@ P.onName=()=>{
 // ---- Small tools
 P.seed=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}};
 P.me=()=>P.cave?{x:P.cave.x,z:P.cave.z}:{x:player.x,z:player.y};
-P.put=(x,z)=>{if(P.cave){P.cave.x=x;P.cave.z=z}else{player.x=x;player.y=z}};
+P.put=(x,z)=>{P.vault=null;if(P.cave){P.cave.x=x;P.cave.z=z}else{player.x=x;player.y=z}};
 P.far=(x,z)=>{const m=P.me();return Math.hypot(m.x-x,m.z-z)};
 P.land=()=>P.cave?P.cave.b:islandAt(player.x,player.y);
 P.ground=(x,z)=>P.cave?0:Math.max(0,vista?.height?vista.height(x,z):0);
@@ -60,13 +60,17 @@ P.shove=(dx,dz)=>{
 };
 // ---- What the walking and sailing code of voyage.js asks
 P.busy=()=>!!(P.talking||P.fading||P.panel);
-P.pace=(foot,length)=>{
+P.pace=(foot,length,dt=0)=>{
  let v=1;
  if(foot||P.cave){
-  // Long roads go by quickly; a fight is fought at walking pace.
-  const g=P.goal,clear=P.calm>3;
-  P.stride=clear&&length>.7?Math.min(1,(P.stride||0)+.012):0;
-  v=P.cave?1.05:clear?1.7+P.stride*(g&&P.far(g.x,g.z)<160?.5:1.5):1.12;
+  // Only the movement step advances acceleration. Rules also query pace.
+  // Ease into a run, then open up on long stretches. Ease back into a
+  // controllable approach over the last 120 units. Keep soft steps precise.
+  const clear=P.calm>3&&!P.cave, g=P.goal;
+  const far=g?.x==null?1:clamp((P.far(g.x,g.z)-40)/120,0,1);
+  if(dt)P.stride=clear&&length>.7?Math.min(1,(P.stride||0)+dt*.85):0;
+  const ramp=P.stride||0;
+  v=P.cave?1.05:!clear?1.12:length<=.7?1.7:1.12+1.08*Math.min(1,2*ramp)+far*ramp*ramp;
   if(P.worn('anchor'))v*=.8;if(P.worn('heron'))v=Math.min(v,1.25);
   if(length<=.72&&['run','loud'].includes(P.rule?.meter?.up))v*=1.5;// treading softly is slow enough
   v*=P.ruleSpeed??1;if(P.slow>0)v*=.5
@@ -140,13 +144,26 @@ P.pose=(t,stage,world)=>{
  world&&P.weatherLook?.(world,t)
 };
 // Push against a wall or a hedge for a moment, and the captain climbs over it. Nobody should have to hunt for a gap with a thumb.
-let vault=null,leanT=0,lean={x:0,y:0};
+let leanT=0,lean={x:0,y:0};
+P.finishVault=()=>{
+ const v=P.vault;if(!v)return;
+ player.x=v.u;player.y=v.v;P.vault=null;leanT=0;lean={x:player.x,y:player.y}
+};
 P.parts.push({tick(dt){
- if(vault){vault.t=Math.min(1,vault.t+dt*2.4);player.x=vault.x+(vault.u-vault.x)*vault.t;player.y=vault.z+(vault.v-vault.z)*vault.t;if(vault.t>=1){vault=null;leanT=0}return}
+ const v=P.vault;
+ if(v){
+  v.t=Math.min(1,v.t+dt/.42);
+  const f=v.t*v.t*(3-2*v.t);
+  player.x=v.x+(v.u-v.x)*f;player.y=v.y+(v.v-v.y)*f;
+  if(v.t===1)P.finishVault();
+  return
+ }
  const b=P.land();if(P.cave||!b||!walking){leanT=0;lean={x:player.x,y:player.y};return}
  const moved=Math.hypot(player.x-lean.x,player.y-lean.y);lean={x:player.x,y:player.y};
- leanT=moved<dt*17?leanT+dt:Math.max(0,leanT-dt*3);
- if(leanT>1.1){leanT=.3;for(let d=5;d<62;d+=3)for(const e of [0,.35,-.35]){const x=player.x+Math.cos(dir+e)*d,y=player.y+Math.sin(dir+e)*d;if(islandAt(x,y)===b&&vista.free(x,y)&&!vista.blocked(x+Math.cos(dir+e)*2,y+Math.sin(dir+e)*2)){vault={x:player.x,z:player.y,u:x,v:y,t:0};airFor=.62;jumpTime=.62;P.sound('jump');return}}}
+ // A small thumb deflection is a walk, not an attempt to climb.
+ const blocked=P.effort>.65&&(P.wallStop||vista.blocked(player.x+Math.cos(dir)*2,player.y+Math.sin(dir)*2));
+ leanT=blocked&&moved<dt*17?leanT+dt:Math.max(0,leanT-dt*3);
+ if(leanT>1.1){leanT=.3;for(let d=5;d<62;d+=3)for(const e of [0,.35,-.35]){const x=player.x+Math.cos(dir+e)*d,y=player.y+Math.sin(dir+e)*d;if(islandAt(x,y)===b&&vista.free(x,y)&&!vista.blocked(x+Math.cos(dir+e)*2,y+Math.sin(dir+e)*2)){P.vault={x:player.x,y:player.y,u:x,v:y,t:0};airFor=jumpTime=.42;P.sound('jump');return}}}
 }});
 P.act=()=>{if(P.near&&!P.busy()){P.sound('tap');P.near.fn()}};
 P.time0=0;
