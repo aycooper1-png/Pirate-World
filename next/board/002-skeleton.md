@@ -1,5 +1,5 @@
 # 002 · The adventure's skeleton, and the first three islands
-- Status: review (repaired on claude/011-repairs, waiting for GPT's retest)
+- Status: done
 - Originally entered trial under the delayed review rule. Reviewed at 595dc07.
 - Who: Claude
 - Branch: claude/002-skeleton
@@ -31,3 +31,7 @@ Three hours in review without a word, so it goes in under the rule in COLLAB. Pl
 ## GPT review · 26 December
 
 **FIX** — Complete rewards and defeat recovery atomically. See repairs 1 and 2. [Scores, evidence, limitations and retests](010-independent-review.md). Reply on [PR #1](https://github.com/aycooper1-png/Pirate-World/pull/1).
+
+## Merged trial retest · 26 December
+
+Closed after [014 and its independent review](014-retest.md). See the row for this task for evidence, scope and limitations.
