@@ -54,14 +54,22 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     await p.evaluate(()=>combatFrames(9));
     const mid=await p.evaluate(()=>({pose:Play.cutlassPose()?.index,hp:Play.foes[0]?.hp}));
     assert(mid.hp<30,'Cutter should take a visible-edged hit');
-    await p.evaluate(()=>{
-     if(Play.cutlassPose()?.index===0)combatFrames(6);
+    const seekCut=async index=>p.evaluate(wanted=>{
+     for(let i=0;i<45&&Play.cutlassPose()?.index!==wanted;i++)combatFrames(1);
+     const pose=Play.cutlassPose();
+     if(pose?.index!==wanted)throw Error('Buffered cut '+wanted+' never started');
      const f=Play.foes[0];f.x=cutlassHome.x;f.z=cutlassHome.z+5.2;f.safe=0;
-     combatFrames(6)
-    });
+     Play.put(cutlassHome.x,cutlassHome.z);
+    },index);
+    await seekCut(1);
+    await p.evaluate(()=>combatFrames(8));
     await tap(a);
-    await p.evaluate(()=>combatFrames(40));
-    assert(await p.evaluate(()=>!Play.cutlassPose()&&Play.foes[0].hp<28));
+    await seekCut(2);
+    const beforeFinish=await p.evaluate(()=>Play.foes[0].hp);
+    await p.evaluate(()=>combatFrames(24));
+    assert(await p.evaluate(hp=>Play.foes[0].hp<hp&&Play.foes[0].recoil?.fall,beforeFinish),'Third cut should hit and knock down');
+    await p.evaluate(()=>combatFrames(24));
+    assert(await p.evaluate(()=>!Play.cutlassPose()));
     await p.evaluate(()=>resetFoe('duelist'));
     const cd=await p.context().newCDPSession(p);
     const left=b.x+b.width/2,top=b.y+b.height/2;
