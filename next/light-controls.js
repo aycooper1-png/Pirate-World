@@ -1,26 +1,28 @@
 // 039 instrumentation: opt-in comparisons, no new render passes. Only switches
 // for existing effects are supported here; more are added when their shaders land.
-export const LIGHT_FEATURES=['ao','bloom','shadows'];
+export const LIGHT_FEATURES=['ao','bloom','shadows','roughness','wetness'];
+const MATTER=['roughness','wetness'];
 export function lightSelection(query=''){
  const q=new URLSearchParams(query),alt=q.get('effects'),legacy=q.get('light');
  // The existing scenic links use light=night/sunset (and daylight as default).
  const raw=alt!==null?alt:['night','sunset','day','noon','dawn','morning'].includes(legacy?.trim().toLowerCase())?null:legacy;
  if(raw===null||!raw.trim())return {explicit:false,enabled:[],unavailable:[]};
  const names=[...new Set(raw.toLowerCase().split(',').map(s=>s.trim()).filter(Boolean))];
- if(names.includes('all'))return {explicit:true,enabled:[...LIGHT_FEATURES],unavailable:names.filter(n=>!['all','none',...LIGHT_FEATURES].includes(n))};
- return {explicit:true,enabled:LIGHT_FEATURES.filter(n=>names.includes(n)),unavailable:names.filter(n=>!['none',...LIGHT_FEATURES].includes(n))};
+ if(names.includes('all'))return {explicit:true,enabled:[...LIGHT_FEATURES],unavailable:names.filter(n=>!['all','none','base',...LIGHT_FEATURES].includes(n))};
+ return {explicit:true,base:names.includes('base'),enabled:LIGHT_FEATURES.filter(n=>names.includes(n)),unavailable:names.filter(n=>!['none','base',...LIGHT_FEATURES].includes(n))};
 }
 export function lightState(selection,mode,real){
  // Preserve the old picture exactly unless diagnostic switches are requested.
  // Painted contact lines/glow were already present in Lite; realistic were not.
- return Object.fromEntries(LIGHT_FEATURES.map(n=>[n,selection.explicit?selection.enabled.includes(n):n==='shadows'?mode!=='lite':!real||mode!=='lite']));
+ return Object.fromEntries(LIGHT_FEATURES.map(n=>[n,MATTER.includes(n)?real&&selection.explicit&&selection.enabled.includes(n):selection.enabled.includes(n)||((!selection.explicit||selection.base)&&(n==='shadows'?mode!=='lite':!real||mode!=='lite'))]));
 }
 export function createLightControls(query='',real=false){
- const selection=lightSelection(query),ao={value:1},bloom={value:1};
+ const selection=lightSelection(query),ao={value:1},bloom={value:1},roughness={value:0},wetness={value:0},rain={value:0},detail={value:1};
+ const compiled=real&&MATTER.some(n=>selection.enabled.includes(n));
  let state;
- const setMode=mode=>{state=lightState(selection,mode,real);ao.value=+state.ao;bloom.value=+state.bloom;return state};
+ const setMode=mode=>{state=lightState(selection,mode,real);ao.value=+state.ao;bloom.value=+state.bloom;roughness.value=+state.roughness;wetness.value=+state.wetness;detail.value=mode==='lite'?0:1;return state};
  setMode('balanced');
- return {selection,ao,bloom,setMode,get state(){return state}};
+ return {selection,ao,bloom,roughness,wetness,rain,detail,compiled,setMode,get state(){return state}};
 }
 export class FrameStats{
  constructor(cap=120){this.cap=cap;this.values=new Float64Array(cap);this.reset()}
