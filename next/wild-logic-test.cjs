@@ -40,3 +40,28 @@ assert(sightings().includes('bellreef'));assert(P.wild.light().strength>0);asser
 for(let i=0;i<300;i++)tick(.1);
 assert(!draw().some(o=>o.kind==='bellreef'));assert(draw().some(o=>o.kind==='wakeglow'));
 console.log('Four meetings: tracks before sighting, same-species return, delayed name, breath, light dim, luminous giant and lingering wake all pass (mocked terrain).');
+P.wild.dismiss();land=b;player.x=player.y=0;c.yaw=0;c.walking=false;b.weather='rain';b.biome='cloudwood';
+const aim=(actor)=>{c.yaw=Math.atan2(actor.x-player.x,player.y-actor.z)};
+const get=()=>draw().find(o=>o.id==='wild');
+function start(k){
+ P.wild.dismiss();P.time+=101;player.x=player.y=0;c.yaw=0;c.walking=false;
+ assert(P.wild.meet(k),k+' staged');const a=get();assert(a,k+' actor');
+ const side=Math.abs(Math.atan2(a.x,-a.z));assert(side>.2,k+' off center');
+ aim(a);for(let i=0;i<16;i++)tick(.1);assert(sightings().includes(k),k+' journal');return get()
+}
+let actor=start('threadwing');assert(draw().some(o=>o.id==='thread1'));
+for(let i=0;i<150;i++){actor=get();if(!actor)break;player.x=actor.x;player.y=actor.z+(i>100?4:9);tick(.1)}
+assert(!get(),'threadwing follow completes');
+actor=start('dunesail');player.x=actor.x;player.y=actor.z+8;for(let i=0;i<15;i++)tick(.1);
+assert(get().shell>.8,'sail folds head-on');
+actor=get();player.x=actor.x;player.y=actor.z-8;for(let i=0;i<60&&get();i++)tick(.1);
+assert(!get(),'sailback side approach completes');
+actor=start('tidebeetles');assert(draw().some(o=>o.id==='rival'));
+for(let i=0;i<200;i++)tick(.1);assert(!draw().some(o=>o.id==='rival'),'beetle winner');actor=get();assert(actor);player.x=actor.x;player.y=actor.z;tick(.1);assert(!get(),'beetle find');
+actor=start('glassmoths');assert.equal(draw().filter(o=>o.kind==='glassmoth').length,4);
+for(let i=0;i<52;i++)tick(.1);
+assert(draw().filter(o=>o.kind==='glassmoth').every(o=>o.settled),'moths settle');
+actor=start('hollowbride');const initial=P.far(actor.x,actor.z);c.walking=true;
+for(let i=0;i<9;i++)tick(.1);actor=get();assert(P.far(actor.x,actor.z)<initial,'bride follows running player');
+c.walking=false;for(let i=0;i<20;i++)tick(.1);actor=get();assert(P.far(actor.x,actor.z)>initial-3,'bride returns when player stops');
+console.log('Five new staged meetings: visibility direction, journal, follow/resolve, folding, territorial pair, moth settling and bride movement pass (mocked terrain).');

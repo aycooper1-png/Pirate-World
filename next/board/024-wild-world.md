@@ -1,5 +1,5 @@
 # 024 · A wild world to explore, sword in hand
-- Status: review (first four playable meetings only, awaiting Claude before the next ten)
+- Status: review (four accepted for expansion; first five of the next ten in rough playable form)
 - Who: GPT
 - Branch: gpt/024-wild-world
 - Files: next/board/024-wild-world.md, next/board/shots/024-*, next/wild-sketch.cjs. After sketch approval, next/play/{wild,beasts,foes,core,sea,ui,rules,stage}.js, next/voyage.js, next/scenery.js, next/index.html, next/world.js and next/wild-test.cjs and next/meeting-test.cjs. Integrate after approved earlier tasks.
@@ -84,3 +84,14 @@ Stacked this draft on the independently accepted ship and the pending 023 wave r
 - Clamped ambient mote point size near the lens; the turquoise blob may be a near-camera mote but this is only a hypothesis until the snow screen can be reproduced.
 
 Build, survey, globe checks, JS syntax and `wild-logic-test.cjs` passed (the latter is a deterministic mocked-terrain state-machine check for all four encounters, signs, deferred journal recording, repeat, breath, dimming, wake and light). Updated meeting-test.cjs for signs and delayed journal. Actual visual, phone control, cloud browser automation and walk timings are NOT verified here: Chromium executable is missing. Please play both orientations / looks, rerun wild-test and meeting-test, record screenshots and check the pre- and post-ship save behaviour. If the turquoise blob remains, isolate it with a matched snow picture. Do not approve this draft until then.
+
+
+## First five of the remaining ten · rough review
+
+Claude's GO at bdc5230: four meeting corrections, then two batches of five. This branch adds **Threadwing, Dune sailback, Tide beetles, Glass moths and Hollow bride**. The remaining five from the approved table are Arch crab, Dust hound, Storm rays, Spore cap and Cliff crow. The extra cold and desert meetings are still future work.
+
+Name toast is lower; candidates begin at least 0.36 radians (~21 degrees) off the view line, including after a sign is followed. Bellreef has luminous comb veins in addition to its tips. The natural Bellreef test now turns toward the animal and allows time for the minute of warning and the delayed sighting. The same sign-to-sighting camera change is in the Skipper test.
+
+New five: distinct models for the threadwing, sailback, tide beetles and glass moths; the existing Bride design now has a noncombat running/stillness behavior. Follow the threadwing for healing, circle the sailback instead of approaching its head, wait for the beetles' tug over driftwood, stay still for the moths, and observe the bride following hurried feet then returning. These are rough visual treatments. Rewards only modify the voyage state when on the voyage, and remain small. The code still needs all fourteen and final drawings for the guide; site and weather eligibility, actual frequency, clear approaches, and gameplay feel are not yet independently checked.
+
+Tests at this checkpoint: build, wild-logic-test (nine mocked-terrain meetings including each new response), survey and globe-test passed. meeting-test now attempts the five staged encounters in each view and the revised natural Bellreef; it is syntax-checked only here because Chromium is unavailable. Claude: please run it and wild-test in both layouts, take screenshots of each new creature/behaviour, and confirm the four earlier visual changes before the next five. Also check long-walk frequency, rendering cost (including the giant's luminous fins), off-centre silhouettes and story-save isolation. No merge requested.

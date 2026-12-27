@@ -37,7 +37,7 @@ U.stats=()=>{
  h.innerHTML=at?'<i style="color:#8fd8ff">'+'▰'.repeat(Math.max(0,Math.ceil(s.hull)))+'<span style="opacity:.3">'+'▰'.repeat(Math.max(0,P.hullMax()-Math.ceil(s.hull)))+'</span></i><b>'+s.coins+' ◉</b>':'<i>'+full+'<span style="opacity:.3">'+'♥'.repeat(gone)+'</span></i><b>'+s.coins+' ◉</b>'
 };
 U.flash=(c,o=.4)=>{const w=$('wash');w.style.transition='none';w.style.background=c;w.style.opacity=o;requestAnimationFrame(()=>requestAnimationFrame(()=>{w.style.transition='opacity .6s';w.style.opacity=0}))};
-let noteT;U.note=(t,ms)=>{const n=$('note');if(!n)return;n.innerHTML=em(t);n.classList.add('on');clearTimeout(noteT);noteT=setTimeout(()=>n.classList.remove('on'),ms||2200+t.length*42)};
+let noteT;U.note=(t,ms,sighting=false)=>{const n=$('note');if(!n)return;n.classList.toggle('sighting',sighting);n.innerHTML=em(t);n.classList.add('on');clearTimeout(noteT);noteT=setTimeout(()=>n.classList.remove('on'),ms||2200+t.length*42)};
 U.title=(small,big)=>{const post=$('postcard');post.replaceChildren();const l=document.createElement('small');l.innerHTML=em(small);const w=document.createElement('span');w.innerHTML=em(big);post.append(l,...w.childNodes);post.classList.remove('arrive');void post.offsetWidth;post.classList.add('arrive')};
 // ---- Talking. lines: ['text' or [who,'text']]; options: [{say,then,note,off}]
 let queue=[],after,options,name0;

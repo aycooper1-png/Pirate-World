@@ -210,12 +210,13 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
     const d=g.userData;
     if(a.warning!==(wind>0)){a.warning=wind>0;a.warn(a.warning,o.attack)}
     if(d.fans)m.forEach((c,i)=>c.rotation.z=.09*sin(t*1.08-i*.4));
+    else if(o.kind==='dunesail')m.forEach((c,i)=>{if(c.userData.retract){c.scale.y=1-.95*(o.shell||0)}else c.rotation.x=.3*move*sin(u*5+i)})
     else if(o.kind==='skipper')m.forEach((c,i)=>{const p=u*10+i*PI*.5;c.rotation.x=.47*sin(p)*move;c.position.y=2.16+.17*max(0,cos(p))*move});
     else if(d.coil)m.forEach((c,i)=>{c.position.x=.55*sin(u*5-i*.9)*(.3+move);c.position.y=.6+(i===0?wind*1.8:i===1?wind*1:0)});
     else if(a.o.hump)m.forEach((c,i)=>{if(i<m.length-1)c.position.y=(a.o.big?1.4:.7)*(1.4*sin(u*2-i*1.1)-1.2);else{c.position.y=-1+1.2*sin(u*1.6)+wind*3;c.rotation.x=wind*.5}});
     else if(a.o.arms)m.forEach((c,i)=>{c.rotation.x=.25*sin(u*1.5+i)+wind*.3;c.rotation.z=.25*cos(u*1.3+i*2)});
     else if(d.spin)m.forEach((c,i)=>{c.rotation.z=-t*(1+.5*i)});
-    else if(a.o.wings)m.forEach((c,i)=>{c.rotation.z=(i%2?1:-1)*(.2+.65*(1-wind)*sin(u*(a.o.wings>2.5?7:13))+wind*.85)});
+    else if(a.o.wings)m.forEach((c,i)=>{c.rotation.z=(i%2?1:-1)*(o.settled?.85:.2+.65*(1-wind)*sin(u*(a.o.wings>2.5?7:13))+wind*.85)});
     else if(a.o.golem)m.forEach((c,i)=>{const arm=i%2===0,s=i<2?1:-1;c.rotation.x=arm?-wind*(i===0||o.attack==='slam'?2.65:.65)+move*.6*sin(u*6)*s:move*.7*sin(u*6)*-s});
     else if(a.o.whale)m.forEach(c=>{c.rotation.x=.3*sin(u*1.4)});
     else if(a.o.ghost)m.forEach((c,i)=>{c.rotation.x=i<2?-.35-wind*1.5+.2*sin(u*2+i):.3*sin(u*2.6+i)});

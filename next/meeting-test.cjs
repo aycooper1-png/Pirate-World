@@ -13,10 +13,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    window.journal=()=>JSON.parse(localStorage.getItem('pirate-next.roam.sightings')||'[]');
    window.testMeeting=k=>{
     Play.wild.dismiss();
-    const b=k==='reedlamp'?worlds.find(o=>o.biome==='marsh'):k==='rimehorn'?worlds.find(o=>o.weather==='snow'||o.cold):Play.isle('Petalwind');
+    const b=k==='reedlamp'?worlds.find(o=>o.biome==='marsh'):k==='rimehorn'?worlds.find(o=>o.weather==='snow'||o.cold):k==='threadwing'?worlds.find(o=>o.biome==='cloudwood'&&o.wet):k==='dunesail'?worlds.find(o=>o.type==='desert'):k==='tidebeetles'?worlds.find(o=>o.weather==='rain'&&!o.cold):k==='hollowbride'?worlds.find(o=>o.sites.some(s=>s.kind==='ruins')):k==='glassmoths'?worlds.find(o=>o.type==='sakura'):Play.isle('Petalwind');
     yaw=0;dir=-Math.PI/2;pitch=k==='bellreef'?.1:.185;
     player.x=b.x;player.y=b.y+(k==='bellreef'?b.h*1.25+1450:0);
-    now=k==='skipper'?300000:k==='rimehorn'?400000:k==='reedlamp'?455000:670000;
+    now=k==='skipper'?300000:k==='rimehorn'?400000:k==='reedlamp'?455000:k==='bellreef'?670000:now+120000;
     frame(now);
     if(k==='bellreef'){
      const rand=Math.random,sound=Play.sound;
@@ -24,8 +24,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
      try{
       Play.sound=name=>{if(name==='toll'&&!first)first=now};
       walking=true;Math.random=()=>.1;
-      for(let i=0;i<3610;i++){
+      for(let i=0;i<3850;i++){
        Play.tick(.05,now+=50);
+       const l=[];for(const part of Play.parts)if(part.combat)part.draw?.(l,now/1000);
+       const sight=l.find(o=>o.kind===k);if(sight)yaw=Math.atan2(sight.x-player.x,player.y-sight.z);
        if(journal().includes(k)){
         if(first<789900||now-first<59900)throw Error('Missing lead time');
         return true
@@ -51,7 +53,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
         if(journal().includes(k))throw Error('Discovered before seeing animal');
         const a=Math.atan2(paw.x-player.x,player.y-paw.z);
         player.x=paw.x-10*Math.sin(a);player.y=paw.z+10*Math.cos(a);yaw=a;walking=false;
-        for(let f=0;f<60;f++)Play.tick(.05,now+=50);
+        for(let f=0;f<100;f++){Play.tick(.05,now+=50);const l=[];for(const part of Play.parts)if(part.combat)part.draw?.(l,now/1000);const sight=l.find(o=>o.kind===k);if(sight)yaw=Math.atan2(sight.x-player.x,player.y-sight.z)-.35;}
         return journal().includes(k)
        }
        if(journal().includes(k)){walking=false;return true}
@@ -62,7 +64,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     return false
    }
   });
-  for(const kind of ['skipper','rimehorn','reedlamp','bellreef']){
+  for(const kind of ['skipper','rimehorn','reedlamp','bellreef','threadwing','dunesail','tidebeetles','glassmoths','hollowbride']){
    assert(await p.evaluate(k=>testMeeting(k),kind),kind);
    const result=await p.evaluate(k=>{
     for(let i=0;i<30;i++)Play.tick(.05,now+=50);
@@ -93,7 +95,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.equal(await p.evaluate(()=>{
    Play.wild.dismiss();chapter(Play.isle('Petalwind'));
    return $('entries').querySelectorAll('section p').length
-  }),4);
+  }),9);
   await p.close();assert.deepEqual(errors,[])
  }
  }finally{await browser.close()}

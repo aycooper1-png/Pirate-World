@@ -37,7 +37,12 @@
   skipper:['Fan-eared Skipper','Walk when it looks back. It digs where the tide left copper.'],
   rimehorn:['Rimehorn','The ice along its back rattles before a charge. Step out of its path.'],
   reedlamp:['Reed lantern','When the light folds, stand still. It will open again above dry ground.'],
-  bellreef:['Bellreef','A low bell travels ahead of the combs. The cold light in its wake lasts longer than the sound.']
+  bellreef:['Bellreef','A low bell travels ahead of the combs. The cold light in its wake lasts longer than the sound.'],
+  threadwing:['Threadwing','A bright thread of wings leads through wet woodland. Follow slowly to the fruit.'],
+  dunesail:['Dune sailback','It buries its sail when approached head-on. Circle around it to find water.'],
+  tidebeetles:['Tide beetles','Two beetles wrestle over a piece of driftwood. Wait for the winner to haul it away.'],
+  glassmoths:['Glass moths','Four glass-winged moths settle around a luminous bloom when the clearing is still.'],
+  hollowbride:['Hollow bride','In the ruins a pale watcher follows hurried feet. When you stand still, it returns to its own threshold.']
  };
  const key='pirate-next.roam.sightings';
  let found=[];
@@ -51,7 +56,7 @@
   }else if(!found.includes(k)){
    found.push(k);try{localStorage.setItem(key,JSON.stringify(found))}catch{}
   }
-  P.ui.note(name,1800)
+  P.ui.note(name,1800,true)
  }
  W.entries=()=>{
   if(!P.roam||!found.length)return;
@@ -76,10 +81,10 @@
  // Pick a meeting in view. A blocked path or a different island cancels it.
  function place(b,r,kind){
   const m=P.me();
-  for(const offset of (b?(kind==='skipper'?[0,.38,-.38,.8,-.8,1.4,-1.4,2.1,-2.1,Math.PI]:[.28,-.28,.55,-.55,0]):[-.42,.42,0])){
+  for(const offset of (b?(kind==='skipper'?[.38,-.38,.55,-.55,.8,-.8]:[.36,-.36,.55,-.55,.8,-.8]):[-.42,.42,-.6,.6])){
    const a=yaw+offset,x=m.x+r*Math.sin(a),z=m.z-r*Math.cos(a);
    if(islandAt(x,z)!==b)continue;
-   if(kind==='skipper'&&coastDistance(b,x-b.x,z-b.y)>40)continue;
+   if(['skipper','tidebeetles'].includes(kind)&&coastDistance(b,x-b.x,z-b.y)>40)continue;
    if(b&&(vista.blocked(x,z)||b.sites.some(o=>Math.hypot(b.x+o.x-x,b.y+o.z-z)<12)))continue;
    if(b){
     const h=P.ground(m.x,m.z),rise=P.ground(x,z)-h;
@@ -130,7 +135,15 @@
  function habitat(b){
   const phase=((P.clock(P.time*1000,b)/360000)%1+1)%1;
   if(!b)return phase>.12&&phase<.32&&climateAt(player.x,player.y).offshore>900?'bellreef':null;
-  if(b.cold||b.weather==='snow')return phase>.61||phase<.1?'rimehorn':null;
+  if(b.cold||b.weather==='snow')return phase>.68||phase<.1?'rimehorn':null;
+  const coast=coastDistance(b,player.x-b.x,player.y-b.y);
+  if(b.wet&&b.biome!=='marsh'&&coast<70&&!b.cold&&!recent('tidebeetles'))return 'tidebeetles';
+  if(b.dry&&phase<.18)return 'dunesail';
+  if(b.sites.some(s=>s.kind==='ruins'&&Math.hypot(b.x+s.x-player.x,b.y+s.z-player.y)<125)&&phase>.38&&phase<.68)return 'hollowbride';
+  if(['cloudwood','forest','bamboo','palm','sakura','cypress','spore'].includes(b.biome)){
+   if(phase>.38&&phase<.68&&['clear','bloom'].includes(b.weather))return 'glassmoths';
+   if(b.wet&&phase<.32)return 'threadwing'
+  }
   if(b.biome==='marsh'&&(b.weather==='mist'||phase>.18&&phase<.4))return 'reedlamp';
   if(coastDistance(b,player.x-b.x,player.y-b.y)<115&&(phase>.75||phase<.18))return 'skipper'
  }
@@ -139,7 +152,10 @@
   if(unsafe(b)||meeting&&meeting.b!==b||sign&&sign.b!==b){if(meeting||call||sign)W.dismiss();return}
   if(sign){
    sign.t+=dt;const d=dist(sign.x,sign.z);
-   if(d<24&&sign.t>1)return reveal(sign.kind,b,sign);
+   if(d<24&&sign.t>1){
+    const q=place(b,16,sign.kind)||place(b,21,sign.kind)||place(b,28,sign.kind);
+    if(q)return reveal(sign.kind,b,q)
+   }
    if(sign.t>42||d>130)W.dismiss();
    return
   }
@@ -181,6 +197,49 @@
    }
    return
   }
+  if(['threadwing','dunesail','tidebeetles','glassmoths','hollowbride'].includes(o.kind)){
+   if(o.t>48||range>125)return W.dismiss();
+   const pace=typeof groundSpeed==='number'?groundSpeed:walking?40:0,running=walking&&pace>17;
+   const angleToPlayer=Math.atan2(player.x-o.x,player.y-o.z);
+   const advance=(v,a)=>{
+    const x=o.x+dt*v*Math.sin(a),z=o.z+dt*v*Math.cos(a);
+    if(islandAt(x,z)===b&&!vista.blocked(x,z)&&Math.abs(P.ground(x,z)-P.ground(o.x,o.z))<2.5){o.x=x;o.z=z;o.rot=a;o.move=v>0;return true}
+    return false
+   };
+   const reward=(coins,heal=0)=>{
+    if(P.on){if(coins)P.coins(coins);if(heal)P.heal(heal)}
+    P.sound('find');vista.stage.burst(o.x,P.ground(o.x,o.z)+1,o.z,12,'#ffdd90',4,6,.8);W.dismiss()
+   };
+   o.move=false;
+   if(o.kind==='threadwing'){
+    if(running&&range<13)return W.dismiss();
+    if(o.t>2&&range<25&&range>6&&o.d<35){
+     if(advance(5.2,Math.PI-o.a))o.d+=5.2*dt;else o.a+=dt*2
+    }
+    if(o.d>34&&range<8)reward(0,1)
+   }else if(o.kind==='dunesail'){
+    o.heading??=angleToPlayer;
+    const front=Math.abs(P.turn(o.heading,angleToPlayer))<1.05;
+    o.shell=Math.max(0,Math.min(1,(o.shell||0)+dt*((front&&range<22||running&&range<18)?2.5:-.7)));
+    if(!front&&range<12&&o.shell<.1&&o.t>3)o.d+=dt;
+    if(o.d>2)reward(0,1)
+   }else if(o.kind==='tidebeetles'){
+    if(running&&range<12)return W.dismiss();
+    if(o.t>12&&o.d<16){
+     if(advance(4,Math.PI-o.a))o.d+=4*dt;else o.a+=dt*2
+    }
+    if(o.d>=15&&range<8)reward(1);
+    if(o.t<12&&Math.floor(o.t*2)!==o.clash){o.clash=Math.floor(o.t*2);if(o.clash%4===0)vista.stage.burst(o.x,P.ground(o.x,o.z)+1,o.z,6,'#cfccb2',3,5,.55)}
+   }else if(o.kind==='glassmoths'){
+    o.d=walking?0:Math.min(6,o.d+dt);
+    if(o.d>5&&range<30&&!o.settled){o.settled=true;P.sound('find');vista.stage.burst(o.x,P.ground(o.x,o.z)+2,o.z,8,'#bcf8ff',5,3,.8)}
+   }else{
+    o.home??={x:o.x,z:o.z};
+    if(running&&range<36&&range>8)advance(8.4,angleToPlayer);
+    else if(!walking&&Math.hypot(o.x-o.home.x,o.z-o.home.z)>2)advance(6,Math.atan2(o.home.x-o.x,o.home.z-o.z));
+   }
+   return
+  }
   if(o.t>35||dist(o.x,o.z)>95)return W.dismiss();
   const lamp=o.kind==='reedlamp';
   o.dark=lamp&&o.t%5>3;
@@ -198,17 +257,40 @@
    P.ui.note(lamp?'A glint between the reeds.':'A copper disk in the sand.');W.dismiss()
   }
  },struck(){
-  if(meeting&&['skipper','reedlamp'].includes(meeting.kind)&&dist(meeting.x,meeting.z)<12)W.dismiss()
+  if(meeting&&['skipper','reedlamp','threadwing','dunesail','tidebeetles','glassmoths','hollowbride'].includes(meeting.kind)&&dist(meeting.x,meeting.z)<12)W.dismiss()
  },draw(l){
   const o=meeting;if(P.cave||P.busy())return;
   if(sign){const {kind,x,z,a,t}=sign;
+   const localSign=()=>l.push({id:'wild-sign',kind:'pawprint',x,z,rot:-a,size:1.5,tint:'#9b7956'});
    if(kind==='skipper')for(let i=0;i<5;i++){const u=2.1*i,v=(i%2?1:-1)*.6;l.push({id:'track'+i,kind:'pawprint',tint:'#77533a',x:x-Math.sin(a)*u+Math.cos(a)*v,z:z+Math.cos(a)*u+Math.sin(a)*v,size:1,rot:-a})}
-   else if(kind==='reedlamp')l.push({id:'distant-light',kind:'wakeglow',x,z,y:P.ground(x,z)+3.2,size:2.4+.5*Math.sin(t*3),tint:'#b5ff88'});
+   else if(['reedlamp','threadwing','glassmoths','hollowbride'].includes(kind))l.push({id:'distant-light',kind:'wakeglow',x,z,y:P.ground(x,z)+3.2,size:2.4+.5*Math.sin(t*3),tint:kind==='reedlamp'?'#b5ff88':'#bdeaff'});
+   else if(['tidebeetles','dunesail'].includes(kind))localSign();
    else if(Math.floor(t*2)%2===0)l.push({id:'cold-breath',kind:'wakeglow',x,z,y:P.ground(x,z)+3,size:2,tint:'#edf7ff'});
   }
   if(!o)return;
   const {kind,x,z,a,t}=o;
   if(kind==='rimehorn')return;
+  const facing=o.rot??Math.atan2(player.x-x,player.y-z);
+  const local=(actor,u,v)=>{const px=x+Math.cos(a)*u+Math.sin(a)*v,pz=z+Math.sin(a)*u-Math.cos(a)*v;if(islandAt(px,pz)===o.b&&!vista.blocked(px,pz))l.push({...actor,x:px,z:pz})};
+  if(kind==='threadwing'){
+   l.push({id:'wild',kind,x,z,rot:facing,move:+o.move,size:1.5});
+   for(let i=1;i<6;i++)local({id:'thread'+i,kind:'wakeglow',size:.8-i*.08,tint:'#b4faff',y:P.ground(x,z)+4+i*.24},Math.sin(t*2-i*.7)*2,-i*1.4);
+   if(o.d>=34)local({id:'fruit',kind:'wakeglow',size:1.1,tint:'#ffcf66'},0,2);return
+  }
+  if(kind==='dunesail'){
+   l.push({id:'wild',kind,x,z,rot:o.heading??Math.PI-a,move:0,shell:o.shell||0,size:1.55,lift:-2.1*(o.shell||0)});return
+  }
+  if(kind==='tidebeetles'){
+   l.push({id:'wild',kind:'tidebeetle',x,z,rot:o.t>12?facing:a-Math.PI/2,move:o.t>12?1:.45,size:1.45});
+   if(o.t<12)local({id:'rival',kind:'tidebeetle',rot:a+Math.PI/2,move:.45,size:1.3,tint:'#b56f29'},3.6+Math.sin(t*3),0);
+   local({id:'driftwood',kind:'driftwood',rot:a+.5,size:1.2},1.45,o.t>12?1.5:.4);return
+  }
+  if(kind==='glassmoths'){
+   const r=3.5+2.7*(1-Math.min(1,o.d/5));
+   for(let i=0;i<4;i++){const u=i*Math.PI/2+t*Math.max(0,1-o.d/5)*.4;local({id:i?'moth'+i:'wild',kind:'glassmoth',rot:u,move:o.settled?0:.45,settled:o.settled,size:1.15,lift:(o.settled?-2:0)+Math.sin(t+i)*.6},Math.sin(u)*r,Math.cos(u)*r)}
+   l.push({id:'bloom',kind:'wakeglow',x,z,size:2.8,y:P.ground(x,z)+.2,tint:'#d2f1ff'});return
+  }
+  if(kind==='hollowbride'){l.push({id:'wild',kind:'bride',x,z,rot:facing,move:+o.move,size:1.45,lift:.7});return}
   const rot=o.move?Math.PI-a:Math.atan2(player.x-x,player.y-z);
   if(kind==='bellreef'){
    const dx=Math.cos(a),dz=Math.sin(a),lift=5+Math.sin(t*.88)*4-45*Math.max(0,t-26);
