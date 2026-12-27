@@ -225,7 +225,7 @@ St.land=(b,start)=>{
 };
 St.summary=()=>{
  if(!mine())return rope.summary();const c=here(),prev=list()[A().ch-1];
- return c?.sea?'The ship is burning.':c?c.hint:prev?prev.after+(P.save.owed?.length?' Still aboard, and wanted home: '+P.save.owed.map(n=>owed[n][0]+' ('+n+')').join(', ')+'.':side()==='marine'?' What comes next is still being written.':''):''
+ return c?.sea?'The ship is burning.':c?c.hint:prev?prev.after+(P.save.owed?.length?' Still aboard, and wanted home: '+P.save.owed.map(n=>owed[n][0]+' ('+n+')').join(', ')+'.':''):''
 };
 St.pointer=()=>{
  if(!mine())return rope.pointer();
