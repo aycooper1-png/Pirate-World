@@ -1,4 +1,5 @@
 import {stage} from './play/stage.js';
+import {copperLight} from './copper-light.js';
 import {lightShore} from './starlight.js';
 import {alienMonument} from './alien-cities.js';
 import {technology} from './technology.js';
@@ -1522,6 +1523,7 @@ window.makeVista=function(canvas){
  // A short, shadowless pool of warm light keeps paths legible at night.
  const lantern=new T.PointLight(0xffc681,0,47,1.5);
  scene.add(light,light.target,ambient,lantern);
+ let copperFX=null;
  const dusk={value:0},night={value:0},animate=wildlife(scene);
  const other={value:0},illustrate=(REAL?photoFrame:paintFrame)(renderer,scene,cam,dusk,night,other);
  const dayFog=color(REAL?0xc3d3dd:0xcde9f4),rose=color(REAL?0xe0a582:0xffaa7a),indigo=color(REAL?0x26324f:0x384f89),tone=new T.Color();
@@ -1814,7 +1816,7 @@ window.makeVista=function(canvas){
    const front=max(0,cos(lastAngle+yaw));
    hero.group.userData.bones.head.rotation.x-=front*min(.21,max(0,pitch-.11)*.54)
   }
-  hero.group.visible=!!land&&!eyes&&!Play.copperflash?.active;boat.visible=!land&&!eyes;
+  hero.group.visible=!!land&&!eyes;boat.visible=!land&&!eyes;
   const lift=land&&typeof jumpHeight==='function'?jumpHeight():0;
   hero.group.position.set(x,y+lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.set(0,lastAngle,0);
   for(let j=0;j<2;j++){const f=walking?sin(gait+j*PI):0;hero.legs[j].rotation.x=f*.69+lift*(j?.15:-.2);hero.arms[j].rotation.x=-f*.52-lift*.26}
@@ -1901,7 +1903,16 @@ window.makeVista=function(canvas){
    }
   }
   if(play&&Play.shake>0){cam.position.x+=(Math.random()-.5)*Play.shake;cam.position.y+=(Math.random()-.5)*Play.shake}
+  // The demo shares the existing lantern, not another light or shadow pass.
+  // Restore it after drawing: weather and normal voyage never inherit the flash.
+  const C=play&&land?Play.copperflash:null;
+  if(C&&!copperFX)copperFX=copperLight(scene);
+  if(copperFX)render.copperVisual=copperFX.update(C,hero.group,cam,t,(x,z)=>groundAt(islandAt(x,z),x,z),(x,z)=>render.solid(x,z,.2));
+  const flash=C?min(1,C.flash/.12):0;
+  const lanternColor=flash?lantern.color.clone():null,lanternPower=lantern.intensity,ambientPower=ambient.intensity;
+  if(flash){lantern.color.set(0xcceaff);lantern.intensity+=1600*flash;ambient.intensity+=.35*flash}
   focus.value.set(x,y+3,z);illustrate();
+  if(flash){lantern.color.copy(lanternColor);lantern.intensity=lanternPower;ambient.intensity=ambientPower}
   const dt=time-prev;prev=time;
   if(dt>0&&dt<2000){interval+=dt;if(++frameCount===25){
    if(settings.mode!=='ultra'&&interval/25>32&&ratio>.77){ratio*=.83;renderer.setPixelRatio(ratio);illustrate()}// resizing wipes the picture: draw it again at once

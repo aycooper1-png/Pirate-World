@@ -1,7 +1,7 @@
 // Copperflash isolated rough. The engine is independent of the renderer and can be exercised in Node.
 'use strict';
 function copperEngine(env){
- const C={energy:100,active:false,available:true,trail:[],route:[],marks:[],charge:0,cooldown:0};
+ const C={energy:100,active:false,available:true,trail:[],route:[],marks:[],charge:0,cooldown:0,flash:0,thunder:0};
  const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
  function clear(a,b,walk=false){
   const d=gap(a,b),n=Math.max(1,Math.ceil(d/.4));let from=a;const bodies=walk?env.bodies?.()||[]:[];
@@ -10,13 +10,13 @@ function copperEngine(env){
  }
  C.clear=clear;
  function pulse(at,large,seen){
-  env.pulse(at,large);
+  C.flash=.12;env.pulse(at,large);
   for(const f of env.targets()){
    if(seen.has(f)||gap(at,f)>(large?14:9)||!clear(at,f))continue;
    seen.add(f);env.hit(f,large?6:3.5)
   }
  }
- C.cancel=()=>{C.active=false;C.route=[];C.charge=0;C.trail=[]};
+ C.cancel=()=>{C.active=false;C.route=[];C.charge=0;C.trail=[];C.flash=0;C.thunder=0};
  C.lose=()=>{C.cancel();C.available=false};
  C.fire=(big=false)=>{
   if(!C.available||C.active||C.cooldown>0||!env.ready())return false;
@@ -25,22 +25,24 @@ function copperEngine(env){
   candidates.sort((a,b)=>direction(a)-direction(b)||gap(at,a)-gap(at,b));
   const route=[];let last=at;for(const q of candidates){if(route.length>=(big?3:1))break;if(clear(last,q,true)){route.push(q);last=q}}
   C.energy-=cost;C.cooldown=big?1.3:.5;C.charge=0;C.seen=new Set();C.route=route;C.active=true;C.t=.16;C.large=big;
-  C.trail=[];pulse(at,big,C.seen);if(big)env.name('Harbour Circuit!');
+  C.trail=[];C.thunder=0;pulse(at,big,C.seen);if(big)env.name('Harbour Circuit!');
   return true
  };
- C.evade=(ordinary)=>{
-  if(!C.active||!ordinary)return false;
+ C.evade=(ordinary,counter=false)=>{
+  if(!C.active||!ordinary||counter&&!C.large)return false;
   env.evade();return true
  };
  C.tick=dt=>{
   if(!env.ready()){C.cancel();return}
-  C.cooldown=Math.max(0,C.cooldown-dt);C.trail=C.trail.filter(s=>(s.life-=dt)>0);
+  if(!Number.isFinite(dt)||dt<=0)return;
+  C.cooldown=Math.max(0,C.cooldown-dt);C.flash=Math.max(0,C.flash-dt);C.trail=C.trail.filter(s=>(s.life-=dt)>0);
+  if(C.thunder>0&&(C.thunder-=dt)<=0){C.thunder=0;env.thunder?.()}
   if(!C.active){C.energy=Math.min(100,C.energy+dt*11);return}
   C.t-=dt;if(C.t>0)return;
   const dest=C.route.shift();
-  if(!dest){C.active=false;return}
+  if(!dest){C.active=false;if(C.large)C.thunder=.24;return}
   const at=env.me();if(!clear(at,dest,true)){C.active=false;C.route=[];return}
-  C.trail.push({a:at,b:dest,life:.48});env.put(dest);pulse(dest,C.large,C.seen);C.t=.19
+  C.trail.push({a:at,b:dest,life:C.large?1.08:.48});env.put(dest);pulse(dest,C.large,C.seen);C.t=.19
  };
  return C
 }
@@ -51,9 +53,15 @@ if(typeof Play!=='undefined'&&new URLSearchParams(location.search).has('copperfl
   me:P.me,put:q=>P.put(q.x,q.z),aim:()=>q=>Math.abs(P.turn(yaw,Math.atan2(q.x-player.x,player.y-q.z))),
   pass:(a,b)=>islandAt(a.x,a.z)===islandAt(b.x,b.z)&&!!islandAt(b.x,b.z)&&!vista.solid(b.x,b.z,1.15)&&Math.abs(P.ground(a.x,a.z)-P.ground(b.x,b.z))<.8,
   bodies:()=>P.bodies?.()||[],
-  targets:()=>P.foes.filter(f=>f.state!=='under'),hit:(f,d)=>P.wound(f,f.boss?d*.45:d,true),
-  pulse:(p,big)=>{vista.stage.burst(p.x,P.ground(p.x,p.z)+3,p.z,big?46:20,'#daffff',big?28:15,17,.65);P.sound(big?'counter':'hit');P.shake=Math.max(P.shake,big?.85:.35)},
-  name:n=>P.ui.note(n,1400),evade:()=>P.sound('evade')
+  targets:()=>P.foes.filter(f=>f.state!=='under'),hit:(f,d)=>{
+   const hp=f.hp;P.wound(f,f.boss?d*.45:d,true);
+   if(f.hp<hp&&d>=6){f.copperShock=P.time+.38;if(!f.boss&&f.hp>0){f.state='rest';f.t=Math.max(f.t,.72);f.wind=0}
+    vista.stage.burst(f.x,P.ground(f.x,f.z)+2.7,f.z,10,'#788994',3,5,.8);
+    vista.stage.burst(f.x,P.ground(f.x,f.z)+3,f.z,8,'#f2b775',8,5,.5)}
+  },
+  pulse:(p,big)=>{vista.stage.burst(p.x,P.ground(p.x,p.z)+2.6,p.z,big?22:12,'#ffc078',big?12:8,5,.48);P.sound('crack');P.shake=Math.max(P.shake,big?.45:.22)},
+  thunder:()=>P.sound('thunder'),
+  name:n=>{P.push.x=P.push.z=0;P.ui.note(n,1400)},evade:()=>P.sound('evade')
  };
  const C=P.copperflash=copperEngine(env);
  // Explicit preview only. Never load/write the regular voyage save.
@@ -61,7 +69,12 @@ if(typeof Play!=='undefined'&&new URLSearchParams(location.search).has('copperfl
  P.strike=()=>{if(!C.active)strike()};
  P.pace=(...a)=>C.active?0:pace(...a);
  P.tick=(dt,time)=>{if(!env.ready()){C.cancel();reset()}return tick(dt,time)};
- P.hurt=(n,why,o={})=>{if(C.active&&o.from?.copperCounter)C.cancel();else if(C.evade(!!o.from&&!o.air))return false;return baseHurt(n,why,o)};
+ P.hurt=(n,why,o={})=>{
+  const direct=!!o.from&&!o.air,combat=!!o.from||why==='Shot down.';
+  if(C.evade(direct||C.large&&combat,!!o.from?.copperCounter))return false;
+  if(C.active&&o.from?.copperCounter)C.cancel();
+  return baseHurt(n,why,o)
+ };
  P.fall=why=>{C.lose();fall(why)};
  P.parts=P.parts.filter(p=>p.copperPilot);
  let button,heldId=null,downAt=0;
@@ -72,15 +85,9 @@ if(typeof Play!=='undefined'&&new URLSearchParams(location.search).has('copperfl
   C.tick(dt);
   if(button)button.textContent=C.available?(heldId!==null?'Release circuit':'Copperflash · '+Math.floor(C.energy)):'Stray lost · reload demo';
  },draw(l,t){
-  const m=P.me();for(let i=0;i<C.marks.length;i++){const q=C.marks[i];l.push({id:'cu-mark'+i,kind:'mark',x:q.x,z:q.z,size:2.4,tint:'#edba67',fill:.18})}
-  function zig(id,a,b,y1,y2,thick){
-   let last={...a,y:y1};for(let i=1;i<=7;i++){
-    const f=i/7,side=i===7?0:Math.sin(i*8.1+t*21)*thick,q={x:a.x+(b.x-a.x)*f+side,z:a.z+(b.z-a.z)*f-side,y:y1+(y2-y1)*f+side*.65};
-    l.push({id:id+i,kind:'line',x:last.x,z:last.z,y:last.y,x2:q.x,z2:q.z,y2:q.y,tint:i%3?'#e4ffff':'#ffbe68',size:1.6});last=q
-   }
-  }
-  if(C.active){let h=P.ground(m.x,m.z);for(let i=0;i<4;i++)zig('cu-body'+i,{x:m.x+.5*Math.sin(i*2),z:m.z+.5*Math.cos(i*2)},{x:m.x+Math.sin(i*2)*1.5,z:m.z+Math.cos(i*2)*1.5},h+.15,h+6.2,1.1)}
-  for(let i=0;i<C.trail.length;i++){const p=C.trail[i];zig('cu-trail'+i,p.a,p.b,P.ground(p.a.x,p.a.z)+3,P.ground(p.b.x,p.b.z)+3,1.9)}
+  for(const f of P.foes)if(f.copperShock>P.time){const actor=l.find(o=>o.id===f.id);if(actor){actor.roll=Math.sin(t*81)*.12*(f.copperShock-P.time)/.38;actor.hurt=Math.max(actor.hurt||0,.5)}}
+  for(let i=0;i<C.marks.length;i++){const q=C.marks[i];l.push({id:'cu-mark'+i,kind:'mark',x:q.x,z:q.z,size:2.4,tint:'#edba67',fill:.18})}
+
  }});
  P.begin=()=>{
   if(visit||!vista)return;
