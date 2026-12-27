@@ -58,6 +58,13 @@ export const beasts={
  whale:{whale:1,c:['#4d6d8c','#c9dbe6','#111']},
  maw:{maw:1,c:['#0f3c52','#0a2536','#c8fbff']}
 };
+// Local forms borrow the animation family, not the look of tale creatures.
+beasts.archcrab={...beasts.crab,c:['#6c9b85','#344f52','#e1d89e']};
+beasts.dusthound={...beasts.hound,c:['#c79965','#703f28','#ffe2a1'],body:[.7,.8,1.82]};
+beasts.cliffcrow={...beasts.crow,c:['#374c65','#192b35','#eee2a0'],wings:2.65};
+beasts.stormray={...beasts.ray,c:['#527e9e','#23495b','#d8f5fd'],wings:3.25};
+beasts.sporecap={...beasts.cap,c:['#e2dcb2','#637758','#eeeaa0']};
+const localForms={archcrab:'crab',dusthound:'hound',cliffcrow:'crow',stormray:'ray',sporecap:'cap'};
 // A colour between two others.
 const mix=(a,b,k)=>'#'+new T.Color(a).lerp(new T.Color(b),k).getHexString();
 // Skin stretched over a line of rings: pts [[x,y,z],…], rad [[across,deep],…]. shade(i,u) gives each strip its colour; u=0 is the back, PI the belly.
@@ -91,7 +98,8 @@ export const beastMaker=(ActorBatch,glow)=>{
  }
  const quiet=peltLight(0),warning=peltLight(0xbb2a06),weapon=peltLight(0x954008,1);
  return function(kind,tint,tint2,eye){
-  const o=beasts[kind],a=tint||o.c[0],b=tint2||o.c[1],e=eye||o.c[2],g=new T.Group(),B=new ActorBatch(),moving=[],pale=mix(a,'#fff2dc',o.legs===4?.2:.35),deep=mix(b,'#05060c',.45),bone='#f3e8cf';
+  const variant=kind,o=beasts[kind];kind=localForms[kind]||kind;
+  const a=tint||o.c[0],b=tint2||o.c[1],e=eye||o.c[2],g=new T.Group(),B=new ActorBatch(),moving=[],pale=mix(a,'#fff2dc',o.legs===4?.2:.35),deep=mix(b,'#05060c',.45),bone='#f3e8cf';
   const pelt=(i,u)=>cos(u)>.55?b:cos(u)<-.6?pale:a;
   const sub=(x,y,z,f)=>{const q=new ActorBatch();f(q);const m=q.finish(quiet);m.position.set(x,y,z);g.add(m);moving.push(m);return m};
   // An eye under a brow that has made up its mind.
@@ -463,6 +471,25 @@ export const beastMaker=(ActorBatch,glow)=>{
   }else if(o.maw){
    for(let i=0;i<5;i++){const r=26-i*5;const m=new T.Mesh(new T.RingGeometry(r-2.6,r,40,1,0,tau*.82),glow(i%2?e:'#6fd6ea',.35));m.rotation.x=-PI/2;m.position.y=.5-.1*i;g.add(m);moving.push(m)}
    const d=new T.Mesh(new T.CircleGeometry(8,30),new T.MeshBasicMaterial({color:b}));d.rotation.x=-PI/2;d.position.y=.35;g.add(d);g.userData.spin=1
+  }
+  // Extra recognizable silhouettes, visible at normal camera distance.
+  if(variant==='archcrab'){
+   for(let i=0;i<7;i++){const u=(i-3)*.29,x=1.2*Math.sin(u),z=-.68+.22*(i%2);
+    B.part('box',i%2?'#b7c1ab':'#899e8c',x,2.0+.62*Math.cos(u),z,.58,.36,.85,u);
+    B.part('box','#6b7e70',x,2.27+.62*Math.cos(u),z,.49,.15,.62,u)}
+   B.part('box','#a9b0a1',0,2.7,.44,1.55,.2,.45);
+  }else if(variant==='dusthound'){
+   for(const side of [-1,1])for(let i=0;i<5;i++){
+    const z=-.8+.34*i;B.bar('#ead5a9',[side*.48,2.65,z],[side*.73,2.18,z-.08],.07)
+   }
+   B.part('round','#e9c992',0,2.85,1.14,.69,.43,.5)
+  }else if(variant==='cliffcrow'){
+   B.part('round','#e9e4cd',0,.02,.88,.5,.42,.38);
+   B.part('ball','#e7bf61',0,-.23,1.3,.14,.12,.14)
+  }else if(variant==='stormray'){
+   for(const side of [-1,1])for(let i=0;i<5;i++)B.part('ball','#c8eafa',side*(.25+i*.09),.22,-.7+i*.35,.083,.08,.12)
+  }else if(variant==='sporecap'){
+   for(let i=0;i<13;i++){const u=i*tau/13;B.part('ball','#d8efa8',.89*sin(u),1.75+.08*(i%3),.89*cos(u),.16,.12,.16)}
   }
   if(B.p.length){const m=B.finish(quiet);g.add(m);g.userData.body=m}
   function warn(on,attack){
