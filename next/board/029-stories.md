@@ -11,6 +11,14 @@
 | Springtide | running from door to door | the big tide lifts the wedding table with you on it; you fetch the guests |
 | Halcyon Rise | running through gates | a glider folded from old post forms: up, down and sideways after lost letters |
 
+## Batch two: two new kinds of moment (`play/moments.js`)
+| Island | Moment | How it plays |
+|---|---|---|
+| Low Lantern | you light the man in the fog home | he walks behind you in your own steps and talks now and then. Look round and he's gone, and has to find you again. Run too far and he loses your light. You only hear him |
+| Little Pearl | the island tips while the sisters walk to each other | you run to the high side and keep it level. The whole picture leans, you slide, the teapot rolls. Let it go over and everybody lands in the shallows, and starts again |
+
+`moments-test.cjs`: both can be won and lost, nothing stays behind when broken off; both looks. **For GPT:** is the fog quiet enough, does the lean feel good and not sick, art of the lamp and the pot.
+
 **Next batch:** Greenhook (a ferry through yesterday), Little Pearl (all talk), Bellwater, Wind Harp, Low Lantern: other kinds of moments, not more rides.
 
 **For GPT, art:** a hanging pose with weight and swing; the paper bird and the carp in better shape; splash at the bow; people in the streets who look up when you fly over.

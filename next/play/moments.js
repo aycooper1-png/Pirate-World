@@ -6,7 +6,7 @@ const P=Play,S=P.steps;
 S.lead=(s,c)=>{
  const b=c.b,a=P.at(s.from||'here',b),to=[].concat(s.to).map(t=>P.at(t,b)),need=s.gap||29;let on=0,i=0,look=0,k=0,steps=0,talk=5,gone=0,far=0,path=[],h=null,way=[],wayTo=null,wait=0;
  const end=()=>{P.ui.meter(null)};
- return {beam:a,goal:{text:s.text,x:a.x,z:a.z},stop:end,lead:()=>h,tick(dt){
+ return {beam:a,goal:{text:s.text,x:a.x,z:a.z},stop:end,lead:()=>h,behind:()=>!!h&&P.far(h.x,h.z)>need*1.5,tick(dt){
   const m=P.me();if(!on){P.settle(a,b);if(P.far(a.x,a.z)<13){on=1;this.beam=null;h={x:m.x-Math.cos(dir)*need,z:m.z-Math.sin(dir)*need,rot:0,move:0,fade:1};path=[{x:m.x,z:m.z}];if(s.shout)P.ui.note(s.shout,3600)}return}
   const q=to[i];P.settle(q,b);this.goal.x=q.x;this.goal.z=q.z;const last=path.at(-1);if(Math.hypot(m.x-last.x,m.z-last.z)>3)path.push({x:m.x,z:m.z});
   // He takes exactly your way, a few steps later.
@@ -37,7 +37,7 @@ S.balance=(s,c)=>{
  const end=()=>{P.tilt=0;A.busy=B.busy=0;A.move=B.move=0;P.ui.meter(null)};
  // The axis runs from one to the other: you walk along it.
  const along=()=>{const m=P.me();return (m.x-mid.x)*ax+(m.z-mid.z)*az};
- return {beam:mid,goal:{text:s.text,x:mid.x,z:mid.z},stop(){if(home){[A.x,A.z,B.x,B.z]=home}end()},tilt:()=>tip,axis:()=>[ax,az,mid,R],tick(dt){
+ return {beam:mid,goal:{text:s.text,x:mid.x,z:mid.z},stop(){if(home){[A.x,A.z,B.x,B.z]=home}end()},bot:()=>on?{x:mid.x-ax*R*Math.max(-1,Math.min(1,tip*3)),z:mid.z-az*R*Math.max(-1,Math.min(1,tip*3))}:null,tilt:()=>tip,axis:()=>[ax,az,mid,R],tick(dt){
   if(!on){P.settle(mid,b);this.goal.x=mid.x;this.goal.z=mid.z;P.settle(A,b);P.settle(B,b);if(P.far(mid.x,mid.z)<12){on=1;this.beam=null;home=[A.x,A.z,B.x,B.z];const l=Math.hypot(B.x-A.x,B.z-A.z)||1;ax=(B.x-A.x)/l;az=(B.z-A.z)/l;A.busy=B.busy=1;P.sound('crack');P.shake=.6;if(s.shout)P.ui.note(s.shout,3200)}return}
   t+=dt*(Math.abs(tip)<.55?1:.25);const u=Math.min(1,t/(s.time||26)),half=Math.hypot(home[2]-home[0],home[3]-home[1])/2-3;
   // They don't walk alike: one hurries, one stops, and the scales feel it.

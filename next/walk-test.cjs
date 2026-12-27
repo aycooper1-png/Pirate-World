@@ -33,6 +33,7 @@ for(const id of ids){
    else if(foe&&Play.far(foe.x,foe.z)<11&&Play.wait<=0)Play.strike();
    if(!foe&&(d==='still')&&g&&Play.far(g.x,g.z)<9)go=false;
    if(!foe&&d==='watch'&&s.beam){if(Play.far(s.beam.x,s.beam.z)<12){go=false;yaw=Math.atan2(Play.goal.x-m.x,-(Play.goal.z-m.z))}else g=s.beam}
+   if(d==='lead'&&s.behind?.())go=false;
    if(!foe&&d==='follow'){const q=T.person(T.def.who);g=q;if(Play.far(q.x,q.z)<(T.def.secret?24:10))go=false}
    if(!foe&&d==='lure'&&s.beam){const l=[];s.draw(l);const z=s.beam,q=l.find(o=>o.id.startsWith('lure')&&Math.hypot(o.x-z.x,o.z-z.z)>(T.def.r||13));if(q){const dq=Play.far(q.x,q.z),L=Math.hypot(z.x-q.x,z.z-q.z)||1;if(T.def.herd)g={x:q.x-(z.x-q.x)/L*12,z:q.z-(z.z-q.z)/L*12};else if(dq>30)g=q;else g=z}}
    if(foe&&foe.k?.ai==='shy'||foe?.ways?.[foe.phase||0]==='shy')yaw=Math.atan2(foe.x-m.x,-(foe.z-m.z));
