@@ -19,3 +19,11 @@
 2. Integrate Rimeward’s collision and heat budget first, then Cloudkeel’s supported flight and safe landing, then Rivetheart’s plate and stance state. Draw each at normal gameplay distance before tuning power.
 3. Test tap, hold, Meeting and actual optional use for each, plus migration, reload, denial with another Stray equipped, loss on real defeat and recovery. Include an enemy who demonstrates the new counter before the first finished batch. Test both phone layouts and one named opponent.
 4. Cloth and ice transitions, wing shape and plate spacing should remain readable in Painted and Real. Show first before/after browser stills in the rough PR. Verify one published playable entry for each only after independent SHIP.
+
+## Rimeward rough playable
+
+The road to Rimeward starts with ferryhand Sefa at The White Choir. Talk by the harbor, follow the wreck clue along the shore, read the sealed ferry receipt and then decide whether to take the cold pin from the chest. The wreck was found on dry terrain at least 170 units from the landing in both phone tests. No Stray opens the path. A captain with another Stray cannot take the pin. Defeat moves it to the shared recovery shore with the ordinary mastery loss.
+
+Rime Wedge moves independently of the captain. Cold Keel becomes a cracked ice body on a swept track with a committed heading, paid from the existing Balance. Warm islands shorten and raise the cost of the ice. A mastered, timed Last Brake freezes the attacking foot and recoils out of range. Tap beside the medicine chest to chill it, then deliver it to Sefa for a once-only reward. Cloudkeel and Rivetheart remain approved designs in this PR. The dedicated rival, stream floes and second/third optional fixtures are future parts.
+
+[Painted landscape](shots/038-painted-844-rimeward.jpg) and [Real portrait](shots/038-real-390-rimeward.jpg) show the discovery and Cold Keel. A deterministic engine test covers swept stops, one contact, heat, low Balance and Last Brake. Actual touch in both layouts tested the receipt, pickup, old-knot account, medicine delivery, one Balance spend per tap, hold, visible body, reload, real defeat and recovery. Natural travel to the island, physical phone speed and a full live fight using Last Brake are untested in the rough. Serve next/ and run rimeward-browser.cjs with CHROME to reproduce.

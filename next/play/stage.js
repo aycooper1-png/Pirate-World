@@ -9,6 +9,7 @@ import {ship} from '../voyager.js';
 import {alienResident} from '../envoys.js';
 import {beasts,beastMaker} from './beasts.js';
 import {holdDetail} from './hold-detail.js';
+import {rimeBody} from './rime-art.js';
 const {sin,cos,PI,abs,max,min,hypot}=Math,tau=PI*2;
 
 // ---- Props. One line each: shape colour x y z w h d [turn]; T is the tint, U the second.
@@ -76,6 +77,9 @@ const props={
  bones:'cylinder #efe6d0 0 .3 0 .15 2 .15 1;round #efe6d0 .9 .5 .4 .5 .45 .55;box #17131f 1 .55 .85 .15 .15 .1;cylinder #efe6d0 -.6 .2 .5 .12 1.4 .12;box #efe6d0 -.4 .2 -.5 1.3 .15 .15 .6',
  rope:'cylinder T 0 .15 0 1.1 .22 1.1;cylinder #cfae72 0 .4 0 .95 .22 .95;cylinder T 0 .62 0 .8 .2 .8',
  tomb:'box #77737f 0 .8 0 2.4 1.6 4.4;box #8f8b98 0 1.75 0 2.7 .3 4.7;box T 0 1.95 0 .4 .1 3;box T 0 1.95 .8 1.4 .1 .3',
+ rimepin:'cylinder #203f63 0 .94 0 .21 1.7 .21;cone #b4effe 0 1.55 0 .48 .86 .48;box #cfebf1 0 .59 0 .75 .13 .22',
+ rimecrate:'box #694a30 0 .53 0 2.6 .96 1.6;box #513d30 0 1.055 0 2.7 .13 1.69;box T 0 1.14 0 .2 .17 1.72;box T -.72 1.13 0 .14 .17 1.7;box #c1ad84 0 .72 .84 .72 .26 .1',
+ rimeskid:'box #a2dbe4 0 .04 0 1.49 .055 2.1;box #3d7ca2 -.45 .08 -.12 .16 .035 1.63;box #e4fbff .27 .08 .24 .17 .035 1.27;box #5a9ab5 .11 .085 -.18 .13 .035 1.43 .45',
  shard:'cone T 0 1.6 0 .7 3.2 .7;cone U .8 .9 .3 .4 1.8 .4 .3;cone T -.7 .7 -.3 .35 1.4 .35',
  post:'cylinder #6a4427 0 1.6 0 .3 3.2 .3;cylinder T 0 2.6 0 .36 .3 .36',
  knot:'round T 0 3 0 1.1 .7 1.1;cylinder U 0 1.4 0 .3 2.9 .3;cylinder T .9 3.4 0 .25 1.8 .25 .5;cylinder T -.9 2.6 0 .25 1.8 .25 .5',
@@ -132,6 +136,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   return {group:wrap,person:g}
  }
  function make(o){
+  if(o.kind==='rimebody')return rimeBody();
   if(o.kind==='person')return buildPerson(o);
   if(o.kind==='looseblade'){const g=new T.Group();g.add(blade());return {group:g}};
   if(o.kind==='ship')return buildShip(o.tint);
@@ -280,7 +285,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   console.warn('Unknown actor',o.kind);return buildProp('crate')
  }
  // People carry a painted face each: let go of it too.
- function drop(a){group.remove(a.group);if(a.flame){const materials=new Set();a.group.traverse(m=>{if(m.isMesh)for(const v of [].concat(m.material))materials.add(v)});for(const m of materials)m.dispose()}if(a.lane)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
+ function drop(a){group.remove(a.group);if(a.flame){const materials=new Set();a.group.traverse(m=>{if(m.isMesh)for(const v of [].concat(m.material))materials.add(v)});for(const m of materials)m.dispose()}if(a.rime)for(const m of a.group.children){m.material.dispose();if(m.isLineSegments)m.geometry.dispose()}if(a.lane)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
  const height=(x,z)=>groundAt(islandAt(x,z),x,z);
  let below=null;
  // A beam is for finding somebody. Close by it steps aside, so that you can see them.
