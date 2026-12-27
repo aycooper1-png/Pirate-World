@@ -2,6 +2,7 @@
 // textures/ holds ten 512 px layers in a strip: colour detail around a mid
 // grey (the game's own colours tint it) and a normal map for each.
 import * as T from 'three';
+import {matterDirect} from './matter.js';
 // Chosen in the chart (Look) and read once as the page loads.
 export const REAL=(()=>{
  try{
@@ -66,7 +67,9 @@ export const wallOf=id=>['loft','guild'].includes(id)?SURF.brick:
 export function installLight(){
  const lib=T.ShaderLib.lambert;
  if(lib.fragmentShader.includes('filmic('))return;
+ const lit=T.ShaderChunk.lights_lambert_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );', 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );\n'+matterDirect);
  lib.fragmentShader=lib.fragmentShader
+ .replace('#include <lights_lambert_pars_fragment>',lit)
  .replace('#include <normal_fragment_begin>',`
  #ifndef PHOTO
  {float l=dot(diffuseColor.rgb,vec3(.25,.62,.13));diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,.66)*.86;}
@@ -80,6 +83,9 @@ export function installLight(){
  vec3 sunlit=reflectedLight.directDiffuse*vec3(1.86,1.72,1.5);
  vec3 shaded=reflectedLight.indirectDiffuse*mix(vec3(.40,.37,.35),vec3(.58,.68,.86),skyward);
  outgoingLight=sunlit+shaded+totalEmissiveRadiance;
+ #ifdef PIRATE_MATTER
+ outgoingLight+=reflectedLight.directSpecular;
+ #endif
  #include <opaque_fragment>
  gl_FragColor.rgb=filmic(gl_FragColor.rgb);
  `).replace('#include <colorspace_fragment>','')
