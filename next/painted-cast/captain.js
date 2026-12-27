@@ -1,6 +1,15 @@
 // Painted and Realistic heroes call this; Realistic brings its own skin and hair tones. The chart pauses world rendering while fitting.
 import {Scene,OrthographicCamera,WebGLRenderer,HemisphereLight,DirectionalLight} from 'three';
-const key='pirate-next.captain.v1';
+// Fit the captain for the save slot, not its current allegiance. Keep the
+// Adventure's original appearance key and give the other voyages their own.
+const door=(()=>{
+ const valid=['adventure','pirate','marine'],q=typeof location==='undefined'?null:new URLSearchParams(location.search).get('voyage');
+ if(valid.includes(q))return q;
+ try{const k=localStorage.getItem('pirate-next.voyage');if(valid.includes(k))return k;
+  for(const v of valid){let s;try{s=JSON.parse(localStorage.getItem('pirate-next.play'+(v==='adventure'?'':'.'+v)+'.v1'))}catch{}if(s?.v===1&&s.name)return v}
+ }catch{}
+ return 'adventure'
+})(),key='pirate-next.captain'+(door==='adventure'?'':'.'+door)+'.v1';
 const colors={
  skin:['#f1a574','#ffdbbe','#cc8052','#995536','#603426'],
  hair:['#492035','#211f30','#ad4826','#f0bb62','#e0e6ed'],
@@ -74,6 +83,23 @@ export function fitCaptain(make,own){
  let draft,preview,renderer,full;
  const scene=new Scene(),light=new DirectionalLight(0xffeac9,2);
  light.position.set(4,7,6);scene.add(light,new HemisphereLight(0xffffff,0xcad9ff,1.85));
+ // A genuine head-and-shoulders rendering of the fitted actor, not a generic
+ // icon. Cache once for each fit, then dispose the temporary GL context.
+ let likenessKey='',likeness='';
+ globalThis.pirateCaptainLikeness=()=>{
+  const sig=[saved.skin,saved.hair,saved.face,saved.coat,!!saved.none].join('/');
+  if(likenessKey===sig)return likeness;
+  if(renderer)return '';
+  let r,a;
+  try{
+   a=build(saved);scene.add(a.group);a.group.rotation.y=-.18;
+   const cam=new OrthographicCamera(-1.7,1.7,2.0,-2.0,.1,40);cam.position.set(0,5.34,14);
+   r=new WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});r.setSize(224,264,false);r.setClearColor(0xe6ca91,1);
+   r.render(scene,cam);likeness=r.domElement.toDataURL('image/jpeg',.86);likenessKey=sig;return likeness
+  }catch{return ''}
+  finally{if(a)dispose(a);if(r){r.dispose();r.forceContextLoss()}}
+ };
+
  function draw(){
   if(!renderer)return;
   const h=full?4.1:2.03,y=full?3.72:5.34,w=h*.8;

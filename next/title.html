@@ -22,6 +22,37 @@ svg{display:block;margin:0 auto;width:min(32vw,40svh);height:auto}
 footer{position:absolute;bottom:max(6svh,env(safe-area-inset-bottom));width:100%;color:#fff0c4}
 @media(max-aspect-ratio:4/5){header{padding-top:max(env(safe-area-inset-top),7svh)}h1{font-size:min(17vw,10svh);line-height:.93;margin:2svh 0}h1 span{display:block}svg{width:50vw}}
 @media(min-aspect-ratio:2/1){.sea{object-position:50% 65%}header{padding-top:3svh}h1{font-size:12svh}}
+/* Three distinct starts. No world bundle needs to load before the choice. */
+main{min-height:100svh;height:auto;display:flex;flex-direction:column;justify-content:space-between;padding:0 clamp(12px,3vw,44px) max(14px,env(safe-area-inset-bottom))}
+.sea{position:fixed;object-position:50% 56%}
+main:before{position:fixed;background:linear-gradient(#020e1eaa,#02111b24 42%,#020e1ec4 68%,#020e1ef7)}
+header{padding-top:max(14px,env(safe-area-inset-top));flex:none}
+h1{font-size:clamp(45px,9vw,100px);margin:4px auto 0}
+header svg{width:min(240px,34vw);max-height:44px}
+.choices{max-width:920px;width:100%;margin:clamp(16px,13vh,180px) auto 0}
+.choices h2{font:600 19px Georgia;color:#ffe6af;margin:0 0 12px;text-shadow:0 2px 5px #000}
+.doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.door{position:relative;display:flex;flex-direction:column;min-width:0;align-items:center;justify-content:center;text-decoration:none;color:#fff1d2;border:1px solid #cfac70;border-radius:10px;padding:16px 12px 12px;min-height:175px;background:linear-gradient(165deg,#1f3c4ee8,#091926ed);box-shadow:inset 0 0 0 3px #08202f,0 4px 14px #0007;transition:transform .18s,border-color .18s}
+.door:hover,.door:focus-visible{outline:2px solid #ffdfa0;outline-offset:3px;transform:translateY(-3px)}
+.door.pirate{background:linear-gradient(170deg,#672d29f2,#20151bf5)}
+.door.marine{background:linear-gradient(170deg,#3d596bf0,#102b3beb)}
+.door.adventure{background:linear-gradient(170deg,#77623ff0,#283123f5)}
+.door .mark{position:relative;width:46px;height:44px;display:block;margin-bottom:9px;filter:drop-shadow(1px 3px 2px #0007)}
+.pirate .mark:before{content:"";position:absolute;left:9px;top:2px;width:34px;height:27px;background:#0c151a;clip-path:polygon(0 0,32% 9%,67% 0,100% 12%,91% 53%,100% 95%,63% 80%,36% 91%,0 80%);border:1px solid #f3b985}
+.pirate .mark:after{content:"";position:absolute;left:6px;top:0;width:3px;height:43px;background:#ffdbaa;border-radius:3px}
+.marine .mark:before{content:"";position:absolute;inset:0;background:#f4e9d4;clip-path:polygon(26% 5%,38% 1%,50% 11%,62% 1%,74% 5%,100% 23%,85% 55%,73% 48%,79% 98%,21% 98%,27% 48%,15% 55%,0 23%);box-shadow:inset 0 -5px #c7aa72}
+.marine .mark:after{content:"";position:absolute;left:21px;top:6px;width:4px;height:34px;background:#bfa36f;box-shadow:-7px 8px 0 -1px #4b7184,7px 8px 0 -1px #4b7184}
+.adventure .mark:before{content:"";position:absolute;inset:2px 5px 7px;border:6px solid #efca82;border-radius:50%;transform:rotate(-35deg);box-shadow:inset 0 0 0 1px #896537}
+.adventure .mark:after{content:"";position:absolute;top:21px;left:27px;width:6px;height:24px;transform:rotate(-40deg);background:repeating-linear-gradient(45deg,#dcb16c 0 3px,#f2d08a 3px 5px);border-radius:4px}
+.door b{font:700 24px/1.08 Georgia;letter-spacing:.01em}
+.door .line{font:15px/1.25 Georgia;opacity:.91;margin:7px 0 12px;max-width:220px;min-height:36px}
+.door .action{display:block;margin-top:auto;color:#ffdb90;font:700 15px/1.22 Georgia;overflow-wrap:anywhere}
+footer{position:static;letter-spacing:0;font:13px Georgia;margin:14px 0 0;flex-direction:column;gap:4px}
+footer:before,footer:after{display:none}
+footer a{color:#ffe8bb;text-decoration:underline;text-underline-offset:3px;padding:10px}
+@media(max-width:550px){main{padding-inline:15px}header{padding-top:max(24px,env(safe-area-inset-top))}h1{font-size:clamp(44px,13vw,70px);line-height:1.0}h1 span{display:inline-block}header svg{width:45vw}.choices{margin-top:clamp(64px,17svh,205px)}.doors{grid-template-columns:1fr;gap:8px}.door{display:grid;grid-template-columns:52px 1fr;min-height:104px;padding:10px 14px;text-align:left;align-content:center;column-gap:12px}.door .mark{grid-row:1/4;margin:0}.door b{font-size:22px}.door .line{margin:3px 0 5px;min-height:0;max-width:none;font-size:14px}.door .action{font-size:14px}footer{margin-top:8px}}
+@media(max-height:460px) and (min-width:551px){header{padding-top:8px}h1{font-size:clamp(42px,12vh,60px)}header svg{max-height:29px}.choices{margin-top:auto}.choices h2{margin-bottom:6px;font-size:17px}.door{min-height:148px;padding:10px 9px 8px}.door .mark{transform:scale(.78);margin:-3px 0 2px}.door b{font-size:21px}.door .line{font-size:13px;margin:5px 0 8px;min-height:32px}footer{margin-top:4px}footer a{padding:5px}}
+@media(prefers-reduced-motion:reduce){.door{transition:none}}
 </style>
 </head>
 <body>
@@ -38,7 +69,24 @@ footer{position:absolute;bottom:max(6svh,env(safe-area-inset-bottom));width:100%
 <path d="M160 1v24l5-5zM184 25h-24l5 5zM160 49V25l-5 5zM136 25h24l-5-5z" fill="#ffe09c"/>
 </svg>
 </header>
-<footer><a style="color:inherit;text-decoration:none;border:1px solid #eac580;padding:14px 22px;background:#081922db" href="./">Set sail</a></footer>
+<section class="choices" aria-labelledby="choose">
+<h2 id="choose">Choose your voyage</h2>
+<div class="doors">
+<a class="door pirate" data-voyage="pirate" href="./?voyage=pirate"><span class="mark" aria-hidden="true"></span><b>Pirate</b><span class="line">Escape a burning cutter. Build a crew and seek the Unpaid Hoard.</span><span class="action">Begin voyage →</span></a>
+<a class="door marine" data-voyage="marine" href="./?voyage=marine"><span class="mark" aria-hidden="true"></span><b>Marine</b><span class="line">Earn your coat. Decide what justice means on the Four Seas.</span><span class="action">Begin voyage →</span></a>
+<a class="door adventure" data-voyage="adventure" href="./?voyage=adventure"><span class="mark" aria-hidden="true"></span><b>Adventure</b><span class="line">Follow the old rope. Discover the islands and why they are tied together.</span><span class="action">Begin voyage →</span></a>
+</div></section>
+<footer><a href="./?roam">Explore freely without a story</a></footer>
+<script>
+const params=new URLSearchParams(location.search);
+for(const a of document.querySelectorAll('[data-voyage]')){
+ const door=a.dataset.voyage,key='pirate-next.play'+(door==='adventure'?'':'.'+door)+'.v1';
+ let save;try{save=JSON.parse(localStorage.getItem(key))}catch{}
+ if(save?.v===1&&save.name){const day=1+Math.floor(Math.max(0,Number(save.secs)||0)/360);a.querySelector('.action').textContent='Continue '+save.name.slice(0,22)+' · Day '+day+' →'}
+ const next=new URLSearchParams();next.set('voyage',door);if(['painted','real'].includes(params.get('look')))next.set('look',params.get('look'));a.href='./?'+next;
+ a.addEventListener('click',()=>{try{localStorage.setItem('pirate-next.mode','voyage');localStorage.setItem('pirate-next.voyage',door)}catch{}});
+}
+</script>
 </main>
 </body>
 </html>

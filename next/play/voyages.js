@@ -30,15 +30,17 @@ P.deed=(what,o)=>{
  if(what==='tale'){P.save.heart=(P.save.heart||0)+1;P.fame(25,'for meddling at '+o.name)}
 };
 P.poster=esc=>{
- const s=P.save;
- if(side()==='marine')return '<div class="service" style="border:2px solid #9fb4bf;background:#eef3f5;color:#1d3340;padding:10px 14px;margin:0 auto 14px;max-width:290px"><small style="color:inherit">MARINES OF THE FOUR SEAS</small><h2 style="margin:4px 0;color:inherit">'+ranks[s.rank||0]+' '+esc(s.name||'')+'</h2><p style="margin:4px 0">Honour <b>'+dots(s.honour||0)+'</b><br>Standing <b>'+dots(s.standing||0)+'</b></p><small style="color:inherit">Honour is what the people think. Standing is what the office thinks.</small></div>';
+ const s=P.save,portrait=()=>{const url=globalThis.pirateCaptainLikeness?.();return url?'<img class="likeness" alt="Portrait of your fitted captain" src="'+url+'">':'<div class="likeness missing">Portrait not available</div>'};
+ if(side()==='marine')return '<div class="service"><div class="notice-heading"><small>MARINES OF THE FOUR SEAS</small></div>'+portrait()+'<div class="notice-details"><h2>'+ranks[Math.max(0,Math.min(ranks.length-1,s.rank||0))]+' '+esc(s.name||'')+'</h2><p>Honour <b>'+dots(s.honour||0)+'</b><br>Standing <b>'+dots(s.standing||0)+'</b></p><small>Honour is what the people think. Standing is what the office thinks.</small></div></div>';
  if(side()!=='pirate')return '';
- return '<div class="poster" style="text-align:center;border:2px solid #7a5a2c;background:#efdcae;color:#33210f;padding:10px 14px;margin:0 auto 14px;max-width:270px"><small style="color:inherit">WANTED, AND NOT LIGHTLY</small><h2 style="margin:4px 0;color:inherit">'+esc(s.name||'Captain')+'</h2><i>'+esc(s.epithet||'no other name yet')+'</i><p style="font-size:22px;margin:6px 0"><b>'+(s.bounty||0)+'</b> coins</p>'+(s.colours?'<small style="color:inherit">Flies '+esc(s.colours)+'</small>':'')+'</div>'
+ const n=Math.max(0,Math.floor(Number(s.bounty)||0)),flag=s.colours?globalThis.pirateFlagLikeness?.(s.colours):'';
+ return '<div class="poster"><div class="notice-heading"><small>FOUR SEAS · NOTICE OF PRICE</small><strong class="wanted">WANTED</strong></div>'+portrait()+'<div class="notice-details"><h2>'+esc(s.name||'Captain')+'</h2>'+(s.epithet?'<i>'+esc(s.epithet)+'</i>':'')+'<p class="reward">'+n.toLocaleString('en-US')+' <small>COINS</small></p>'+(s.colours?'<div class="flagline">'+(flag?'<img class="flagmark" alt="" src="'+flag+'">':'')+'<span>'+esc(s.colours)+'</span></div>':'')+'</div></div>'
 };
 P.ui.doors=()=>{
  const has=k=>{try{return JSON.parse(localStorage.getItem(playKeys[k]))}catch{return null}};
- const row=(k,name,text,off)=>{const v=has(k),here=side()===k;return '<div class="row"><div><b>'+name+'</b><small>'+text+(v?.name?' <i>'+v.name.replace(/[<&]/g,'')+', day '+(1+Math.floor((v.secs||0)/360))+'.</i>':'')+'</small></div><button data-door="'+k+'"'+(off||here?' disabled':'')+'>'+(here?'You are here':off?'Not yet':v?.name?'Go on':'Begin')+'</button></div>'};
- const d=P.ui.open('<h2>Three ways to sail</h2><p class="dim">Each has a captain of its own, and each is kept.</p>'+row('adventure','A rope end','Who tied the seas together, who is cutting them loose, and were they right?')+row('pirate','A black flag','You wake in chains on a burning ship. The wheel is free.')+row('marine','A uniform coat','First day at the academy. The coat is two sizes too big.')+'<button class="wide" data-x>Stay</button>');
+ const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
+ const row=(k,name,text)=>{const v=has(k),here=(P.door||side())===k;return '<button class="voyage-door '+k+'" data-door="'+k+'"'+(here?' disabled':'')+'><span><b>'+name+'</b><small>'+text+'</small></span><span class="door-continue">'+(here?'Current voyage':v?.name?'Continue '+esc(v.name):'Begin')+'</span></button>'};
+ const d=P.ui.open('<h2>Choose your voyage</h2><p class="dim">Each has its own captain and save.</p><div class="voyage-doors">'+row('pirate','Pirate','A black flag · seek the Unpaid Hoard')+row('marine','Marine','A uniform coat · decide what justice means')+row('adventure','Adventure','A rope end · discover the Four Seas')+'</div><button class="wide" data-x>Stay here</button>');
  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;P.sound('tap');if('x' in b.dataset)return P.ui.close();if(b.dataset.door)P.chooseVoyage(b.dataset.door)}
 };
 // ---- The pirate's first hour

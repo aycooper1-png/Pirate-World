@@ -66,3 +66,36 @@ dialog.log::backdrop{background:#02111ea8}
 #copper-action.charging{outline:2px solid #bceaff;outline-offset:2px}
 #copper-action[aria-disabled=true]{opacity:.56}
 .atlas #copper-action,.talking #copper-action{display:none!important}
+
+/* Personal paper notices: the exact fitted captain is rendered into the portrait. */
+.log .poster,.log .service{box-sizing:border-box;text-align:center;max-width:278px;margin:0 auto 16px;padding:12px 15px;background:radial-gradient(ellipse at center,#f5e5b9,#d6b673);color:#33220f;border:2px solid #705025;outline:1px solid #a17c48;outline-offset:-6px;box-shadow:3px 5px 0 #081b28}
+.log .poster small,.log .service small{color:inherit;font:600 10px/1.45 Arial;letter-spacing:.9px}
+.log .poster .wanted{display:block;font:900 41px/.99 Georgia;letter-spacing:.035em;margin:7px -6px 10px}
+.log .likeness{display:block;width:min(100%,190px);height:auto;aspect-ratio:224/264;object-fit:cover;margin:7px auto;border:2px solid #6b4826;box-shadow:inset 0 0 12px #856132;background:#c9ad75;filter:sepia(.50) contrast(1.02)}
+.log .likeness.missing{display:grid;place-items:center;min-height:130px;font-size:14px}
+.log .poster h2,.log .service h2{color:inherit;font-size:25px;margin:8px 0 2px;overflow-wrap:anywhere}
+.log .poster .reward{font-size:28px;font-weight:bold;margin:10px 0 5px;border-top:1px solid #926e38;padding:6px 0 0}
+.log .poster .reward small{display:inline;color:inherit;font-size:12px}
+.log .service{background:linear-gradient(#f1f6f6,#dbe7e9);color:#193442;border-color:#7795a0;outline-color:#adc1c9}
+.log .service .likeness{filter:none;border-color:#7795a0;background:#97b2c0;max-width:145px}
+.log .flagline{display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px}
+.log .flagmark{display:block;background:#19252b;width:56px;height:auto;aspect-ratio:196/76;border-radius:2px;flex:none}
+
+.voyage-doors{display:grid;gap:8px}
+.log .voyage-door{display:flex;justify-content:space-between;gap:10px;min-height:68px;border-width:1px;text-align:left;padding:9px 14px;background:linear-gradient(135deg,#17384b,#102735)}
+.log .voyage-door.pirate{background:linear-gradient(135deg,#633332,#2b1d25)}
+.log .voyage-door.marine{background:linear-gradient(135deg,#3c5e72,#163444)}
+.log .voyage-door.adventure{background:linear-gradient(135deg,#6b5939,#2c3828)}
+.log .voyage-door b{display:block;font-size:19px}.log .voyage-door small{text-transform:none;letter-spacing:0;font:13px Georgia;color:#eadcc3;margin-top:3px}.log .door-continue{font-size:13px;color:#ffdf97;max-width:43%;overflow-wrap:anywhere}
+
+/* Both a landscape device and the rotated portrait game have a short log viewport. */
+@media (max-height:480px), (orientation:portrait) and (max-width:480px){
+ .log .poster,.log .service{max-width:420px;display:grid;grid-template-columns:minmax(92px,132px) minmax(0,1fr);align-items:center;gap:4px 14px;padding:10px 15px;margin-bottom:12px}
+ .log .notice-heading{grid-column:1/-1}.log .poster .wanted{font-size:30px;margin:3px 0 2px}
+ .log .likeness{width:100%;margin:3px 0;max-height:156px}
+ .log .service .likeness{max-width:132px}
+ .log .notice-details h2{font-size:22px;margin:3px 0}
+ .log .poster .reward{font-size:23px;margin:5px 0;padding-top:4px}
+ .log .service p{margin:5px 0;font-size:14px}
+ .log .flagline{justify-content:center}
+}
