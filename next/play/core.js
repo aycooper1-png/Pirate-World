@@ -23,7 +23,8 @@ P.load=()=>{
 };
 P.keep=()=>{
  if(!P.on)return;
- if(!P.cave&&!P.falling)P.save.pos=P.knockPerch?{x:P.knockPerch.safe.x,y:P.knockPerch.safe.z}:P.knockFlight?{x:(P.knockFlight.safe||P.knockFlight.from).x,y:(P.knockFlight.safe||P.knockFlight.from).z}:P.ride?.from??P.ship?.trip?.start??(P.vault?{x:P.vault.u,y:P.vault.v}:{x:player.x,y:player.y});
+ if(P.boarded&&!P.falling)P.save.pos=P.boarded;
+ else if(!P.cave&&!P.falling)P.save.pos=P.knockPerch?{x:P.knockPerch.safe.x,y:P.knockPerch.safe.z}:P.knockFlight?{x:(P.knockFlight.safe||P.knockFlight.from).x,y:(P.knockFlight.safe||P.knockFlight.from).z}:P.ride?.from??P.ship?.trip?.start??(P.vault?{x:P.vault.u,y:P.vault.v}:{x:player.x,y:player.y});
  try{localStorage.setItem(playKey,JSON.stringify(P.save))}catch{}
 };
 P.setMode=m=>{P.keep();try{localStorage.setItem(modeKey,m)}catch{}location.href=location.pathname};

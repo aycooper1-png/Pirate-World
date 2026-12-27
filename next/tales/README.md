@@ -43,6 +43,7 @@ Without `body` people look like the island's own people. If the strand is let go
 | listen | hot and cold search | at, range, label, prop, sound |
 | ride | something carries you, you steer; it can't be failed, only done well | at, to:[places] (the way there, cut at `long`), on (what carries you), label, shout, high (above the ground), v, wide, gust, fly:true (up and down too), rocks (n, jump or steer), water:[behind, ahead], n + prop (what to catch), each:[], all, some, chase |
 | lead | somebody walks behind you to:[places] and vanishes if you look round | from, to, show, look, prop (your light), says:[], turned, far, near, gap, v |
+| board | come alongside a ship that runs, hold her, go over; steps play in her hold | at, ship, v, hold (seconds), steps, dark, size, shout, says:[], over, out |
 | regatta | a race under sail right round the island, against a ship that uses the wind | gates, ship (company, raider, ghost, crown), v, shout, go, says:[], late |
 | balance | the ground tips; run to keep it level while two people cross | at, pair:[two people], time, says:[], over |
 | watch | look at something | at, of, show (creature), time, size, lift |
