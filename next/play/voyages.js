@@ -218,6 +218,11 @@ St.title=()=>titles[side()]||'The Long Rope';
 St.goesFirst=b=>mine()&&here()?.at===b.name;
 St.ready=()=>mine()?!!here()?.at:rope.ready();
 Object.defineProperty(St,'chapters',{get:()=>mine()?Object.assign([],{[P.save.chapter]:here()}):rope.chapters});
+St.past=b=>{
+ if(!mine())return rope.past(b);const a=A(),out={},f=a.saved||{};
+ list().forEach((c,i)=>{if(i<a.ch&&c.at===b.name){for(const [k,p] of Object.entries(typeof c.people==='function'?c.people(f):c.people||{}))if(p.after&&!p.gone){for(const o of Object.keys(out))if(out[o].name===p.name)delete out[o];out['c'+i+k]=p}}});
+ return Object.keys(out).length?out:null
+};
 St.land=(b,start)=>{
  if(!mine())return rope.land(b,start);
  const c=here(),a=A();if(!c||c.at!==b.name)return;

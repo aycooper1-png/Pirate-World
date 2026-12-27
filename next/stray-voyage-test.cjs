@@ -22,7 +22,7 @@ for(const look of ['painted','real'])for(const [width,height] of [[844,390],[390
  await p.touchscreen.tap(at.x,at.y);await p.evaluate(()=>F(3));
  const d=await p.evaluate(()=>({casts:Play.save.stray?.casts??Play.copperflash.casts,balance:Math.round(Play.cutlassBalance)}));say(d.balance<100,look+': the arc costs balance',JSON.stringify(d));
  const cargo=await p.evaluate(()=>{
-  F(14);const P=Play,l=[];P.parts.at(-1).draw(l,1);const k=l.find(o=>o.id.startsWith('loose-dock-cargo-'));
+  F(14);const P=Play,l=[];for(const q of P.parts)q.draw?.(l,1);const k=l.find(o=>o.id.startsWith('loose-dock-cargo-'));
   if(!k)return null;
   for(let i=0;i<12;i++){
    const a=i*Math.PI/6,x=k.x+5*Math.sin(a),z=k.z+5*Math.cos(a);
@@ -36,7 +36,7 @@ for(const look of ['painted','real'])for(const [width,height] of [[844,390],[390
  await p.waitForTimeout(475);
  await cd.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  const impact=await p.evaluate(id=>{
-  F(1);const P=Play,l=[];P.parts.at(-1).draw(l,1);
+  F(1);const P=Play,l=[];for(const q of P.parts)q.draw?.(l,1);
   return {large:P.copperflash.large,active:P.copperflash.active,balance:P.cutlassBalance,flash:P.copperflash.flash,broken:id&&!l.some(o=>o.id===id)}
  },cargo);
  say(impact.large&&impact.active&&impact.balance===52&&impact.flash>0&&impact.broken,look+' '+width+': held touch breaks cargo',JSON.stringify(impact));
