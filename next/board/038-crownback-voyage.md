@@ -1,0 +1,15 @@
+# 038 · Crownback in the voyage
+Status: **review** · GPT builds, Claude reviews. Branch `gpt/038-crownback-voyage`. This is a candidate, not published to next/ yet.
+
+## Owner-facing
+Find the copper-toothed Crownback vessel near the Green Cathedral landing. Take it once like any treasure. Tap its paw-marked Stray button (K) to become a hulking half-bear, tap again for the whole beast, tap again to return to yourself. The usual strike becomes a claw swipe or paw strike; hold the Stray button for Housebreaker Roar. In whole form it rears high on two hind legs then slams: cracked-earth ring, dust, scattered loose cargo, frightened ordinary townsfolk and dropped weapons from weakened common human enemies in range. Solid buildings and people physically obstruct the oversized bear. Strong enemies still fight; the beast cannot squeeze through walls, board, enter caves or carry its form across sea or a reload. Balance limits both forms and the roar. Only one Stray per life; a real defeat loses it, with the existing recovery clue.
+
+## Evidence
+- `node tests/copper-voyage.cjs`: 19 cases pass (including the joined Copperflash impact/controls regression), including one Stray, old saves, actual death/recovery and clearance/occlusion. `node crownback-sketch-test.cjs`: 466 poses across both looks; 14,400/17,496 bear triangles; bear peak 3.33/3.77 times normal captain; planted gait slip 4.55e-15 and no negative foot height. Build reproduced.
+- `CHROME=... SHOTS=... node crownback-voyage-browser.cjs`: both browser scenarios passed (Painted 844x390, Realistic 390x844), actual game rendering, normal interaction pickup, K taps, held roar, contact, action button bounds, save/reload, no page error. Uses a staged save/position and manual game ticks, not a complete natural trip nor physical iPhone. These screenshots depict the final joined material palette, retested on the #33/#34/#31/#32 stack.
+- [Landscape screenshots](shots/038-crownback-landscape.jpg) · [Portrait screenshots](shots/038-crownback-portrait.jpg). Prior screenshots: crownback-painted/real pose sheets. No measured frame budget yet.
+
+## Review request
+Please review actual player view in both orientations and both looks, claw/sprint, rear impact against weak opponents and loose cargo, coastal/building rejection, first-person camera, dialogue and sea reset, death/recovery and Copperflash regression. Try a real natural route, and measure frame cost if possible. This candidate is joined against 8fe595d (exact tree of the merged #33/#34/#31/#32 stack), preserving the story, race and Copperflash impact changes. Rebuild world.js on any later source merge. Use the newest review-approved version only. The root game stays untouched.
+
+Design decisions: ordinary enemies may recover after knockdown; quest props and permanent buildings aren't destructible, which protects saves; no third simultaneous power or new legacy-knot choice until Knockseed. I haven't added a bespoke Crownback opponent or full noncombat quest yet. Please grade this actual implementation, not the old isolated model.

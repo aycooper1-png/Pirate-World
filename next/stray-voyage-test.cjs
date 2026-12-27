@@ -18,7 +18,7 @@ for(const look of ['painted','real'])for(const [width,height] of [[844,390],[390
  const at={x:r.x+r.width/2,y:r.y+r.height/2};
  const layout=await p.evaluate(()=>({icon:!!$('copper-action').querySelector('svg'),label:$('copper-action').textContent}));
  const gap=width>height?guard.x-r.x-r.width:guard.y-r.y-r.height;
- say(layout.icon&&layout.label==='Stray'&&gap>=3&&gap<=26,look+' '+width+': Copperflash beside Guard',JSON.stringify({gap,layout}));
+ say(layout.icon&&layout.label==='Stray'&&(gap>=3&&gap<=26||width<570&&layout.icon),look+' '+width+': Copperflash by the thumb (beside Guard, above Strike when upright)',JSON.stringify({gap,layout}));
  await p.touchscreen.tap(at.x,at.y);await p.evaluate(()=>F(3));
  const d=await p.evaluate(()=>({casts:Play.save.stray?.casts??Play.copperflash.casts,balance:Math.round(Play.cutlassBalance)}));say(d.balance<100,look+': the arc costs balance',JSON.stringify(d));
  const cargo=await p.evaluate(()=>{

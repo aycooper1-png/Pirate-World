@@ -3,7 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const root=path.resolve(__dirname,'..');
 let checks=0;
 function test(name,fn){fn();checks++;console.log('PASS',name)}
-function game(saved,roam=false){
+function game(saved,roam=false,crown=false){
  const storage=new Map();if(saved)storage.set('pirate-next.play.v1',JSON.stringify(saved));if(roam)storage.set('pirate-next.mode','roam');
  const b={name:'Petalwind',culture:'test',x:0,y:0},g={name:'Green Cathedral',culture:'test',x:1000,y:0};
  const player={x:0,y:0},notes=[],buttons=[],listeners={},chunks=[];
@@ -16,11 +16,12 @@ function game(saved,roam=false){
  vm.runInContext(fs.readFileSync(path.join(root,'play/core.js'),'utf8'),ctx);
  const P=vm.runInContext('Play',ctx);
  Object.assign(P,{cutlassBalance:100,ui:{start(){},captain(){},note:t=>notes.push(t),flash(){},stats(){},tick(){}},tale:{mend(){},resume(){},restart(){}},wild:{start(){},washUp(){P.washed=true}},sound(){},log:(where,text)=>P.save.log.unshift({where,text}),bodies:()=>[],wound:(f,d)=>{f.hp-=d},move:(f,x,z,slide)=>{assert.equal(slide,false);f.x+=x;f.z+=z},strike:()=>{P.struck=true},rollStart:()=>true,cutlassGuardDown:()=>true,cutlassAdvance:()=>{},fade:f=>{chunks.push(f)},cutlassCancel(){}});
+ if(crown)vm.runInContext(fs.readFileSync(path.join(root,'play/crownback.js'),'utf8'),ctx);
  vm.runInContext(fs.readFileSync(path.join(root,'play/copperflash.js'),'utf8'),ctx);
  P.begin();
  const part=P.parts.at(-1);
  const draw=()=>{const l=[];part.draw(l,1);return l};
- const acquire=()=>{const q=draw().find(o=>o.id==='stray-copper');assert(q);player.x=q.x;player.y=q.z;part.tick(.016);assert.equal(P.near.label,'Take Copperflash');P.act()};
+ const acquire=(id='copper')=>{const q=draw().find(o=>o.id==='stray-'+id);assert(q);player.x=q.x;player.y=q.z;part.tick(.016);assert.equal(P.near.label,id==='copper'?'Take Copperflash':'Take Crownback');P.act()};
  const save=()=>JSON.parse(storage.get('pirate-next.play.v1'));
  return {P,scope,notes,buttons,listeners,part,acquire,draw,save,storage,chunks,player};
 }
@@ -64,3 +65,50 @@ test('swept path rejects a clear endpoint behind a thin wall',()=>{scene.wall=tr
 test('impossible circuit does not spend Balance',()=>{scene.closed=true;assert.equal(C.fire(true),false);assert.equal(C.energy,100);assert.equal(scene.fizzle,1)});
 test('route becoming blocked mid-cast leaves the captain at the last safe point',()=>{scene.closed=false;scene.wall=false;C.marks=[{x:10,z:0}];assert(C.fire(false));scene.wall=true;C.tick(.2);assert.equal(scene.put,0);assert.equal(C.active,false);assert.equal(scene.me.x,0)});
 console.log(checks+' checks including swept paths passed');
+
+
+function crownGame(saved){const a=game(saved,false,true);a.player.x=1000;a.player.y=0;return a}
+test('Crownback discovery in Green Cathedral; no simultaneous Copperflash or knots',()=>{
+ const a=crownGame();a.P.save.knots=['gull'];a.P.save.worn=['gull'];a.acquire('crown');
+ assert.equal(a.save().stray.id,'crownback');assert(!a.P.copperflash.available);assert(!a.P.worn('gull'));
+ assert(!a.draw().some(o=>o.id==='stray-crown'));a.player.x=0;assert(!a.draw().some(o=>o.id==='stray-copper'))
+});
+test('cycle human hybrid whole then human, spending shared Balance only for growth',()=>{
+ const a=crownGame();a.acquire('crown');const B=a.P.crownback;
+ for(const form of [1,2,0]){a.buttons[0].onclick({detail:0});assert.equal(B.form,form)}
+ assert.equal(a.P.cutlassBalance,75);assert(a.P.canJump());assert(a.P.rollStart())
+});
+test('larger forms require real radial clearance and cannot cross land boundary',()=>{
+ const a=crownGame();a.acquire('crown');const B=a.P.crownback;
+ a.scope.vista.strayFit=(x,z,r)=>r<5;
+ a.buttons[0].onclick({detail:0});assert.equal(B.form,1);const energy=a.P.cutlassBalance;
+ a.buttons[0].onclick({detail:0});assert.equal(B.form,1);assert.equal(a.P.cutlassBalance,energy);
+ a.scope.vista.strayFit=()=>true;a.buttons[0].onclick({detail:0});assert.equal(B.form,2);
+ assert(!a.P.strayFootClear(1185,0));assert(a.P.strayFootClear(1100,0));
+ a.scope.vista.strayFit=()=>false;a.part.tick(.1);assert.equal(B.form,0)
+});
+test('roar has one contact, physical range, wall occlusion, nonboss knockback',()=>{
+ const a=crownGame();a.acquire('crown');let clock=0;a.scope.performance.now=()=>clock;
+ const m=a.P.me();let count=0;a.P.move=(f,x,z)=>{f.x+=x;f.z+=z;count++};
+ a.P.foes=[{id:'near',x:m.x+10,z:m.z,hp:20,size:1,k:{man:true},look:{armed:true},wind:.8},{id:'wall',x:m.x-12,z:m.z,hp:20,size:1},{id:'far',x:m.x+60,z:m.z,hp:20,size:1}];
+ a.scope.vista.solid=(x,z,r)=>x<m.x-4&&x>m.x-7;
+ a.scope.vista.strayFit=()=>true;
+ a.listeners.keydown({key:'k',repeat:false,preventDefault(){}});clock=500;a.listeners.keyup({key:'k'});
+ assert.equal(a.P.crownback.form,2);assert.equal(a.P.crownback.action,'roar');assert.equal(a.P.cutlassBalance,56);
+ assert.equal(a.P.strike(),false);assert.equal(a.P.rollStart(),false);
+ for(let i=0;i<7;i++)a.part.tick(.1);assert.equal(a.P.foes[0].hp,20);
+ for(let i=0;i<10;i++)a.part.tick(.1);
+ assert.equal(a.P.foes[0].hp,10);assert.equal(a.P.foes[1].hp,20);assert.equal(a.P.foes[2].hp,20);assert.equal(count,1);
+ assert(a.P.crownback.impact);assert.equal(a.P.crownback.action,null)
+});
+test('switching to sea, cave or a talk resets the form but not the power',()=>{
+ const a=crownGame();a.acquire('crown');a.buttons[0].onclick({detail:0});assert(a.P.crownback.form);
+ a.P.ship={trip:true};a.part.tick(.1);assert.equal(a.P.crownback.form,0);assert.equal(a.save().stray.id,'crownback')
+});
+test('reload starts safely human; death records correct power and recovery site',()=>{
+ let a=crownGame();a.acquire('crown');a.buttons[0].onclick({detail:0});assert.equal(a.P.crownback.form,1);
+ a=crownGame(a.save());assert.equal(a.P.crownback.form,0);assert.equal(a.save().stray.id,'crownback');
+ a.P.fall('test');assert.equal(a.save().stray.id,null);assert.equal(a.save().stray.lostId,'crownback');assert.equal(a.save().stray.site,'Petalwind');
+ a=game(a.save(),false,true);a.player.x=0;a.player.y=0;a.acquire('crown');assert.equal(a.save().stray.id,'crownback')
+});
+console.log(checks+' shared Stray checks passed');
