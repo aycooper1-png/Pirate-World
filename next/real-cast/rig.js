@@ -1,3 +1,4 @@
+import {bootPhase} from '../stride.js';
 // The rest mesh faces +Z. Each vertex belongs to a garment or body region.
 // Bind adjoining layers to the same continuously weighted joints so a seam
 // moves with the body. All of one actor's skin, cloth and trim draw together.
@@ -267,7 +268,7 @@ export function bind(geometry,material,spec){
  mesh.boundingSphere=geometry.boundingSphere.clone();
  mesh.boundingSphere.radius+=1.42;
  const {hips,chest,head,scarf,tip,cape,hem}=bones,foot={},slowFoot={};
- let run=1;
+ let run=1,roadSpeed=0;
  const greet=greetingPose(bones,hero,trader);
  const data=group.userData;
  data.bones=bones;data.stepScale=tall?1.42:1;data.ground=0;data.trade=spec.job;
@@ -329,7 +330,7 @@ export function bind(geometry,material,spec){
    bones['cape'+k].rotation.set(.117*sin(time*1.92-1.31+s*.83)+power*.174*sin(2*phase-1.923+s),
       .108*sin(time*2.04+s*1.73)+.095*transfer,s*.061*cos(time*1.615));
    const local=s<0?p:(p+.5)%1;
-   trajectory(local,hero?sprint:walk,foot);
+   trajectory(hero?bootPhase(local,roadSpeed):local,hero?sprint:walk,foot);
    if(hero&&run<1){
     trajectory(local,walk,slowFoot);
     foot.z=slowFoot.z+(foot.z-slowFoot.z)*run;
@@ -383,6 +384,7 @@ export function bind(geometry,material,spec){
   mesh.position.y=walking?-.19*abs(sin(gait)):0;
   data.blink.value=ease(.101,.009,abs((t+offset)%4.117-3.672));
   // Advance from a planted walk to the running cycle. Stop on release.
+  roadSpeed=walking?speed:0;
   run=clamp((speed-7)/25);
   pose(t,gait,walking?clamp(speed/6):0)
  };
