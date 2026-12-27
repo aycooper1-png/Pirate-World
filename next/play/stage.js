@@ -15,6 +15,7 @@ const {sin,cos,PI,abs,max,min,hypot}=Math,tau=PI*2;
 // ---- Props. One line each: shape colour x y z w h d [turn]; T is the tint, U the second.
 const props={
  fortgate:'box #39454d 0 14.9 0 28 .65 .70;box #39454d 0 7.2 0 28 .6 .7;box #39454d 0 .55 0 28 .65 .70;'+Array.from({length:14},(_,i)=>'box #43505b '+(-13+i*2)+' 7.6 0 .54 15.2 .54').join(';'),
+ cellgate:'box #43505a 0 .52 0 5.98 .72 .56;box #43505a 0 6.99 0 5.98 .4 .56;'+Array.from({length:7},(_,i)=>'cylinder #32444b '+(-2.7+i*.9)+' 3.79 0 .112 6.54 .112').join(';'),
  deckmast:'cylinder #795139 0 5.9 0 .72 11.8 .72;cylinder #cfad79 0 1 0 .9 2 .9;cylinder #976b45 0 10 0 .27 10 .27 1.57;box T 0 9.75 0 10.3 .55 .85;box #a78862 0 9.8 0 10.9 .20 .25;cylinder #ccae7b 0 11.6 0 .88 .45 .88;box #456681 .95 12.25 0 1.65 .9 .09;box #edf0e4 .88 12.25 .06 1.0 .22 .05',
  deckwheel:'cylinder #8c5835 0 1.55 0 .27 3.1 .27;cylinder #b1814c 0 2.6 -.08 1.07 .27 1.07 1.57;ball T 0 2.6 .13 .39 .39 .39;box #65412a 0 2.6 .15 .23 2.15 .16;box #65412a 0 2.6 .15 2.15 .23 .16',
  deckcannon:'box #77523c 0 .43 0 1.65 .85 2.8;cylinder #4e3a2d -.82 .49 -.85 .43 .18 .43 1.57;cylinder #4e3a2d .82 .49 -.85 .43 .18 .43 1.57;cylinder #4e3a2d -.82 .49 .85 .43 .18 .43 1.57;cylinder #4e3a2d .82 .49 .85 .43 .18 .43 1.57;cylinder #343b43 0 1.17 .2 .54 3.4 .54 1.57;cylinder T 0 1.17 1.76 .65 .2 .65 1.57;cylinder #1d242d 0 1.17 1.9 .39 .08 .39 1.57',
