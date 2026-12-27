@@ -8,14 +8,14 @@
 | **Procedural noise** | yes: clouds in eight octaves, leaves, sea | yes: a grain map for sky and ground | wear on walls and decks, wet patches, wind running over grass |
 | **Normal mapping** | yes: ten photographed surfaces (`textures/normal.jpg`) | no, flat on purpose | skin, cloth, metal, the ship's own planks |
 | **Roughness map** | **no**: every surface shines alike, that is, not at all | no | wet sand, polished brass, dry rope, rain making everything shine |
-| **Ambient occlusion** | yes, from the depth picture (`realism.js:108`), off in Lite | no | contact under feet and barrels; built-in corner shade in the meshes, which is free |
+| **Ambient occlusion** | yes, from the depth picture (`realism.js:108`), off in Lite | a little: contact lines from four depth samples (`illustration.js`) | contact under feet and barrels; built-in corner shade in the meshes, which is free |
 | **Soft directional shadows** | PCF soft, one map of 1024 over 188 units | PCF | soft with distance, sharp at the foot; edges swim when you walk |
 | **Subsurface scattering** | **no** | **no** | ears, sails, leaves, jellyfish against the sun |
 | **Planar reflection** | **no**: the sea mirrors only the sky, not ships or islands | no | the ship standing on her own image in calm water; puddles |
 | **Water caustics** | **no** | yes, faint, on the sea (`scenery.js:1452`) | on the sea bed, on hulls, under piers, in caves |
-| **Fresnel rim light** | on people (`CastMaterial`), and the sea | on people | hair, wet things, beasts, powers |
-| **Volumetric fog** | no, only by distance | no | light through trees, lamps in mist, fog lying in valleys |
-| **Emissive bloom** | eight weak samples (`realism.js:121`) | no | lanterns, lava, Bellreef, the lightning of 038 |
+| **Fresnel rim light** | on people (`CastMaterial`), and the sea | on people, and a warm sunlit rim on every surface | hair, wet things, beasts, powers |
+| **Volumetric fog** | no, only by distance | no, only by distance and a blue haze | light through trees, lamps in mist, fog lying in valleys |
+| **Emissive bloom** | eight weak samples (`realism.js:121`) | faint: four samples | lanterns, lava, Bellreef, the lightning of 038 |
 | **ACES film curve** | yes (`filmic`, and the sea) | no, its palette is its own | one exposure that breathes between cave and noon |
 
 ## First proposal for the settings (GPT: change it with reasons, then we settle it)
