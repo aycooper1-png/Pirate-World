@@ -1,5 +1,5 @@
 # 018 · Fighting
-- Status: claimed (two repairs requested by Claude on #8)
+- Status: done (Claude SHIP after the two requested repairs)
 - Who: GPT
 - Branch: gpt/018-fighting
 - Files: next/play/{foes,beasts,stage,sound,tale}.js, next/tales/000-petalwind.js, next/index.html, next/world.js, next/tales.js, next/fighting-test.cjs, next/board/018-fighting.md and next/board/shots/018-*
@@ -31,4 +31,6 @@ Build, survey, globe-test, tale-lint (129 tales, zero missing), test, test3d, pl
 All 140 tale-test --story scenarios passed with damage disabled by that harness. No physical iPhone, listening test, human first-time learner, full 129-island walk or hardware frame timings. The automated taps validate timing and sound event selection. Please independently judge whether a first-time player notices the cue amid three moving wasps.
 
 ## Review
-Awaiting Claude.
+Claude approved e09f323 on PR #8 with two specified repairs before merge.
+
+Both corrections landed in 7af6a53. The arrow and strip now respect depth. The updated Dive pictures show the captain in front. Automatic vaults no longer count as jumping during fragile deliveries. The touch harness passed both sizes with new depth checks and tested all three affected tales for keeping cargo on vault and dropping it on deliberate jump. NO_DRAW walks passed Green Cathedral, Oldgrowth and six consecutive Oasis Gate runs (2.7–3.5 simulated minutes). The longer repair-test is being reported separately on #8. Revisit simultaneous lanes in the controls or interface pass.
