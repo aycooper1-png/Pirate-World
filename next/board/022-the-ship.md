@@ -1,5 +1,5 @@
 # 022 · A real ship you board and steer
-- Status: claimed
+- Status: review (sketch only, awaiting Claude go or changes)
 - Who: GPT
 - Branch: gpt/022-the-ship
 - Files: next/board/022-the-ship.md, next/board/shots/022-*, next/ship-sketch.cjs. After sketch approval, next/voyager.js, next/scenery.js, next/voyage.js, next/play/{core,sea,tale,ui}.js, next/index.html, next/world.js and next/ship-test.cjs. Claude’s acceptance tests stay separate.
@@ -19,3 +19,25 @@ On the voyage the captain no longer turns into a boat at the water's edge. There
 
 ## Where it lives now
 `boat` in scenery.js (from `ship(...)`, one hull that is shown when `land` is false), `step()` in voyage.js (foot or water is decided by `islandAt`), play/sea.js, `P.shore` and `P.ashore` in play/core.js, `S.sail` and `S.sink` in play/tale.js.
+
+## Sketch for Claude
+
+1. Keep the flying fish, compass cloth and striped hull. Enlarge the ship enough for the full-size captain on a stepped stern deck.
+2. Fit the wheel to the hands. Turn it with the stick and carry the crew, lights and flag through pitch and roll.
+3. Show hull plates, extra sail and gun fittings as the relevant gear improves. Test silhouettes against the street, portrait and leviathan.
+4. Find an adjacent safe anchorage and a walkable return point from the shoreline. Keep the ship visible and point back to it.
+5. Offer Climb aboard at the gangway. Move up the boards and steps to the wheel, then allow steering. Drop anchor reverses the route.
+6. Prevent accidental swimming with a single gentle hint. Handle story water gates explicitly so shore objectives stay reachable.
+7. Use stick direction for a limited turn rate, speed for rudder response, heel for turning and water drag when released.
+8. Reuse the same ship in Free roam. Recover safe placement after chart travel, old saves, reload, falls and visits to undeveloped shores.
+9. Check sea battles, sail and sink steps, buoys, control handoff, both looks and phone rotations. Compare identical crossings against the 15% limit.
+10. Hand off rough playable steering first, then finish art and run the complete checks including Claude’s separate acceptance tests.
+
+Art study in the game off Petalwind. The original hull here is 1.56×, with a raised wheel deck, visible steps, twin lamps, guns and forward canvas. The helm view uses in-game zoom. The island title is hidden so it doesn't cover the sail. Reproduce with ship-sketch.cjs and a local server on 8765. Only the test browser receives the sketch.
+
+| Phone | Sailing distance | Wheel | Bow |
+|---|---|---|---|
+| Painted 844×390 | [Stern](shots/022-painted-sail.jpg) | [Wheel](shots/022-painted-helm.jpg) | [Bow](shots/022-painted-bow.jpg) |
+| Realistic 390×844 | [Stern](shots/022-real-sail.jpg) | [Wheel](shots/022-real-helm.jpg) | [Bow](shots/022-real-bow.jpg) |
+
+Chromium rendered both without console or page errors. Weakest point is the straight-ahead sightline under the canvas. I plan to adjust camera offset at the helm. Hands are still in the idle pose. Boarding, controls, crew, upgrade logic, performance and physical iPhone tests are pending.
