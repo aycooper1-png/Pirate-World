@@ -87,7 +87,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  assert(P.cutlassPress());advance(.14);paused=true;advance(.31);paused=false;assert(!P.cutlassRelease());assert.equal(f.hp,20);
  assert(P.cutlassPress());advance(.14);onLand=false;advance(.02);
  assert(!P.cutlassRelease());assert.equal(shots,0);P.strike();assert.equal(shots,1);onLand=true;
- assert(P.cutlassPress());advance(.14);context.jumpTime=1.3;advance(.02);assert(!P.cutlassRelease());
+ assert(P.cutlassPress());advance(.36);context.jumpTime=1.3;P.airMotion=()=>({phase:.2,remaining:.5});advance(.02);assert(!P.cutlassRelease(),'no drop cut on the way up');delete P.airMotion;context.jumpTime=0;context.jumpTime=1.3;
  assert(P.cutlassPress());advance(.05);assert(P.cutlassRelease());assert.equal(P.cutlassPose().index,3);
  console.log(look+': Three light contacts, held cut vs front guard, late tap, spending, canceled inputs, parry, roll, air and sea passed on the actual rigs and play clock.');
  }

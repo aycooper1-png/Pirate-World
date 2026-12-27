@@ -86,7 +86,8 @@ Play.requestMotion=kind=>{
  bufferedMotion=null;
  const aim=kind==='roll'?Play.rollInput(jumpTime>0):null;
  if(takeMotion(kind,aim))return true;
- bufferedMotion={kind,aim,expires:Play.time+.15,land:Play.land(),cave:Play.cave};
+ // A roll asked for anywhere in a jump waits for the ground: nobody hits a window of half a second on a phone.
+ bufferedMotion={kind,aim,expires:Play.time+(kind==='roll'&&jumpTime>0?jumpTime:.15),land:Play.land(),cave:Play.cave};
  return true
 };
 function advanceMotion(){
