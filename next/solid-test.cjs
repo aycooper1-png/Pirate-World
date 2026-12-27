@@ -38,8 +38,9 @@ for(const look of ['painted','real']){const p=await b.newPage({viewport:{width:8
     Play.foes=[];for(const speed of [12,38,120])for(const way of [1,-1]){const [P0,P1]=way>0?[A,B]:[B,A];player.x=x+v*60;player.y=z-u*60;Play.shot(...P0,...P1,{v:speed,t:9});const q=Play.shots.at(-1);c.shots++;for(let i=0;i<60&&q.t>0&&Math.abs(along(q))<7.5;i++)tick(0,0);if(along(q)*way>5&&q.t>0)c.shotThrough++;Play.shots=[]}
     // The captain pushed at the wall by gusts and by a crowd, in one great jolt.
     // One jolt must end where the same way in half steps ends, and no half step may touch the wall itself.
+    // Both ways take steps of exactly the same length: a hair more, and one step becomes two, which slides round a corner on the other side.
     if(!vista.solid(A[0]+u*3,A[1]+v*3,1))for(const jolt of [2,8,14]){const from=()=>{player.x=A[0]+u*3;player.y=A[1]+v*3};c.jolts=(c.jolts||0)+1;
-     from();for(let i=0;i<jolt*2;i++){Play.shove(u*.5,v*.5);if(vista.solid(player.x,player.y,.3))c.joltIn=(c.joltIn||0)+1}const e={...player};from();Play.shove(u*jolt,v*jolt);if(Math.hypot(e.x-player.x,e.y-player.y)>.6)c.joltThrough=(c.joltThrough||0)+1}
+     from();for(let i=0;i<jolt*2;i++){Play.shove(u*.49995,v*.49995);if(vista.solid(player.x,player.y,.3))c.joltIn=(c.joltIn||0)+1}const e={...player};from();Play.shove(u*jolt*.9999,v*jolt*.9999);if(Math.hypot(e.x-player.x,e.y-player.y)>.6)c.joltThrough=(c.joltThrough||0)+1}
     // Two of them squeezed against the wall by a third.
     const g=[0,1,2].map(i=>{const e=Play.spawn('boar',...A);e.x=A[0]-u*i*1.5;e.z=A[1]-v*i*1.5;return e});player.x=B[0]+u*3;player.y=B[1]+v*3;for(let i=0;i<60;i++){for(const e of g){e.t=9;if(e.state!=='come')e.state='come'}tick(0,0);for(const e of g)if(vista.solid(e.x,e.z,.5))c.crowd++}Play.foes=[]}
   }
