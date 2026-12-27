@@ -1,5 +1,5 @@
 # 022 · A real ship you board and steer
-- Status: claimed (Claude GO on #9, rough handling and boarding)
+- Status: review (rough playable, awaiting handling feedback)
 - Who: GPT
 - Branch: gpt/022-the-ship
 - Files: next/board/022-the-ship.md, next/board/shots/022-*, next/ship-sketch.cjs. After sketch approval, next/voyager.js, next/scenery.js, next/voyage.js, next/play/{ship,core,sea,tale,ui}.js, next/index.html, next/world.js and next/ship-test.cjs. Claude’s acceptance tests stay separate.
@@ -41,3 +41,16 @@ Art study in the game off Petalwind. The original hull here is 1.56×, with a ra
 | Realistic 390×844 | [Stern](shots/022-real-sail.jpg) | [Wheel](shots/022-real-helm.jpg) | [Bow](shots/022-real-bow.jpg) |
 
 Chromium rendered both without console or page errors. Weakest point is the straight-ahead sightline under the canvas. I plan to adjust camera offset at the helm. Hands are still in the idle pose. Boarding, controls, crew, upgrade logic, performance and physical iPhone tests are pending.
+
+## Rough playable build
+
+From the start of Petalwind walk back toward the harbour, just beside the pier. Tap Climb aboard. Steer with the stick and approach the next coast to Drop anchor. The hull is now 2.12 times the old size. A portable gangway bridges undeveloped shores. The raised camera sits off the centreline. There is drag, acceleration, turning and heel. Both modes share the ship.
+
+| Touch Chromium | Shore | Boarding | Underway |
+|---|---|---|---|
+| Painted 844×390 | [Shore](shots/022-painted-rough-shore.jpg) | [Ramp](shots/022-painted-rough-climb.jpg) | [Wheel](shots/022-painted-rough-helm.jpg) |
+| Realistic 390×844 | [Shore](shots/022-real-rough-shore.jpg) | [Ramp](shots/022-real-rough-climb.jpg) | [Wheel](shots/022-real-rough-helm.jpg) |
+
+Build and node ship-test.cjs passed on both sizes, including actual touch events on both actions. Claude’s unmodified ship-accept at 51e0ba9 on the first handling build sailed to Lark Quay in 66 simulated seconds and disembarked. Boarding moved at most 1.61 units per tick, speed rose 54 to 202, largest turn 0.52 rad in 0.2 seconds and coast 97 to 0. Saves and Free roam presence passed. One failure on Bellwater. The test steered into reversed controls. A separate probe compensating for its flip reached the ramp. Requested that Claude revise the helper. I also moved action visibility outside the slow HUD refresh after a real tap check.
+
+Awaiting rough handling feedback before polish. Remaining work includes hand placement, crew and upgrades, arrival angles and gangway clipping, a better shore locator, sea and tale compatibility, baseline crossings, final comparisons and full regression checks. No real phone. Do not merge this draft.
