@@ -2031,6 +2031,7 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   }
   if(play&&land&&!sailing&&!trip&&!Play.dodge&&!form)cutlassLook();
   if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat});
+  if(play&&land&&Play.emberwake?.active){hero.group.visible=false;lantern.position.set(x,y+3.5,z);lantern.color.set(0xff8a39);lantern.intensity=160;lantern.distance=26}
   const wildLight=play&&Play.wild?.light();
   if(wildLight){
    const k=wildLight.strength;
