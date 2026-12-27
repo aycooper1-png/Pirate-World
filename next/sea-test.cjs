@@ -14,6 +14,8 @@ const r=await p.evaluate(({n,strands})=>{
   const to=isles.filter(b=>b!==at&&!b.v).sort((a,b)=>Math.hypot(a.x-at.x,a.y-at.y)-Math.hypot(b.x-at.x,b.y-at.y))[2+i%5];
   player.x=at.x;player.y=landing(at);Play.tick(.05,now+=50);player.x=at.x;player.y=landing(at);const s=seaPosition(at.x,at.y+at.h*1.3);player.x=at.x;player.y=at.y+at.h*1.15;if(islandAt(player.x,player.y))player.y+=2000;let t=0,side=0;
   for(;t<6000;t++){now+=50;if(islandAt(player.x,player.y)===to)break;
+   // With a real ship you arrive when the anchor may go down off that island.
+   if(Play.ship?.aboard&&/anchor/i.test(Play.near?.label||'')){let there=0;for(let k=0;k<12;k++)for(const r of [14,28,43,60])if(islandAt(player.x+Math.cos(k*.52)*r,player.y+Math.sin(k*.52)*r)===to)there=1;if(there)break}
    let a=Math.atan2(to.y-player.y,to.x-player.x);const L=[];for(const q of Play.parts)if(t%2===0)q.draw?.(L,now/1000);window.L0=t%2===0?L:window.L0;const mk=window.L0.find(o=>o.kind==='mark'&&Math.hypot(o.x-player.x-Math.cos(a)*60,o.z-player.y-Math.sin(a)*60)<o.size+26);if(mk)a+=1.3;
    const rock=window.L0.find(o=>/spire|berg|mine/.test(o.kind)&&Math.hypot(o.x-player.x-Math.cos(a)*40,o.z-player.y-Math.sin(a)*40)<30);if(rock)a+=.8;
    if(islandAt(player.x+Math.cos(a)*300,player.y+Math.sin(a)*300)&&islandAt(player.x+Math.cos(a)*300,player.y+Math.sin(a)*300)!==to)side=1.2;else side*=.98;a+=side;

@@ -17,12 +17,12 @@ for(const look of looks){const p=await b.newPage({viewport:{width:844,height:390
    out.on=!!P.ride;window.ST=st;return out},n);
   if(!r.on){say(false,look+' '+n,'did not start');continue}
   for(const [k,f] of [['a',85],['b',110]]){await p.evaluate(f=>TK(f),f);if(process.env.SHOTS){await p.evaluate(()=>{for(let i=0;i<4;i++){TK(1);SEE()}});await p.screenshot({path:process.env.SHOTS+'/029-'+look+'-'+n.replace(/ /g,'-')+'-'+k+'.jpg',quality:88,timeout:90000})}}
-  const e=await p.evaluate(n=>{const P=Play,w=P.isle(n),r=P.ride||{},t0=T0;let off=0,jump=0,lx=player.x,ly=player.y,most=0,k=0,l=0,rr=0;
+  const e=await p.evaluate(n=>{const P=Play,w=P.isle(n),r=P.ride||{},t0=T0;const out={};let off=0,jump=0,lx=player.x,ly=player.y,most=0,k=0,l=0,rr=0;
    // Steer hard to one side, then to the other: she must go there.
-   const o0=r.off;dx=1;TK(18);const o1=r.off;dx=-1;TK(36);const o2=r.off;dx=0;l=o1-o0;rr=o2-o1;
-   while(P.ride&&k++<3000){const t=r.things?.find(e=>e.good&&!e.done&&e.d>r.d);dx=t?Math.max(-1,Math.min(1,(t.off-r.off)/5)):0;dy=t?Math.max(-1,Math.min(1,-(t.up-r.up)/5)):0;TK(1);if(islandAt(player.x,player.y)!==w)off++;jump=Math.max(jump,Math.hypot(player.x-lx,player.y-ly));lx=player.x;ly=player.y;most=Math.max(most,r.h)}
-   dx=dy=0;return {secs:Math.round(r.t),got:r.got,n:r.things.filter(e=>e.good).length,off,jump:+jump.toFixed(1),most:Math.round(most),l:Math.round(l),r:Math.round(rr),left:!!P.ride,blocked:vista.blocked(player.x,player.y),h:jumpHeight()}},n);
-  say(!e.left&&!e.off&&e.jump<9&&!e.blocked&&e.h<.1&&Math.abs(e.l)>2&&Math.sign(e.l)!==Math.sign(e.r),look+' '+n,JSON.stringify(e))
+   const o0=r.off;dx=1;TK(18);const o1=r.off;dx=-1;TK(36);const o2=r.off;dx=0;lx=player.x;ly=player.y;l=o1-o0;rr=o2-o1;
+   while(P.ride&&k++<3000){const t=r.things?.find(e=>e.good&&!e.done&&e.d>r.d);dx=t?Math.max(-1,Math.min(1,(t.off-r.off)/5)):0;dy=t?Math.max(-1,Math.min(1,-(t.up-r.up)/5)):0;TK(1);if(islandAt(player.x,player.y)!==w)off++;if(P.ride)jump=Math.max(jump,Math.hypot(player.x-lx,player.y-ly));else out.land=+Math.hypot(player.x-lx,player.y-ly).toFixed(1);lx=player.x;ly=player.y;most=Math.max(most,r.h)}
+   dx=dy=0;return {...out,secs:Math.round(r.t),got:r.got,n:r.things.filter(e=>e.good).length,off,jump:+jump.toFixed(1),most:Math.round(most),l:Math.round(l),r:Math.round(rr),left:!!P.ride,blocked:vista.blocked(player.x,player.y),h:jumpHeight()}},n);
+  say(!e.left&&!e.off&&e.jump<9&&e.land<40&&!e.blocked&&e.h<.1&&Math.abs(e.l)>2&&Math.sign(e.l)!==Math.sign(e.r),look+' '+n,JSON.stringify(e))
  }
  await p.close()}
 await b.close();console.log(bad?bad+' to do':'All rides carry you');process.exit(bad?1:0)

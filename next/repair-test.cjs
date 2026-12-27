@@ -13,14 +13,14 @@ const again=async p=>{await p.reload();await p.waitForFunction(()=>typeof Play!=
 const saved=p=>p.evaluate(K=>JSON.parse(localStorage.getItem(K)),K);
 const ok=(name,f)=>{f();n++;console.log('ok   '+name)};
 const at=(p,name)=>p.evaluate(name=>{const w=Play.isle(name);player.x=w.x;player.y=landing(w);if(islandAt(player.x,player.y)!==w)Play.ashore(w)},name);
-const next=async p=>{await p.waitForTimeout(240);await p.evaluate(()=>Play.ui.next())};
+const next=async p=>{await p.waitForTimeout(400);await p.evaluate(()=>Play.ui.next())};
 // Settle an island's strand, stop on result page `pages`, close the game, open it again.
 const settle=async(name,choice,pages,extra={})=>{
  const p=await page({coins:20,reached:{[name]:1},tales:{...(extra.tales||{}),[name]:{i:99,flags:{}}},...{},...extra.save,tales:{...(extra.save?.tales||{}),...(extra.tales||{}),[name]:{i:99,flags:{}}}});await at(p,name);for(let i=0;i<60&&await p.evaluate(()=>Play.talking);i++)await next(p);
  await p.waitForFunction(()=>Play.tale.current?.step?.beam);
  await p.evaluate(()=>{const g=Play.tale.current.step.beam;Play.put(g.x,g.z)});await p.waitForFunction(()=>Play.near?.label==='Take the rope end');await p.evaluate(()=>Play.act());
  for(let i=0;i<30&&!await p.evaluate(()=>document.querySelector('#choices').childElementCount);i++)await next(p);
- await p.locator('#choices button').nth(choice==='tie'?0:1).click();for(let i=0;i<pages;i++)await next(p);
+ await p.waitForTimeout(400);await p.locator('#choices button').nth(choice==='tie'?0:1).click();for(let i=0;i<pages;i++)await next(p);
  const before=await saved(p);await again(p);const after=await saved(p),open=await p.evaluate(()=>Play.talking);
  for(let i=0;i<40&&await p.evaluate(()=>Play.talking);i++){await next(p);await p.waitForTimeout(20)}
  await again(p);const last=await saved(p),again2=await p.evaluate(()=>Play.talking&&Play.speaker==='Your log');await p.context().close();return {before,after,last,open,again2}};
