@@ -81,13 +81,13 @@ function spirit(Batch,id){
  return g
 }
 export function pageant(scene,Batch,at){
- let active,cast=[];
+ let active,cast=[],lift=0,previous;
  function clear(){
   if(cast.length)for(const m of cast[0].children)m.geometry.dispose();
   for(const g of cast)scene.remove(g);
-  cast=[];active=null
+  cast=[];active=null;lift=0;previous=undefined
  }
- return (t,b,x,z)=>{
+ return (t,b,x,z,clearWindHarp=false)=>{
   const d=discovery(b),s=d?.site;
   if(!s||hypot(x-b.x-s.x,z-b.y-s.z)>385){if(active)clear();return}
   const n=formations[d.formation];
@@ -100,10 +100,14 @@ export function pageant(scene,Batch,at){
     scene.add(g);cast.push(g)
    }
   }
+  const elapsed=Math.min(.15,Math.max(0,t-(previous??t)));
+  previous=t;
+  const desired=clearWindHarp&&d.animal==='moth'?24:0;
+  lift+=(desired-lift)*(1-Math.exp(-elapsed*8));
   for(const [i,g] of cast.entries()){
    const [u,h,v]=course(d.formation,t,i,n),[U,,V]=course(d.formation,t+.08,i,n);
    const X=s.x+u,Z=s.z+(b.name==='Heron Ring'?-76:76)+v;
-   g.position.set(b.x+X,at(b,X,Z)+h,b.y+Z);
+   g.position.set(b.x+X,at(b,X,Z)+h+lift,b.y+Z);
    g.rotation.set(.15*sin(t+i),Math.atan2(v-V,U-u),.09*cos(t+i),'YXZ');
    const beat=.23+.44*sin(t*(d.animal==='whale'?1.21:3.67)+i);
    g.children[1].rotation.x=beat;g.children[2].rotation.x=-beat
