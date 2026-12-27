@@ -1995,6 +1995,16 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
      else hero.group.position.lerpVectors(deck,helmPos,(f-.85)/.15)
     }else if(s.deck){
      boat.localToWorld(deck.set(s.deck.x,s.deck.y,s.deck.z));hero.group.position.copy(deck);hero.group.rotation.set(boat.rotation.x,PI/2-s.deck.face,boat.rotation.z,'YXZ');
+     if(s.deck.climb&&hero.group.userData.bones){
+      const bones=hero.group.userData.bones,phase=s.deck.y*7.4;
+      for(let j=0;j<2;j++){
+       const k=j?'+':'-',swing=sin(phase+j*PI);
+       bones['upper'+k]?.rotation.set(-2.25+.43*swing,0,j?-.20:.20);
+       bones['forearm'+k]?.rotation.set(-.58-.26*swing,0,0);
+       bones['thigh'+k]?.rotation.set(-.34-.29*swing,0,0);
+       bones['shin'+k]?.rotation.set(.58+.30*swing,0,0)
+      }
+     }
     }else{hero.group.position.copy(helmPos);hero.group.quaternion.copy(boat.quaternion);holdWheel()}
    }
   }
