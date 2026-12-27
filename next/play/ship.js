@@ -1,0 +1,111 @@
+'use strict';
+// The island supplies the end of the gangway, the sea supplies the other.
+// Reconstruct the anchorage on arrival so old saves need no migration.
+{
+ const P=Play,S=P.ship={x:0,y:0,aboard:false,course:0,speed:0,heel:0};
+ const point=(p,a,r)=>({x:p.x+r*Math.cos(a),y:p.y+r*Math.sin(a)});
+ const at=p=>islandAt(p.x,p.y),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const clear=(p,b)=>at(p)===b&&!vista.blocked(p.x,p.y);
+ function berth(b){
+  const port=b.port,base=port?{x:b.x+port.x+19,y:b.y+port.shore}:player;
+  const bearing=port?port.sign*Math.PI/2:Math.atan2(player.y-b.y,player.x-b.x);
+  // Keep the centre of a pier clear. On a bare coast search outwards from
+  // the actual arrival point, with the shortest accessible path preferred.
+  let best,score=Infinity;
+  for(let i=0;i<24;i++){
+   const a=bearing+Math.ceil(i/2)*(i%2?1:-1)*Math.PI/12;
+   const from=i===0&&port?base:player;
+   let r=from===base?-55:0;
+   for(;r<Math.min(score,2*Math.max(b.w,b.h)+150)&&at(point(from,a,r))===b;r+=10){}
+   const hull=point(from,a,r+22);
+   if(at(hull))continue;
+   for(let j=13;j<=72;j+=4){
+    const g=point(from,a,r-j);
+    if(!clear(g,b))continue;
+    const cost=dist(player,g)+j+(i?50:0);
+    if(cost<score){best={x:hull.x,y:hull.y,course:a,gangway:g};score=cost}
+    break
+   }
+   if(!i&&port&&best&&score<350)break
+  }
+  if(best)Object.assign(S,best);
+  return !!best
+ }
+ function shore(){
+  for(let k=0;k<12;k++){
+   const a=S.course+k*Math.PI/6;
+   for(const d of [14,28,43]){
+    const g=point(S,a,d),b=at(g);
+    if(b&&clear(g,b))return g
+   }
+  }
+ }
+ S.sync=()=>{
+  if(!vista||P.cave||S.trip)return;
+  const b=at(player);
+  if(b){
+   if(b!==S.island||S.aboard||!S.gangway){
+    S.aboard=false;S.speed=S.heel=0;S.gangway=null;S.island=berth(b)?b:null
+   }
+  }else{
+   if(!S.aboard){S.course=dir;S.speed=S.heel=0}
+   S.aboard=true;S.x=player.x;S.y=player.y
+  }
+ };
+ function climb(g,up){
+  if(S.trip||P.vault)return;
+  const start={...player},end=up?{x:S.x,y:S.y}:g;
+  S.gangway=g;S.speed=0;S.heel=0;P.near=null;stop();
+  S.trip={start,end,up,t:0,duration:Math.max(1.25,dist(start,end)/38)};
+  if(P.on)P.sound('tap')
+ }
+ S.cross=dt=>{
+  const c=S.trip;
+  c.t=Math.min(1,c.t+dt/c.duration);
+  const u=c.t*c.t*(3-2*c.t);
+  player.x=c.start.x+(c.end.x-c.start.x)*u;player.y=c.start.y+(c.end.y-c.start.y)*u;
+  walking=true;dir=Math.atan2(c.end.y-c.start.y,c.end.x-c.start.x);gait+=dt*10;
+  if(c.t>=1){
+   S.trip=null;S.aboard=c.up;walking=false;priorInput=null;
+   if(!c.up)S.island=at(player);else dir=S.course;
+   if(P.on)P.keep();else save()
+  }
+ };
+ S.prompt=()=>{
+  if(S.trip||P.vault||P.cave||atlas||!vista||P.busy())return;
+  S.sync();
+  const g=S.aboard?shore():S.gangway;
+  if(!g||(!S.aboard&&dist(player,g)>15))return;
+  if(P.near?.d<0)return;
+  const up=!S.aboard;
+  P.near={label:up?'Climb aboard':'Drop anchor',d:0,fn:()=>climb(g,up)}
+ };
+ S.sail=(dt,x,y,time)=>{
+  const power=Math.min(1,Math.hypot(x,y)),turn=power?P.turn(S.course,Math.atan2(y,x)):0;
+  const rudder=clamp(turn,-2.5*dt,2.5*dt);
+  S.course+=rudder;dir=S.course;
+  S.heel+=(clamp(rudder/Math.max(.001,dt),-2,2)*.095-S.heel)*(1-Math.exp(-5*dt));
+  const fast=sailFast&&!(P.on&&P.sea.danger())?clamp((climateAt(player.x,player.y).offshore-180)/680,0,1):0;
+  const top=202*(1+fast*4)*(P.on?P.pace(null,power,dt):1);
+  const target=power*top*Math.max(.12,Math.cos(turn));
+  S.speed+=(target-S.speed)*(1-Math.exp(-dt*(power?2.8:2.35)));
+  if(S.speed<.6&&!power)S.speed=0;
+  walking=S.speed>0;
+  let left=S.speed*dt;
+  while(left>0){
+   const d=Math.min(5,left),next=point(player,dir,d),q=seaPosition(next.x,next.y);
+   if(at(q)){S.speed=0;break}
+   player.x=q.x;player.y=q.y;left-=d;
+   if(q.crossed){S.course+=Math.PI;dir=S.course;heading+=Math.PI;yaw+=Math.PI}
+  }
+  S.x=player.x;S.y=player.y;
+  if(time>saveAt||!walking&&S.moving){save();saveAt=time+2000}
+  S.moving=walking
+ };
+ S.edge=()=>{
+  if(S.warned)return;
+  S.warned=true;
+  const note='Your ship waits at the shore. Find the striped hull to board.';
+  if(P.on)P.ui.note(note);else{$('tip').textContent=note;$('tip').hidden=false}
+ };
+}
