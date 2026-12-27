@@ -4,6 +4,7 @@ rumour:'You can buy a sunset in a bottle there. Look at the label.',
 people:{
  juno:{name:'Juno Quill',role:'glassblower',at:'nautilus+22+22',look:{coat:'#2286a8',hair:'#823147',style:8,seed:25},idle:['You can blow a whole sunset into a bottle here.'],tie:'I’m making windows. Ordinary windows. You’d be amazed what’s behind them.',loose:'It’s sand again, most of it. I’ve built a castle. Haven’t done that since I was five.'},
  glass:{name:'Your reflection',role:'in a shop window',at:'town2+20+20',look:{coat:'#9fd8ea',hair:'#cfeefa',style:3,seed:7,body:'human'},idle:['(It moves its lips. You can’t hear it. It looks fond of you.)']}},
+opening:{do:'find',near:['nautilus+40+26','nautilus+22+36'],n:2,prop:'shard',tint:'#ffa784',text:'Pick up the last two pieces of sunset',each:['Still warm.','A gull is trapped in the reflection. It flies off.']},
 steps:[
  {do:'talk',who:'juno',text:'Step carefully to the glassblower',lines:['Soft shoes, soft shoes! We’ve only just had it swept.','Sunsets, sixpence. First snow, a shilling. That’s the Company’s order on the shelf: four thousand bottles, all the same size. I asked what for. The man said, “For evenings.”','I’ve stopped sleeping. I blow the bottle, and there’s somebody in the glass, looking out. And it isn’t me.']},
  {do:'watch',at:'town2',of:'center',time:3,text:'Look into the big window, and stay still'},

@@ -4,6 +4,7 @@ rumour:'The trees there used to be the choir.',
 people:{
  linden:{name:'Linden',role:'seed keeper',at:'orchid+20+24',look:{coat:'#2c7745',hair:'#49653b',style:10,seed:6,body:'grove'},idle:['A forest can fit in that little pocket of yours.'],after:'The boat’s wood. I’ve said hello to it. It’s from a good family.'},
  abbot:{name:'The Abbot',role:'mostly bark',at:'ruins+20+30',look:{coat:'#5b4a35',hair:'#7f9a5a',style:9,seed:58,body:'grove'},idle:['…'],tie:'We… chose… it… you… know…',loose:'I have *knees*! Look at them! They’re dreadful!'}},
+opening:{do:'chase',at:'orchid+30+36',what:'moth',lift:2,v:32,range:42,text:'Follow the moth with a seed tied to its leg',each:['It drops the seed into a footprint. A root curls round your boot.']},
 steps:[
  {do:'talk',who:'linden',text:'Find the seed keeper',lines:['Walk while we talk. Round and round, that’s right. If you stop here, you stop.','There was an abbey. They took a vow of stillness. This is a very fertile island. You see the difficulty.','Two hundred monks. That oak is Brother Anselm. The birch beside him never liked him. They’re *still at it*, look, all up one side.']},
  {do:'find',near:['falls+20+40','moth+20+20','manor+30+20'],n:3,prop:'seed',tint:'#c98a3a',tint2:'#ffe08a',hidden:1,text:'Find three heart-seeds under the oldest trees',each:['It’s beating.','It’s warm on one side, as if someone had just held it.','It’s humming a psalm, rather flat.'],trap:{foe:'beetle',n:3,on:2}},

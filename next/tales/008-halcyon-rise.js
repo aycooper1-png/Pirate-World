@@ -4,6 +4,7 @@ rumour:'The sky post lost one letter in a hundred years. They still look for it.
 people:{
  bram:{name:'Bram Tern',role:'sky courier',at:'town+20+20',look:{coat:'#703378',hair:'#f2cf6b',style:4,seed:4,body:'centaur'},idle:['Letters fly faster when you leave out the apologies.'],after:'Room for a horse on that boat? Half a horse?'},
  post:{name:'Postmistress Ida Pell',role:'sky post',at:'orrery+20+20',look:{coat:'#2f5a8c',hair:'#e6e1da',style:9,seed:37},idle:['Next! There’s nobody else. I like to say it.'],tie:'All letters present. I counted them. Then I had a little sit down.',loose:'They come down like snow, some days. All over the seas. Somebody’s always getting one.'}},
+opening:{do:'chase',at:'town+14+40',what:'letter',v:40,lift:2,range:42,text:'Catch the envelope flying against the wind',each:['Eleven forwarding addresses. All in the same hand.']},
 steps:[
  {do:'talk',who:'bram',text:'Talk to the courier',lines:['Stand clear, I’m late! I’m always late. I’ve been late for eleven years, with the same letter.','One in a hundred years. That’s all this post ever lost. I had it in my hand. It was raining, I sneezed, and it went over the edge.','I’ve never read it. But I know who it was to. He still comes to the harbour on Mondays.']},
  {do:'race',at:'kites',gates:7,gap:70,time:34,prop:'kite',tint:'#ffffff',text:'The updraft brings paper back. Run with it',shout:'Jump where the wind’s going!',late:'Down it goes. The wind turns round. It’ll be back.'},

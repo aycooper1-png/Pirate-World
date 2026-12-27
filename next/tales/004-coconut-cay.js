@@ -4,6 +4,7 @@ rumour:'The island hums. Nobody there needs a clock, or a band.',
 people:{
  taro:{name:'Taro Venn',role:'kite racer',at:'town+20+18',look:{coat:'#199a8e',hair:'#34223f',style:2,seed:19,body:'reach'},idle:['First one past the harbor wall buys the other a kite!'],tie:'It’s learned a sea shanty. It does the bass part.',loose:'We hear it at night, far off. It’s got a second voice with it now.'},
  lala:{name:'Mama Lala',role:'listens with her feet',at:'nautilus+18+26',look:{coat:'#c95f7d',hair:'#4a3a3a',style:8,seed:60,body:'broad'},idle:['Shoes off, dear. You can’t hear it in shoes.'],after:'I sing it to sleep. Then it sings me. Fair’s fair.'}},
+opening:{do:'listen',at:'town',range:24,sound:'bell',prop:'shell',text:'Follow the hum under the sand',label:'Lift the singing shell'},
 steps:[
  {do:'talk',who:'taro',text:'Talk to the man with the long arms',lines:['Hear it? No? Wait for it… There! Everything hums here. You hum, it hums. My uncle taught it a rude song in the war and we had to live with that for a year.','But since the new moon it’s been humming something nobody taught it. Same six notes. All night. The dogs can’t stand it.']},
  {do:'repeat',at:'nautilus',n:5,length:6,prop:'shell',text:'Learn the tune from the big shells',verb:'Blow'},
