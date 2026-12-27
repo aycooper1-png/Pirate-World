@@ -7,7 +7,7 @@ import {travelers} from './visitors.js';
 import {growPainted} from './orchard.js';
 import {painted,uvFor} from './botany.js';
 import {paintFrame,cloudStrip} from './illustration.js';
-import {REAL,photoFrame,material,surfaces,reliefs,cost} from './realism.js';
+import {REAL,photoFrame,material,surfaces,reliefs,cost,clearing as parting} from './realism.js';
 import {realSurfaces,realSky,realSea} from './realism-world.js';
 import {specimen} from './wild-plants.js';
 import {photoTree,photoCrown,photoGrass,foliage} from './photo-trees.js';
@@ -15,7 +15,7 @@ import {pageant} from './pageant.js';
 import {bestiary,legend} from './bestiary.js';
 import {peopleName,resident} from './waterfront.js';
 import {berth,streetLife,population} from './waterfront.js';
-import {solidWorld} from './solids.js';
+import {solidWorld,readGrove} from './solids.js';
 import {realm,routeNames,wild} from './realms.js';
 import {encounters} from './encounters.js';
 import {regionalWildlife,skySpecies} from './fauna.js';
@@ -650,7 +650,7 @@ function wonder(B,b,x,y,z,r,detail){
 const leaves=solid.clone();
 leaves.onBeforeCompile=shader=>{
  shader.uniforms.breeze=wind;shader.uniforms.washMap=grain;
- shader.uniforms.guard=watch;shader.uniforms.focus=focus;
+ shader.uniforms.clearing=parting;shader.uniforms.guard=watch;shader.uniforms.focus=focus;
  shader.vertexShader='varying vec3 foliage; uniform float breeze;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
   #include <begin_vertex>
   vec3 origin=instanceMatrix[3].xyz;
@@ -670,10 +670,11 @@ leaves.onBeforeCompile=shader=>{
   vColor.xyz=mix(vColor.xyz,vec3(.9,.29,.47),instanceColor.b*.29*canopy);
   vColor.xyz*=vec3(1.)-instanceColor.r*vec3(.68,.82,.73);
  `);
- shader.fragmentShader='uniform sampler2D washMap; varying vec3 foliage; uniform vec3 guard,focus;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader='uniform sampler2D washMap; varying vec3 foliage; uniform float clearing; uniform vec3 guard,focus;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec3 r=focus-cameraPosition,rel=foliage-cameraPosition;
  float d=dot(rel,r)/max(dot(r,r),.001);
+ if(clearing>.02&&foliage.y>focus.y+1.5&&fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))<clearing*(1.-smoothstep(52.,84.,length(foliage.xz-focus.xz))))discard;
  // What stands between you and the captain gives way. A trunk beside the captain stays as a veil: it stops you, so you must see it.
  if(d<1.&&length(rel-d*r)<5.5&&(d<.5||foliage.y>focus.y+4.5||fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))>.42))discard;
  vec2 stroke=foliage.xy+vec2(.71,.31)*foliage.z;
@@ -1719,6 +1720,14 @@ window.makeVista=function(canvas){
   flowGeo.setDrawRange(0,(n-1)*(flowCols-1)*6);flowGeo.attributes.position.needsUpdate=flowGeo.attributes.color.needsUpdate=true;flowGeo.computeVertexNormals()
  };
  render.flowTop=k=>{const i=Math.floor(k),j=Math.ceil(k),a=flowAt.get(i%97),b=flowAt.get(j%97);return a?.k===i&&b?.k===j?1.5+a.y[4]+(b.y[4]-a.y[4])*(k%1):null};
+ // What stands in the way far ahead, before it is drawn: trunks of a square of 144, and the great rocks. [x, z, radius] in the island's own places.
+ const forests=new Map();
+ render.trunks=(b,x,z)=>{
+  const i=Math.floor((x-b.x)/144),j=Math.floor((z-b.y)/144),k=b.id+':'+i+':'+j;
+  if(!forests.has(k)){const m=grove(b,i,j,0);forests.set(k,m?readGrove(m):[]);m?.dispose?.();if(forests.size>240)forests.delete(forests.keys().next().value)}
+  return forests.get(k)
+ };
+ render.rocks=b=>nearby.get(b)?.parts.get('p')?.userData.blocks||[];
  render.facing=()=>new T.Vector3(0,0,1).applyQuaternion(hero.group.quaternion);
  render.stage=theater;render.folk=population;
  let lastAngle=PI,ratio=1,prev=0,frameCount=0,interval=0;
@@ -1947,6 +1956,7 @@ window.makeVista=function(canvas){
    }
   }
   if(play&&Play.shake>0){cam.position.x+=(Math.random()-.5)*Play.shake;cam.position.y+=(Math.random()-.5)*Play.shake}
+  parting.value+=((play&&Play.ride?1:0)-parting.value)*min(1,Math.abs(time-prev)*.004);
   focus.value.set(x,y+3,z);illustrate();
   const dt=time-prev;prev=time;
   if(dt>0&&dt<2000){interval+=dt;if(++frameCount===25){

@@ -15,4 +15,6 @@
 
 **For GPT, art:** a hanging pose with weight and swing; the paper bird and the carp in better shape; splash at the bow; people in the streets who look up when you fly over.
 
-**Weak:** boats and tables go through trees standing in the new river. Realistic: the river is a little milky. Not tried on a phone.
+**After GPT's review (27 December, 02:40):** the way leads round trunks and great rocks (both known before they're drawn, `vista.trunks`, `vista.rocks`); while something carries you, crowns near you give way (`clearing` in `realism.js`), and only then; the next thing to catch grows and stands under a light; the camera looks along the way and goes back afterwards. ride-test also breaks a ride off, begins again, keeps the save in the middle, holds the stick hard to both sides, and asks for a living 3D picture. Both sizes.
+
+**Weak:** the realistic river is still a little milky. Not tried on a phone.

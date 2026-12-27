@@ -17,7 +17,10 @@ S.ride=(s,c)=>{
   even.forEach((q,i)=>{if(!i||i>even.length-4)return;const o=Math.sin(i*.42)*(s.swing??24)*Math.min(1,i/4),x=q.x+Math.cos(q.a)*o,z=q.z-Math.sin(q.a)*o;if(own(x,z)){q.x=x;q.z=z}
    // Round the great buildings, not through them.
    for(const g of b.sites){const R=g.kind==='capital'?330:g.kind==='town'||g.kind==='port'?high?0:110:150,X=b.x+g.x,Z=b.y+g.z,d=Math.hypot(q.x-X,q.z-Z)||1;if(d<R){const x=X+(q.x-X)/d*R,z=Z+(q.z-Z)/d*R;if(own(x,z)){q.x=x;q.z=z}}}});
-  for(let t=0;t<14;t++)for(let i=1;i<even.length-1;i++){const x=(even[i-1].x+even[i].x+even[i+1].x)/3,z=(even[i-1].z+even[i].z+even[i+1].z)/3;if(own(x,z)){even[i].x=x;even[i].z=z}}
+  // Smooth it, and lead it past trunks (below) and great rocks (always): both in turn, so that the way stays soft and free.
+  const rocks=vista.rocks?.(b)||[],room=(q,X,Z,R)=>{const dx=q.x-b.x-X,dz=q.z-b.y-Z,e=Math.hypot(dx,dz)||1;if(e>=R)return;const x=b.x+X+dx/e*R,z=b.y+Z+dz/e*R;if(own(x,z)){q.x+=(x-q.x)*.7;q.z+=(z-q.z)*.7}};
+  const past=q=>{for(const [X,Z,R] of rocks)room(q,X,Z,R*1.45+(high?45:18));if(!high&&vista.trunks)for(const u of [-40,40])for(const v of [-40,40])for(const [X,Z,R] of vista.trunks(b,q.x+u,q.z+v))room(q,X,Z,R+17)};
+  for(let t=0;t<22;t++){for(let i=1;i<even.length-1;i++){const x=(even[i-1].x+even[i].x+even[i+1].x)/3,z=(even[i-1].z+even[i].z+even[i+1].z)/3;if(own(x,z)){even[i].x=x;even[i].z=z}}if(t>5)even.forEach((q,i)=>{if(i>1&&i<even.length-1)past(q)})}
   let e=even;for(let t=0;t<2;t++){const o=[e[0]];for(let i=0;i<e.length-1;i++){const u=e[i],w=e[i+1];o.push({x:u.x*.75+w.x*.25,z:u.z*.75+w.z*.25},{x:u.x*.25+w.x*.75,z:u.z*.25+w.z*.75})}o.push(e.at(-1));e=o}
   line=e.filter((q,i)=>!i||Math.hypot(q.x-e[i-1].x,q.z-e[i-1].z)>.01).map(q=>({x:q.x,z:q.z}));len=0;for(let i=0;i<line.length;i++){if(i)len+=Math.hypot(line[i].x-line[i-1].x,line[i].z-line[i-1].z);line[i].s=len}
  };
@@ -29,14 +32,14 @@ S.ride=(s,c)=>{
   const m=P.me();r={d:0,off:0,side:0,up:0,v:18,a:spot(0).a,base:P.ground(m.x,m.z),hang:high>0,got:0,hit:0,h:0,t:0,things:[]};
   const n=s.n||0;for(let i=0;i<n;i++)r.things.push({d:150+(len-290)*(i+.5)/n,off:wave(1,i)*wide*.75,up:s.fly?wave(3,i)*9:0,good:1,i});
   for(let i=0;i<(s.rocks||0);i++)r.things.push({d:110+(len-230)*(i+.15)/s.rocks,off:wave(2.2,i)*wide*.6,up:0,i});
-  P.ride=r;P.facing=P.time+1;jumpTime=0;vista.flow?.(null);P.sound('jump');if(s.shout)P.ui.note(s.shout)
+  P.ride=r;P.ridePitch=pitch;P.facing=P.time+1;jumpTime=0;vista.flow?.(null);P.sound('jump');if(s.shout)P.ui.note(s.shout)
  };
  const over=()=>{
-  P.ride=null;vista.flow?.(null);const q={x:player.x,y:player.y};vista.landAt(q);if(own(q.x,q.y)){player.x=q.x;player.y=q.y}
+  P.ride=null;pitch=P.ridePitch??pitch;vista.flow?.(null);const q={x:player.x,y:player.y};vista.landAt(q);if(own(q.x,q.y)){player.x=q.x;player.y=q.y}
   if(s.n){if(r.got===s.n){P.coins(s.pay2||15);P.sound('win');P.ui.note(s.all||'Every single one!');c.rec.flags[s.flag2||'rode']=1}else if(s.some)P.ui.note(s.some)}
   c.next()
  };
- return {beam:p,goal:{text:s.text,x:p.x,z:p.z},ride:()=>r,stop(){P.ride=null;vista.flow?.(null)},tick(dt){
+ return {beam:p,goal:{text:s.text,x:p.x,z:p.z},ride:()=>r,stop(){if(r)pitch=P.ridePitch??pitch;r=null;P.ride=null;vista.flow?.(null)},tick(dt){
   if(!r){P.settle(p,b);this.goal.x=p.x;this.goal.z=p.z;if(P.far(p.x,p.z)<11&&(!P.near||P.near.d>0))P.near={label:s.label||'Hold on',fn:start,d:0};return}
   if(P.ride!==r)P.ride=r;this.beam=null;this.goal.x=this.goal.z=null;
   P.safe=Math.max(P.safe,.6);P.wait=.3;r.t+=dt;r.hit=Math.max(0,r.hit-dt);
@@ -52,7 +55,7 @@ S.ride=(s,c)=>{
   r.h=Math.max(high?1.5*Math.min(1,r.d/20):0,r.base-g+rise(r.d)+r.up*Math.min(1,rise(r.d)/12)+(high?1.1*Math.sin(r.t*2.1):.25*Math.sin(r.t*5)));
   if(s.water){const w=vista.flowTop?.(r.d/9);if(w!=null)r.h=Math.max(r.h,w-g+.35+(s.float||0))}
   r.a+=P.turn(r.a,q.a)*Math.min(1,dt*4);dir=Math.PI/2-r.a;P.facing=P.time+.3;
-  if(!drag)yaw+=P.turn(yaw,Math.PI-r.a)*(1-Math.exp(-2.6*dt));
+  if(!drag){yaw+=P.turn(yaw,Math.PI-r.a)*(1-Math.exp(-2.6*dt));pitch+=((high?.2:.06)-pitch)*(1-Math.exp(-1.5*dt))}
   for(const e of r.things){if(e.done||Math.abs(e.d-r.d)>6)continue;const near=Math.abs(e.off-r.off);
    if(e.good){if(near<7.5&&(!s.fly||Math.abs(e.up-r.up)<9)){e.done=1;r.got++;P.sound('note',r.got);vista.stage.burst(q.x,g+r.h+4,q.z,12,s.tint||'#ffd257',9,7,.5);if(s.each?.[r.got-1])P.ui.note(s.each[r.got-1])}}
    else if(near<4.6&&jumpTime<=0&&!high){e.done=1;r.hit=.8;r.side=(r.off>=e.off?1:-1)*26;P.shake=.8;P.sound('crack');vista.stage.burst(q.x,g+2,q.z,16,'#dffaff',10,9,.6)}
@@ -63,7 +66,8 @@ S.ride=(s,c)=>{
   if(!r){l.push({id:'mount',kind:s.on,tint:s.mount||s.tint,tint2:s.tint2,x:p.x+4,z:p.z,size:s.size||2,rot:.4,lift:high?2:0});return}
   const m=P.me(),lean=r.side/34;
   l.push({id:'mount',kind:s.on,tint:s.mount||s.tint,tint2:s.tint2,x:m.x,z:m.z,size:s.size||2,rot:r.a,lift:r.h+(high?s.above??4.6:s.above??-1.4),move:1,roll:-lean*.35});
-  for(const e of r.things){if(e.done||e.d<r.d-8||e.d>r.d+330)continue;const q=spot(e.d,e.off);l.push({id:(e.good?'get':'rock')+e.i,kind:e.good?s.prop||'lit':s.rock||'stone',tint:e.good?s.tint:s.rockTint||'#7f8f94',tint2:s.tint2,x:q.x,z:q.z,look:{seed:e.i*37+11},rot:e.good?s.prop==='person'?q.a+Math.PI:t*1.5:e.i,lift:e.good?rise(e.d)+e.up+(high?2:s.prop==='person'?0:1.2):0,size:e.good?s.big||1.7:2})}
+  const next=r.things.find(e=>e.good&&!e.done&&e.d>r.d-4);
+  for(const e of r.things){if(e.done||e.d<r.d-8||e.d>r.d+330)continue;const q=spot(e.d,e.off);l.push({id:(e.good?'get':'rock')+e.i,kind:e.good?s.prop||'lit':s.rock||'stone',tint:e.good?s.tint:s.rockTint||'#7f8f94',tint2:s.tint2,x:q.x,z:q.z,look:{seed:e.i*37+11},rot:e.good?s.prop==='person'?q.a+Math.PI:t*1.5:e.i,lift:e.good?rise(e.d)+e.up+(high?2:s.prop==='person'?0:1.2):0,size:e.good?(s.big||1.7)*(e===next?1.35+.12*Math.sin(t*6):1):2});if(e===next)l.push({id:'next',kind:'beam',x:q.x,z:q.z,size:1.4})}
   // Water that wasn't there a moment ago: before you, under you, or only behind.
   if(s.water){const [from,to]=s.water,step=9,rows=[];for(let i=Math.ceil((r.d+from)/step);i*step<=r.d+to;i++){const d=i*step;if(d<0||d>len)continue;const q=spot(d),edge=Math.max(0,Math.min(1,(r.d+to-d)/45,(d-r.d-from)/45));rows.push([i,q.x,q.z,q.a,(wide+9+3*Math.sin(i*1.3))*Math.sqrt(edge),edge])}vista.flow?.(rows,t,s.waterTint)}
   if(s.chase){const q=spot(Math.max(0,r.d-34-6*Math.sin(r.t)),0);l.push({id:'behind',kind:s.chase,tint:s.foam,x:q.x,z:q.z,rot:r.a,size:s.chaseSize||3,move:1,lift:0})}

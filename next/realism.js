@@ -10,6 +10,8 @@ export const REAL=(()=>{
  }catch{return false}
 })();
 export const cost={value:1};
+// 0 to 1: crowns give way round the captain, while something carries him through a wood.
+export const clearing={value:0};
 export const SURF={grass:0,sand:1,rock:2,block:3,leaf:4,wood:5,tile:6,brick:7,sea:8,bark:9};
 const LAYERS=10,SIZE=512;
 function strip(url,fill){
