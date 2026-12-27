@@ -3,10 +3,10 @@ const {chromium}=require('playwright');
 (async()=>{
 const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 let bad=0;const say=(ok,n,i='')=>{if(!ok)bad++;console.log((ok?'ok   ':'FAIL ')+n+' · '+i)};
-for(const look of ['painted','real']){const p=await b.newPage({viewport:{width:844,height:390}});p.on('pageerror',e=>say(false,'page error',e.message));
+for(const look of ['painted','real']){const p=await b.newPage({viewport:process.env.TALL?{width:390,height:844}:{width:844,height:390},hasTouch:true,isMobile:true});p.on('pageerror',e=>say(false,'page error',e.message));
  await p.addInitScript(()=>{window.requestAnimationFrame=()=>0;localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',coins:20,hp:5,hull:6}))});
  await p.goto('http://localhost:8765/?look='+look);await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on);
- say(new URL(p.url()).searchParams.get('look')===look,look+': this look runs');
+ say(new URL(p.url()).searchParams.get('look')===look&&await p.evaluate(()=>{const g=canvas.getContext('webgl2');return !!vista&&!canvas.hidden&&!!g&&!g.isContextLost()&&g.drawingBufferWidth>100}),look+': this look runs, in 3D');
  const r=await p.evaluate(()=>{const P=Play,out={turned:[],swing:[],jump:{}};P.fade=m=>m();P.tale.land=()=>{};let T=2e4;const w=P.isle('Petalwind');
   const go=(yw,push=1)=>{P.talking=P.panel=false;P.safe=9;yaw=yw;priorInput=null;dx=0;dy=push?-1:0;T+=33.4;step(1/30,T);P.tick(1/30,T);vista(T,islandAt(player.x,player.y),yaw,pitch,false)};
   const off=()=>{const q=vista.facing(),a=Math.atan2(q.x,q.z),want=Math.PI/2-dir;return Math.abs(P.turn(want,a))};
@@ -22,6 +22,11 @@ for(const look of ['painted','real']){const p=await b.newPage({viewport:{width:8
   return out});
  say(!r.turned.length,look+': faces where he walks after steering a ship',r.turned.length+' of 48 '+JSON.stringify(r.turned.slice(0,4)));
  say(r.away<=4,look+': a blow behind you turns you back at once',r.away+' of 12 steps');
- const hs=Object.values(r.jump).map(v=>v[0]);say(Math.max(...hs)<=7,look+': no jump over the roofs',JSON.stringify(r.jump));await p.close()}
+ const hs=Object.values(r.jump).map(v=>v[0]);say(Math.max(...hs)<=7,look+': no jump over the roofs',JSON.stringify(r.jump));
+ if(process.env.SHOTS){const shot=async(n,f)=>{await p.evaluate(f);await p.screenshot({path:process.env.SHOTS+'/035-'+look+'-'+(process.env.TALL?'tall':'wide')+'-'+n+'.jpg',quality:88,timeout:90000})};
+  await p.evaluate(()=>{const P=Play;window.T1=9e6;window.G=(yw,push)=>{P.talking=P.panel=false;P.safe=9;yaw=yw;priorInput=null;dx=0;dy=push?-1:0;T1+=33.4;step(1/30,T1);P.tick(1/30,T1);document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('tip').hidden=true;vista(T1,islandAt(player.x,player.y),yaw,pitch,false)};P.save.worn=[];P.foes=[]});
+  await shot('gait-after-helm',()=>{const P=Play,w=P.isle('Petalwind');P.ashore(w);for(let i=0;i<5;i++)G(.6,0);const o={...player};P.ship.aboard=true;P.ship.course=dir=2.6;player.x=P.ship.x;player.y=P.ship.y;vista(T1+=33,null,yaw,pitch,false);P.ship.aboard=false;player.x=o.x;player.y=o.y;for(let i=0;i<14;i++)G(.6,1)});
+  await shot('light-jump-peak',()=>{const P=Play,w=P.isle('Sweetwater');P.ashore(w);for(let i=0;i<5;i++)G(.6,0);P.setRule(P.tales.Sweetwater.rule,'Sweetwater');jumpTime=0;jump();for(let i=0;i<18;i++)G(.6,1)})}
+ await p.close()}
 await b.close();console.log(bad?bad+' to do':'Facing and jumping are right');process.exit(bad?1:0)
 })().catch(e=>{console.log('FAIL',e.message.split('\n')[0]);process.exit(1)});
