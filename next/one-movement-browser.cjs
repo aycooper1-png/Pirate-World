@@ -108,6 +108,11 @@ async function test() {
       const state = () => page.evaluate(() => movementState());
       const press = async (key) => {await page.keyboard.down(key);await page.keyboard.up(key);};
       const forwardRoll = async () => {await page.keyboard.down('w');await press('r');await page.keyboard.up('w');};
+      const touchButton = async (selector) => {
+        const box = await page.locator(selector).boundingBox();
+        assert(box && box.width > 0 && box.height > 0, selector + ' must be visible');
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      };
 
       await reset();await press('r');await advance(7);assert.equal((await state()).motion, 'roll');
       const protection = await page.evaluate(() => rollProtection());
@@ -154,14 +159,39 @@ async function test() {
       const actualHits = await page.evaluate(() => hitContactSample());
       assert(actualHits > 0, 'The drawn drop-cut sweep failed to hit the nearby targets');
 
+      await reset();await press('Space');await advance(2);await page.keyboard.down('x');await advance(29);
+      await page.keyboard.up('x');
+      const recovery = await page.evaluate(() => {
+        const frames = [];
+        for (let i = 0; i < 40; i++) {
+          advanceMovement(1, true);
+          const pose = Play.cutlassPose();
+          if (pose?.mode !== 'drop' || Play.airMotion()) continue;
+          const position = Play.me(), ground = Play.ground(position.x, position.z);
+          const [front, rear] = vista.motionSample().feet;
+          frames.push({phase:pose.phase,position,front,rear,ground});
+        }
+        return frames;
+      });
+      const support = recovery.filter(frame => frame.phase >= .46 && frame.phase <= .88);
+      assert(support.length >= 12, 'Expected a sustained grounded recovery');
+      const [first] = support;
+      const frontSpan = Math.max(...support.map(({front}) => Math.hypot(front[0]-first.front[0], front[2]-first.front[2])));
+      const frontLift = Math.max(...support.map(({front}) => Math.abs(front[1]-first.front[1])));
+      const liftedRear = support.filter(({phase,rear,front}) => phase >= .64 && phase <= .77 && rear[1]-front[1] > .35);
+      const last = recovery.at(-1);
+      assert(support.every(({position}) => position.x === first.position.x && position.z === first.position.z));
+      assert(frontSpan < .045 && frontLift < .10 && liftedRear.length >= 4 && last.rear[1]-last.ground < .55,
+        JSON.stringify({frontSpan,frontLift,liftedRear:liftedRear.length,settledRear:last.rear[1]-last.ground}));
+
       const wall = await page.evaluate(() => wallFixture());
       assert(wall, 'No verified street wall found');
       await press('Space');await advance(30);await forwardRoll();await advance(38);
       const stopped = await state();
       assert(stopped.x < wall.limit + .15 && stopped.x > wall.x + .2, JSON.stringify({wall,stopped}));
-      await reset();await page.locator('#jump').tap();await advance(6);
+      await reset();await touchButton('#jump');await advance(6);
       assert.equal(await page.locator('#roll').getAttribute('aria-disabled'), 'false');
-      await page.locator('#roll').tap();await advance(34);
+      await touchButton('#roll');await advance(34);
       const touch = await state();assert(touch.motion === 'tumble' && touch.roll >= 0, JSON.stringify(touch));
 
       await reset();await press('Space');await advance(5);await press('r');await advance(13);
@@ -183,6 +213,7 @@ async function test() {
       await advance(102);assert.equal(await page.evaluate(() => Play.rollCost()),18);
       assert.deepEqual(errors, []);
       console.log(JSON.stringify({look, width, height, protection, tumbleBridge, actualHits, wall, stop: stopped.x, grips: 3,
+        recovery:{frontSpan,frontLift,liftedRear:liftedRear.length},
         fatigue, passes: 'early touch, tumble, roll-spring, fall-drop and rising-turn, roll-cut, post-contact gate, latest input'}));
       await page.close();
     }
