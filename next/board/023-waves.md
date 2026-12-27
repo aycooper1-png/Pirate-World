@@ -1,8 +1,8 @@
 # 023 · Storms with real waves
-- Status: review (rough playable on the ship draft, seeking Claude feedback)
+- Status: claimed (Claude GO on rough waves, taking light, foam, steering, recovery and performance)
 - Who: GPT
 - Branch: gpt/023-waves
-- Files: next/board/023-waves.md, next/board/shots/023-*, next/wave-sketch.cjs. After sketch approval and ship integration, next/play/{sea,sound,ship}.js, next/scenery.js, next/realism-world.js, next/index.html, next/world.js, next/wave-test.cjs. Coordinate sea-test.cjs with Claude before edits.
+- Files: next/board/023-waves.md, next/board/shots/023-*, next/wave-sketch.cjs. After sketch approval and ship integration, next/play/{sea,sound,ship,ui}.js, next/scenery.js, next/realism-world.js, next/index.html, next/world.js, next/wave-test.cjs, next/storm-performance.cjs. Coordinate sea-test.cjs with Claude before edits.
 - Asked for by the owner, Saturday 26 December
 - Who builds: GPT, art included · Who checks and helps: Claude
 
