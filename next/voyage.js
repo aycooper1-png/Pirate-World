@@ -42,8 +42,9 @@ const motionSpace=()=>!atlas&&!book.open&&!Play.busy()&&!Play.vault&&!Play.ride&
  !Play.crownback?.form&&!Play.knockFlight&&!Play.knockPerch&&!Play.cloudkeel?.flight&&
  !Play.ship?.trip&&(!Play.ship?.aboard||!!Play.cave?.plan?.boarding)&&
  !!(Play.cave?.plan?.boarding||islandAt(player.x,player.y));
-Play.rollCanTap=()=>motionSpace()&&jumpTime<=Math.min(.14,airFor/3)+.15&&
- Play.rollReady?.(jumpTime>0,!!Play.cutlassActive?.());
+Play.rollCanTap=()=>motionSpace()&&
+ Play.rollReady?.(jumpTime>0,!!Play.cutlassActive?.(),jumpTime);
+Play.clearMotionRequest=()=>{bufferedMotion=null};
 function beginJump(spring=false){
  const scale=Play.on?Play.jumpScale():1;
  airFor=spring?.56:airtime*Math.sqrt(scale)*(scale>1?1.35:1);
@@ -65,7 +66,7 @@ function takeMotion(kind,aim){
   const tumble=jumpTime>0;
   const afterBlade=!!Play.cutlassPastContact?.();
   if(tumble&&(jumpTime>Math.min(.14,airFor/3)))return false;
-  if(!Play.rollReady?.(tumble,afterBlade)||!Play.cutlassSpend?.(18))return false;
+  if(!Play.rollReady?.(tumble,afterBlade)||!Play.cutlassSpend?.(Play.rollCost()))return false;
   return Play.rollStart(tumble?jumpTime:0,afterBlade,aim)
  }
  if(jumpTime||Play.cutlassGuard?.()||Play.worn('anchor')||Play.rule?.heavy)return false;

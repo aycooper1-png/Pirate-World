@@ -57,7 +57,7 @@ P.cutlassGuardUp=(cancel=false)=>{
  guard=null;
  if(cancel||!tap)return false;
  if(P.requestMotion?.('roll'))return true;
- if(!P.rollReady()||!spend(18))return false;
+ if(!P.rollReady()||!spend(P.rollCost?.()??18))return false;
  return P.rollStart()
 };
 P.cutlassBlock=(damage,source,air)=>{
@@ -99,7 +99,11 @@ if(clock){
  }
  P.cutlassStrike=(rise,heavy=false)=>{
   if(!allowed()||P.cutlassGuard())return false;
-  if(clock.active)return !heavy&&clock.buffer();
+  if(clock.active){
+   if(heavy||!clock.buffer())return false;
+   P.clearMotionRequest?.();
+   return true
+  }
   if(P.wait>0)return false;
   const flight=P.airMotion?.(),air=!!flight||jumpHeight()>1.2;
   const drop=!!(heavy&&flight&&flight.phase>=.5);
@@ -114,11 +118,13 @@ if(clock){
    if(!clock.configure(attacks))return false
   }
   if(!spend(costs()[index])||!clock.start(index))return false;
+  P.clearMotionRequest?.();
   charge=null;guard=null;place(mode,air);
   return true
  };
  P.cutlassPress=()=>{
   if(!allowed()||guard||charge)return false;
+  P.clearMotionRequest?.();
   charge={land:getLand(),held:0,lightOnly:clock.active||!!(P.dodge||P.wait>0)};
   return true
  };

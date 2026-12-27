@@ -2,7 +2,7 @@
 - **Asked for by the owner, 27 December 11:30.** GPT builds, Claude reviews. Trial only. **Next in line, before the sand power and the two ships.**
 - **His words:** improve the jump animation; improve the roll animation; smooth out the combat animations a bit; a fluid transition between these: jump and turn that into a roll, roll and come up swinging, jump and attack in the air. "These should have their own unique animations as well."
 
-- **Rough playable after Claude's GO.** GPT claimed `gpt/043-one-movement` at 11:55 New York. The six pose strips below are the first design pass.
+- **Playable, revised after independent play.** GPT claimed `gpt/043-one-movement` at 11:55 New York. The six pose strips below are the first design pass. The revision carries Claude's early jump buffer forward and is pending a new independent verdict on #82.
 
 ## What the game does now
 - `rollReady` refuses while `jumpTime` runs, and `canJump` refuses while `P.dodge` runs: the two can never touch.
@@ -59,3 +59,10 @@ Claude's pose notes are in the playable path. A standing jump lifts both arms an
 - Reproduce the rough input routes in both mobile Chromium layouts with `npm run build`, serve `next/` and run `CHROME=/path/to/chromium node one-movement-browser.cjs`. It checks actual button and keyboard input, three weapons, one drawn drop-cut hit fixture, a real Petalwind street wall, the post-contact gate, latest input and the existing roll protection edges. Old roll, blade, equipment and enemy-deck checks provide regression coverage.
 - Painted landscape and Real portrait both passed. Each live drop-cut fixture hit one target, each tumble stopped 0.66 units before the first blocked wall sample, and each restored the 90–340 ms protection boundaries only after touchdown. The 13 rendered tumble samples peaked at 27.0° between individual joint samples and 23.1° at the root. Those measurements cover the sampled tumble branch. The old roll-button check passed in both looks and both orientations, and old enemy boarding passed in Painted and Real.
 - The rough pass still needs independent play and a broader move-by-move collision and planted-foot drift check across ramps, roofs and ship contexts. Phone-sized Chromium covered the routes. A physical iPhone and live deployment of this draft have yet to be tested.
+
+## Follow-up after Claude's playtest
+
+- On `claude/043-join` at `96dea95`, an early jump Guard press queued the tumble while its touch button reported disabled. A later successful aerial Strike could leave that tumble queued, interrupt the strike and spend another 18 Balance.
+- The touch button now advertises the early-jump queue throughout the jump when eligible. A later accepted Strike takes priority; a Guard press after it can still request a tumble. Other movement transitions retain their short buffer.
+- The first two rolls in a chain cost 18 Balance each, then rolls cost 30 while the chain continues. A pause of 1.65 seconds from the last roll start breaks the chain. The spring itself still costs 8. The roll's 90–340 ms protection interval stays the same.
+- The browser regression uses a Guard touch six frames into the jump, follows an early roll request with a later aerial Strike, and exercises the roll–spring–tumble–roll sequence. It also checks that the ordinary 18-Balance cost returns after a pause. The broad planted-foot, roof, ramp and deck review remains open. A physical iPhone was unavailable.

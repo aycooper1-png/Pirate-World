@@ -159,11 +159,31 @@ async function test() {
       await press('Space');await advance(30);await forwardRoll();await advance(38);
       const stopped = await state();
       assert(stopped.x < wall.limit + .15 && stopped.x > wall.x + .2, JSON.stringify({wall,stopped}));
-      await reset();await page.locator('#jump').tap();await advance(34);await page.locator('#roll').tap();await advance(12);
+      await reset();await page.locator('#jump').tap();await advance(6);
+      assert.equal(await page.locator('#roll').getAttribute('aria-disabled'), 'false');
+      await page.locator('#roll').tap();await advance(34);
       const touch = await state();assert(touch.motion === 'tumble' && touch.roll >= 0, JSON.stringify(touch));
+
+      await reset();await press('Space');await advance(5);await press('r');await advance(13);
+      await press('x');assert.equal((await state()).cut, 'turn');await advance(27);
+      const lastStrike = await state();
+      assert(lastStrike.roll === undefined && lastStrike.balance >= 94, JSON.stringify(lastStrike));
+
+      await reset();await advance(102);
+      await page.evaluate(() => {
+        const spend=Play.cutlassSpend;
+        window.rollCharges=[];
+        Play.cutlassSpend=amount=>{const ok=spend(amount);if(ok)rollCharges.push(amount);return ok};
+      });
+      await forwardRoll();await advance(19);await press('Space');await advance(13);
+      await forwardRoll();await advance(14);assert.equal((await state()).motion,'tumble');
+      await advance(54);await forwardRoll();
+      const fatigue = await page.evaluate(() => rollCharges);
+      assert.deepEqual(fatigue,[18,8,18,30]);
+      await advance(102);assert.equal(await page.evaluate(() => Play.rollCost()),18);
       assert.deepEqual(errors, []);
       console.log(JSON.stringify({look, width, height, protection, tumbleBridge, actualHits, wall, stop: stopped.x, grips: 3,
-        passes: 'tumble, roll-spring, fall-drop and rising-turn, roll-cut, post-contact gate, latest input'}));
+        fatigue, passes: 'early touch, tumble, roll-spring, fall-drop and rising-turn, roll-cut, post-contact gate, latest input'}));
       await page.close();
     }
   } finally { await browser.close(); }

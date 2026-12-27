@@ -2,12 +2,15 @@
 // 036: a short committed dodge, not a sprint. State is transient and never saved.
 {
 const P=Play, duration=.44, distance=16, rest=.28;
-let spring=null;
-P.rollReady=(air=false,transition=false)=>!!((P.on||P.roam)&&P.land()&&!P.busy()&&!P.vault&&!P.ride&&!P.ship?.trip&&(!P.ship?.aboard||!!P.cave?.plan?.boarding)&&!atlas&&!book.open&&(!jumpTime||air)&&!P.dodge&&!(P.rollRest>0)&&(transition||P.wait<=0||P.swing>=.65));
+let spring=null,chain=null;
+const chained=(land)=>chain&&land===chain.land&&P.cave===chain.cave&&P.time-chain.last<1.65;
+P.rollCost=()=>chained(P.land())&&chain.count>=2?30:18;
+P.rollReady=(air=false,transition=false,grace=0)=>!!((P.on||P.roam)&&P.land()&&!P.busy()&&!P.vault&&!P.ride&&!P.ship?.trip&&(!P.ship?.aboard||!!P.cave?.plan?.boarding)&&!atlas&&!book.open&&(!jumpTime||air)&&!P.dodge&&!(P.rollRest>grace)&&(transition||P.wait<=0||P.swing>=.65));
 P.rollStart=(entry=0,transition=false,heading=null)=>{
  if(!P.rollReady(entry>0,transition))return false;
  P.cutlassCancel?.();
  const [x,z]=heading||P.rollInput(),a=Math.atan2(z,x),m=P.me(),b=P.land();
+ chain={land:b,cave:P.cave,count:chained(b)?Math.min(3,chain.count+1):1,last:P.time};
  P.dodge={a,t:0,d:0,b,cave:P.cave,entry,entryFor:entry,wet:!P.cave&&!!P.wade?.(m.x,m.z),blocked:false,cut:false,evaded:false};
  P.motionMark?.(entry?'tumble':'roll');
  dir=a;walking=false;groundSpeed=0;P.stride=0;P.push.x=P.push.z=0;P.swing=0;P.wait=0;P.facing=P.time+.8;dirty=true;P.sound('swing');
