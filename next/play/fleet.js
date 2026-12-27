@@ -53,11 +53,11 @@ const P=Play,L=globalThis.pirateFleetLayout,S=P.ship;if(L&&S){
  P.parts.push({tick(dt){
   if(!P.on)return;
   if(!triedRestore){triedRestore=true;const a=P.save.fleetVisit;if(a&&valid(a.kind)&&a.from&&[a.from.x,a.from.y,a.course].every(Number.isFinite)&&!islandAt(a.from.x,a.from.y)&&Math.hypot(player.x-a.from.x,player.y-a.from.y)<4&&!P.falling&&!P.cave){open({...a},true);return}else if(a)P.save.fleetVisit=null}
-  if(F.active){if(!P.cave?.plan?.visitor){F.active=null;P.save.fleetVisit=null;return}const a=F.active,c=P.cave,p=L.vesselProfile(a.kind),m=P.me();snapshot();P.goal={text:a.kind==='patchwake'?'Speak to Mara or secure cargo below':a.kind==='hearthbell'?'Trade or visit the hold':'Visit the officer or armoury'};
+  if(F.active){if(!P.cave?.plan?.visitor){F.active=null;P.save.fleetVisit=null;return}const a=F.active,c=P.cave,p=L.vesselProfile(a.kind),m=P.me();snapshot();P.goal={text:a.kind==='patchwake'?'Speak to Sabine or secure cargo below':a.kind==='hearthbell'?'Trade or visit the hold':'Visit the officer or armoury'};
    if(c.plan.visitorHold){const room=c.plan.rooms[Math.min(2,m.z<3*c.plan.cell?0:m.z<6*c.plan.cell?1:2)];c.name=p.name+' · '+room.name;P.goal={text:'Explore below · return by the ladder'};if(distance(m,c.plan.exit)<3)P.near={d:-3,label:'Climb back to deck',fn:F.goDeck};
     else if(a.kind==='patchwake'&&P.save.flags.patchwakeOrder&&!P.save.flags.patchwakeSalvage&&distance(m,c.plan.rooms[1])<3.8)P.near={d:-2,label:'Secure the cargo lashing',fn:()=>{
      if(P.save.flags.patchwakeSalvage||!P.save.flags.patchwakeOrder)return;
-     P.save.flags.patchwakeSalvage=1;snapshot();P.keep();P.sound('tap');P.ui.note('Cargo secured. Tell Captain Mara.',1900)
+     P.save.flags.patchwakeSalvage=1;snapshot();P.keep();P.sound('tap');P.ui.note('Cargo secured. Tell Captain Sabine.',1900)
     }};
     return}
    if(distance(m,c.plan.exit)<3.0)P.near={d:-3,label:'Return to your ship',fn:F.leave};
