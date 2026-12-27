@@ -1,0 +1,40 @@
+// Playable draft. Serve next/ on port 8765 with CHROME pointing at Chromium.
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--enable-unsafe-swiftshader']});
+ try{
+ for(const [look,width,height] of [['painted',844,390],['real',390,844]]){
+  const p=await b.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+  await p.addInitScript(()=>{
+   window.requestAnimationFrame=()=>0;localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',reached:{Petalwind:1}}))
+  });
+  await p.goto('http://localhost:8765/?look='+look);
+  const shot=async n=>{if(process.env.SHOTS)await p.screenshot({path:'board/shots/022-'+look+'-rough-'+n+'.jpg',quality:88})};
+  const tap=async()=>{const r=await p.locator('#act').boundingBox();assert.ok(r);await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2)};
+  console.log(look,await p.evaluate(()=>{
+   let t=12000;
+   window.advance=(n,angle)=>{for(let i=0;i<n;i++){
+    if(angle!=null){yaw=angle;priorInput=null;dy=-1}
+    step(1/30,t+=1000/30);Play.tick(1/30,t)
+   }dy=0};
+   window.view=()=>{frame(t+=34);$('postcard').style.display='none';$('tip').hidden=true};
+   view();Play.ui.close();Play.panel=Play.talking=false;advance(2);
+   const s=Play.ship,g=s.gangway;Play.put(g.x,g.y);yaw=Math.atan2(s.x-g.x,g.y-s.y);pitch=.28;advance(2);view();return Play.near?.label
+  }));
+  await shot('shore');await tap();
+  assert.ok(await p.evaluate(()=>{advance(19);view();return !!Play.ship.trip}));
+  await shot('climb');
+  assert.ok(await p.evaluate(()=>{advance(48);advance(46,yaw);view();return Play.ship.aboard&&!Play.land()}));
+  await shot('helm');
+  const label=await p.evaluate(()=>{
+   const g=Play.ship.gangway;
+   for(let j=0;j<120&&!/anchor/i.test(Play.near?.label);j++)advance(1,Math.atan2(g.x-player.x,player.y-g.y));
+   view();return Play.near?.label
+  });
+  assert.match(label,/anchor/i);await tap();
+  assert.ok(await p.evaluate(()=>{advance(105);return !Play.ship.aboard&&!!Play.land()}));
+  assert.deepEqual(errors,[]);console.log('touch up, steering and down passed');await p.close()
+ }
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

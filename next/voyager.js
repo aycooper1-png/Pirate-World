@@ -298,7 +298,7 @@ export function character(Batch,T){
  return {group,legs,arms}
 }
 
-export function ship(Batch,T){
+export function ship(Batch,T,own=false){
  const group=new T.Group(),B=new Batch();
  // Width, freeboard and sheer vary independently along the keel.
  const ribs=[[-8.6,2.25,3.1],[-7,3.1,2.5],[-4.5,3.65,2],[-1,3.88,1.85],[2.9,3.7,1.96],[5.7,2.83,2.42],[8,1.35,3.18],[9,0,3.85]];
@@ -323,7 +323,47 @@ export function ship(Batch,T){
  // Stern gallery and lanterns
  B.part('box',blue,0,3.56,-6.58,4.64,3.33,3.95);
  B.part('box',gold,0,5.13,-6.58,5.21,.31,4.5);
- B.part('roof',teal,0,5.93,-6.58,4.02,1.36,3.47);
+ if(own){
+ // Replace the cabin roof with the steering platform above the stern windows.
+ B.part('box',oak,0,5.4,-6.32,5.6,.36,5.1);
+ for(let i=0;i<11;i++)B.part('box',i%2?'#c57844':'#dc8f4a',i*.5-2.5,5.59,-6.32,.48,.055,5);
+ for(const s of [-1,1]){
+  for(let j=0;j<6;j++)B.bar(blue,[s*2.7,5.48,-8.6+j*.94],[s*2.7,6.28,-8.6+j*.94],.085);
+  B.bar(gold,[s*2.7,6.3,-8.72],[s*2.7,6.3,-3.82],.105);
+  // Forward staysail with a swallowtail hem.
+  const top=[0,15.8,.25],foot=[s*.24,5.3,9.8],clew=[s*2.2,5.6,2];
+  B.bar(leather,top,foot,.055);
+  B.tri(top,foot,clew,s>0?'#d33939':'#b42543');
+  B.tri(foot,clew,[s*1.8,5.9,3.6],gold);
+  for(let i=0;i<3;i++){
+   const z=-2.8+i*2.45;
+   B.part('box',oak,s*3.2,2.5,z,1.35,.63,1.12);
+   B.bar(ink,[s*3.05,3.06,z],[s*4.58,3.06,z],.33);
+   B.bar(gold,[s*4.37,3.06,z],[s*4.5,3.06,z],.37)
+  }
+  B.bar(blue,[s*2.65,5.46,-8.53],[s*2.65,7.78,-8.53],.095);
+  B.part('cylinder',gold,s*2.65,7.55,-8.53,.45,.93,.45);
+  B.part('cylinder',sun,s*2.65,7.58,-8.53,.48,.67,.48);
+  B.part('cone',blue,s*2.65,8.24,-8.53,.59,.64,.59)
+ }
+ // Steps from the main deck to the helm and a stern safety rail.
+ for(let j=0;j<8;j++){
+  B.part('box',oak,1.28,2.21+j*.44,-1.25-j*.35,1.45,.24,.43);
+  B.part('box',gold,1.28,2.29+j*.44,-1.05-j*.35,1.45,.055,.08)
+ }
+ for(let j=-3;j<=3;j++)B.bar(blue,[j*.75,5.58,-8.65],[j*.75,6.18,-8.65],.075);
+ B.bar(gold,[-2.65,6.2,-8.65],[2.65,6.2,-8.65],.11);
+ const wheel=new Batch(),at=(i,r)=>[r*sin(i*PI/6),r*cos(i*PI/6),0];
+ B.bar(leather,[0,5.57,-5.6],[0,7.22,-5.6],.17);
+ for(let i=0;i<12;i++){
+  wheel.bar(oak,at(i,1),at(i+1,1),.115);
+  wheel.bar(gold,at(i,0),at(i,1.36),.056);
+  wheel.part('round',leather,...at(i,1.38),.12,.12,.12)
+ }
+ wheel.part('ball',gold,...at(0,0),.25,.25,.25);
+
+ const helm=wheel.finish();helm.position.set(0,7.22,-5.6);group.add(helm);group.userData.helm=helm;
+ }else B.part('roof',teal,0,5.93,-6.58,4.02,1.36,3.47);
  for(const s of [-1,1]){
   for(const u of [.88,1.71]){
    B.part('box',sun,s*u,4.04,-8.59,.67,1.21,.12);

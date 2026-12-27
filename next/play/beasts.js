@@ -61,19 +61,22 @@ const skin=(q,pts,rad,shade,n=8)=>{
 const thorn=(q,c,a,b,r)=>{const v=V(...b).sub(V(...a)),l=v.length();q.part('cone',c,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,l,r,new T.Quaternion().setFromUnitVectors(V(0,1,0),v.normalize()))};
 export const beastMaker=(ActorBatch,glow)=>{
  // A cool edge catches the sky even on dark fur. Warm the same edge during
- // the existing attack warning. Both materials share a shader and geometry.
- function peltLight(emissive){
+ // the existing attack warning. All three materials share a shader and geometry.
+ function peltLight(emissive,fill=0){
   const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive});
   mat.onBeforeCompile=shader=>{
-   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   shader.uniforms.armGlow={value:fill};
+   shader.fragmentShader='uniform float armGlow;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
     float rim=1.-abs(dot(normal,normalize(vViewPosition)));
     vec3 edge=vec3(.18,.36,.51)+totalEmissiveRadiance*3.;
+    // Keep facial paint and shadows. Only weapon limbs retain the warm fill.
+    outgoingLight-=totalEmissiveRadiance*(1.-armGlow);
     outgoingLight+=edge*rim*rim*rim*rim;
     #include <opaque_fragment>`)
   };
   return mat
  }
- const quiet=peltLight(0),warning=peltLight(0x822e06);
+ const quiet=peltLight(0),warning=peltLight(0xbb2a06),weapon=peltLight(0x954008,1);
  return function(kind,tint,tint2,eye){
   const o=beasts[kind],a=tint||o.c[0],b=tint2||o.c[1],e=eye||o.c[2],g=new T.Group(),B=new ActorBatch(),moving=[],pale=mix(a,'#fff2dc',o.legs===4?.2:.35),deep=mix(b,'#05060c',.45),bone='#f3e8cf';
   const pelt=(i,u)=>cos(u)>.55?b:cos(u)<-.6?pale:a;
@@ -355,8 +358,12 @@ export const beastMaker=(ActorBatch,glow)=>{
    const d=new T.Mesh(new T.CircleGeometry(8,30),new T.MeshBasicMaterial({color:b}));d.rotation.x=-PI/2;d.position.y=.35;g.add(d);g.userData.spin=1
   }
   if(B.p.length){const m=B.finish(quiet);g.add(m);g.userData.body=m}
-  function warn(on){
-   for(const m of g.children)if(m.material===quiet||m.material===warning)m.material=on?warning:quiet
+  function warn(on,attack){
+   for(const m of g.children)if(m.material===quiet||m.material===warning||m.material===weapon)m.material=on?warning:quiet;
+   if(on){
+    if(o.golem||o.ghost){moving[0].material=weapon;if(attack==='slam')moving[2].material=weapon}
+    if(o.claws)for(const m of moving.slice(-2))m.material=weapon
+   }
   }
   return {group:g,moving,o,warn}
  }
