@@ -7,6 +7,24 @@ const {chromium}=require('playwright');
   const p=await b.newPage({viewport:{width:844,height:390}});
   await p.addInitScript(()=>{window.requestAnimationFrame=()=>0;localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin'}))});
   await p.goto('http://localhost:8765/');
+  // A successful jump must outlast the visual pulse. A miss still triggers it.
+  const beats=await p.evaluate(()=>{
+   const out=[];Play.bot=true;let now=10000;
+   for(const w of worlds){
+    const rule=Play.tales[w.name]?.rule;if(rule?.pulse?.safe!=='jump')continue;
+    for(const leap of [false,true]){
+     Play.tale.leave();Play.ui.close();Play.panel=Play.talking=false;Play.ashore(w);Play.tick(.05,now+=50);
+     Play.talking=false;Play.setRule(rule,w.name);const beat=Play.ruleState().pulse;
+     beat.t=-.24;Play.safe=0;Play.save.hp=5;jumpTime=0;if(leap)jump();
+     for(let i=0;i<38;i++){step(.05,now+=50);Play.tick(.05,now)}
+     out.push([w.name,leap,!!beat.hit,!!beat.go])
+    }
+   }
+   return out
+  });
+  console.log(beats);
+  if(beats.length<6||beats.some(([,leap,hit,ran])=>!ran||leap===hit))throw Error('Jump timing');
+  await p.reload();
   const results=await p.evaluate(()=>{
    const out=[];Play.bot=true;let now=10000;
    for(const w of worlds){
