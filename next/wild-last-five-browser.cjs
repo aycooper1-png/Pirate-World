@@ -18,13 +18,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
      const [x,z]=b.points[j],d=Math.hypot(x,z),scale=1+(sea?1000:-72)/d;
      player.x=b.x+x*scale;player.y=b.y+z*scale;yaw=sea?Math.atan2(x,-z):Math.atan2(-x,z);dir=yaw-Math.PI/2;pitch=sea?.1:.185;
      if(sea?Play.land():Play.land()!==b)continue;
-     frame(now+=50);if(!sea&&(vista.blocked(player.x,player.y)||b.sites.some(o=>Play.far(b.x+o.x,b.y+o.z)<48)))continue;
+     frame(now+=50);if(sea){Play.ship.sync();Play.ship.course=dir}if(!sea&&(vista.blocked(player.x,player.y)||b.sites.some(o=>Play.far(b.x+o.x,b.y+o.z)<48)))continue;
      if(Play.wild.meet(k)){placed=true;break}
     }
     if(!placed)return {placed:false,island:b.name};
     const list=()=>{const a=[];for(const part of Play.parts)if(part.combat)part.draw?.(a,now/1000);return a};
     for(let i=0;i<34;i++){
-     const a=predator?Play.foes.find(f=>f.kind===k):list().find(o=>o.kind===(sea?'stormray':k));if(a)yaw=Math.atan2(a.x-player.x,player.y-a.z);
+     const a=predator?Play.foes.find(f=>f.kind===k):list().find(o=>o.kind===(sea?'stormray':k));if(a&&!sea)yaw=Math.atan2(a.x-player.x,player.y-a.z)-.27;
      Play.tick(.05,now+=50)
     }
     frame(now+=50);$('tip').hidden=true;$('postcard').style.display='none';
