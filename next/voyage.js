@@ -417,7 +417,7 @@ function step(dt,time){
  }
  const ship=vista&&!visit&&!Play.cave?Play.ship:null;
  if(ship){
-  if(ship.trip){if(!Play.on){Play.near=null;$('act').hidden=true}ship.cross(dt);return}
+  if(ship.trip&&!ship.trip.walked){if(!Play.on){Play.near=null;$('act').hidden=true}ship.cross(dt);return}
   ship.sync();
   if(!Play.on){Play.near=null;ship.prompt();const act=$('act');act.hidden=!Play.near;if(Play.near)act.textContent=Play.near.label}
  }
@@ -430,6 +430,7 @@ function step(dt,time){
  const length=Math.hypot(x,y),turn=Number(held.has('e'))-Number(held.has('q'));
  hold=Math.max(0,hold-dt);
  if(vista&&turn){yaw+=dt*1.85*turn;hold=.45}
+ if(!length&&ship?.trip){priorInput=null;ship.plankWalk(dt,0,0);return}
  if(!length&&ship?.aboard){priorInput=null;if(!ship.deckWalk?.(dt,0,0,time))ship.sail(dt,0,0,time);return}
  if(!length){Play.stride=Play.effort=0;flatBearing=1;priorInput=null;if(walking){walking=false;save();dirty=true}return}
  if(vista){
@@ -451,8 +452,11 @@ function step(dt,time){
  }
  if(!vista){x*=flatBearing;y*=flatBearing}
  if(!touched){touched=true;$('tip').hidden=true}
- if(Play.on)[x,y]=Play.steer([x,y]);
+ // On the plank the way you came aboard keeps its sense, also where the water turns left and right round.
+ if(ship?.trip){if(ship.trip.flip){x=-x;y=-y}}else if(Play.on)[x,y]=Play.steer([x,y]);
+ if(ship?.trip){ship.plankWalk(dt,x,y);return}
  if(ship?.aboard){if(!ship.deckWalk?.(dt,x,y,time))ship.sail(dt,x,y,time);return}
+ if(ship?.stepOn?.(x,y))return;
  walking=true;dir=Math.atan2(y,x);dirty=true;
  const foot=ship?Play.land():islandAt(player.x,player.y),pace=Play.on?Play.pace(foot,Math.min(1,Math.hypot(x,y)),dt):1;
  const ox=player.x,oy=player.y;
@@ -535,7 +539,7 @@ function scene(){
 }
 $('operate').onclick=()=>{if(vista?.action)vista.operate()};
 function hud(x,y,land){
- sailControl.hidden=!!land||!Play.ship.aboard||!!Play.ship.trip;
+ sailControl.hidden=!!land||!Play.ship.aboard||!!Play.ship.trip||!!Play.ship.moor;
  if(!sailControl.hidden)paintSail();
  $('jump').hidden=!touchGame||!land||!!Play.cave?.ownShip;
  if(!land)jumpTime=0;
@@ -543,7 +547,7 @@ function hud(x,y,land){
  const sight=land?.sites.find(s=>Math.hypot(x-land.x-s.x,y-land.y-s.z)<(s.kind==='capital'?290:s.kind==='port'?225:158));
  const belt=!land&&beltAt(y);
  $('location').classList.toggle('still',!!belt);
- const name=Play.cave?.plan?.visitor?Play.cave.name:Play.cave?.plan?.boarding?Play.cave.name:Play.cave?.ownShip?Play.cave.name:Play.ship?.deck?'Your ship':land?land.name:belt?belt.name:'Open water',region=Play.cave?.plan?.visitorHold?'Visiting ship · Below deck':Play.cave?.plan?.visitor?'Visiting ship · On deck':Play.cave?.plan?.boarding?'Enemy ship · On deck':Play.cave?.ownShip?'Your ship · Below deck':Play.ship?.deck?.climb?'Climbing the mast':Play.ship?.deck?.level==='lookout'?'At the masthead':Play.ship?.deck?'On deck':belt?'Still waters · Sailing':(!atlas&&vista?.visitor)||(sight?sight.name:regionAt(x,y))+' · '+(land?'On foot':'Sailing');
+ const name=Play.cave?.plan?.visitor?Play.cave.name:Play.cave?.plan?.boarding?Play.cave.name:Play.cave?.ownShip?Play.cave.name:Play.ship?.deck||Play.ship?.trip?.walked?'Your ship':land?land.name:belt?belt.name:'Open water',region=Play.cave?.plan?.visitorHold?'Visiting ship · Below deck':Play.cave?.plan?.visitor?'Visiting ship · On deck':Play.cave?.plan?.boarding?'Enemy ship · On deck':Play.cave?.ownShip?'Your ship · Below deck':Play.ship?.trip?.walked?'On the plank':Play.ship?.deck?.climb?'Climbing the mast':Play.ship?.deck?.level==='lookout'?'At the masthead':Play.ship?.deck?'On deck':belt?'Still waters · Sailing':(!atlas&&vista?.visitor)||(sight?sight.name:regionAt(x,y))+' · '+(land?'On foot':'Sailing');
  if(vista&&!atlas){
   const button=$('operate');
   if(button.hidden===!!vista.action)button.hidden=!vista.action;

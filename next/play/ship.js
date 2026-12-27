@@ -54,7 +54,7 @@
   const b=P.footAt(player.x,player.y);
   if(b){
    if(b!==S.island||S.aboard||!S.gangway){
-    P.helm?.release();S.deck=null;P.save.ownDeck=null;S.aboard=false;S.speed=S.heel=0;S.gangway=null;S.island=berth(b)?b:null
+    P.helm?.release();S.deck=null;S.moor=null;P.save.ownDeck=null;S.aboard=false;S.speed=S.heel=0;S.gangway=null;S.island=berth(b)?b:null
    }
   }else{
    if(!S.aboard){S.aboard=true;S.course=dir;S.speed=S.heel=0;S.restoreDeck?.();P.helm?.atWheel()}
@@ -81,6 +81,44 @@
    if(P.on)P.keep();else save()
   }
  };
+ // ---- Walking aboard. The plank is a way like any other: the stick carries you along it, and back again if you change your mind.
+ const unit=(a,b)=>{const l=dist(a,b)||1;return {x:(b.x-a.x)/l,y:(b.y-a.y)/l,l}};
+ S.stepOn=(x,y)=>{
+  const g=S.gangway;if(!P.on||S.aboard||S.trip||!g||P.vault||jumpTime||P.dodge||dist(player,g)>4.4||!pirateDeckLayout)return false;
+  const u=unit(g,S);if((x*u.x+y*u.y)/(Math.hypot(x,y)||1)<.8)return false;
+  P.helm?.release();S.deck=null;P.near=null;S.speed=S.heel=0;
+  S.trip={walked:true,up:true,start:{...g},end:{x:S.x,y:S.y},t:.004,flip:!!P.rule?.flip,off:{x:player.x-g.x,y:player.y-g.y}};P.sound('tap');return true
+ };
+ S.plankWalk=(dt,x,y)=>{
+  const c=S.trip,u=unit(c.start,c.end),along=clamp(x*u.x+y*u.y,-1,1);
+  c.t=clamp(c.t+along*dt*16/Math.max(12,u.l-17),0,1);
+  walking=Math.abs(along)>.08;if(walking){dir=Math.atan2(u.y,u.x)+(along<0?Math.PI:0);gait+=dt*9*Math.abs(along)}
+  const k=Math.max(0,1-c.t*7);player.x=c.start.x+(c.end.x-c.start.x)*c.t+c.off.x*k;player.y=c.start.y+(c.end.y-c.start.y)*c.t+c.off.y*k;dirty=true;
+  if(c.t>=1){// On her deck, behind the wheel. She stays where she lies until somebody takes it.
+   S.trip=null;S.aboard=true;player.x=c.end.x;player.y=c.end.y;S.moor={g:c.start,x:S.x,y:S.y,course:S.course,t:1};S.boardDeck({x:0,z:-7.9});walking=false;P.keep()
+  }else if(c.t<=0&&along<0){S.trip=null;S.aboard=false;S.moor=null;S.deck=null;P.save.ownDeck=null;player.x=c.start.x+c.off.x;player.y=c.start.y+c.off.y;S.gangway={...c.start};S.island=at(player);walking=false;P.keep()}
+ };
+ // From the deck back on to the plank.
+ S.stepOff=(x,y)=>{
+  const m=S.moor;if(!m||m.t<1||S.trip)return false;const u=unit(m.g,m);if((x*u.x+y*u.y)/(Math.hypot(x,y)||1)>-.55)return false;
+  S.trip={walked:true,up:true,start:{...m.g},end:{x:S.x,y:S.y},t:.985,off:{x:0,y:0}};S.deck=null;P.near=null;P.sound('tap');return true
+ };
+ // She swings her stern to the shore by herself, and the plank goes out.
+ S.moorAt=g=>{
+  if(S.trip||S.moor)return false;const base=Math.atan2(S.y-g.y,S.x-g.x);let to=null;
+  for(let k=0;k<13&&!to;k++){const a=base+Math.ceil(k/2)*(k%2?1:-1)*Math.PI/13;for(const d of [25,30,36,43]){const h=point(g,a,d),bow=point(g,a,d+19);if(!P.footAt(h.x,h.y)&&!P.footAt(bow.x,bow.y)){to={...h,course:a};break}}}
+  to=to||{x:S.x,y:S.y,course:base};
+  let dry=false;for(let i=1;i<=12;i++)dry=dry||!!P.footAt(S.x+(to.x-S.x)*i/12,S.y+(to.y-S.y)*i/12);
+  S.speed=0;P.near=null;stop();S.gangway={...g};S.moor={g:{...g},...to,from:{x:S.x,y:S.y,course:S.course},t:dry?.999:0};
+  if(P.helm){P.helm.anchor=true;P.helm.pivot=0}S.boardDeck(pirateDeckLayout.WHEEL);P.sound('splash');if(!P.tale.current?.step?.sea)P.sea?.clear?.();
+  P.ui.note('She turns her stern to the shore. Walk down the plank.',3000);P.keep();return true
+ };
+ S.lie=dt=>{// Moored: no sailing, only the last of the swing.
+  const m=S.moor;if(!m)return false;S.speed=0;S.heel*=Math.exp(-4*dt);
+  if(m.t<1){m.t=Math.min(1,m.t+dt/1.7);const u=m.t*m.t*(3-2*m.t),f=m.from;player.x=S.x=f.x+(m.x-f.x)*u;player.y=S.y=f.y+(m.y-f.y)*u;S.course=f.course+P.turn(f.course,m.course)*u;dirty=true;if(m.t===1){S.course=m.course;P.keep()}}
+  return true
+ };
+ S.castOff=()=>{if(!S.moor)return;S.moor=null;S.gangway=null;P.helm?.release()};
  S.prompt=()=>{
   if(S.trip||P.vault||atlas||!vista||P.busy())return;
   if(P.cave){S.deckPrompt?.();return}
@@ -89,6 +127,10 @@
   if(!g||(!S.aboard&&dist(player,g)>15)){if(S.aboard&&P.on&&!(P.near?.d<0))P.near={label:'Leave the wheel',d:0,fn:S.leaveWheel};return}
   if(P.near?.d<0)return;
   const up=!S.aboard;
+  if(P.on&&S.moorAt&&globalThis.pirateDeckLayout){
+   if(up){if(!P.save.shown.plank){P.save.shown.plank=1;P.ui.note('Your ship. Walk straight up the plank.',3600)}return}
+   P.near={label:'Drop anchor',d:0,fn:()=>S.moorAt(g)};return
+  }
   P.near={label:up?'Climb aboard':'Drop anchor',d:0,fn:()=>climb(g,up)}
  };
  S.sail=(dt,x,y,time)=>{
@@ -148,7 +190,7 @@
  S.edge=()=>{
   if(S.warned)return;
   S.warned=true;
-  const note='Your ship waits at the shore. Find the striped hull to board.';
+  const note='Your ship waits at the shore. Walk up her plank to go aboard.';
   if(P.on)P.ui.note(note);else{$('tip').textContent=note;$('tip').hidden=false}
  };
 }

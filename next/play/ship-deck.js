@@ -7,6 +7,7 @@
  const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
  const worldPoint=()=>({x:player.x,y:player.y});
  const setDeck=(q,cruise=0)=>{S.deck={x:q.x,z:q.z,y:L.deckSurface(q.x,q.z),cruise,face:S.course};return S.deck};
+ S.boardDeck=q=>{setDeck(q);S.deck.face=S.course;dir=S.course;priorInput=null};
  S.leaveWheel=()=>{
   if(!P.on||!S.aboard||S.trip||P.cave||S.deck||P.busy())return false;
   setDeck(L.WHEEL,Math.min(1,S.speed/(202*Math.max(.55,P.helm?.trim||1))));
@@ -14,7 +15,8 @@
   P.keep();return true
  };
  S.takeWheel=()=>{
-  if(!S.deck||S.deck.level||S.deck.climb||distance(S.deck,L.WHEEL)>1.32||P.cave)return false;
+  if(!S.deck||S.deck.level||S.deck.climb||distance(S.deck,L.WHEEL)>1.32||P.cave||S.moor&&S.moor.t<1)return false;
+  S.castOff?.();
   S.deck=null;dir=S.course;walking=false;priorInput=null;P.helm?.atWheel();P.keep();return true
  };
  S.climbLookout=()=>{
@@ -27,7 +29,8 @@
  S.deckWalk=(dt,x,z,time)=>{
   const d=S.deck;if(!d)return false;
   const course=S.course,k=d.cruise;
-  S.sail(dt,Math.cos(course)*k,Math.sin(course)*k,time);
+  if(S.lie?.(dt)){if((x||z)&&!d.climb&&!d.level&&d.z<-7.45&&S.stepOff(x,z))return true}
+  else S.sail(dt,Math.cos(course)*k,Math.sin(course)*k,time);
   if(d.climb){
    const q=d.climb;q.t=Math.min(1,q.t+dt/4.6);const old=d.y;d.y=q.from+(q.to-q.from)*(q.t*q.t*(3-2*q.t));d.face=S.course;dir=d.face;
    gait+=Math.abs(d.y-old)*3.7;walking=true;dirty=true;
@@ -42,11 +45,12 @@
  };
  S.saveDeck=()=>{
   const d=S.deck;if(!d||!S.aboard||S.trip||P.boarded||P.falling)return null;
-  const level=d.climb?(d.climb.up?null:'lookout'):d.level;return {...worldPoint(),u:d.x,v:d.z,course:S.course,anchor:!!P.helm?.anchor,below:!!P.cave?.ownShip,level};
+  const level=d.climb?(d.climb.up?null:'lookout'):d.level;return {...worldPoint(),u:d.x,v:d.z,course:S.course,anchor:!!P.helm?.anchor,below:!!P.cave?.ownShip,level,moor:S.moor?{x:S.moor.g.x,y:S.moor.g.y}:null};
  };
  S.restoreDeck=()=>{
   const r=P.save.ownDeck;if(!P.on||!r||!Number.isFinite(r.course)||Math.hypot(r.x-player.x,r.y-player.y)>2||(r.level==='lookout'?L.lookoutSurface(r.u,r.v):L.deckSurface(r.u,r.v))==null)return;
   S.course=r.course;if(P.helm)P.helm.anchor=!!r.anchor;
+  if(r.moor&&islandAt(r.moor.x,r.moor.y)){S.gangway={...r.moor};S.moor={g:{...r.moor},x:player.x,y:player.y,course:r.course,t:1};S.x=player.x;S.y=player.y}
   setDeck({x:r.u,z:r.v});if(r.level==='lookout'){S.deck.level='lookout';S.deck.y=L.LOOKOUT.y}dir=S.deck.face;walkReset();
   // Reload at the hatch, not in an unloaded interior; the ship and route
   // remain at their saved coordinates, the inside can be entered again.

@@ -98,7 +98,7 @@ P.pace=(foot,length,dt=0)=>{
  }else{v=(1+.13*P.save.gear.sail)*(P.has('sol')?1.05:1)*(P.seaSpeed??1)}
  return v
 };
-P.steer=v=>{P.effort=Math.min(1,Math.hypot(v[0],v[1]))*(held.has('shift')?.5:1);if(held.has('shift'))v=[v[0]*.5,v[1]*.5];if(P.rule?.flip)return[-v[0],-v[1]];return v};
+P.steer=v=>{P.effort=Math.min(1,Math.hypot(v[0],v[1]))*(held.has('shift')?.5:1);if(held.has('shift'))v=[v[0]*.5,v[1]*.5];if(P.rule?.flip&&!P.ship?.aboard)return[-v[0],-v[1]];return v};
 P.walkBelow=(vx,vz,dt)=>{const c=P.cave;if(!c.solid(c.x+vx*dt,c.z))c.x+=vx*dt;if(!c.solid(c.x,c.z+vz*dt))c.z+=vz*dt};
 // Light islands and the Gull Knot lift you well above a common jump, but never over the roofs.
 P.jumpScale=()=>Math.min(1.9,(1+.55*(P.rule?.light||0))*(P.worn('gull')?1.45:1));
@@ -134,7 +134,7 @@ P.shore=b=>{
  return {x:b.x,y:landing(b)}
 };
 P.ashore=b=>{
- if(P.ship){P.ship.trip=null;P.ship.deck=null;P.save.ownDeck=null;P.ship.island=null}
+ if(P.ship){P.ship.trip=null;P.ship.deck=null;P.ship.moor=null;P.save.ownDeck=null;P.ship.island=null}
  const q=P.shore(b);player.x=q.x;player.y=q.y;
  vista?.landAt(player);yaw=b.port?.sign===-1?Math.PI:0;pitch=.185;dir=yaw-Math.PI/2;P.goalAge=0
 };
