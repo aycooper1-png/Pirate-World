@@ -1815,7 +1815,11 @@ window.makeVista=function(canvas){
   hero.group.visible=!!land&&!eyes;boat.visible=!land&&!eyes;
   const lift=land&&typeof jumpHeight==='function'?jumpHeight():0;
   hero.group.position.set(x,y+lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.set(0,lastAngle,0);
-  for(let j=0;j<2;j++){const f=walking?sin(gait+j*PI):0;hero.legs[j].rotation.x=f*.69+lift*(j?.15:-.2);hero.arms[j].rotation.x=-f*.52-lift*.26}
+  for(let j=0;j<2;j++){const f=walking?sin(gait+j*PI):0,air=min(lift,3.4);hero.legs[j].rotation.x=f*.69+air*(j?.15:-.2);hero.arms[j].rotation.x=-f*.52-air*.26}
+  if(play&&Play.ride?.hang&&hero.group.userData.bones){// both hands on the bar overhead, legs trailing
+   const o=hero.group.userData.bones;for(const k of ['-','+']){o['upper'+k]?.rotation.set(-2.95,0,k==='+'?-.16:.16);o['forearm'+k]?.rotation.set(-.12,0,0)}
+   hero.group.rotation.set(.3,lastAngle,-(Play.ride.side||0)*.011,'YXZ')
+  }else hero.group.rotation.order='XYZ';
   const heave=sin(x*.086+z*.044+t*1.45)+.57*cos(x*.14-z*.094-t*1.93);
   boat.position.set(x,.16+heave*(.26+.23*wet),z);boat.rotation.set(.03*sin(t),lastAngle,.055*sin(1.5*t),'YXZ');
   let onDeck=0;
@@ -1866,7 +1870,7 @@ window.makeVista=function(canvas){
     }else{hero.group.position.copy(helmPos);hero.group.quaternion.copy(boat.quaternion);holdWheel()}
    }
   }
-  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?max(12,20.5/zoom):42/zoom,dy=land?5.5+lift*(eyes?1:.32):9;
+  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?max(12,20.5/zoom):42/zoom,dy=land?5.5+lift*(eyes||play&&Play.ride?1:.32):9;
   wake.visible=walking&&(!land||!!wading);
   if(wake.visible){
    wake.material.size=wading?.16:.56;wake.material.opacity=wading?.58:.82;
