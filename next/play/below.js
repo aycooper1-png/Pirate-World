@@ -18,10 +18,13 @@ P.dig=(seed,size=3,theme)=>{
  return {map:g.map(l=>l.join('')),rooms}
 };
 P.enterCave=(b,o)=>{
- const {map,rooms}=P.dig(b.name+(o.seed||''),o.size||3),solid=(x,z)=>{for(const [u,v] of [[1.6,0],[-1.6,0],[0,1.6],[0,-1.6]]){const c=map[Math.round((z+v)/cell)]?.[Math.round((x+u)/cell)];if(c==null||c==='#')return true}return false};
- vista.stage.enter(map,o.theme||'cave',cell);
- P.cave={b,x:rooms[0].x,z:rooms[0].z,rooms,solid,dark:o.dark,name:o.name,from:{x:player.x,y:player.y}};
- yaw=0;pitch=.45;dir=-Math.PI/2;P.ui.meter(null);P.ui.tone(o.tone||'',o.dark?(P.worn('lantern')?.25:.75):.25);P.ui.title(b.name,o.name||'Below')
+ const plan=o.plan,{map,rooms}=plan||P.dig(b.name+(o.seed||''),o.size||3),unit=plan?.cell||cell,r=plan?.radius||1.6,solid=(x,z)=>{
+  for(const [u,v] of [[r,0],[-r,0],[0,r],[0,-r]]){const c=map[Math.round((z+v)/unit)]?.[Math.round((x+u)/unit)];if(c==null||c==='#')return true}
+  return !!plan?.fixtures?.some(f=>Math.abs(x-f.x)<f.w/2+r&&Math.abs(z-f.z)<f.d/2+r)
+ };
+ vista.stage.enter(map,o.theme||'cave',unit,plan);
+ P.cave={b,x:rooms[0].x,z:rooms[0].z,rooms,solid,dark:o.dark,name:o.name,from:{x:player.x,y:player.y},ownShip:!!o.ownShip,plan};
+ yaw=0;pitch=.45;dir=-Math.PI/2;P.ui.meter(null);P.ui.tone(o.tone||'',plan?.boarding?.18:o.dark?(P.worn('lantern')?.25:.75):.25);P.ui.title(plan?.boarding?'Across the hooks':b.name,o.name||'Below')
 };
 P.leaveCave=()=>{if(!P.cave)return;const c=P.cave;P.cave=null;vista.stage.leave();player.x=c.from.x;player.y=c.from.y;P.foes=[];P.shots=[];const r=P.rule;P.ui.tone(r?.tone||'',r?.dark?(P.worn('lantern')?r.dark*.35:r.dark):0)};
 // 'a','b','c'… the rooms from near to far; 'end' the farthest.

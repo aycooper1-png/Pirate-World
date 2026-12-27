@@ -2,7 +2,7 @@
 // 036: a short committed dodge, not a sprint. State is transient and never saved.
 {
 const P=Play, duration=.44, distance=16, rest=.28;
-P.rollReady=()=>!!((P.on||P.roam)&&P.land()&&!P.busy()&&!P.vault&&!P.ride&&!P.ship?.trip&&!P.ship?.aboard&&!atlas&&!book.open&&!jumpTime&&!P.dodge&&!(P.rollRest>0)&&(P.wait<=0||P.swing>=.65));
+P.rollReady=()=>!!((P.on||P.roam)&&P.land()&&!P.busy()&&!P.vault&&!P.ride&&!P.ship?.trip&&(!P.ship?.aboard||!!P.cave?.plan?.boarding)&&!atlas&&!book.open&&!jumpTime&&!P.dodge&&!(P.rollRest>0)&&(P.wait<=0||P.swing>=.65));
 P.rollStart=()=>{
  if(!P.rollReady())return false;
  P.cutlassCancel?.();
@@ -42,7 +42,7 @@ const track=u=>u*u*(3-2*u);
 P.rollAdvance=dt=>{
  P.rollRest=Math.max(0,(P.rollRest||0)-dt);
  const r=P.dodge;if(!r)return false;
- if(P.busy()||atlas||book.open||P.cave!==r.cave||P.land()!==r.b||P.ship?.trip||P.ship?.aboard||P.vault||P.ride){P.rollCancel();return false}
+ if(P.busy()||atlas||book.open||P.cave!==r.cave||P.land()!==r.b||P.ship?.trip||P.ship?.aboard&&!P.cave?.plan?.boarding||P.vault||P.ride){P.rollCancel();return false}
  r.t=Math.min(duration,r.t+dt);
  const target=distance*track(r.t/duration);
  if(!r.blocked)path(r,target-r.d);

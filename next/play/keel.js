@@ -34,7 +34,8 @@ const block=P.cutlassBlock;if(block)P.cutlassBlock=(n,from,air)=>{
  const before=P.cutlassBalance,guarding=P.cutlassGuard?.(),y=block(n,from,air);
  if(y){K.grow('hold',1);return y}
  // The guard gave way. Whoever has keel doesn't.
- const d=K.depth('hold');if(guarding&&d&&foot()&&!walking&&P.time-held>[0,14,9,6][d]&&(from||d>1)){
+ // Only a guard that really broke counts: a blow from behind, or one that can't be blocked, hurts as ever.
+ const d=K.depth('hold');if(guarding&&!P.cutlassGuard?.()&&from&&!air&&d&&foot()&&!walking&&P.time-held>[0,14,9,6][d]){
   held=P.time;P.cutlassBalance=Math.max(6,before*.3);P.cutlassBalanceUntil=P.time+1.2;const m=P.me(),y0=P.ground(m.x,m.z);quake={x:m.x,z:m.z,t:P.time,r:12+5*d};
   P.sound('crack');P.sound('breaker');P.shake=1+.3*d;vista.stage.burst(m.x,y0+.6,m.z,26,'#cbb9a0',13,8,.9);
   for(const f of P.foes)if(P.far(f.x,f.z)<quake.r&&!f.boss){f.state='rest';f.wind=0;f.t=Math.max(f.t||0,.9+.3*d);f.open=Math.max(f.open||0,.6)}
@@ -47,16 +48,16 @@ const hurt=P.hurt;P.hurt=(n,why,o={})=>{
  const near=P.save.hp<=1.5,y=hurt(n,why,o);if(y&&near&&P.save.hp>0)K.grow('hold',2,20);return y
 };
 // ---- Carrying
-let caught=-1e9;
 const fall=P.fall;P.fall=why=>{
  const d=K.depth('carry'),crew=P.save.crew||[];
- if(!P.roam&&!P.falling&&d&&crew.length&&P.time-caught>[0,600,360,200][d]){
-  caught=P.time;const who=P.crew[P.pick(crew)];P.save.hp=Math.min(P.hearts(),d);P.safe=3;P.sound('win');P.ui.flash('#fff0c0',.5);P.ui.stats();const m=P.me();vista.stage.burst(m.x,P.ground(m.x,m.z)+3,m.z,30,'#ffe6a8',8,9,1);
+ if(!P.roam&&!P.falling&&d&&crew.length&&P.save.secs-(P.save.caughtAt??-1e9)>[0,600,360,200][d]){
+  P.save.caughtAt=P.save.secs;// kept: opening the game again doesn't bring them back sooner
+  const who=P.crew[P.pick(crew)];P.save.hp=Math.min(P.hearts(),d);P.safe=3;P.sound('win');P.ui.flash('#fff0c0',.5);P.ui.stats();const m=P.me();vista.stage.burst(m.x,P.ground(m.x,m.z)+3,m.z,30,'#ffe6a8',8,9,1);
   for(const f of P.foes)if(!f.boss&&P.far(f.x,f.z)<20){f.state='rest';f.wind=0;f.t=1.4}
   P.ui.note(P.short(who.name)+': “Up. *Up.* Not today.”',2600);P.keep();return}
  const y=fall(why);if(!P.roam)K.grow('let',4,30);return y
 };
-const deed=P.deed;P.deed=(what,o)=>{deed?.(what,o);if(what==='tale'){K.grow('carry',3,1);if(P.save.tales[o.name]?.choice==='loose')K.grow('let',2,1)}if(what==='beat'&&o.boss)K.grow('press',3,1)};
+const deed=P.deed;P.deed=(what,o)=>{deed?.(what,o);if(what==='tale'){if(P.save.crew?.length)K.grow('carry',3,1);if(P.save.tales[o.name]?.choice==='loose')K.grow('let',2,1)}if(what==='beat'&&o.boss)K.grow('press',3,1)};
 // ---- Pressing: guard, and don't move
 let still=0,ring=null,rested=0;
 K.reason=f=>{// who has none to stay? People who have seen one of theirs go down, or are hurt; animals that aren't cornered

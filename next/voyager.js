@@ -351,6 +351,11 @@ export function ship(Batch,T,own=false){
   B.part('cylinder',sun,s*2.65,7.58,-8.53,.48,.67,.48);
   B.part('cone',blue,s*2.65,8.24,-8.53,.59,.64,.59)
  }
+ // Port cargo hatch on the main deck; its brass pull matches the real entry.
+ B.part('box','#825437',-1.55,2.075,2.7,1.73,.18,1.65);
+ for(let j=0;j<4;j++)B.part('box','#bc8552',-2.16+j*.40,2.18,2.7,.36,.055,1.51);
+ B.part('box',gold,-1.55,2.30,3.22,.55,.13,.14);
+ B.part('box',blue,-1.55,2.28,2.12,1.60,.10,.12);
  // Steps from the main deck to the helm and a stern safety rail.
  for(let j=0;j<8;j++){
   B.part('box',oak,1.28,2.21+j*.44,-1.25-j*.35,1.45,.24,.43);
@@ -445,7 +450,22 @@ export function ship(Batch,T,own=false){
   for(let i=0;i<3;i++)B.tri([s*.41,5.5,10.31],[s*(2.94-i*.54),7.3-.47*i,8.56-i*.44],[s*.48,4.79,10.45-i*.4],i%2?gold:sun)
  }
  // Rigging, mainmast and curved canvas. The emblem conforms to its belly.
- B.part('cylinder',leather,0,9.62,0,.25,16.8,.25);
+ B.part('cylinder',leather,0,own?11.12:9.62,0,.25,own?19.8:16.8,.25);
+ if(own){
+  // Aft-face rung ladder plus a proper open crows' nest above the turning yard.
+  for(const x of [-.44,.44])B.bar('#b89162',[x,1.96,-.49],[x,16.72,-.49],.069);
+  for(let j=0;j<30;j++){const y=2.2+j*.49;B.bar('#b78b52',[-.47,y,-.53],[.47,y,-.53],.071)}
+  const rad=(a,r,y)=>[r*cos(a),y,r*sin(a)];
+  for(let j=0;j<16;j++){
+   const a=j*tau/16,b=(j+1)*tau/16;
+   quad(B,rad(a,.28,16.62),rad(a,1.76,16.62),rad(b,1.76,16.62),rad(b,.28,16.62),j%2?'#bd8048':'#c99354');
+   quad(B,rad(a,1.76,16.36),rad(a,1.76,16.62),rad(b,1.76,16.62),rad(b,1.76,16.36),blue);
+   // Ladder opening faces aft at the platform's rim.
+   if(j===11||j===12)continue;
+   B.bar(gold,rad(a,1.73,17.63),rad(b,1.73,17.63),.09);
+   B.bar(blue,rad(a,1.73,16.62),rad(a,1.73,17.63),.065)
+  }
+ }
  rig.bar(oak,[-5.24,14.41,0],[5.24,14.41,0],.22);
  for(const s of [-1,1]){
   B.bar('#ac8155',[s*3.28,2.17,-4.56],[0,16.57,0],.087);
@@ -483,12 +503,12 @@ export function ship(Batch,T,own=false){
    rig.tri(p(.5*l+.395,s*.245),p(.5*l+.395,0),p(l,0),c)
   }
  }
- B.part('ball',gold,0,17.98,0,.34,.34,.34);
+ B.part('ball',gold,0,own?20.99:17.98,0,.34,.34,.34);
  group.add(B.finish());
  const flag=new Batch();
  for(let i=0;i<10;i++){
   const a=i/10,b=a+.1;
-  const at=(u,s)=>[-6*u,16.63+s*(.95-.32*u)+.16*sin(5*u),0];
+  const at=(u,s)=>[-6*u,(own?19.63:16.63)+s*(.95-.32*u)+.16*sin(5*u),0];
   quad(flag,at(a,-1),at(b,-1),at(b,1),at(a,1),i===2?gold:silk)
  }
  const pennant=flutter(group,flag,true);

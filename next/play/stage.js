@@ -12,6 +12,13 @@ const {sin,cos,PI,abs,max,min,hypot}=Math,tau=PI*2;
 
 // ---- Props. One line each: shape colour x y z w h d [turn]; T is the tint, U the second.
 const props={
+ deckmast:'cylinder #795139 0 5.9 0 .72 11.8 .72;cylinder #cfad79 0 1 0 .9 2 .9;cylinder #976b45 0 10 0 .27 10 .27 1.57;box T 0 9.75 0 10.3 .55 .85;box #a78862 0 9.8 0 10.9 .20 .25;cylinder #ccae7b 0 11.6 0 .88 .45 .88;box #456681 .95 12.25 0 1.65 .9 .09;box #edf0e4 .88 12.25 .06 1.0 .22 .05',
+ deckwheel:'cylinder #8c5835 0 1.55 0 .27 3.1 .27;cylinder #b1814c 0 2.6 -.08 1.07 .27 1.07 1.57;ball T 0 2.6 .13 .39 .39 .39;box #65412a 0 2.6 .15 .23 2.15 .16;box #65412a 0 2.6 .15 2.15 .23 .16',
+ deckcannon:'box #77523c 0 .43 0 1.65 .85 2.8;cylinder #4e3a2d -.82 .49 -.85 .43 .18 .43 1.57;cylinder #4e3a2d .82 .49 -.85 .43 .18 .43 1.57;cylinder #4e3a2d -.82 .49 .85 .43 .18 .43 1.57;cylinder #4e3a2d .82 .49 .85 .43 .18 .43 1.57;cylinder #343b43 0 1.17 .2 .54 3.4 .54 1.57;cylinder T 0 1.17 1.76 .65 .2 .65 1.57;cylinder #1d242d 0 1.17 1.9 .39 .08 .39 1.57',
+ deckbarrels:'cylinder T -.65 .95 0 .7 1.9 .7;cylinder #46444a -.65 .46 0 .72 .14 .72;cylinder #46444a -.65 1.45 0 .72 .14 .72;cylinder T .72 1.15 0 .78 2.3 .78;cylinder #46444a .72 .50 0 .8 .15 .8;cylinder #46444a .72 1.8 0 .8 .15 .8;box #bb945d 0 2.34 0 .6 .11 .20',
+ shipbunk:'box #5f402b 0 .48 0 2.25 .95 4.9;box #ddc8a7 0 1.08 0 2.05 .36 4.6;box T 0 1.32 .56 2.06 .27 3.36;box #f4e9cf 0 1.38 -1.55 1.8 .36 .85;box #94683f 0 1.15 -2.38 2.31 1.55 .16;box #94683f 0 .83 2.38 2.31 .95 .16',
+ shipdesk:'box #8a5630 0 1.50 0 2.1 .20 1.6;box #8a5630 -.86 .68 -.62 .19 1.4 .19;box #8a5630 .86 .68 -.62 .19 1.4 .19;box #8a5630 -.86 .68 .62 .19 1.4 .19;box #8a5630 .86 .68 .62 .19 1.4 .19;box #eed6a0 0 1.64 0 1.2 .045 .95;box #704023 .74 1.73 -.36 .3 .14 .42',
+
  chest:'box #7a3f22 0 .8 0 1.7 1.2 1.1;box #a35a2c 0 1.65 0 1.8 .5 1.2;box #ffc64f 0 1.2 .6 1.9 .22 .1;box #ffc64f 0 1.25 .66 .4 .6 .1;box #ffc64f -.7 1.2 0 .16 1.5 1.24;box #ffc64f .7 1.2 0 .16 1.5 1.24',
  crate:'box #a9713f 0 .9 0 1.8 1.8 1.8;box #6f4426 0 1.75 0 1.95 .2 1.95;box #6f4426 0 .1 0 1.95 .2 1.95;box #6f4426 .85 .9 .92 .2 1.8 .1;box #6f4426 -.85 .9 .92 .2 1.8 .1',
  barrel:'cylinder #9a5a2e 0 1.1 0 .85 2.1 .85;cylinder #333c4c 0 1.7 0 .9 .18 .9;cylinder #333c4c 0 .5 0 .9 .18 .9;cylinder T 0 2.17 0 .7 .1 .7',
@@ -352,7 +359,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   reef:[['shell','#ffb8a0','#fff',1.4],['shard','#ff8aa0','#ffc0c8',.7],['shard','#5fd8c8','#b0fff0',.7],['anchor','#4a6a78','',.8],['chest'],['jar','#6fa8a0','#d8c8a0']],
   slack:[['boat','#8d949c','',.7],['clock','','',.9],['chest'],['sign'],['cage','','',.7],['grave','#aab2ba']],dream:[['mushroom','#ff8ac4','#fff',1.6],['clock','','',1.1],['egg','#c0f0ff','#ff9ad0',1.4],['flower','#ffd0f0','#ffe98a',1.6],['mirror','#ffc0f5','',.9]]
  };
- function enter(map,theme,cell){
+ function enter(map,theme,cell,plan){
   leave();
   const [wall,wall2,floor,lampc]=looks[theme]||looks.cave,B=new Batch(),g=new T.Group();
   const solid=(i,j)=>(map[j]?.[i]??'#')==='#';
@@ -361,32 +368,63 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    if(solid(i,j)){
     let near=false;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(!solid(i+a,j+b))near=true;
     if(!near)continue;
-    const h=(theme==='hold'||theme==='library'||theme==='temple'?7:6+2.6*abs(sin(i*3.1+j*5.7)));
-    B.part('box',(i+j)%2?wall:wall2,x,h/2,z,cell,h,cell);
+    const h=plan?.cutaway?1.05:(theme==='hold'||theme==='library'||theme==='temple'?7:6+2.6*abs(sin(i*3.1+j*5.7)));
+    if(plan?.cutaway){
+     // A deliberately open scale-model cutaway: low timber sill, panelled
+     // bulkheads and cap rails preserve room boundaries without hiding actors.
+     for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]])if(!solid(i+u,j+v)){
+      const wx=x+u*(cell*.5-.16),wz=z+v*(cell*.5-.16),w=u?.32:cell+.06,d=v?.32:cell+.06;
+      B.part('box',plan.boarding?'#394d60':'#724727',wx,h/2,wz,w,h,d);
+      if(plan.boarding)B.part('box','#b29a68',wx,-1.05,wz,w+.16,1.9,d+.16);
+      B.part('box','#ae814f',wx,h,wz,w+.10,.16,d+.10);
+      B.part('box','#986744',wx+u*.17,.48,wz+v*.17,u?.08:cell-.25,.68,v?.08:cell-.25);
+      for(const k of [-1,1])B.part('box','#52331f',wx+u*.20+v*k*cell*.38,.54,wz+v*.20+u*k*cell*.38,.14,1,.14)
+     }
+    }else B.part('box',(i+j)%2?wall:wall2,x,h/2,z,cell,h,cell);
     if(theme!=='hold'&&theme!=='library'&&theme!=='temple')B.part('cliff',(i*3+j)%2?wall2:wall,x,h*.45,z,cell*.68,h*.95,cell*.68,i+j);
     if(theme==='library')for(let k=0;k<3;k++)B.part('box',['#b0413e','#3d6d8c','#d9a441','#4f8a5c'][abs(i+j+k)%4],x,1.4+k*2.1,z,cell*1.02,1.5,cell*1.02)
    }else{
     // A floor of slabs or planks, each a shade off its neighbour.
     const shade=(c,k)=>'#'+new T.Color(c).multiplyScalar(k).getHexString(),r=(k)=>abs(sin(i*12.9+j*78.2+k*37.7)*43758.5)%1;
+    if(plan?.boarding)B.part('box','#344b5e',x,-1.35,z,cell,1.7,cell);
     if(theme==='hold')for(let k=0;k<5;k++)B.part('box',shade(floor,1.15+.35*r(k)),x+(k-2)*cell/5,-.5,z,cell/5-.14,1,cell);
     else for(let k=0;k<4;k++)B.part('box',shade(floor,1.12+.3*r(k)),x+(k%2-.5)*cell/2,-.5+.05*r(k+4),z+((k>>1)-.5)*cell/2,cell/2-.12,1,cell/2-.12);
     B.part('box',shade(floor,.6),x,-.62,z,cell,1,cell);
     // What has been left lying about, against the walls and out of the way.
     const set=decor[theme]||decor.cave;
-    for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]])if(solid(i+u,j+v)&&r(u*3+v*7+9)<.5&&map[j][i]!=='*'){
+    for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]])if(!plan&&solid(i+u,j+v)&&r(u*3+v*7+9)<.5&&map[j][i]!=='*'){
      const o=set[Math.floor(r(u+v*5+2)*set.length)],p=buildProp(o[0],o[1]||undefined,o[2]||undefined).group,q=r(u-v+5)-.5;p.position.set(x+u*4.6+v*q*6,0,z+v*4.6+u*q*6);p.rotation.y=Math.atan2(-u,-v)+q;p.scale.setScalar((o[3]||1)*(1.2+.6*r(u+11)));g.add(p)
     }
    }
   }
   g.add(B.finish());
+  let water=null;
+  if(plan?.boarding){
+   // Flat nautical arena: the actual deck is at y=0 above a moving sea surface.
+   // The local ocean is never used for island navigation or combat physics.
+   const geo=new T.PlaneGeometry(260,300,48,56);geo.rotateX(-PI/2);
+   const mat=new T.ShaderMaterial({uniforms:{clock:{value:0}},vertexShader:`
+    varying vec2 local;uniform float clock;
+    void main(){local=position.xz;vec3 q=position;q.y+=.18*sin(q.x*.28+q.z*.12+clock*1.7)+.12*cos(q.z*.34-clock*1.2);gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}`,
+    fragmentShader:`
+    varying vec2 local;uniform float clock;
+    void main(){float w=sin(local.x*.35+local.y*.17+clock*1.45)+.21*sin(local.x*.32-local.y*.12+clock*.8);float foam=smoothstep(1.08,1.20,w);vec3 c=mix(vec3(.045,.15,.24),vec3(.11,.31,.41),.5+.34*w);gl_FragColor=vec4(mix(c,vec3(.52,.73,.77),foam*.68),1.);}`});
+   water=new T.Mesh(geo,mat);water.position.set(plan.exit.x,-2.12,map.length*cell*.5);g.add(water);
+  }
   const lamps=[];
   for(let j=0;j<map.length;j++)for(let i=0;i<map[0].length;i++)if(map[j][i]==='*'){
    const o=buildProp('lamp',lampc).group;o.position.set(i*cell,0,j*cell);g.add(o);
    if(lamps.length<5){const l=new T.PointLight(lampc,420,70,1.6);l.position.set(i*cell,5.6,j*cell);g.add(l);lamps.push(l)}
   }
+  if(plan){
+   for(const f of plan.fixtures||[]){const q=buildProp(f.kind,f.tint).group;q.position.set(f.x,0,f.z);q.rotation.y=f.rot||0;g.add(q)}
+   for(const f of plan.lamps||[]){const o=buildProp('lamp',lampc).group;o.position.set(f.x,0,f.z);g.add(o);const l=new T.PointLight(lampc,95,22,1.7);l.position.set(f.x,4.6,f.z);g.add(l);lamps.push(l)}
+   // Brass compass medallion marks the exit in the captain's cabin.
+   if(!plan.boarding){const m=new T.Mesh(new T.RingGeometry(1.15,1.45,24),new T.MeshBasicMaterial({color:0xe9be68,side:T.DoubleSide}));m.rotation.x=-PI/2;m.position.set(plan.exit.x,.045,plan.exit.z);g.add(m)}
+  }
   scene.add(g);
-  below={g,lamps,theme,color:new T.Color(looks[theme]?.[2]||'#22222c').multiplyScalar(.35),lampc}
+  below={g,lamps,theme,water,color:new T.Color(plan?.boarding?'#18384b':looks[theme]?.[2]||'#22222c').multiplyScalar(plan?.boarding?1:.35),lampc}
  }
- function leave(){if(!below)return;scene.remove(below.g);below.g.traverse(m=>{if(m.isMesh)m.geometry.dispose()});below=null}
+ function leave(){if(!below)return;scene.remove(below.g);below.g.traverse(m=>{if(m.isMesh)m.geometry.dispose();if(m===below?.water)m.material.dispose()});below=null}
  return {sync,tick,burst,slash,sword,bladeEcho,enter,leave,height,get below(){return below},group,points:pm,kinds}
 }

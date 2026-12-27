@@ -1,3 +1,5 @@
+import * as deckLayout from './play/ship-deck-layout.js';
+globalThis.pirateDeckLayout=deckLayout;
 import {knockseed,KNOCKSEED} from './play/knockseed.js';
 import {knockseedImpact} from './play/knockseed-fx.js';
 import {addCrownbackHybrid,makeCrownback,poseCrownback,hybridMotion,crownbackImpact} from './play/crownback-mesh.js';
@@ -1723,10 +1725,10 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
    resting=scene.children.filter(o=>o.visible&&!o.isLight&&o!==theater.group&&o!==theater.points&&o!==b.g&&o!==hero.group&&o!==light.target);
    for(const o of resting)o.visible=false
   }
-  scene.background=b.color;scene.fog.color.copy(b.color);scene.fog.density=.0085;
+  scene.background=b.color;scene.fog.color.copy(b.color);scene.fog.density=.0085;if(b.water)b.water.material.uniforms.clock.value=t;
   light.intensity=.35;light.color.copy(moonlight);light.position.set(x+40,90,z+60);light.target.position.set(x,0,z);
-  ambient.intensity=c.dark?.28:.85;ambient.color.set(b.lampc);
-  lantern.color.set(0xffd9a0);lantern.position.set(x,6.5,z);lantern.intensity=c.dark?70:120;
+  ambient.intensity=c.plan?.boarding?.95:c.ownShip?.85:c.dark?.28:.85;ambient.color.set(c.plan?.boarding?0xaacddd:c.ownShip?0xffe5d1:b.lampc);
+  lantern.color.set(0xffd9a0);lantern.position.set(x,6.5,z);lantern.intensity=c.ownShip?45:c.dark?70:120;
   rollPrepare();hero.group.userData.tick(t,walking,gait,groundSpeed);
   if(Play.cutlassPose?.()||Play.swing&&!(walking&&Play.swing>.6))lastAngle=Play.attackAngle;else if(walking||Play.facing>Play.time)lastAngle=PI/2-dir;
   const lift=jumpHeight();
@@ -1736,7 +1738,7 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   Play.pose(t,theater);
   if(Play.dodge){lastAngle=PI/2-Play.dodge.a;rollPose(hero.group,Play.dodge,x,0,z)}
   // From above and behind, over the tops of the walls: you see the room, not the stone.
-  const P=max(.74,min(1.3,pitch+.45)),dist=30/zoom;
+  const P=c.plan?.boarding?max(.88,min(1.34,pitch+.53)):c.ownShip?max(.94,min(1.3,pitch+.61)):max(.74,min(1.3,pitch+.45)),dist=(c.plan?.boarding?35:c.ownShip?27:30)/zoom;
   if(eyes){cam.position.set(x,5.5+lift,z);cam.lookAt(x+sin(yaw),5.5+lift+Math.tan(.28-pitch),z-cos(yaw))}
   else{cam.position.set(x-sin(yaw)*dist*cos(P),3+sin(P)*dist,z+cos(yaw)*dist*cos(P));cam.lookAt(x+sin(yaw)*3,2.5,z-cos(yaw)*3)}
   watch.value.y=-10000;focus.value.set(x,3,z);dusk.value=0;night.value=.4;wind.value=t;illustrate()
@@ -1764,22 +1766,25 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
  render.plankUp=()=>{const u=new T.Vector3(0,1,0).applyQuaternion(plank.quaternion),r=new T.Vector3(1,0,0).applyQuaternion(plank.quaternion);return {y:u.y,tilt:r.y}};
  render.sharpness=()=>[ratio,sharp];
  render.deckHeight=()=>hero.group.position.y;
+ render.deckLocal=()=>boat.worldToLocal(hero.group.getWorldPosition(new T.Vector3())).toArray();
  render.moor=(x,z)=>buoy.set(x,z);// for the test: the same water, counted from somewhere else
  // A sheet of moving water laid over the land: rows of [number, x, z, heading, half width, how full].
  const flowRows=40,flowCols=9,flowGeo=new T.BufferGeometry(),flowAt=new Map(),flowPos=new Float32Array(flowRows*flowCols*3),flowCol=new Float32Array(flowRows*flowCols*3);
  {const ix=[];for(let i=0;i<flowRows-1;i++)for(let j=0;j<flowCols-1;j++){const a=i*flowCols+j;ix.push(a,a+1,a+flowCols,a+1,a+flowCols+1,a+flowCols)}flowGeo.setIndex(ix);flowGeo.setAttribute('position',new T.BufferAttribute(flowPos,3));flowGeo.setAttribute('color',new T.BufferAttribute(flowCol,3))}
  const flowMesh=new T.Mesh(flowGeo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.9,emissive:0x0b3340,emissiveIntensity:.45}));flowMesh.frustumCulled=false;flowMesh.visible=false;scene.add(flowMesh);
  const flowDeep=new T.Color(),flowFoam=new T.Color('#f4feff'),flowMix=new T.Color();
- render.flow=(rows,t,color='#4fc3dc')=>{
+ render.flow=(rows,t,color='#4fc3dc',reflection=null)=>{
   flowMesh.visible=!!rows&&rows.length>1;if(!rows){flowAt.clear();return}
+  flowMesh.material.opacity=reflection?.opacity??.9;
   flowDeep.set(color).multiplyScalar(.62);const n=min(rows.length,flowRows);
   for(let i=0;i<n;i++){const [k,x,z,a,w,full]=rows[i],key=k%97;let h=flowAt.get(key);
-   if(!h||h.k!==k){h={k,y:[]};for(let j=0;j<flowCols;j++){const o=(j/(flowCols-1)*2-1)*24,X=x+cos(a)*o,Z=z-sin(a)*o;h.y.push(groundAt(islandAt(X,Z),X,Z))}
+   if(!reflection&&(!h||h.k!==k)){h={k,y:[]};for(let j=0;j<flowCols;j++){const o=(j/(flowCols-1)*2-1)*24,X=x+cos(a)*o,Z=z-sin(a)*o;h.y.push(groundAt(islandAt(X,Z),X,Z))}
     // Water lies level from bank to bank as far as the slope lets it.
     const top=max(...h.y);h.y=h.y.map(y=>max(y,top-3.5));flowAt.set(key,h)}
    for(let j=0;j<flowCols;j++){const e=j/(flowCols-1)*2-1,q=(i*flowCols+j)*3,side=abs(e);
     flowPos[q]=x+cos(a)*w*e;flowPos[q+2]=z-sin(a)*w*e;
-    flowPos[q+1]=h.y[j]+(1.5+.5*sin(k*.9-t*7+j)+.35*sin(j*2.3+t*3))*min(1,full*1.6)-(side>.99?1.6:0);
+    const wave=.5*sin(k*.9-t*7+j)+.35*sin(j*2.3+t*3);
+    flowPos[q+1]=reflection?reflection.level+.19*wave-(side>.99?.35:0):h.y[j]+(1.5+wave)*min(1,full*1.6)-(side>.99?1.6:0);
     const f=max(smooth((side-.7)/.25)*.9,smooth((sin(k*1.7-t*9+j*1.9+sin(j*5+k*.3))-.72)/.2)*.7,(1-full)*.8);
     flowMix.copy(flowDeep).lerp(flowFoam,f);flowCol[q]=flowMix.r;flowCol[q+1]=flowMix.g;flowCol[q+2]=flowMix.b}}
   flowGeo.setDrawRange(0,(n-1)*(flowCols-1)*6);flowGeo.attributes.position.needsUpdate=flowGeo.attributes.color.needsUpdate=true;flowGeo.computeVertexNormals()
@@ -1945,7 +1950,7 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   plank.visible=false;
   if(vessel&&(vessel.gangway||vessel.aboard)){
    const s=vessel;
-   boat.visible=(!eyes||!sailing)&&hypot(x-s.x,z-s.y)<1700;
+   boat.visible=(!eyes||!sailing||!!s.deck)&&hypot(x-s.x,z-s.y)<1700;
    boat.scale.setScalar(2.12);
    boat.position.set(s.x,.16+(sailing?heave:.6*swellAt(s.x,s.y,t)),s.y);
    boat.rotation.set((sailing?ride0.pitch:0)+.012*sin(t*.8),PI/2-s.course,(sailing?ride0.roll:0)+.014*sin(1.1*t)+s.heel,'YXZ');
@@ -1988,6 +1993,18 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
      if(f<.18)hero.group.position.lerpVectors(foot,pier,f/.18);
      else if(f<.85)hero.group.position.lerpVectors(pier,deck,(f-.18)/.67);
      else hero.group.position.lerpVectors(deck,helmPos,(f-.85)/.15)
+    }else if(s.deck){
+     boat.localToWorld(deck.set(s.deck.x,s.deck.y,s.deck.z));hero.group.position.copy(deck);hero.group.rotation.set(boat.rotation.x,PI/2-s.deck.face,boat.rotation.z,'YXZ');
+     if(s.deck.climb&&hero.group.userData.bones){
+      const bones=hero.group.userData.bones,phase=s.deck.y*7.4;
+      for(let j=0;j<2;j++){
+       const k=j?'+':'-',swing=sin(phase+j*PI);
+       bones['upper'+k]?.rotation.set(-2.25+.43*swing,0,j?-.20:.20);
+       bones['forearm'+k]?.rotation.set(-.58-.26*swing,0,0);
+       bones['thigh'+k]?.rotation.set(-.34-.29*swing,0,0);
+       bones['shin'+k]?.rotation.set(.58+.30*swing,0,0)
+      }
+     }
     }else{hero.group.position.copy(helmPos);hero.group.quaternion.copy(boat.quaternion);holdWheel()}
    }
   }
@@ -2001,7 +2018,7 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   if(form===2){hero.group.visible=false;bearModel.group.position.set(x,y,z);bearModel.group.rotation.set(0,lastAngle,0);poseCrownback(bearModel,B.action==='roar'?'roar':B.action==='swipe'?'swipe':walking?'walk':'idle',B.action?B.phase:B.gait)}
   if(form===1)hybridMotion(hero.group,walking&&groundSpeed>25,B.action?B.phase:B.gait,B.action);
   const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?form===2?max(50,min(100,(B.action==='roar'?76:64)/zoom)):max(12,(form===1?27:play&&Play.ride?30:20.5)/zoom):42/zoom,dy=land?(form===2?(eyes?17:13):form===1?7:5.5)+lift*(eyes||play&&(Play.ride||Play.knockPerch)?1:.32):9;
-  wake.visible=walking&&(!land||!!wading);
+  wake.visible=(walking||!!(vessel?.deck&&vessel.speed>1))&&(!land||!!wading);
   if(wake.visible){
    wake.material.size=wading?.16:.56;wake.material.opacity=wading?.58:.82;
    wake.scale.setScalar(wading?.22:1);wake.position.set(x,wading?.2:swelling?boat.position.y:0,z);wake.rotation.y=lastAngle;
@@ -2039,14 +2056,14 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
    else cam.lookAt(x,y+dy+(land?min(dist*.135,dist*.42-5.1):dist*.173),z)
   }
   if(onDeck){
-   const high=pitch+.26*onDeck,side=8*onDeck/zoom;
+   const high=pitch+(vessel?.deck?.x!=null?.38:.26)*onDeck,side=(vessel?.deck?.x!=null?3:8)*onDeck/zoom;
    const hx=hero.group.position.x,hz=hero.group.position.z,hy=hero.group.position.y+5.4;
    if(eyes){
     cam.position.set(hx,hy,hz);cam.lookAt(hx+sin(yaw),hy+Math.tan(.28-pitch),hz-cos(yaw))
    }else{
     cam.position.set(hx-sin(yaw)*dist*cos(high)+side*cos(yaw),hy+sin(high)*dist,hz+cos(yaw)*dist*cos(high)+side*sin(yaw));
     if(swelling)cam.position.y=max(cam.position.y,Play.sea.waveHeight(cam.position.x,cam.position.z,Play.time)+6);
-    cam.lookAt(hx+side*cos(yaw)+sin(yaw)*onDeck*17,hy+onDeck*1.5,hz+side*sin(yaw)-cos(yaw)*onDeck*17)
+    const ahead=vessel?.deck?.x!=null?7:17;cam.lookAt(hx+side*cos(yaw)+sin(yaw)*onDeck*ahead,hy+onDeck*1.5,hz+side*sin(yaw)-cos(yaw)*onDeck*ahead)
    }
   }
   if(play&&Play.tilt)cam.rotateZ(Play.tilt);

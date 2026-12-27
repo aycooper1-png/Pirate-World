@@ -35,7 +35,7 @@ P.pace=(...a)=>{
 P.cutlassBalance=100;
 let guard=null,session=null,charge=null,freeze=0;
 const getLand=()=>P.cave||P.land();
-const allowed=()=>!!(getLand()&&!P.busy()&&!atlas&&!book.open&&!P.vault&&!P.ride&&!P.ship?.trip&&!P.ship?.aboard);
+const allowed=()=>!!(getLand()&&!P.busy()&&!atlas&&!book.open&&!P.vault&&!P.ride&&!P.ship?.trip&&(!P.ship?.aboard||!!P.cave?.plan?.boarding));
 P.cutlassGuard=()=>guard&&guard.held>=guardAt;
 P.cutlassCancel=()=>{
  if(!clock?.active&&!session&&!guard&&!charge&&!freeze)return;

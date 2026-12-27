@@ -38,7 +38,7 @@ let sideways=false,jumpTime=0,peekX=0,peekY=0;
 const airtime=.72;let airFor=airtime;
 function jump(){
  if(Play.knockLeaveRoof?.())return;
- if(!atlas&&!book.open&&!jumpTime&&islandAt(player.x,player.y)&&(!Play.on||Play.canJump())){
+ if(!atlas&&!book.open&&!jumpTime&&(Play.cave?.plan?.boarding||islandAt(player.x,player.y))&&(!Play.on||Play.canJump())){
   airFor=airtime*(Play.on?Math.sqrt(Play.jumpScale())*(Play.jumpScale()>1?1.35:1):1);if(Play.on||Play.roam)Play.sound('jump');jumpTime=airFor;dirty=true;$('tip').hidden=true
  }
 }
@@ -421,7 +421,7 @@ function step(dt,time){
   if(!Play.on){Play.near=null;ship.prompt();const act=$('act');act.hidden=!Play.near;if(Play.near)act.textContent=Play.near.label}
  }
  if(jumpTime){
-  jumpTime=islandAt(player.x,player.y)?Math.max(0,jumpTime-dt):0;dirty=true
+  jumpTime=(Play.cave?.plan?.boarding||islandAt(player.x,player.y))?Math.max(0,jumpTime-dt):0;dirty=true
  }
  if((Play.on||Play.roam)&&Play.rollAdvance?.(dt))return;
  if(Play.on&&(Play.vault||Play.ride)){walking=false;dirty=true;return}
@@ -429,7 +429,7 @@ function step(dt,time){
  const length=Math.hypot(x,y),turn=Number(held.has('e'))-Number(held.has('q'));
  hold=Math.max(0,hold-dt);
  if(vista&&turn){yaw+=dt*1.85*turn;hold=.45}
- if(!length&&ship?.aboard){priorInput=null;ship.sail(dt,0,0,time);return}
+ if(!length&&ship?.aboard){priorInput=null;if(!ship.deckWalk?.(dt,0,0,time))ship.sail(dt,0,0,time);return}
  if(!length){Play.stride=Play.effort=0;flatBearing=1;priorInput=null;if(walking){walking=false;save();dirty=true}return}
  if(vista){
   // Reorient on intentional direction changes. A steady thumb keeps
@@ -451,13 +451,13 @@ function step(dt,time){
  if(!vista){x*=flatBearing;y*=flatBearing}
  if(!touched){touched=true;$('tip').hidden=true}
  if(Play.on)[x,y]=Play.steer([x,y]);
- if(ship?.aboard){ship.sail(dt,x,y,time);return}
+ if(ship?.aboard){if(!ship.deckWalk?.(dt,x,y,time))ship.sail(dt,x,y,time);return}
  walking=true;dir=Math.atan2(y,x);dirty=true;
  const foot=ship?Play.land():islandAt(player.x,player.y),pace=Play.on?Play.pace(foot,Math.min(1,Math.hypot(x,y)),dt):1;
  const ox=player.x,oy=player.y;
  if(Play.knockRoofStep?.(x,y,dt/Math.max(1,length))){stride(Math.hypot(player.x-ox,player.y-oy),dt);return}
  if(Play.on&&Play.cave){
-  const u=43*pace/Math.max(1,length),m=Play.me();
+  const u=(Play.cave.ownShip?15:43)*pace/Math.max(1,length),m=Play.me();
   Play.walkBelow(x*u,y*u,dt);stride(Play.far(m.x,m.z),dt);return
  }
  if(!vista||!foot)gait+=dt*14*Math.min(1,length);
@@ -536,13 +536,13 @@ $('operate').onclick=()=>{if(vista?.action)vista.operate()};
 function hud(x,y,land){
  sailControl.hidden=!!land||!Play.ship.aboard||!!Play.ship.trip;
  if(!sailControl.hidden)paintSail();
- $('jump').hidden=!touchGame||!land;
+ $('jump').hidden=!touchGame||!land||!!Play.cave?.ownShip;
  if(!land)jumpTime=0;
  if(land&&sailFast)sail(false);
  const sight=land?.sites.find(s=>Math.hypot(x-land.x-s.x,y-land.y-s.z)<(s.kind==='capital'?290:s.kind==='port'?225:158));
  const belt=!land&&beltAt(y);
  $('location').classList.toggle('still',!!belt);
- const name=land?land.name:belt?belt.name:'Open water',region=belt?'Still waters · Sailing':(!atlas&&vista?.visitor)||(sight?sight.name:regionAt(x,y))+' · '+(land?'On foot':'Sailing');
+ const name=Play.cave?.plan?.boarding?Play.cave.name:Play.cave?.ownShip?Play.cave.name:Play.ship?.deck?'Your ship':land?land.name:belt?belt.name:'Open water',region=Play.cave?.plan?.boarding?'Enemy ship · On deck':Play.cave?.ownShip?'Your ship · Below deck':Play.ship?.deck?.climb?'Climbing the mast':Play.ship?.deck?.level==='lookout'?'At the masthead':Play.ship?.deck?'On deck':belt?'Still waters · Sailing':(!atlas&&vista?.visitor)||(sight?sight.name:regionAt(x,y))+' · '+(land?'On foot':'Sailing');
  if(vista&&!atlas){
   const button=$('operate');
   if(button.hidden===!!vista.action)button.hidden=!vista.action;
