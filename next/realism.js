@@ -93,7 +93,7 @@ const finish=`
 varying vec2 at;
 uniform sampler2D picture,zMap;
 uniform vec2 pixel;
-uniform float dusk,night,other,cost;
+uniform float dusk,night,other,cost,aoEnabled,bloomEnabled;
 float depthAt(vec2 p){return .34/(1.00005231-texture2D(zMap,p).r);}
 float luma(vec3 c){return dot(c,vec3(.3,.59,.11));}
 void main(){
@@ -105,7 +105,7 @@ void main(){
  float jag=smoothstep(.06,.2,hi-lo);
  c=mix(c,.25*(texture2D(picture,p+along*.5).rgb+texture2D(picture,p-along*.5).rgb+texture2D(picture,p+along*1.2).rgb+texture2D(picture,p-along*1.2).rgb),jag*.75);
  float z=depthAt(p);
- if(z<420.&&cost>.5){
+ if(z<420.&&aoEnabled>.5){
   float spin=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.28,shade=0.;
   float r=min(.055,1.35/z);
   // opposite pairs cancel the slope of the ground, so only real corners darken
@@ -118,7 +118,7 @@ void main(){
   c*=1.-.6*shade/6.*(1.-smoothstep(150.,420.,z));
  }
  vec3 glow=vec3(0.);
- if(cost>.5)for(int i=0;i<8;i++){float a=float(i)*.785;vec2 d=vec2(cos(a),sin(a))*(i%2==0?5.:11.)*pixel;glow+=max(texture2D(picture,p+d).rgb-.8,0.);}
+ if(bloomEnabled>.5)for(int i=0;i<8;i++){float a=float(i)*.785;vec2 d=vec2(cos(a),sin(a))*(i%2==0?5.:11.)*pixel;glow+=max(texture2D(picture,p+d).rgb-.8,0.);}
  c+=glow*.13;
  c=mix(vec3(luma(c)),c,1.04-.1*night);
  c=mix(c,c*c*(3.-2.*c),.22);
@@ -128,14 +128,14 @@ void main(){
  c*=1.04-.34*dot(p-.5,p-.5);
  gl_FragColor=vec4(c+(fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2)))*43758.5)-.5)/255.,1.);
 }`;
-export function photoFrame(renderer,scene,cam,dusk,night,other){
+export function photoFrame(renderer,scene,cam,dusk,night,other,controls){
  installLight();
  renderer.info.autoReset=false;
  const zMap=new T.DepthTexture(1,1,T.UnsignedIntType);
  const layer=new T.WebGLRenderTarget(1,1,{depthTexture:zMap});
  const screen=new T.Scene(),camera=new T.Camera(),pixel=new T.Vector2();
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-  uniforms:{picture:{value:layer.texture},zMap:{value:zMap},pixel:{value:pixel},dusk,night,other,cost},
+  uniforms:{picture:{value:layer.texture},zMap:{value:zMap},pixel:{value:pixel},dusk,night,other,cost,aoEnabled:controls.ao,bloomEnabled:controls.bloom},
   vertexShader:'varying vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:finish,depthWrite:false,depthTest:false}));
  quad.frustumCulled=false;screen.add(quad);

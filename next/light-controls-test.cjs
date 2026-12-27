@@ -1,0 +1,32 @@
+// Pure tests, no browser needed. Normal play must keep the previous effects.
+(async()=>{
+ const assert=require('node:assert/strict');
+ const {lightSelection,lightState,createLightControls,createSpeedMeter,FrameStats}=await import('./light-controls.js');
+ for(const real of [false,true])for(const mode of ['lite','balanced','ultra']){
+  assert.deepEqual(lightState(lightSelection(''),mode,real),{ao:!real||mode!=='lite',bloom:!real||mode!=='lite',shadows:mode!=='lite'});
+  assert.deepEqual(lightState(lightSelection('?light=none'),mode,real),{ao:false,bloom:false,shadows:false});
+  assert.deepEqual(lightState(lightSelection('?light=AO,bloom,AO'),mode,real),{ao:true,bloom:true,shadows:false});
+  assert.deepEqual(lightState(lightSelection('?light=all'),mode,real),{ao:true,bloom:true,shadows:true});
+ }
+ assert.deepEqual(lightSelection('?light=ao,roughness,air'),{explicit:true,enabled:['ao'],unavailable:['roughness','air']});
+ assert.equal(createSpeedMeter('',null,false,null,null),null,'no DOM/renderer access without opt-in');
+ const live=createLightControls('',true);
+ assert.equal(live.ao.value,1);live.setMode('lite');assert.equal(live.ao.value,0);assert.equal(live.bloom.value,0);live.setMode('ultra');assert.equal(live.bloom.value,1);
+ const f=new FrameStats(4);f.record(0);for(const x of [10,30,60,100])f.record(x);assert.deepEqual(f.summary(),{count:4,median:25,worst:40});
+ f.record(150);assert.deepEqual(f.summary(),{count:4,median:35,worst:50});
+ f.record(5000);assert.deepEqual(f.summary(),{count:0,median:null,worst:null});f.record(5020);assert.deepEqual(f.summary(),{count:1,median:20,worst:20});
+ // Exercise real overlay code without DOM/WebGL: text and preset/size reset.
+ let appended=[],listeners={};
+ global.document={head:{append:x=>appended.push(x)},body:{append:x=>appended.push(x)},createElement:()=>({setAttribute(){}}),addEventListener:(k,f)=>listeners[k]=f};
+ global.MutationObserver=class{observe(){}};
+ const renderer={domElement:{width:844,height:390},info:{render:{triangles:123456,calls:42}}};
+ let mode='balanced';
+ let meter=createSpeedMeter('?speed&light=ao,roughness',renderer,false,createLightControls('?light=ao,roughness'),()=>mode);
+ meter.sample(0);meter.sample(16);meter.sample(32);meter.sample(540);
+ assert.equal(appended.length,2);assert.match(appended[1].textContent,/123,456 tris · 42 draws/);
+ assert.match(appended[1].textContent,/Not wired: roughness/);assert.equal(meter.stats.summary().count,3);
+ mode='lite';meter.sample(560);assert.equal(meter.stats.summary().count,0);
+ meter.sample(580);renderer.domElement.width=790;meter.sample(600);assert.equal(meter.stats.summary().count,0);
+ listeners.visibilitychange();assert.equal(meter.stats.summary().count,0);
+ console.log('24 preset/look/diagnostic combinations; ring median, worst, reset, no-opt-in and HUD checks passed');
+})().catch(e=>{console.error(e);process.exitCode=1})
