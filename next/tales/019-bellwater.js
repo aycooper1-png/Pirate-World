@@ -7,7 +7,7 @@ people:{
 opening:{do:'go',at:'windmill+34+22',prop:'sign',text:'Back up to the sign that points at you'},
 steps:[
  {do:'talk',who:'dov',text:'Ask the way. It’s behind you',lines:['Welcome! You’ll have noticed your feet have opinions. It’s the water. Our founders planned the town by looking in the canal, and got it all back to front. By the time anyone noticed, we were used to it.','Trouble is the bells. We cast twelve, for the hours. They ring from the bottom of the canal. Up here they’re silent. We’re always late. Or early. We’re *very* punctual, in reverse.']},
- {do:'race',at:'town2+20+30',gates:5,gap:40,time:40,prop:'post',tint:'#8fd8ff',text:'Learn to walk: go round the posts',shout:'Pull left to go right!',late:'You went into the canal twice. Everybody does.'},
+ {do:'bellreflection',at:'town2+20+30',text:'Let your reflection ring the bells'},
  {do:'sail',to:['sea1','sea2','sea4'],time:75,prop:'buoy',tint:'#8fd8ff',text:'Your boat isn’t confused. Take the soundings by sea',each:['Knock on the hull. Something knocks back.','A bell, far down, ringing the wrong hour.','Twelve, very clearly, from below. And a voice: “Oh, for pity’s sake, not *again*.”']},
  {do:'below',at:'falls',theme:'reef',name:'Retawlleb',size:3,dark:.2,text:'Step through the water, backwards',label:'Step through',steps:[
   {do:'repeat',at:'b',n:4,length:5,prop:'bell',text:'Ring the hours as they ring down here',verb:'Ring'},
