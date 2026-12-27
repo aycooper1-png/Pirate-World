@@ -30,6 +30,7 @@ function hiss(len,vol,f,to,when=0,q=1){
  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);s.connect(k);k.connect(g);g.connect(out);s.start(t,Math.random()*3);s.stop(t+len)
 }
 const bank={
+ rivet:(n=1)=>{hiss(.09,.82,3000+n*170,760,0,4);tone(240+n*48,.19,.15,'triangle',150+n*30);tone(812+n*117,.08,.10,'sine',486,.018)},
  tap:()=>tone(620,.07,.12,'sine'),coin:()=>{tone(1180,.12,.13,'square');tone(1560,.22,.1,'square',null,.07)},
  evade:()=>{hiss(.32,1.3,3600,450,0,3);hiss(.18,.75,800,4600,.09,3)},
  counter:()=>{hiss(.16,1.8,3600,900);tone(140,.16,.26,'square',46);tone(1580,.38,.21,'sine',1120,.025)},
