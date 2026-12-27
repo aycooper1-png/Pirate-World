@@ -2,7 +2,9 @@
 // for existing effects are supported here; more are added when their shaders land.
 export const LIGHT_FEATURES=['ao','bloom','shadows'];
 export function lightSelection(query=''){
- const q=new URLSearchParams(query),raw=q.get('light');
+ const q=new URLSearchParams(query),alt=q.get('effects'),legacy=q.get('light');
+ // The existing scenic links use light=night/sunset (and daylight as default).
+ const raw=alt!==null?alt:['night','sunset','day','noon','dawn','morning'].includes(legacy?.trim().toLowerCase())?null:legacy;
  if(raw===null||!raw.trim())return {explicit:false,enabled:[],unavailable:[]};
  const names=[...new Set(raw.toLowerCase().split(',').map(s=>s.trim()).filter(Boolean))];
  if(names.includes('all'))return {explicit:true,enabled:[...LIGHT_FEATURES],unavailable:names.filter(n=>!['all','none',...LIGHT_FEATURES].includes(n))};

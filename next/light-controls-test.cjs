@@ -9,6 +9,8 @@
   assert.deepEqual(lightState(lightSelection('?light=all'),mode,real),{ao:true,bloom:true,shadows:true});
  }
  assert.deepEqual(lightSelection('?light=ao,roughness,air'),{explicit:true,enabled:['ao'],unavailable:['roughness','air']});
+ for(const scenic of ['night','sunset','day','noon','dawn','morning'])assert.deepEqual(lightSelection('?island=Petalwind&light='+scenic),lightSelection(''));
+ assert.deepEqual(lightSelection('?light=night&effects=ao'),lightSelection('?light=ao'));
  assert.equal(createSpeedMeter('',null,false,null,null),null,'no DOM/renderer access without opt-in');
  const live=createLightControls('',true);
  assert.equal(live.ao.value,1);live.setMode('lite');assert.equal(live.ao.value,0);assert.equal(live.bloom.value,0);live.setMode('ultra');assert.equal(live.bloom.value,1);

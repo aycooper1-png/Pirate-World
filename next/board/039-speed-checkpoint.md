@@ -5,7 +5,7 @@
 ## How to try it
 - Add `?speed` to the trial URL (or `&speed` to an existing query). Small translucent meter on the lower screen shows look, quality, actual drawing-buffer dimensions, median and worst frame intervals across the last 120 rendered frames, Three.js triangle/draw counters, and active switches. No meter or sampling in ordinary play. It hides from chart/fallback; resets on mode/size/visibility changes. The timer is browser frame pacing, **not GPU time**, and Three counts the latest scene and post passes (not unique mesh complexity). Gaps above two seconds reset the window.
 - `?speed&light=ao`, `?speed&light=bloom`, `?speed&light=shadows`, `?speed&light=none` and comma combinations isolate those existing effects. `light=all` expressly enables them even in diagnostic Lite. Without the override, normal presets have exactly their previous flags: Realistic disables AO/bloom/shadows in Lite, Painted keeps its existing contact shading/glow but disables shadows. Painted AO toggle leaves its distinct outline and edge ink intact. Realm haze remains active where it was before.
-- Other methods are not wired yet; unsupported names appear on the meter instead of claiming that they work. Add switches as each new shader is implemented.
+- Existing scenic links with `light=night` or `light=sunset` retain their clock **and** default effects; use `&effects=ao,bloom` to override effects separately on such links. Other methods are not wired yet; unsupported names appear on the meter instead of claiming that they work. Add switches as each new shader is implemented.
 
 ## Tests
 - `node light-controls-test.cjs`: 24 combinations of look, preset and explicit switch lists, ring buffer median/worst, reset, no-opt-in, mocked HUD. Pass.
