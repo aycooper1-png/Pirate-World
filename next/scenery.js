@@ -1,3 +1,4 @@
+import {copperLight} from './copper-light.js';
 import {bladeContact} from './combat-contact.js';
 import {ATTACKS,combatPose,combatBlade,cutlassGuardPose,cutlassReaction} from './combat-pose.js';
 import {AttackTimeline} from './combat-timeline.js';
@@ -1581,6 +1582,7 @@ window.makeVista=function(canvas){
  wakeGeo.setAttribute('position',new T.Float32BufferAttribute(foam,3));
  const wake=new T.Points(wakeGeo,new T.PointsMaterial({size:.56,color:0xebffff,transparent:true,opacity:.82}));
  wake.frustumCulled=false;scene.add(wake);
+ let copperFX=null;
  const hero=character(ActorBatch,{Group:T.Group}),boat=ship(Batch,{Group:T.Group},true);scene.add(hero.group,boat);
  const boards=new Batch();
  for(let i=0;i<22;i++)boards.part('box',i%2?'#c98949':'#ac6436',0,0,(i+.5)/22-.5,3.8,.35,.044);
@@ -1742,7 +1744,7 @@ window.makeVista=function(canvas){
  resize();addEventListener('resize',resize);
  function render(time,land,yaw,pitch,eyes){
   const play=typeof Play!=='undefined'&&(Play.on||Play.roam);
-  if(play&&Play.cave&&theater.below){under(time,yaw,pitch,eyes);speedMeter?.sample(performance.now());return}
+  if(play&&Play.cave&&theater.below){if(copperFX){copperFX.restore();copperFX.mesh.visible=false}under(time,yaw,pitch,eyes);speedMeter?.sample(performance.now());return}
   if(resting){for(const o of resting)o.visible=true;resting=null;scene.background=null;lantern.color.set(0xffc681)}
   const x=player.x,z=player.y,t=time/1000;
   const wading=land&&Play.wade?.(x,z);
@@ -1955,6 +1957,9 @@ window.makeVista=function(canvas){
    }
   }
   if(play&&Play.shake>0){cam.position.x+=(Math.random()-.5)*Play.shake;cam.position.y+=(Math.random()-.5)*Play.shake}
+  const C=play&&land?Play.copperflash:null;
+  if(C?.available&&!copperFX)copperFX=copperLight(scene);
+  if(copperFX)render.copperVisual=copperFX.update(C,hero.group,cam,t,(x,z)=>groundAt(islandAt(x,z),x,z),(x,z)=>render.solid(x,z,.2));
   focus.value.set(x,y+3,z);illustrate();
   const dt=time-prev;prev=time;
   if(dt>0&&dt<2000){interval+=dt;if(++frameCount===25){
@@ -2029,3 +2034,4 @@ window.makeVista=function(canvas){
  render.realm=realm;render.routeNames=routeNames;
  return render
 }
+
