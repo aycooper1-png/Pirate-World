@@ -1,0 +1,42 @@
+// 030e design pilot: shared measurements for external hull and walkable encounter decks.
+// No imports from game state. Keep the original own cutter and story-boarding plan intact.
+const profiles=Object.freeze({
+ bluecant:Object.freeze({id:'bluecant',name:'Blue Cant',role:'Marine inspection cutter',L:22,W:6.4,H:2.4,stern:.38,bow:.39,transom:.28,rig:'schooner',masts:[{z:-.23,h:14,w:7.5},{z:.18,h:17,w:8.5}],hull:'#cedde1',band:'#245d84',sail:'#f5f3e9',deck:'#ba956a',speed:1.10,turn:1.05,guns:3,drift:65,planRows:['#########','###...###','##.....##','##.....##','#.......#','#.......#','#.......#','#.......#','#.......#','#.......#','##.....##','##.....##','###...###','####.####','#########']}),
+ hearthbell:Object.freeze({id:'hearthbell',name:'Hearthbell',role:'Merchant trader',L:21,W:9.2,H:2.65,stern:.20,bow:.18,transom:.75,rig:'square',masts:[{z:-.22,h:15,w:10},{z:.22,h:12,w:8}],hull:'#7b482d',band:'#c7a543',sail:'#e7ba6b',deck:'#a87848',speed:.76,turn:.65,guns:2,drift:47,planRows:['#############','##.........##','#...........#','#...........#','#...........#','#...........#','#...........#','#...........#','##.........##','###.......###','####.....####','#####...#####','######.######','#############']})
+});
+export const vesselProfile=id=>profiles[id]||null;
+export const vesselIds=Object.freeze(Object.keys(profiles));
+export function hullWidth(p,t){const u=(t+1)/2,round=Math.pow(Math.sin(Math.PI*Math.max(.012,Math.min(.999,u))),p.rig==='square'?.28:.61),transom=t<-.55?p.transom*Math.pow((-t-.55)/.45,1.2):0;return p.W*.5*Math.max(round,transom)*(1+.09*Math.sin(t*Math.PI))}
+export const hullTop=(p,t)=>p.H+(t<0?p.stern:p.bow)*Math.pow(Math.abs(t),3)*p.H;
+export function visitPlan(id){const p=vesselProfile(id);if(!p)return null;const cell=4.5,at=(x,z)=>({x:x*cell,z:z*cell}),map=p.planRows.slice(),center=(map[0].length-1)/2;
+ const fixture=(x,z,kind,w,d,tint,rot=0)=>({...at(x,z),kind,w,d,tint,rot});
+ const fixtures=[],rooms=[],people=[];
+ const station=(x,z,name,kind)=>rooms.push({...at(x,z),d:rooms.length,name,kind});
+ if(id==='bluecant'){
+  station(center,2,'Port ladder','exit');station(center,4,'Inspection table','manifest');station(center,7.3,'Command deck','captain');station(center,11,'Lookout bow','view');
+  fixtures.push(fixture(center,1.0,'deckwheel',2.4,.8,'#d7bb76'),fixture(2,4.1,'shipdesk',2.1,1.6,'#95b0b9'),fixture(center,6,'deckmast',1.65,1.65,'#dfe9e6'),fixture(2,5.8,'deckcannon',2,3.6,'#b6c9d0',-Math.PI/2),fixture(6,5.8,'deckcannon',2,3.6,'#b6c9d0',Math.PI/2),fixture(2,8.2,'deckcannon',2,3.6,'#b6c9d0',-Math.PI/2),fixture(6,8.2,'deckcannon',2,3.6,'#b6c9d0',Math.PI/2),fixture(2.3,9.8,'deckbarrels',2.65,2.1,'#a78d62'));
+  people.push({...at(center+1,4),id:'inspector',name:'Officer Ada Mere',role:'Marine customs officer',marine:true,seed:87},{...at(center-1,7.4),id:'bosun',name:'Rook Pelly',role:'Deckhand',marine:true,seed:98});
+ }else{
+  station(center,2,'Gangway','exit');station(center,4,'Trading aisle','manifest');station(center,7.2,'Cargo counter','captain');station(center,10,'Forward rail','view');
+  fixtures.push(fixture(center,1.0,'deckwheel',2.4,.8,'#c69b65'),fixture(center-2,3.1,'crate',1.8,1.8,'#bd8b54'),fixture(center+2,3.1,'crate',1.8,1.8,'#c29666'),fixture(center-2,4.8,'deckbarrels',2.65,2.1,'#8d6138'),fixture(center+2,4.8,'deckbarrels',2.65,2.1,'#86643b'),fixture(center,6,'deckmast',1.65,1.65,'#d6bb8d'),fixture(center-2,7.4,'crate',1.8,1.8,'#b29465'),fixture(center+2,7.4,'crate',1.8,1.8,'#ae8452'),fixture(center+1.5,8.4,'shipdesk',2.1,1.6,'#b58a54'),fixture(center,9,'deckmast',1.65,1.65,'#c4a574'));
+  people.push({...at(center+1,4),id:'merchant',name:'Bettine Harrow',role:'Trader',seed:45},{...at(center-1,7.1),id:'mate',name:'Milo Quirn',role:'Cargo steward',seed:93});
+ }
+ const hatch=id==='bluecant'?at(center,10.1):at(center-.65,8.0);const hatchStand=id==='bluecant'?at(center,9.4):at(center-.65,7.25);fixtures.push({...hatch,kind:'deckhatch',w:1.7,d:1.5,tint:p.band});
+ return {cell,map,fixtures,rooms,people,hatch,hatchStand,lamps:[at(center-2.4,3),at(center+2.4,7.7)],cutaway:true,boarding:true,visitor:true,flag:id,deckTint:p.deck,hullTint:p.hull,bandTint:p.band,radius:1.12,exit:rooms[0]};
+}
+export function visitorHold(id){const p=vesselProfile(id);if(!p)return null;const cell=4.3,map=['#######','#.....#','#.....#','###.###','#.....#','#.....#','###.###','#.....#','#.....#','#.....#','#######'],at=(x,z)=>({x:x*cell,z:z*cell}),fixtures=[],rooms=[],people=[];
+ const put=(x,z,kind,w,d,tint)=>fixtures.push({...at(x,z),kind,w,d,tint,rot:0});const station=(z,name)=>rooms.push({...at(3,z),d:rooms.length,name});
+ if(id==='hearthbell'){station(1,'Galley and ladder');station(4.5,'Trade stores');station(8.5,'Cargo hold');put(1,1.4,'shipdesk',2.1,1.6,'#b58a54');put(5,1.4,'barrel',1.8,1.8,'#b09054');put(1,4.4,'crate',1.8,1.8,'#b99462');put(5,4.7,'deckbarrels',2.65,2.1,'#956b45');put(1,7.5,'crate',1.8,1.8,'#ae7940');put(1,8.6,'barrel',1.8,1.8,'#9b713e');put(5,7.7,'crate',1.8,1.8,'#bf9659');put(5,8.8,'rope',2,1.8,'#dbb77d');}
+ else{station(1,'Watch quarters and ladder');station(4.5,'Armoury');station(8.5,'Custody berth');put(1,1.6,'shipbunk',2.25,4.9,'#91bdc8');put(5,1.6,'shipdesk',2.1,1.6,'#bcb9a5');put(1,4.9,'deckcannon',2,3.6,'#a7bac9');put(5,4.5,'crate',1.8,1.8,'#9ea7a3');put(1,8.3,'shipbunk',2.25,4.9,'#b0b5a6');put(5,8.6,'shipbunk',2.25,4.9,'#b0b5a6');}
+ return {cell,map,fixtures,rooms,people,lamps:[at(1.5,2.1),at(3,5.6),at(3,9.15)],cutaway:true,boarding:false,visitor:true,visitorHold:true,flag:id,deckTint:p.deck,radius:1.12,exit:rooms[0]};
+}
+// Same radius and nearest-cell computation as P.enterCave, kept separate to regression-test the plan.
+export function deckBlocked(plan,x,z){if(!Number.isFinite(x)||!Number.isFinite(z))return true;const r=plan.radius,cell=plan.cell;for(const [u,v] of [[r,0],[-r,0],[0,r],[0,-r]]){const c=plan.map[Math.round((z+v)/cell)]?.[Math.round((x+u)/cell)];if(c==null||c==='#')return true}return plan.fixtures.some(f=>Math.abs(x-f.x)<f.w/2+r&&Math.abs(z-f.z)<f.d/2+r)}
+// Relative bearing and velocity: measured alongside, not contact or facing opposite.
+// Caller already knows whether the sea and the current quest allow a social boarding.
+export function alongside(ship,target){
+ if(!ship||!target||![ship.x,ship.z,ship.course,ship.speed,target.x,target.z,target.angle,target.speed].every(Number.isFinite))return {ready:false,overlap:false};
+ const ux=Math.sin(target.angle),uz=Math.cos(target.angle),dx=ship.x-target.x,dz=ship.z-target.z,fore=dx*ux+dz*uz,signed=dx*uz-dz*ux,wide=Math.abs(signed),angle=Math.abs(Math.atan2(Math.sin(Math.PI/2-ship.course-target.angle),Math.cos(Math.PI/2-ship.course-target.angle)));
+ const overlap=wide<16&&Math.abs(fore)<40,ready=wide>18&&wide<55&&Math.abs(fore)<32&&angle<.62&&ship.speed>20&&Math.abs(ship.speed-target.speed)<38;
+ return {ready,overlap,wide,fore,angle,signed,ux,uz};
+}
