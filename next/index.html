@@ -120,6 +120,11 @@ svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke
 .touchGame:not(.atlas) #pad{pointer-events:auto;transform:none;left:calc(var(--edge) + 9px);bottom:calc(var(--bottom) + 7px);width:var(--stick);top:auto}
 .touchGame #pad svg{pointer-events:none}
 .touchGame:not(.atlas) #jump:not([hidden]){position:absolute;display:flex;flex-direction:column;gap:0;right:calc(var(--edge) + 10px);bottom:calc(var(--bottom) + 9px);width:clamp(68px,21vmin,94px);aspect-ratio:1;border-radius:50%;font-size:15px;background:radial-gradient(circle at 45% 22%,#347990,#0b3449 70%);touch-action:none}
+#jump.evade,#hit.counter{outline:4px solid var(--signal);outline-offset:3px;filter:brightness(1.35);animation:signal .36s ease-out infinite}
+#jump.evade{--signal:#51ffdb}
+#hit.counter{--signal:#ffdf65}
+@keyframes signal{from{box-shadow:0 0 0 6px var(--signal)}to{box-shadow:0 0 8px 17px transparent}}
+@media(prefers-reduced-motion:reduce){#jump.evade,#hit.counter{animation:none}}
 #jump:active{filter:brightness(1.4)}
 .touchGame #tools{bottom:calc(var(--bottom) + clamp(68px,21vmin,94px) + 22px);grid-auto-flow:column;gap:5px}
 .touchGame #sail{left:calc(var(--edge) + var(--stick) + 28px);font-size:14px}
@@ -150,18 +155,18 @@ body.sideways{position:fixed;inset:0 auto auto 0;transform-origin:0 0;transform:
 </dialog>
 <script src="seas.js?v=23"></script>
 <script src="discoveries.js?v=22"></script>
-<script src="world.js?v=47"></script>
+<script src="world.js?v=48"></script>
 <script src="globe.js?v=3"></script>
 <script src="play/core.js?v=5"></script>
-<script src="play/sound.js?v=2"></script>
+<script src="play/sound.js?v=3"></script>
 <script src="play/ui.js?v=3"></script>
-<script src="play/foes.js?v=4"></script>
+<script src="play/foes.js?v=5"></script>
 <script src="play/rules.js?v=6"></script>
 <script src="play/below.js?v=2"></script>
 <script src="play/tale.js?v=16"></script>
 <script src="play/sea.js?v=2"></script>
 <script src="play/harbor.js?v=4"></script>
 <script src="play/story.js?v=3"></script>
-<script src="tales.js?v=18"></script>
+<script src="tales.js?v=19"></script>
 <script src="voyage.js?v=28"></script>
 </html>

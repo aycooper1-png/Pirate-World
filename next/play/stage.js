@@ -121,6 +121,19 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    const d=new T.Mesh(new T.CircleGeometry(1,34),new T.MeshBasicMaterial({color:o.tint||'#ff4a30',transparent:true,opacity:.26,depthWrite:false,depthTest:false,side:T.DoubleSide,fog:false}));
    r.rotation.x=d.rotation.x=-PI/2;r.position.y=d.position.y=.4;const g=new T.Group();g.add(r,d);g.renderOrder=3;r.renderOrder=d.renderOrder=3;return {group:g,mark:d}
   }
+  if(o.kind==='lane'){
+   // Attackers face local +Z. Mark the swept width, with arrowheads towards
+   // the far end. Stealth sight cones have their own geometry.
+   const g=new T.Group(),mat=new T.MeshBasicMaterial({color:o.tint,transparent:true,opacity:.23,depthTest:false,depthWrite:false,side:T.DoubleSide,fog:false});
+   const strip=new T.Mesh(new T.PlaneGeometry(2,1),mat);
+   strip.rotation.x=-PI/2;strip.position.set(0,.48,.5);g.add(strip);
+   const ink=mat.clone();ink.opacity=.76;
+   const shape=new T.Shape();
+   shape.moveTo(-.66,0);shape.lineTo(0,.085);shape.lineTo(.66,0);shape.lineTo(.66,.035);shape.lineTo(0,.12);shape.lineTo(-.66,.035);
+   const arrows=new T.Mesh(new T.ShapeGeometry(shape),ink);
+   arrows.rotation.x=PI/2;arrows.position.set(0,.5,.27);g.add(arrows);
+   return {group:g,lane:true}
+  }
   if(o.kind==='cone'){
    const m=new T.Mesh(new T.CircleGeometry(1,20,PI/2-(o.arc||.5),(o.arc||.5)*2),new T.MeshBasicMaterial({color:o.tint||'#ffd24a',transparent:true,opacity:.28,depthWrite:false,side:T.DoubleSide,fog:false}));
    m.rotation.x=-PI/2;m.rotation.z=PI;m.position.y=.5;const g=new T.Group(),k=new T.Group();m.scale.y=-1;k.add(m);g.add(k);return {group:g}
@@ -133,7 +146,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   console.warn('Unknown actor',o.kind);return buildProp('crate')
  }
  // People carry a painted face each: let go of it too.
- function drop(a){group.remove(a.group);a.group.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
+ function drop(a){group.remove(a.group);if(a.lane)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
  const height=(x,z)=>groundAt(islandAt(x,z),x,z);
  let below=null;
  // A beam is for finding somebody. Close by it steps aside, so that you can see them.
@@ -158,13 +171,32 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    g.position.set(o.x,y,o.z);
    g.rotation.set(o.tilt||0,o.rot||0,a.ship?.05*sin(u):o.roll||0,'YXZ');
    g.scale.set(s*(1+.25*(o.hurt||0)),s*(1-.22*(o.hurt||0)+wind*.1),s*(1+.25*(o.hurt||0)));
+   if(a.lane)g.scale.set(o.width,1,o.size);
+   // Load weight on the feet, fold to spring, or flare before a dive.
+   if(o.attack&&wind){
+    const w=wind*wind;
+    switch(o.attack){
+     case 'charge':g.rotation.x=.23*wind;g.scale.y=s*(1-.23*wind);break;
+     case 'pounce':g.scale.y=s*(1-.43*wind);g.scale.z=s*(1-.18*wind);break;
+     case 'swoop':g.rotation.x=.52*w;g.rotation.z=.37*sin(PI*wind);g.position.y+=s*2.4*wind;break;
+     case 'shoot':g.rotation.x=-.23*wind;g.scale.x=s*(1+.19*w);break;
+     case 'slam':g.rotation.x=-.21*wind;g.scale.y=s*(1+.2*wind);break;
+     case 'guard':g.rotation.y+=.52*wind;break;
+     case 'shy':g.rotation.z=.28*wind;break;
+     case 'split':g.scale.x=s*(1+.52*wind);g.scale.y=s*(1-.3*wind);break;
+     case 'burst':g.scale.multiplyScalar(1+.36*w+.05*sin(25*wind));break;
+     case 'lurk':g.scale.y=s*(1+.45*wind);break;
+     case 'drain':g.scale.x=s*(1+.24*sin(20*wind));g.rotation.x=.32*w;break;
+     case 'rush':g.rotation.x=-.16*wind;g.rotation.y-=.22*wind;break
+    }
+   }else if(o.open>0){g.rotation.x=.24*min(1,o.open*8);g.scale.y*=1-.18*min(1,o.open*8)}
    g.visible=!o.hidden;
    if(a.person){
     const d=a.person.userData;
     if(d.move)d.move(u,u*8,move*.48);
     if(d.gesture)d.gesture.value=wind?1.6+wind:o.talk?.7+.5*sin(t*4):.3;
     if(d.blink)d.blink.value=max(0,.95-abs((u%4)-2)*11);
-    const w=g.userData.sword;if(w){w.rotation.x=-.5-wind*1.5+(o.swing||0)*2.1;w.rotation.y=(o.swing||0)*.8}
+    const w=g.userData.sword;if(w){w.rotation.x=-.5-wind*(o.attack==='guard'?.65:1.5)+(o.swing||0)*2.1;w.rotation.y=(o.swing||0)*.8-(o.attack==='guard'?wind*1.6:0)}
    }
    if(a.beam){const c=play0(),k=c?max(.12,min(1,(hypot(c.x-o.x,c.z-o.z)-16)/60)):1;a.beam.material.opacity=(.2+.1*sin(t*3))*k;a.ring.scale.setScalar(1+.2*sin(t*3));a.beam.visible=!below}
    if(a.mark){g.scale.set(o.size,1,o.size);a.mark.scale.setScalar(max(.02,o.fill||0))}
@@ -176,13 +208,13 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    const m=a.moving;
    if(m){
     const d=g.userData;
-    if(a.warning!==(wind>0)){a.warning=wind>0;a.warn(a.warning)}
+    if(a.warning!==(wind>0)){a.warning=wind>0;a.warn(a.warning,o.attack)}
     if(d.coil)m.forEach((c,i)=>{c.position.x=.55*sin(u*5-i*.9)*(.3+move);c.position.y=.6+(i===0?wind*1.8:i===1?wind*1:0)});
     else if(a.o.hump)m.forEach((c,i)=>{if(i<m.length-1)c.position.y=(a.o.big?1.4:.7)*(1.4*sin(u*2-i*1.1)-1.2);else{c.position.y=-1+1.2*sin(u*1.6)+wind*3;c.rotation.x=wind*.5}});
     else if(a.o.arms)m.forEach((c,i)=>{c.rotation.x=.25*sin(u*1.5+i)+wind*.3;c.rotation.z=.25*cos(u*1.3+i*2)});
     else if(d.spin)m.forEach((c,i)=>{c.rotation.z=-t*(1+.5*i)});
-    else if(a.o.wings)m.forEach((c,i)=>{c.rotation.z=(i%2?1:-1)*(.2+.65*sin(u*(a.o.wings>2.5?7:13))-wind*.4)});
-    else if(a.o.golem)m.forEach((c,i)=>{const arm=i%2===0,s=i<2?1:-1;c.rotation.x=arm?-wind*2.4+move*.6*sin(u*6)*s:move*.7*sin(u*6)*-s});
+    else if(a.o.wings)m.forEach((c,i)=>{c.rotation.z=(i%2?1:-1)*(.2+.65*(1-wind)*sin(u*(a.o.wings>2.5?7:13))+wind*.85)});
+    else if(a.o.golem)m.forEach((c,i)=>{const arm=i%2===0,s=i<2?1:-1;c.rotation.x=arm?-wind*(i===0||o.attack==='slam'?2.65:.65)+move*.6*sin(u*6)*s:move*.7*sin(u*6)*-s});
     else if(a.o.whale)m.forEach(c=>{c.rotation.x=.3*sin(u*1.4)});
     else if(a.o.ghost)m.forEach((c,i)=>{c.rotation.x=i<2?-.35-wind*1.5+.2*sin(u*2+i):.3*sin(u*2.6+i)});
     else if(a.o.bell)m.forEach((c,i)=>{c.rotation.x=.3*sin(u*2+i)});
