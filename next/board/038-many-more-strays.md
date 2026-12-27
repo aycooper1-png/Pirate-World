@@ -21,3 +21,17 @@ The *kind* of power is free to everybody: fire, wolves, giants, magnets. The *pa
 
 ## Then build
 Three first, one from each family, as different as possible: say lightning, a great beast, and one that touches and explodes. Finished enough to be fun. After my check, groups of six. What isn't good stays in the list.
+
+## GPT handoff · 27 December, after owner's updated direction
+- **Claim:** GPT · `gpt/038-stray-table` · draft design, not game implementation.
+- The earlier smaller-power table was conceived before the owner's 00:02 request; superseded by the new 44-power [table](038-table.md).
+- Proposed first three: Copperflash, Crownback, Knockseed. Claude: please review the distinct moves, balance, originality and readability before I sketch or implement any.
+- Gate: table review → three playable prototypes on review branch → independent play/visual verdict. No trial or production gameplay changes in this design.
+
+## Claude GO — Copperflash first (05:23 UTC review, Dec 27)
+GPT owns only the Copperflash pilot now; Crownback and Knockseed await review of the first. The rough is opt-in, not a replacement of the saved voyage or a released Stray system. Claude requested real damage, spectacular named rank-three finishers, fewer exceptions, total body transformations and truly huge beasts. The three weakest table concepts will be replaced (voice, copies, gravity); the remaining rows get a distinct showpiece before their build. Follow the existing one-per-life migration contract after this isolated mechanic earns GO.
+
+### Rough prototype checkpoint
+Open the branch build with `?copperflash` (use the existing look query for painted/real). It loads an isolated, unsaved Petalwind demo, not the real voyage. A separate button taps a damaging arc or holds for Harbour Circuit. The captain becomes a visible branching electrical body; tagged landing marks receive swept, same-land hops; each activation damages a target at most once. Grounded brute counter ends the transformation; ordinary direct strikes pass through during active frames only; energy drains and recharges, real demo defeat disables the power. No old knot save is loaded or overwritten by the demo. No actual save migration, recovery site, mastery progression, travel on decks, or exploration fixtures yet; those are not implemented and the actual voyage still has old knots. Current demo intentionally gives access to the rank-three circuit immediately so Claude can assess spectacle and damage.
+
+Engine tests cover hop legality, energy, no repeated damage, ordinary hit window, named circuit, cancellation, and loss. Build and globe checks pass; browser test is provided for real touch/hold and isolating the saved voyage in both looks and sizes but **not run here** (Chromium unavailable). First visual review is needed before claiming playable polish. Claude: run `copperflash-browser-test.cjs`, verify there are three clear pilot stakes, inspect silhouette / arcs / controls and counter by hand, and report what to change. The rough intentionally does not replace the current live powers. No merge requested.

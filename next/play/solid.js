@@ -11,7 +11,7 @@ P.bodies=()=>{
  for(const [kind,x,z,s] of P.things||[])if(thing[kind])l.push([x,z,thing[kind]*(s||1)]);
  return l
 };
-P.parts.push({combat:true,tick(dt){
+P.parts.push({copperPilot:true,combat:true,tick(dt){
  if(P.cave||!P.land()||P.vault||P.ship?.trip||P.ship?.aboard)return;
  const list=P.bodies();for(let turn=0;turn<2;turn++){const m=P.me();let x=0,z=0;
  const push=(u,v,r)=>{

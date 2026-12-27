@@ -123,7 +123,7 @@ P.move=(f,dx,dz,along=true,r=.8)=>{
  }
  return clear
 };
-P.parts.push({slow:1,tick(dt){
+P.parts.push({copperPilot:true,slow:1,tick(dt){
  const m=P.me(),b=P.land(),hiding=P.worn('shadow')&&!walking&&P.calm>.8;
  P.foes=P.foes.filter(f=>{if(P.far(f.x,f.z)<260)return true;if(f.stay)return true;f.lost=1;return false});
  let boss=null;

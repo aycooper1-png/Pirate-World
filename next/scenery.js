@@ -1814,7 +1814,7 @@ window.makeVista=function(canvas){
    const front=max(0,cos(lastAngle+yaw));
    hero.group.userData.bones.head.rotation.x-=front*min(.21,max(0,pitch-.11)*.54)
   }
-  hero.group.visible=!!land&&!eyes;boat.visible=!land&&!eyes;
+  hero.group.visible=!!land&&!eyes&&!Play.copperflash?.active;boat.visible=!land&&!eyes;
   const lift=land&&typeof jumpHeight==='function'?jumpHeight():0;
   hero.group.position.set(x,y+lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.set(0,lastAngle,0);
   for(let j=0;j<2;j++){const f=walking?sin(gait+j*PI):0;hero.legs[j].rotation.x=f*.69+lift*(j?.15:-.2);hero.arms[j].rotation.x=-f*.52-lift*.26}
