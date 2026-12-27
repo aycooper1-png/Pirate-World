@@ -2,7 +2,7 @@ tale('Crown of Wind',{
 rule:{say:'All the winds of the world come home here to rest. Walk between them.',light:.7,wind:{every:3.5,force:36,color:'#e8f4ff'},tone:'#e6ecf6',haven:{prop:'stone',tint:'#9fc4e0',gap:58}},
 rumour:'It’s where the winds go when they stop. Something’s keeping them awake.',
 people:{
- azar:{name:'Azar',role:'landlady to the winds',at:'harp+20+20',look:{coat:'#7a5aa0',hair:'#efe9e4',style:7,seed:991},idle:['Shh! The North’s only just gone off.'],tie:'They’ve each got a hook, and a blanket. The East *snores*.',loose:'They come and go. They never shut the door. I’ve got used to a bit of a *draught*.'},
+ azar:{name:'Azar',role:'landlady to the winds',at:'harp+20+20',look:{coat:'#7a5aa0',hair:'#efe9e4',style:7,seed:991},idle:['Shh! The North’s just shut one eye.'],tie:'They’ve each got a hook, and a blanket. The East *snores*.',loose:'They come and go. They never shut the door. I’ve got used to a bit of a *draught*.'},
  zef:{name:'A small west wind',role:'can’t sleep',at:'windmill+20+20',kind:'jelly',size:1.6,tint:'#d8ecff',tint2:'#a8c8f0',idle:['(It goes up your sleeve. It’s *cold*. It’s shaking.)'],after:'(It’s asleep, in your hat. You’ll have to go without.)'}},
 steps:[
  {do:'talk',who:'azar',text:'Fight your way to the landlady',lines:['Hold on to me. No, *hold on*.','They come in from all over, of an evening: the trades, and the monsoons, and the little ones that only do *curtains*. I hang them up. They tell me where they’ve been. It’s a good house.','They’ve not slept for a month. There’s a noise. It’s coming from below, from inside the Divide. It’s a *creak*. Like a rope that’s got too much on it.']},

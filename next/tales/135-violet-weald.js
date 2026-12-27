@@ -2,7 +2,7 @@ tale('Violet Weald',{
 rule:{say:'The forest is one person. Everything that you step on, it feels.',tone:'#e4d0f4',meter:{name:'Treading on them',up:'run',rate:9,fall:4,hurt:.5,foe:'cap',warn:'“Ow,” says the whole wood, politely. Walk softly.'}},
 rumour:'There’s a whole people there, and it’s called *Violet*.',
 people:{
- vio:{name:'Violet',role:'the nearest bit',at:'orchid+22+26',idle:['Hello. Hello. (It’s come from behind you, that time.) Sorry. We’re all over the place today.'],tie:'We’re *whole*. We can feel our left side! It’s got a *stream* in it!',loose:'I’m… There’s a… Are you *also* somebody? How do you *do*? I’m Violet’s left side. I like jazz.'}},
+ vio:{name:'Violet',role:'the nearest bit',at:'orchid+22+26',idle:['Hello. Hello. (It’s come from behind you, that time.) Sorry. We’re all over the place today.'],tie:'We can feel a little hand in ours. We have to *ask* what it’s thinking. It says hats. Again.',loose:'I’m… There’s a… Are you *also* somebody? How do you *do*? I’m Violet’s left side. I like jazz.'}},
 steps:[
  {do:'talk',who:'vio',text:'Introduce yourself to the forest',lines:['How do you do. We’re Violet. That’s us, and so’s that. You’re standing on our elbow. No, no. *Stay*. It’s been such a long time since anyone stood on it.','You’ve got yourself all in one *lump*. How convenient.','We’ve lost part of ourselves. The other side of the valley. We used to be over there as well. Then one morning we went to scratch it, and there was nothing there. It’s still *growing*. It just doesn’t answer.']},
  {do:'go',at:'falls+0+40',text:'Go across to the side that’s stopped answering',r:18},
