@@ -1,6 +1,6 @@
 // 039 instrumentation: opt-in comparisons, no new render passes. Only switches
 // for existing effects are supported here; more are added when their shaders land.
-export const LIGHT_FEATURES=['ao','bloom','shadows','roughness','wetness'];
+export const LIGHT_FEATURES=['ao','bloom','shadows','roughness','wetness','softao','steady','transmission'];
 const MATTER=['roughness','wetness'];
 export function lightSelection(query=''){
  const q=new URLSearchParams(query),alt=q.get('effects'),legacy=q.get('light');
@@ -12,17 +12,22 @@ export function lightSelection(query=''){
  return {explicit:true,base:names.includes('base'),enabled:LIGHT_FEATURES.filter(n=>names.includes(n)),unavailable:names.filter(n=>!['none','base',...LIGHT_FEATURES].includes(n))};
 }
 export function lightState(selection,mode,real){
- // Preserve the old picture exactly unless diagnostic switches are requested.
- // Painted contact lines/glow were already present in Lite; realistic were not.
- return Object.fromEntries(LIGHT_FEATURES.map(n=>[n,MATTER.includes(n)?real&&selection.explicit&&selection.enabled.includes(n):selection.enabled.includes(n)||((!selection.explicit||selection.base)&&(n==='shadows'?mode!=='lite':!real||mode!=='lite'))]));
+ // Default rich presets now use reviewed material terms and 039c light.
+ // Explicit lists still isolate exactly the requested effects; Lite keeps old costs.
+ const normal=!selection.explicit||selection.base,rich=mode!=='lite',requested=n=>selection.enabled.includes(n);
+ return Object.fromEntries(LIGHT_FEATURES.map(n=>[n,
+   MATTER.includes(n)||n==='softao'?real&&(requested(n)||normal&&rich):
+   n==='steady'||n==='transmission'||n==='shadows'?requested(n)||normal&&rich:
+   requested(n)||normal&&(!real||rich)]));
 }
 export function createLightControls(query='',real=false){
  const selection=lightSelection(query),ao={value:1},bloom={value:1},roughness={value:0},wetness={value:0},rain={value:0},detail={value:1};
- const compiled=real&&MATTER.some(n=>selection.enabled.includes(n));
+ const softao={value:0},transmission={value:0};
+ const compiled=real&&(!selection.explicit||selection.base||MATTER.some(n=>selection.enabled.includes(n)));
  let state;
- const setMode=mode=>{state=lightState(selection,mode,real);ao.value=+state.ao;bloom.value=+state.bloom;roughness.value=+state.roughness;wetness.value=+state.wetness;detail.value=mode==='lite'?0:1;return state};
+ const setMode=mode=>{state=lightState(selection,mode,real);ao.value=+state.ao;bloom.value=+state.bloom;roughness.value=+state.roughness;softao.value=+state.softao;transmission.value=+state.transmission;wetness.value=+state.wetness;detail.value=mode==='lite'?0:1;return state};
  setMode('balanced');
- return {selection,ao,bloom,roughness,wetness,rain,detail,compiled,setMode,get state(){return state}};
+ return {selection,ao,bloom,roughness,wetness,rain,detail,softao,transmission,compiled,setMode,get state(){return state}};
 }
 export class FrameStats{
  constructor(cap=120){this.cap=cap;this.values=new Float64Array(cap);this.reset()}
@@ -48,7 +53,7 @@ export function createSpeedMeter(query,renderer,real,controls,mode){
  const stats=new FrameStats(),el=document.createElement('div');
  el.id='speed-meter';el.setAttribute('aria-label','Graphics performance diagnostic');
  const style=document.createElement('style');
- style.textContent='#speed-meter{display:none;position:absolute;left:50%;bottom:calc(var(--bottom,12px) + 24px);transform:translateX(-50%);z-index:90;pointer-events:none;white-space:pre-line;color:#f7f9ff;background:#10212de8;border:1px solid #9ab4c3;border-radius:7px;padding:5px 8px;text-align:left;font:11px/1.3 ui-monospace,monospace;max-width:55%;overflow:hidden}body.vista:not(.atlas) #speed-meter{display:block}';
+ style.textContent='#speed-meter{display:none;position:absolute;left:var(--edge,10px);top:calc(var(--top,12px) + 90px);z-index:5;pointer-events:none;white-space:pre-line;overflow-wrap:anywhere;color:#f7f9ff;background:#10212dba;border:1px solid #9ab4c3;border-radius:7px;padding:4px 6px;text-align:left;font:10px/1.25 ui-monospace,monospace;max-width:min(45vw,316px)}body.vista:not(.atlas):not(.talking) #speed-meter{display:block}';
  document.head.append(style);document.body.append(el);
  let lastUpdate=-Infinity,priorMode='',priorSize='';
  const reset=()=>{stats.reset();lastUpdate=-Infinity};
@@ -62,6 +67,11 @@ export function createSpeedMeter(query,renderer,real,controls,mode){
    stats.record(now);
    if(now-lastUpdate<500)return;
    lastUpdate=now;
+   // Sit below live health, Balance and tale meter; none of the bottom touch
+   // controls can be overlapped, even in the shortest phone orientation.
+   const live=['heart','balance','meter'].map(id=>document.getElementById(id)).filter(h=>h&&!h.hidden&&h.getClientRects().length);
+   const bottom=Math.max(0,...live.map(h=>h.getBoundingClientRect().bottom));
+   if(bottom>0)el.style.top=(Math.ceil(bottom)+6)+'px';
    const {count,median,worst}=stats.summary(),fmt=x=>x===null?'—':x.toFixed(1);
    const {triangles,calls}=renderer.info.render,st=controls.state;
    el.textContent=(real?'Realistic':'Painted')+' · '+active+' · '+size+'\n'+
@@ -73,3 +83,4 @@ export function createSpeedMeter(query,renderer,real,controls,mode){
   reset,stats
  }
 }
+

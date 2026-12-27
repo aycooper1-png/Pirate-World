@@ -25,7 +25,7 @@
  const {ShaderLib}=await import('three'),{installLight}=await import('./realism.js'),{realSurfaces}=await import('./realism-world.js'),{createLightControls}=await import('./light-controls.js');
  installLight();assert(ShaderLib.lambert.fragmentShader.includes(matterDirect));assert(ShaderLib.lambert.fragmentShader.includes('outgoingLight+=reflectedLight.directSpecular;'));
  const opts={watch:{},focus:{},wind:{},grain:{},blankRoad:{}};
- for(const [q,real,compiled] of [['',true,false],['?effects=roughness',false,false],['?effects=base,roughness,wetness',true,true]]){
+ for(const [q,real,compiled] of [['',true,true],['?effects=ao,bloom,shadows',true,false],['?effects=roughness',false,false],['?effects=base,roughness,wetness',true,true]]){
   const lighting=createLightControls(q,real),surfaces=realSurfaces({...opts,lighting});assert.equal(lighting.compiled,compiled);
   for(const [name,f] of [['wall',surfaces.built()],['deck',surfaces.built(true)],['cliff',surfaces.cliffs],['land',surfaces.land]]){
    const shader={uniforms:{},vertexShader:ShaderLib.lambert.vertexShader,fragmentShader:ShaderLib.lambert.fragmentShader};
@@ -38,3 +38,4 @@
  console.log(samples+' finite bounded lobe samples; max '+peak.toFixed(3)+'; wet-sand glint ratio '+(sun(sandWet)/sun(sandDry)).toFixed(2));
  console.log('Four material shader variants, compiled/disabled/painted selection and shared uniforms passed.');
 })().catch(e=>{console.error(e);process.exitCode=1})
+
