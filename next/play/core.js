@@ -158,7 +158,7 @@ P.tick=(dt,time)=>{
   if(P.calm>6&&P.save.hp<P.hearts()){P.breath=(P.breath||0)+dt*(P.has('linden')?1.6:1);if(P.breath>5){P.breath=0;P.heal(1)}}
   const s=P.push,d=Math.exp(-dt*5);
   if(Math.abs(s.x)+Math.abs(s.z)>1){P.shove(s.x*dt,s.z*dt)}s.x*=d;s.z*=d;
-  const w=P.worn('heron')&&P.foes.some(f=>f.wind>0&&P.far(f.x,f.z)<16)?.38:1;
+  const w=P.worn('heron')&&P.foes.some(f=>f.wind>0&&P.far(f.x,f.z)<16)?.38:P.keel?.slow?.()??1;
   P.near=null;
   for(const p of P.parts)if(P.on||p.combat)p.tick?.(dt*(p.slow?w:1));
   P.ship?.prompt();if(P.knockPerch||P.knockFlight)P.near=null
