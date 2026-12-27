@@ -87,8 +87,9 @@
  // Pick a meeting in view. A blocked path or a different island cancels it.
  function place(b,r,kind){
   const m=P.me();
-  for(const offset of (b?(kind==='skipper'?[.38,-.38,.55,-.55,.8,-.8]:[.36,-.36,.55,-.55,.8,-.8]):[-.42,.42,-.6,.6])){
-   const a=yaw+offset,x=m.x+r*Math.sin(a),z=m.z-r*Math.cos(a);
+  for(const offset of (b?(kind==='skipper'?[.38,-.38,.55,-.55,.8,-.8]:(kind==='archcrab'||kind==='dusthound'||kind==='cliffcrow'||kind==='sporecap')?[.48,-.48,.62,-.62,.8,-.8]:[.36,-.36,.55,-.55,.8,-.8]):[-.42,.42,-.6,.6])){
+   const heading=kind==='stormrays'&&P.ship?.aboard&&Number.isFinite(P.ship.course)?P.ship.course+Math.PI/2:yaw;
+   const a=heading+offset,x=m.x+r*Math.sin(a),z=m.z-r*Math.cos(a);
    if(islandAt(x,z)!==b)continue;
    if(kind==='skipper'&&coastDistance(b,x-b.x,z-b.y)>40)continue;
    if(kind==='tidebeetles'&&coastDistance(b,x-b.x,z-b.y)>115)continue;
@@ -96,6 +97,7 @@
    if(b){
     const h=P.ground(m.x,m.z),rise=P.ground(x,z)-h;
     if(Math.abs(rise)>r*.25)continue;
+    if(kind==='sporecap'&&[-6,6].some(u=>{const v=u>0?2:-2,px=x+Math.cos(a)*u+Math.sin(a)*v,pz=z+Math.sin(a)*u-Math.cos(a)*v;return islandAt(px,pz)!==b||vista.blocked(px,pz)||Math.abs(P.ground(px,pz)-P.ground(x,z))>2}))continue;
     if(kind==='glassmoths'&&[0,1,2,3,4,5].some(i=>{const u=x+7*Math.cos(i*Math.PI/3),v=z+7*Math.sin(i*Math.PI/3);return islandAt(u,v)!==b||vista.blocked(u,v)||Math.abs(P.ground(u,v)-P.ground(x,z))>3}))continue;
     let clear=true;
     for(let i=1;i<6;i++){
@@ -107,11 +109,19 @@
    return {x,z,a}
   }
  }
+ // Rays leap across the water ahead of the bow in a staggered arc.
+ // Same position function for rendered animal and landing splash.
+ const rayPose=(o,t,i)=>{
+  const phase=((t+i*.58)%3.8+3.8)%3.8,u=(i-1.5)*19+t*7+(phase-1)*5,v=7+5*Math.cos((i-1.5)*.8);
+  const x=o.x+Math.cos(o.a)*u+Math.sin(o.a)*v,z=o.z+Math.sin(o.a)*u-Math.cos(o.a)*v;
+  return {x,z,phase,leap:phase<2.3?Math.sin(phase*Math.PI/2.3)*24:-4};
+ };
  const recent=k=>k===last&&P.time-lastAt<100;
  function reveal(kind,b,q){
   sign=null;
   const o=meeting={kind,b,...q,t:0,d:0,drip:0,seen:false};
   last=kind;lastAt=P.time;wait=0;
+  if(kind==='stormrays'){o.lastX=player.x;o.lastZ=player.y}
   if(predators.has(kind)){
    P.sound(kind==='rimehorn'||kind==='dusthound'?'roar':'warn');o.foe=P.spawn(kind,q.x,q.z,{group:'wild',t:2.7,asleep:kind!=='rimehorn',wake:23});
   }else P.sound(b?'find':'toll');
@@ -120,7 +130,7 @@
  W.meet=kind=>{
   const b=P.land();
   if(meeting||unsafe(b)||!notes[kind]||recent(kind)||!!b===seaMeetings.has(kind))return false;
-  let q;for(const r of (kind==='skipper'?[32,54,76,102]:b?(kind==='tidebeetles'?[23,16,32,12]:kind==='glassmoths'?[23,30,16]:[predators.has(kind)?33:23]):kind==='stormrays'?[120,158,205]:[245])){q=place(b,r,kind);if(q)break}
+  let q;for(const r of (kind==='skipper'?[32,54,76,102]:b?(kind==='tidebeetles'?[23,16,32,12]:kind==='glassmoths'?[23,30,16]:[predators.has(kind)?36:26,32,42]):kind==='stormrays'?[48,65,80]:[245])){q=place(b,r,kind);if(q)break}
   if(!q)return false;
   return reveal(kind,b,q)
  };
@@ -170,7 +180,7 @@
   if(sign){
    sign.t+=dt;const d=dist(sign.x,sign.z);
    if(d<24&&sign.t>1){
-    const q=place(b,16,sign.kind)||place(b,21,sign.kind)||place(b,28,sign.kind);
+    const q=(predators.has(sign.kind)&&sign.kind!=='rimehorn'?[32,36,28,42]:[16,21,28,36]).map(r=>place(b,r,sign.kind)).find(Boolean);
     if(q)return reveal(sign.kind,b,q)
    }
    if(sign.t>42||d>130)W.dismiss();
@@ -190,6 +200,14 @@
   }
   const o=meeting;
   o.t+=dt;
+  // A sailing ship is hundreds of world units per second. The school
+  // initially travels alongside it, then peels away rather than flashing
+  // past the camera in a fraction of a frame. Never follow a teleport.
+  if(o.kind==='stormrays'){
+   const dx=player.x-o.lastX,dz=player.y-o.lastZ,k=Math.max(0,Math.min(1,(9-o.t)/3));
+   if(Math.hypot(dx,dz)>1200)return W.dismiss();
+   o.x+=dx*k;o.z+=dz*k;o.lastX=player.x;o.lastZ=player.y;
+  }
   const target=o.foe||o,range=dist(target.x,target.z);
   const angle=Math.atan2(target.x-player.x,player.y-target.z);
   if(!o.seen&&o.t>1.2&&range<(seaMeetings.has(o.kind)?370:43)&&Math.abs(P.turn(yaw,angle))<.92){o.seen=true;recordMeeting(o.kind)}
@@ -216,13 +234,9 @@
    return
   }
   if(o.kind==='stormrays'){
-   // Travel parallel to the vessel. Staggered breaches, no collision or attack.
-   const nx=o.x+Math.cos(o.a)*dt*17,nz=o.z+Math.sin(o.a)*dt*17;
-   if(o.t>28||range>650||islandAt(nx,nz))return W.dismiss();
-   o.x=nx;o.z=nz;
-   for(let i=0;i<4;i++){const phase=(o.t+i*.48)%3.4,old=(o.t-dt+i*.48)%3.4;
-    if(old<1.75&&phase>=1.75){const u=(i-1.5)*18,x=o.x+Math.cos(o.a)*u,z=o.z+Math.sin(o.a)*u;
-     if(!islandAt(x,z))vista.stage.burst(x,.3,z,12,'#e2f7ff',12,10,.8)}}
+   if(o.t>28||range>420)return W.dismiss();
+   for(let i=0;i<4;i++){const p=rayPose(o,o.t,i),old=rayPose(o,o.t-dt,i);
+    if(old.phase<2.3&&p.phase>=2.3&&!islandAt(p.x,p.z))vista.stage.burst(p.x,.3,p.z,18,'#e2f7ff',17,14,1)}
    return
   }
   if(o.kind==='sporecap'){
@@ -306,21 +320,30 @@
   }
   if(!o)return;
   const {kind,x,z,a,t}=o;
-  if(predators.has(kind))return;
+  if(predators.has(kind)){
+   // Non-attacking companions split away at the first sign of danger.
+   if((kind==='dusthound'||kind==='cliffcrow')&&o.foe&&t<7){
+    const f=o.foe,air=kind==='cliffcrow',n=air?2:1;
+    for(let i=0;i<n;i++){
+     const side=i?1:-1,u=side*(9+t*2.6),v=5+t*3.5,px=f.x+Math.cos(a)*u+Math.sin(a)*v,pz=f.z+Math.sin(a)*u-Math.cos(a)*v;
+     if(islandAt(px,pz)===o.b&&!vista.blocked(px,pz))l.push({id:'wild-companion'+i,kind,x:px,z:pz,rot:Math.PI-a+side*.65,size:air?2.05:1.85,move:t>1?.8:0,lift:air?1+Math.sin(t*2+i)*1.4:0})
+    }
+   }return
+  }
   const facing=o.rot??Math.atan2(player.x-x,player.y-z);
   const local=(actor,u,v)=>{const px=x+Math.cos(a)*u+Math.sin(a)*v,pz=z+Math.sin(a)*u-Math.cos(a)*v;if(islandAt(px,pz)===o.b&&!vista.blocked(px,pz))l.push({...actor,x:px,z:pz})};
   if(kind==='stormrays'){
    for(let i=0;i<4;i++){
-    const phase=(t+i*.48)%3.4,u=(i-1.5)*18,px=x+Math.cos(a)*u,pz=z+Math.sin(a)*u;
+    const {phase,x:px,z:pz,leap}=rayPose(o,t,i),size=4.25;
     if(islandAt(px,pz))continue;
-    const leap=phase<1.8?Math.sin(phase*Math.PI/1.8)*9:-2.5;
-    if(leap>-.5)l.push({id:i?'ray'+i:'wild',kind:'stormray',x:px,z:pz,y:0,lift:leap-9.3,size:3.1,rot:Math.PI/2-a,move:.7,tilt:.26*Math.cos(phase*Math.PI/1.8)});
-    l.push({id:'raywake'+i,kind:'wakeglow',x:px-6*Math.cos(a),z:pz-6*Math.sin(a),y:.2,size:4.6,tint:'#d5faff'})
+    if(leap>0)l.push({id:i?'ray'+i:'wild',kind:'stormray',x:px,z:pz,y:0,lift:leap-3*size,size,rot:Math.PI/2-a,move:.7,tilt:.42*Math.cos(phase*Math.PI/2.3)});
+    l.push({id:'raywake'+i,kind:'wakeglow',x:px-6*Math.cos(a),z:pz-6*Math.sin(a),y:.2,size:6.2,tint:'#d5faff'})
    }return
   }
   if(kind==='sporecap'){
    const charge=Math.min(1,(o.charge||0)/1.25);
    l.push({id:'wild',kind:'sporecap',x,z,size:o.puffed?1.15:1.9+charge*.65,wind:o.puffed?0:charge,attack:'burst',rot:facing});
+   for(const side of [-1,1])local({id:'spore-sibling'+side,kind:'sporecap',size:o.puffed?1.15:1.35+charge*.25,wind:o.puffed?0:charge*.65,attack:'burst',rot:facing+side*.45},side*6,side*2);
    if(o.cloud>0)l.push({id:'sporecloud',kind:'mark',x,z,size:10,tint:'#bacc62',fill:o.cloud*.6});return
   }
   if(kind==='threadwing'){
