@@ -39,17 +39,19 @@ const A={
 };
 let was=null,seen=[];
 const near=(p,d)=>P.far(p.x,p.z)<d;
-function stage(b,k){
- const a=A[k],r=P.seed(b.name+'after'),i=Math.floor(r()*a.who.length),[one,two,lines]=a.who[i],u=r()*6.28,D=30+r()*12;
- const put=(x,z)=>{const p={...P.at('town'+(x<0?'':'+')+Math.round(x)+(z<0?'':'+')+Math.round(z),b)};P.settle(p,b);return p};
+// The town you're in, not only the first one.
+const town=b=>b.sites.map((q,i)=>({q,i})).filter(o=>o.q.kind==='town').map((o,i)=>({n:i+1,d:P.far(b.x+o.q.x,b.y+o.q.z)})).sort((p,q)=>p.d-q.d)[0]||{n:1,d:P.far(b.x,b.y)};
+function stage(b,k,n){
+ const a=A[k],r=P.seed(b.name+'after'+(n>1?n:'')),i=(Math.floor(P.seed(b.name+'who')()*a.who.length)+n-1)%a.who.length,[one,two,lines]=a.who[i],u=r()*6.28,D=30+r()*12;
+ const put=(x,z)=>{const p={...P.at('town'+(n>1?n:'')+(x<0?'':'+')+Math.round(x)+(z<0?'':'+')+Math.round(z),b)};P.settle(p,b);return p};
  const p=put(Math.sin(u)*D,Math.cos(u)*D),out=[{...one,...p,kind:'person',lines,n:0,talks:1}];
  if(two)out.push({...two,...put(Math.sin(u)*D+4.5,Math.cos(u)*D+2),kind:'person',name:one.name});
  out.push({...a.prop,...put(Math.sin(u)*D-5,Math.cos(u)*D+4)});return out
 }
 P.parts.push({tick(){
- const b=P.land(),k=state(),key=b?.culture&&k&&!P.cave?b.name+k:null;
- if(key!==was){if(key){const t=P.at('town',b);if(P.far(t.x,t.z)>230)return;was=key;seen=stage(b,k)}else{was=null;seen=[]}}
- if(!key||P.tale.current?.step||P.near&&P.near.d<=3)return;
+ const b=P.land(),k=state(),t=b?.culture&&k&&!P.cave?town(b):null,key=t?b.name+k+t.n:null;
+ if(key!==was){if(key){if(t.d>260){seen=[];was=null;return}was=key;seen=stage(b,k,t.n)}else{was=null;seen=[]}}
+ if(!key||P.near&&P.near.d<=3||P.busy())return;
  const p=seen[0];if(p&&near(p,10))P.near={label:'Talk to '+p.name.replace(/^(A|An|The) /,m=>m.toLowerCase()),d:3,fn:()=>P.ui.say({name:p.name},[p.lines[p.n++%p.lines.length]])}
 },draw(list){
  if(P.cave)return;const m=P.me();
