@@ -27,6 +27,7 @@ import {encounters} from './encounters.js';
 import {regionalWildlife,skySpecies} from './fauna.js';
 import {building,colors} from './heritage.js';
 import {buildDistrict} from './districts.js';
+import {academy} from './academy.js';
 import {character,ship} from './voyager.js';
 import {settlement,wardBuildings} from './settlements.js';
 import {wonderSite} from './wonders.js';
@@ -1044,8 +1045,8 @@ function district(b,s,i,detail){
  }else if(s.kind==='ward'){
   wardBuildings(B,b,s,at,detail)
  }else if(s.kind==='town'){
-  settlement(B,b,s.x,s.z,at,r,detail);
-  if(detail)plaza(B,s.x,s.z,at,b)
+  if(!academy(B,b,s,at,detail)){settlement(B,b,s.x,s.z,at,r,detail);
+  if(detail)plaza(B,s.x,s.z,at,b)}
  }
  else wonderSite(B,b,s.x,s.z,at,r,detail,s.kind);
  const m=B.finish(scenery);m.userData.blocks=B.blocks;
