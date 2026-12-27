@@ -9,6 +9,7 @@ import {ship} from '../voyager.js';
 import {alienResident} from '../envoys.js';
 import {beasts,beastMaker} from './beasts.js';
 import {holdDetail} from './hold-detail.js';
+import {keelArt} from './keel-art.js';
 const {sin,cos,PI,abs,max,min,hypot}=Math,tau=PI*2;
 
 // ---- Props. One line each: shape colour x y z w h d [turn]; T is the tint, U the second.
@@ -132,6 +133,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   return {group:wrap,person:g}
  }
  function make(o){
+  if(o.kind?.startsWith('keel-'))return keelArt(o.kind);
   if(o.kind==='person')return buildPerson(o);
   if(o.kind==='looseblade'){const g=new T.Group();g.add(blade());return {group:g}};
   if(o.kind==='ship')return buildShip(o.tint);
@@ -280,7 +282,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   console.warn('Unknown actor',o.kind);return buildProp('crate')
  }
  // People carry a painted face each: let go of it too.
- function drop(a){group.remove(a.group);if(a.flame){const materials=new Set();a.group.traverse(m=>{if(m.isMesh)for(const v of [].concat(m.material))materials.add(v)});for(const m of materials)m.dispose()}if(a.lane)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
+ function drop(a){group.remove(a.group);if(a.flame){const materials=new Set();a.group.traverse(m=>{if(m.isMesh)for(const v of [].concat(m.material))materials.add(v)});for(const m of materials)m.dispose()}if(a.lane||a.keel)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
  const height=(x,z)=>groundAt(islandAt(x,z),x,z);
  let below=null;
  // A beam is for finding somebody. Close by it steps aside, so that you can see them.
@@ -306,6 +308,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    g.rotation.set(o.tilt||0,o.rot||0,a.ship?.05*sin(u):o.roll||0,'YXZ');
    g.scale.set(s*(1+.25*(o.hurt||0)),s*(1-.22*(o.hurt||0)+wind*.1),s*(1+.25*(o.hurt||0)));
    if(a.lane)g.scale.set(o.width,1,o.size);
+   if(a.keel)a.keel(o,y,below?()=>0:(at||height));
    // Load weight on the feet, fold to spring, or flare before a dive.
    if(o.attack&&wind){
     const w=wind*wind;
