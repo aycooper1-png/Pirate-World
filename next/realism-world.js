@@ -391,15 +391,18 @@ void main(){
 export const realSea=horizon=>horizon+photoLib+`
 uniform sampler2D grain;
 varying vec3 world;
+varying vec3 rel;
 vec3 lin(vec3 c){return pow(max(c,0.),vec3(2.2));}
 void main(){
  vec2 p=world.xz;
- vec3 view=normalize(world-cameraPosition);
- float dist=length(world-cameraPosition);
+ vec3 view=normalize(rel);
+ float dist=length(rel);
  // Three sizes of the same measured wave field, crossing at angles.
- vec2 a=p/210.+t*vec2(.0052,.0031),b=mat2(.86,.5,-.5,.86)*p/67.-t*vec2(.0091,-.0062),c=mat2(.64,-.77,.77,.64)*p/19.+t*vec2(.021,.017);
+ // They run with the wind, each size at the speed water of that size has, and never quite the same way.
+ mat2 turnB=mat2(.86,.5,-.5,.86),turnC=mat2(.64,-.77,.77,.64);
+ vec2 a=(p-vec2(.8,.6)*5.2*t)/210.,b=turnB*(p-vec2(.95,.31)*3.4*t)/67.,c=turnC*(p-vec2(.55,.83)*2.1*t)/19.,b2=turnC*(p-vec2(.62,.79)*2.9*t)/88.+.37;
  float near=1.-smoothstep(30.,260.,dist),mid=1.-smoothstep(200.,1500.,dist);
- vec2 slope=bump(a,8.)*.17+bump(b,8.)*.15*mid+bump(c,8.)*.085*near;
+ vec2 slope=bump(a,8.)*.17+(bump(b,8.)*.6+bump(b2,8.)*.6)*.15*mid+bump(c,8.)*.085*near;
  slope*=(.62+.55*storm)*(1.-.55*smoothstep(500.,3500.,dist));
  vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
  float facing=max(0.,dot(n,-view));
