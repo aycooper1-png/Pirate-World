@@ -9,6 +9,8 @@
 .atlas #aim,.atlas #heart,.atlas #hit,.atlas #act,.atlas #bar,.atlas #logb,.atlas #meter{display:none!important}
 #hit{position:absolute;right:calc(var(--edge) + clamp(68px,21vmin,94px) + 22px);bottom:calc(var(--bottom) + 9px);width:clamp(70px,22vmin,98px);aspect-ratio:1;border-radius:50%;font-size:15px;flex-direction:column;gap:0;background:radial-gradient(circle at 45% 22%,#a8523c,#4a1c22 72%);touch-action:none}
 #hit:active{filter:brightness(1.35)}#hit svg{width:30px;height:30px}
+#hit::after{content:"";position:absolute;left:22%;right:22%;bottom:6px;height:3px;border-radius:3px;background:#ffdc8a;clip-path:inset(0 calc(100% - var(--charge,0%)) 0 0);pointer-events:none}
+#hit.heavy-ready{outline:2px solid #ffdc8a;outline-offset:2px}
 #act{position:absolute;right:calc(var(--edge) + 12px);bottom:calc(var(--bottom) + clamp(68px,21vmin,94px) + 22px);min-height:46px;padding:0 17px;background:linear-gradient(#d99a35,#8f5718);color:#fffbe6;border-color:#ffeab0;font-size:15px;max-width:42vw;z-index:2;touch-action:none}
 .voyage.touchGame #tools{bottom:auto;top:calc(var(--top) + 56px);right:var(--edge)}
 .voyage #operate{bottom:calc(var(--bottom) + 58px)}

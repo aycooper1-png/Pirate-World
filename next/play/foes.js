@@ -88,8 +88,9 @@ P.strike=(rise=false)=>{
  setTimeout(()=>blows(true),70);if(P.worn('echo'))setTimeout(()=>{if(P.busy()||P.dodge)return;const a=P.me();vista.stage.slash(a.x,a.z,face,'#c9a8ff',1,3);blows()},330)
 };
 P.cutlassWound=(f,index,echo)=>{
- const hp=f.hp,heavy=index===2,old=f.state;
- P.wound(f,damage()*(heavy?1.6:index===1?1.15:1),heavy,!echo&&opening(f));
+ const hp=f.hp,heavy=index===2||index===4,old=f.state;
+ const multiplier=index===4?2.25:index===2?1.6:index===1?1.15:1;
+ P.wound(f,damage()*multiplier,heavy,!echo&&opening(f));
  if(f.hp>=hp)return false;
  if(f.k.man){
   const a=P.me(),side=Math.sign(P.turn(f.rot,Math.atan2(a.x-f.x,a.z-f.z)))||1;

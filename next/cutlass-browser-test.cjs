@@ -4,7 +4,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try{
-  for(const look of ['painted','real'])for(const [width,height] of [[844,390],[390,844]]){
+  for(const look of ['painted','real'].filter(v=>!process.env.LOOK||process.env.LOOK===v)){
+   for(const [width,height] of [[844,390],[390,844]].filter(([w])=>!process.env.WIDTH||Number(process.env.WIDTH)===w)){
    const p=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
    try{
     const errors=[];
@@ -50,7 +51,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     await tap(a);
     await p.evaluate(()=>combatFrames(6));
     await tap(a);
-    if(process.env.SHOTS)await p.screenshot({path:'board/shots/027-'+look+'-'+width+'-cutter.jpg',quality:86});
+    if(process.env.SHOTS==='all')await p.screenshot({path:'board/shots/027-'+look+'-'+width+'-cutter.jpg',quality:86});
     await p.evaluate(()=>combatFrames(9));
     const mid=await p.evaluate(()=>({pose:Play.cutlassPose()?.index,hp:Play.foes[0]?.hp}));
     assert(mid.hp<30,'Cutter should take a visible-edged hit');
@@ -79,15 +80,47 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
      const P=Play,h=P.save.hp,f=P.foes[0];
      return P.cutlassGuard()&&P.hurt(1,'Duelist timing check',{from:f})===false&&P.save.hp===h&&f.open>=.68
     }));
-    if(process.env.SHOTS)await p.screenshot({path:'board/shots/027-'+look+'-'+width+'-duelist-guard.jpg',quality:86});
+    if(process.env.SHOTS==='all')await p.screenshot({path:'board/shots/027-'+look+'-'+width+'-duelist-guard.jpg',quality:86});
     await cd.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     assert(await p.evaluate(()=>!Play.dodge&&!Play.cutlassGuard()));
     await tap(b);
     assert(await p.evaluate(()=>!!Play.dodge));
+    await p.evaluate(()=>{Play.rollCancel();resetFoe('duelist')});
+    const touchStrike=await hit.boundingBox();
+    const strikePoint={x:touchStrike.x+touchStrike.width/2,y:touchStrike.y+touchStrike.height/2};
+    const capture=async name=>{
+     if(process.env.SHOTS)await p.screenshot({path:'board/shots/028-'+look+'-'+width+'-'+name+'.jpg',quality:86,timeout:120000})
+    };
+    await tap(touchStrike);
+    await p.evaluate(()=>combatFrames(11));
+    await capture('light-contact');
+    await p.evaluate(()=>resetFoe('duelist'));
+    await cd.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[strikePoint]});
+    await p.evaluate(()=>combatFrames(26));
+    assert(await p.evaluate(()=>Play.foes[0].hp===30&&Play.cutlassProgress()===1&&Play.cutlassBalance===100));
+    assert.equal(await hit.locator('span').textContent(),'Release');
+    await capture('charged');
+    await cd.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    assert.equal(await p.evaluate(()=>Play.cutlassPose()?.index),4);
+    const before=await p.evaluate(()=>Play.foes[0].hp);
+    await p.evaluate(()=>combatFrames(13));
+    await capture('heavy-contact');
+    assert(await p.evaluate(hp=>Play.foes[0].hp<hp&&Play.foes[0].recoil?.fall,before),'Held heavy cut should land once and fell the duelist');
+    await p.evaluate(()=>resetFoe('duelist'));
+    await cd.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[strikePoint]});
+    await p.evaluate(()=>combatFrames(22));
+    await cd.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+    await p.evaluate(()=>combatFrames(24));
+    assert(await p.evaluate(()=>!Play.cutlassPose()&&Play.foes[0].hp===30));
+    await p.keyboard.down('x');
+    await p.evaluate(()=>combatFrames(21));
+    await p.keyboard.up('x');
+    assert.equal(await p.evaluate(()=>Play.cutlassPose()?.index),4);
     assert.deepEqual(errors,[]);
     assert(await p.evaluate(()=>Play.save.knots.includes('gull')&&!!vista&&!canvas.hidden&&canvas.getContext('webgl2')&&!canvas.getContext('webgl2').isContextLost()));
-    console.log(look,width,height,'real touch, staged cutter/Duelist, parry/roll, saved knot and WebGL pass');
+    console.log(look,width,height,'touch combo and heavy cut, canceled hold, keyboard hold, parry/roll, saved knot and WebGL pass');
    }finally{await p.close()}
+   }
   }
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
