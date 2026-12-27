@@ -304,7 +304,7 @@ const onStage=()=>T.side&&(T.side.first||T.side.step||T.side.over)?T.side:null,h
 T.leave=()=>{for(const c of [cur,T.side])c?.step?.stop?.();cur=T.side=T.past=T.now=null;P.goal=null;P.foes=[];P.shots=[];P.setRule(null);P.hour=null;P.leaveCave()};
 let was=null,wet=0;
 P.parts.push({tick(dt){
- if(P.cave?.ownShip)return;
+ if(P.cave?.ownShip||P.cave?.plan?.visitor)return;
  const b=P.land(),here=b?.culture?b:null;
  if(here!==was&&(here||!was)){if(was)T.leave();was=here;if(here)T.land(here)}
  else if(!here&&was){// Close inshore the tale goes on: some of it happens on the water.
@@ -324,7 +324,7 @@ P.parts.push({tick(dt){
   if(near(p,10)&&!(active?.def?.do==='talk'&&active.def.who===p.key)){const r=o.rec,l=o!==cur?p.after||p.idle:r.done?p[r.choice]||p.after||p.idle:p.idle;if(l)offer('Talk to '+P.short(p.name),()=>{const a=[].concat(l);p.n=(p.n||0);P.ui.say(p,[a[p.n++%a.length]])},2)}
  }
 },draw(list,t){
- if(P.cave?.ownShip)return;
+ if(P.cave?.ownShip||P.cave?.plan?.visitor)return;
  const c=P.tale.current;
  for(const o of [cur,T.past,onStage()])if(o&&!P.cave)for(const p of Object.values(o.people)){
   if((o===cur||o===T.past)&&twin(p,o))continue;

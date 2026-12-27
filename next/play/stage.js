@@ -1,3 +1,4 @@
+import {fleetModel} from './fleet-model.js';
 import {combatBlade,combatBlades,weaponHoldPose,cutlassReaction,opponentCutlassPose} from '../combat-pose.js';
 import {weaponProfile} from '../weapon-data.js';
 // The actors, props and effects of the adventure. The logic (plain scripts in
@@ -16,6 +17,7 @@ const {sin,cos,PI,abs,max,min,hypot}=Math,tau=PI*2;
 
 // ---- Props. One line each: shape colour x y z w h d [turn]; T is the tint, U the second.
 const props={
+ deckhatch:'box #754b31 0 .17 0 1.75 .34 1.55;box #b28b57 0 .36 0 1.6 .12 1.45;box #e3b86d 0 .44 .32 .52 .10 .13;box T 0 .40 -.56 1.55 .09 .10',
  fortgate:'box #39454d 0 14.9 0 28 .65 .70;box #39454d 0 7.2 0 28 .6 .7;box #39454d 0 .55 0 28 .65 .70;'+Array.from({length:14},(_,i)=>'box #43505b '+(-13+i*2)+' 7.6 0 .54 15.2 .54').join(';'),
  cellgate:'box #43505a 0 .52 0 5.98 .72 .56;box #43505a 0 6.99 0 5.98 .4 .56;'+Array.from({length:7},(_,i)=>'cylinder #32444b '+(-2.7+i*.9)+' 3.79 0 .112 6.54 .112').join(';'),
  deckmast:'cylinder #795139 0 5.9 0 .72 11.8 .72;cylinder #cfad79 0 1 0 .9 2 .9;cylinder #976b45 0 10 0 .27 10 .27 1.57;box T 0 9.75 0 10.3 .55 .85;box #a78862 0 9.8 0 10.9 .20 .25;cylinder #ccae7b 0 11.6 0 .88 .45 .88;box #456681 .95 12.25 0 1.65 .9 .09;box #edf0e4 .88 12.25 .06 1.0 .22 .05',
@@ -125,7 +127,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   crown:{'#fff1c7':'#7a2036','#f32c23':'#ffd257','#1d4265':'#2a1d3a','#197d85':'#a83246'}
  };
  function buildShip(flag){
-  Dyed.map=c=>fleets[flag]?.[c]||c;return {group:ship(Dyed,{Group:T.Group}),ship:true}
+  const vessel=fleetModel(Batch,T,flag);if(vessel)return {group:vessel,ship:true};Dyed.map=c=>fleets[flag]?.[c]||c;return {group:ship(Dyed,{Group:T.Group}),ship:true}
  }
  const cutlass=(()=>{const B=new Batch();B.part('box','#dfe9f2',0,0,1.7,.09,.34,3);B.part('cone','#dfe9f2',0,.1,3.3,.05,.7,.17);B.part('box','#ffc64f',0,0,.15,.6,.5,.14);B.part('cylinder','#6a3026',0,0,-.3,.12,.12,.8);return B})();
  const blade=()=>{const m=cutlass.finish();m.castShadow=false;return m};
@@ -500,8 +502,8 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
      // bulkheads and cap rails preserve room boundaries without hiding actors.
      for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]])if(!solid(i+u,j+v)){
       const wx=x+u*(cell*.5-.16),wz=z+v*(cell*.5-.16),w=u?.32:cell+.06,d=v?.32:cell+.06;
-      B.part('box',plan.boarding?'#394d60':'#724727',wx,h/2,wz,w,h,d);
-      if(plan.boarding)B.part('box','#b29a68',wx,-1.05,wz,w+.16,1.9,d+.16);
+      B.part('box',plan.boarding?(plan.hullTint||'#394d60'):'#724727',wx,h/2,wz,w,h,d);
+      if(plan.boarding)B.part('box',plan.bandTint||'#b29a68',wx,-1.05,wz,w+.16,1.9,d+.16);
       B.part('box','#ae814f',wx,h,wz,w+.10,.16,d+.10);
       B.part('box','#986744',wx+u*.17,.48,wz+v*.17,u?.08:cell-.25,.68,v?.08:cell-.25);
       for(const k of [-1,1])B.part('box','#52331f',wx+u*.20+v*k*cell*.38,.54,wz+v*.20+u*k*cell*.38,.14,1,.14)
@@ -512,8 +514,8 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    }else{
     // A floor of slabs or planks, each a shade off its neighbour.
     const shade=(c,k)=>'#'+new T.Color(c).multiplyScalar(k).getHexString(),r=(k)=>abs(sin(i*12.9+j*78.2+k*37.7)*43758.5)%1;
-    if(plan?.boarding)B.part('box','#344b5e',x,-1.35,z,cell,1.7,cell);
-    if(theme==='hold')for(let k=0;k<5;k++)B.part('box',shade(floor,1.15+.35*r(k)),x+(k-2)*cell/5,-.5,z,cell/5-.14,1,cell);
+    if(plan?.boarding)B.part('box',plan.hullTint||'#344b5e',x,-1.35,z,cell,1.7,cell);
+    if(theme==='hold')for(let k=0;k<5;k++)B.part('box',shade(plan?.deckTint||floor,1.15+.35*r(k)),x+(k-2)*cell/5,-.5,z,cell/5-.14,1,cell);
     else for(let k=0;k<4;k++)B.part('box',shade(floor,1.12+.3*r(k)),x+(k%2-.5)*cell/2,-.5+.05*r(k+4),z+((k>>1)-.5)*cell/2,cell/2-.12,1,cell/2-.12);
     B.part('box',shade(floor,.6),x,-.62,z,cell,1,cell);
     // What has been left lying about, against the walls and out of the way.

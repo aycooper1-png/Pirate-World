@@ -1,5 +1,7 @@
 import * as deckLayout from './play/ship-deck-layout.js';
 globalThis.pirateDeckLayout=deckLayout;
+import * as fleetLayout from './play/fleet-layout.js';
+globalThis.pirateFleetLayout=fleetLayout;
 import {knockseed,KNOCKSEED} from './play/knockseed.js';
 import {knockseedImpact} from './play/knockseed-fx.js';
 import {addCrownbackHybrid,makeCrownback,poseCrownback,hybridMotion,crownbackImpact} from './play/crownback-mesh.js';
