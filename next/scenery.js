@@ -12,7 +12,7 @@ import {specimen} from './wild-plants.js';
 import {photoTree,photoCrown,photoGrass,foliage} from './photo-trees.js';
 import {pageant} from './pageant.js';
 import {bestiary,legend} from './bestiary.js';
-import {peopleName} from './waterfront.js';
+import {peopleName,resident} from './waterfront.js';
 import {berth,streetLife,population} from './waterfront.js';
 import {realm,routeNames,wild} from './realms.js';
 import {encounters} from './encounters.js';
@@ -1589,6 +1589,50 @@ window.makeVista=function(canvas){
  const residents=streetLife(scene,ActorBatch,elevation);
  const roam=encounters(scene,ActorBatch,elevation);
  const fauna=regionalWildlife(ActorBatch,scene,elevation,nearby);
+ // Use each recruit's own island look, with a fixed station on the moving deck.
+ const stations=[[-1.6,5.62,-5.6,-.45],[1.42,5.62,-7.75,.7],[-1.5,2.06,-2,-1.2],
+  [1.15,2.35,4.4,.4],[-1.15,2.35,4.4,-.55],[1.5,1.95,.85,1.25],
+  [-1.6,1.95,.6,-.35],[-1.35,5.62,-7.75,-.9],[1.55,5.62,-5.46,.35],[0,2.85,6.75,0]];
+ const sailors=new Map();
+ function manDeck(t){
+  boat.userData.fit(Play.save.gear);
+  const crew=Play.save.crew;
+  for(const [key,g] of sailors)g.visible=crew.includes(key);
+  for(let i=0;i<crew.length&&i<stations.length;i++){
+   const key=crew[i],c=Play.crew[key];if(!c)continue;
+   let g=sailors.get(key);
+   if(!g){
+    const people=Play.tales[c.from]?.people||{};
+    const look=(people[key]||Object.values(people).find(o=>o.name===c.name))?.look;
+    const seed=look?.seed??i+1;
+    const actor=resident(ActorBatch,seed,Play.isle(c.from)||worlds[0],'human',look,{kind:'town',x:seed*3,z:seed},'balanced');
+    g=new T.Group();g.scale.setScalar(1/2.12);g.add(actor);boat.add(g);sailors.set(key,g)
+   }
+   const [x,y,z,face]=stations[i],u=t+i*2.3;
+   g.position.set(x,y,z);g.rotation.set(.025*sin(u*1.5),face+.18*sin(.88*u),-.28*boat.rotation.z);
+   g.children[0].userData.move?.(u,0,0)
+  }
+ }
+ // Solve each arm as two rigid links in chest coordinates. The target is
+ // just behind the rim, so fingers wrap past it even with the wheel turned.
+ const target=new T.Vector3(),bend=new T.Vector3(),boneAxis=new T.Vector3(),joint=new T.Vector3(),inverse=new T.Quaternion();
+ function holdWheel(){
+  const bones=hero.group.userData.bones;if(!bones)return;
+  const wheel=boat.userData.helm;
+  for(const side of [-1,1]){
+   const suffix=side<0?'-':'+',arm=bones['upper'+suffix],fore=bones['forearm'+suffix],hand=bones['hand'+suffix];
+   target.set(side*.866,.5,-.13);wheel.localToWorld(target);bones.chest.worldToLocal(target);target.sub(arm.position);
+   const a=fore.position.length(),b=hand.position.length(),d=clamp(target.length(),.25,a+b-.005);
+   const along=(a*a+d*d-b*b)/(2*d);
+   target.normalize();bend.set(side*.55,-1,-.2);
+   bend.addScaledVector(target,-bend.dot(target)).normalize();
+   joint.copy(target).multiplyScalar(along).addScaledVector(bend,Math.sqrt(max(0,a*a-along*along)));
+   arm.quaternion.setFromUnitVectors(boneAxis.copy(fore.position).normalize(),joint.normalize());
+   target.multiplyScalar(d).addScaledVector(joint,-a).applyQuaternion(inverse.copy(arm.quaternion).invert());
+   fore.quaternion.setFromUnitVectors(boneAxis.copy(hand.position).normalize(),target.normalize());
+   hand.rotation.set(.2,side*.3,0)
+  }
+ }
  const theater=stage(scene,ActorBatch,Batch,groundAt,islandAt,hero);
  // A cave, a hold or a crypt is drawn alone: everything of the open world rests until you're out.
  let resting=null;
@@ -1726,8 +1770,9 @@ window.makeVista=function(canvas){
    boat.scale.setScalar(2.12);
    boat.position.set(s.x,.16+(sailing?heave*(.26+.23*wet):.19*sin(t)),s.y);
    boat.rotation.set(.025*sin(t),PI/2-s.course,.032*sin(1.5*t)+s.heel,'YXZ');
-   boat.userData.helm.rotation.z=-s.heel*6;
-   boat.localToWorld(helmPos.set(0,5.62,-6.7));
+   if(boat.visible)manDeck(t);
+   boat.userData.helm.rotation.z=clamp(-s.heel*3,-.52,.52);
+   boat.localToWorld(helmPos.set(0,5.62,-6.15));
    if(!sailing&&s.gangway&&boat.visible){
     const g=s.gangway;
     pier.set(g.x,max(0,groundAt(islandAt(g.x,g.y),g.x,g.y))+.25,g.y);
@@ -1745,7 +1790,7 @@ window.makeVista=function(canvas){
      if(f<.18)hero.group.position.lerpVectors(foot,pier,f/.18);
      else if(f<.85)hero.group.position.lerpVectors(pier,deck,(f-.18)/.67);
      else hero.group.position.lerpVectors(deck,helmPos,(f-.85)/.15)
-    }else{hero.group.position.copy(helmPos);hero.group.quaternion.copy(boat.quaternion)}
+    }else{hero.group.position.copy(helmPos);hero.group.quaternion.copy(boat.quaternion);holdWheel()}
    }
   }
   const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?max(12,20.5/zoom):42/zoom,dy=land?5.5+lift*(eyes?1:.32):9;
