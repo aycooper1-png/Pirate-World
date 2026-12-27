@@ -87,8 +87,8 @@ S.regatta=(s,c)=>{
 };
 // {do:'board',at,ship,steps,theme,…} Come alongside a ship that runs, keep beside her until the hooks hold, and go over. No guns.
 S.board=(s,c)=>{
- const p=P.at(s.at||'sea',c.b);let on=0,h=null,ang=0,hold=0,inside=0,t=0,turn=0,said=0,want=0;const need=s.hold||4.5;
- return {sea:1,prey:()=>h,goal:{text:s.text},stop(){P.ui.meter(null)},tick(dt){
+ const p=P.at(s.at||'sea',c.b);let on=0,h=null,ang=0,hold=0,inside=0,t=0,turn=0,said=0,want=0,bump=0;const need=s.hold||4.5;
+ return {sea:1,prey:()=>h,goal:{text:s.text},stop(){P.ui.meter(null);P.boarded=null},tick(dt){
   if(inside)return;const m=P.me();
   if(!on){this.goal.x=p.x;this.goal.z=p.z;this.goal.count='';if(!P.land()&&P.far(p.x,p.z)<330){on=1;h={x:p.x,z:p.z};ang=want=Math.atan2(p.x-c.b.x,p.z-c.b.y);if(s.shout)P.ui.note(s.shout,3600);P.sound('bell')}return}
   t+=dt;turn-=dt;const d=P.far(h.x,h.z);
@@ -97,14 +97,17 @@ S.board=(s,c)=>{
   ang+=P.turn(ang,want)*Math.min(1,dt*.95);const v=(s.v||128)*(d>420?.45:d>230?.75:hold>0?.86:1),x=h.x+Math.sin(ang)*v*dt,z=h.z+Math.cos(ang)*v*dt;
   if(!islandAt(x+Math.sin(ang)*60,z+Math.cos(ang)*60)){h.x=x;h.z=z}else{want=ang+1.4;ang+=dt*2.4}
   this.goal.x=h.x;this.goal.z=h.z;
-  // Alongside: near, and going the same way. Ramming her doesn't count.
-  const along=Math.abs(P.turn(Math.PI/2-P.ship.course,ang)),ok=d<62&&along<.75;hold=Math.max(0,Math.min(need,hold+dt*(ok?1:-.55)));
-  this.goal.count=ok?'Hold her there':d<62?'Turn along with her':Math.round(d/10)+' lengths';P.ui.meter(hold>0?'Hooks':null,hold/need);
+  // Alongside: water between the two hulls, neither ahead nor astern, going the same way, and really going. Ramming her doesn't count.
+  const along=Math.abs(P.turn(Math.PI/2-P.ship.course,ang)),ux=Math.sin(ang),uz=Math.cos(ang),fore=(m.x-h.x)*ux+(m.z-h.z)*uz,wide=Math.abs((m.x-h.x)*uz-(m.z-h.z)*ux);
+  const beside=wide>17&&wide<64&&Math.abs(fore)<38,ok=beside&&along<.7&&P.ship.speed>30;
+  // The hulls are solid: whoever steers into her is pushed off, with a crunch.
+  if(wide<15&&Math.abs(fore)<44){const side=((m.x-h.x)*uz-(m.z-h.z)*ux)<0?-1:1,k=side*(16-wide);P.shove(uz*k,-ux*k);P.ship.speed*=.9;if((bump-=dt)<0){bump=1.4;P.sound('crack');P.shake=.5;P.ui.note(s.ram||'Too close. *Beside* her, not through her.',1800)}}hold=Math.max(0,Math.min(need,hold+dt*(ok?1:-.55)));
+  this.goal.count=ok?'Hold her there':d<66?wide<=17?'Give her some room':Math.abs(fore)>=38?(fore<0?'Draw level with her':'Let her come up'):along>=.7?'Turn along with her':wide>=64?'A little closer':'Keep moving':Math.round(d/10)+' lengths';P.ui.meter(hold>0?'Hooks':null,hold/need);
   if(ok&&Math.random()<dt*7)vista.stage.burst((h.x+m.x)/2,5,(h.z+m.z)/2,3,'#e9d6a4',5,6,.5);
   const l=s.says||[];if(said<l.length&&t>6+said*9){P.ui.note(l[said++],4000)}
   if(sailFast)sail(false);
-  if(hold>=need){inside=1;P.ui.meter(null);P.sound('crack');P.shake=.7;P.sea.clear();const q={x:player.x,y:player.y};
-   P.fade(()=>{P.enterCave(c.b,{theme:'hold',...s});c.push(s.steps,()=>P.fade(()=>{P.leaveCave();player.x=q.x;player.y=q.y;c.next()},s.out?[s.out]:null))},s.over?[s.over]:null)}
+  if(hold>=need){inside=1;P.ui.meter(null);P.sound('crack');P.shake=.7;P.sea.clear();const q={x:player.x,y:player.y};P.boarded={x:P.shore(c.b).x,y:P.shore(c.b).y};// closed in her hold, you wake at the quay, and she runs again
+   P.fade(()=>{P.enterCave(c.b,{theme:'hold',...s});c.push(s.steps,()=>P.fade(()=>{P.leaveCave();P.boarded=null;player.x=q.x;player.y=q.y;c.next()},s.out?[s.out]:null))},s.over?[s.over]:null)}
  },draw(l){if(inside)return;if(!on){l.push({id:'brd',kind:'beam',x:p.x,z:p.z,y:0,size:4,tint:'#ff8a6a'});return}
   l.push({id:'preyship',kind:'ship',tint:s.ship||'company',x:h.x,z:h.z,y:0,rot:ang,size:s.size||1.5});l.push({id:'preybeam',kind:'beam',x:h.x,z:h.z,y:0,size:2.6,tint:'#ffb070'});
   const m=P.me();if(hold>0)for(let i=0;i<3;i++){const a=ang,u=(i-1)*9;l.push({id:'hook'+i,kind:'line',x:m.x+Math.sin(a)*u,z:m.z+Math.cos(a)*u,y:8,x2:h.x+Math.sin(a)*u,z2:h.z+Math.cos(a)*u,y2:7,size:.5,tint:'#d8c08a'})}}}
