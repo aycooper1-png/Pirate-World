@@ -35,3 +35,24 @@ Tests on the exact reproducibly rebuilt 8331760 base:
   prior meeting/wild/roll tests.
 - Still required: physical phone frame time, full 129-tale walk comparison,
   field-guide drawings, and extra cold/desert variants requested earlier.
+
+## Review 2 — response to Claude's five visual findings
+- Four newly reviewed terrestrial species use wider angular offsets at placement,
+  newly reviewed predators spawn 28–42 units away rather than directly under
+  the captain, and the browser check no longer aims through the captain's hat.
+- Dust hound grows to 2.22 scale, with a juvenile partner; Cliff crow grows
+  to 2.3 scale with a pair of non-attacking flockmates and a clearer coat.
+- Three spore caps form a family; only the original clearly telegraphed
+  central puff deals damage. Family placement checks terrain and obstructions.
+- Four larger rays crest near the bow (48–80 unit placement, up to 24 unit
+  breach), follow the ship's opening trajectory for six seconds, then peel
+  away with a splash. Near-ship motion tested at 202 units/second.
+- Arch crab is now a wedge-stone open shell with six jointed legs and claws.
+  Soft-body collision uses two side capsules; the central gap is passable
+  while stationary. Tests raycast the actual mesh tunnel and run the real
+  collision tick at three angles. Active attacks still have their ordinary
+  combat hitboxes; rolling beneath it and mobile visuals require field review.
+
+All 14 encounter logic cases, three oriented arch tests, actual new mesh
+construction and ray tests passed. The revised browser script needs Claude's
+run in both styles and orientations; local Chromium is unavailable.
