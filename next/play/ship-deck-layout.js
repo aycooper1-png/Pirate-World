@@ -2,6 +2,18 @@
 // The boat is uniformly scaled 2.12 in scenery; these coordinates describe its own mesh.
 export const WHEEL=Object.freeze({x:0,z:-6.15});
 export const HATCH=Object.freeze({x:-1.55,z:2.7});
+export const LADDER=Object.freeze({x:0,z:-1.10});
+export const LOOKOUT=Object.freeze({x:0,z:-1.10,y:16.62});
+export function lookoutSurface(x,z){
+ const r=Math.hypot(x,z);return Number.isFinite(r)&&r>=.67&&r<=1.47?LOOKOUT.y:null
+}
+export function lookoutStep(state,dx,dz){
+ if(!Number.isFinite(dx)||!Number.isFinite(dz))return state;
+ const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.12));let x=state.x,z=state.z;
+ for(let i=0;i<n;i++){const u=x+dx/n,v=z+dz/n;if(lookoutSurface(u,z)!=null)x=u;if(lookoutSurface(x,v)!=null)z=v}
+ return {x,z,y:LOOKOUT.y}
+}
+
 export function deckSurface(x,z){
  if(!Number.isFinite(x)||!Number.isFinite(z))return null;
  if(z>=-8.03&&z<=-3.84&&Math.abs(x)<=2.05)return 5.62;

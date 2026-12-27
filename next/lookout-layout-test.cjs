@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+(async()=>{const {LADDER,LOOKOUT,deckSurface,lookoutSurface,lookoutStep}=await import('./play/ship-deck-layout.js');
+assert(deckSurface(LADDER.x,LADDER.z)<3&&LOOKOUT.y>16);
+assert.equal(lookoutSurface(0,0),null);
+assert.equal(lookoutSurface(1.9,0),null);
+let p={x:LADDER.x,z:LADDER.z,y:LOOKOUT.y};
+p=lookoutStep(p,0,3);assert(Math.hypot(p.x,p.z)<=1.47&&p.y===LOOKOUT.y);
+p=lookoutStep({x:-1.1,z:0,y:LOOKOUT.y},3,0);assert(p.x<=-.67&&p.y===LOOKOUT.y);
+p=lookoutStep({x:-1.1,z:0,y:LOOKOUT.y},.3,.8);assert(p.y===LOOKOUT.y&&p.x> -1.1);
+console.log('PASS ladder access, standable crow nest, mast and rail containment')})().catch(e=>{console.error(e);process.exitCode=1});

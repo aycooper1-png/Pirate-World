@@ -14,35 +14,47 @@
   P.keep();return true
  };
  S.takeWheel=()=>{
-  if(!S.deck||distance(S.deck,L.WHEEL)>1.32||P.cave)return false;
+  if(!S.deck||S.deck.level||S.deck.climb||distance(S.deck,L.WHEEL)>1.32||P.cave)return false;
   S.deck=null;dir=S.course;walking=false;priorInput=null;P.helm?.atWheel();P.keep();return true
+ };
+ S.climbLookout=()=>{
+  const d=S.deck;if(!d||P.cave||P.busy()||d.climb||d.level&&d.level!=='lookout'||distance(d,L.LADDER)>1.15)return false;
+  const up=d.level!=='lookout';Object.assign(d,{x:L.LADDER.x,z:L.LADDER.z,y:up?L.deckSurface(L.LADDER.x,L.LADDER.z):L.LOOKOUT.y});
+  d.climb={t:0,up,from:d.y,to:up?L.LOOKOUT.y:L.deckSurface(L.LADDER.x,L.LADDER.z)};
+  d.face=S.course;yaw=S.course+Math.PI/2;pitch=.19;walking=false;priorInput=null;
+  P.ui.note(up?'Up the rope ladder to the masthead.':'Back down to the main deck.',1750);P.sound('tap');P.keep();return true
  };
  S.deckWalk=(dt,x,z,time)=>{
   const d=S.deck;if(!d)return false;
   const course=S.course,k=d.cruise;
   S.sail(dt,Math.cos(course)*k,Math.sin(course)*k,time);
+  if(d.climb){
+   const q=d.climb;q.t=Math.min(1,q.t+dt/4.6);const old=d.y;d.y=q.from+(q.to-q.from)*(q.t*q.t*(3-2*q.t));d.face=S.course;dir=d.face;
+   gait+=Math.abs(d.y-old)*3.7;walking=true;dirty=true;
+   if(q.t===1){d.level=q.up?'lookout':null;d.climb=null;walking=false;P.sound('tap');P.keep()}return true
+  }
   const a=Math.PI/2-S.course,c=Math.cos(a),s=Math.sin(a),len=Math.max(1,Math.hypot(x,z));
   const u=(x*c-z*s)*dt*4.6/len,v=(x*s+z*c)*dt*4.6/len;
-  const next=L.deckStep(d,u,v),moved=Math.hypot(next.x-d.x,next.z-d.z);
+  const next=d.level==='lookout'?L.lookoutStep(d,u*.62,v*.62):L.deckStep(d,u,v),moved=Math.hypot(next.x-d.x,next.z-d.z);
   Object.assign(d,next);walking=moved>.001;
   if(walking){d.face=Math.atan2(z,x);gait+=moved*5.5}
   dir=d.face;dirty=true;return true
  };
  S.saveDeck=()=>{
   const d=S.deck;if(!d||!S.aboard||S.trip||P.boarded||P.falling)return null;
-  return {...worldPoint(),u:d.x,v:d.z,course:S.course,anchor:!!P.helm?.anchor,below:!!P.cave?.ownShip};
+  const level=d.climb?(d.climb.up?null:'lookout'):d.level;return {...worldPoint(),u:d.x,v:d.z,course:S.course,anchor:!!P.helm?.anchor,below:!!P.cave?.ownShip,level};
  };
  S.restoreDeck=()=>{
-  const r=P.save.ownDeck;if(!P.on||!r||!Number.isFinite(r.course)||Math.hypot(r.x-player.x,r.y-player.y)>2||L.deckSurface(r.u,r.v)==null)return;
+  const r=P.save.ownDeck;if(!P.on||!r||!Number.isFinite(r.course)||Math.hypot(r.x-player.x,r.y-player.y)>2||(r.level==='lookout'?L.lookoutSurface(r.u,r.v):L.deckSurface(r.u,r.v))==null)return;
   S.course=r.course;if(P.helm)P.helm.anchor=!!r.anchor;
-  setDeck({x:r.u,z:r.v});dir=S.deck.face;walkReset();
+  setDeck({x:r.u,z:r.v});if(r.level==='lookout'){S.deck.level='lookout';S.deck.y=L.LOOKOUT.y}dir=S.deck.face;walkReset();
   // Reload at the hatch, not in an unloaded interior; the ship and route
   // remain at their saved coordinates, the inside can be entered again.
   if(r.below)P.ui.note('Back on the deck beside the hatch.',1900)
  };
  function walkReset(){walking=false;priorInput=null}
  S.enterHold=()=>{
-  if(!S.deck||distance(S.deck,L.HATCH)>1.38||P.cave||S.speed>1||P.sea.danger()||P.tale.current?.step?.sea||P.falling)return false;
+  if(!S.deck||S.deck.level||S.deck.climb||distance(S.deck,L.HATCH)>1.38||P.cave||S.speed>1||P.sea.danger()||P.tale.current?.step?.sea||P.falling)return false;
   if(P.helm){P.helm.anchor=true;P.helm.pivot=0}S.speed=0;S.deck.cruise=0;
   // A named, shaped interior rather than a randomized shore dungeon.
   const plan=L.holdPlan(),b={id:0,name:'Your ship',sites:[],x:player.x,y:player.y,w:1,h:1};
@@ -64,7 +76,13 @@
   if(P.near?.d<0)return !!S.deck;
   const d=S.deck;
   if(!d)return false;
-  if(distance(d,L.WHEEL)<1.32)P.near={label:'Take the wheel',d:-1,fn:S.takeWheel};
+  if(d.climb)return true;
+  if(d.level==='lookout'){
+   if(distance(d,L.LADDER)<1.1)P.near={label:'Climb down',d:-1,fn:S.climbLookout};
+   return true
+  }
+  if(distance(d,L.LADDER)<1.15)P.near={label:'Climb to the lookout',d:-1,fn:S.climbLookout};
+  else if(distance(d,L.WHEEL)<1.32)P.near={label:'Take the wheel',d:-1,fn:S.takeWheel};
   else if(distance(d,L.HATCH)<1.38)P.near={label:S.speed>1||P.sea.danger()||P.tale.current?.step?.sea?'Hatch · anchor in calm water':'Go below deck',d:-1,fn:()=>{if(!S.enterHold())P.ui.note('Stop in calm water before opening the hatch.',1600)}};
   return true
  };
