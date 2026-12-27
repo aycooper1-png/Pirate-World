@@ -255,7 +255,7 @@ St.ready=()=>now()&&P.save.strands>=now().need;
 St.past=b=>{
  const s=P.save,out={},add=(c,tag)=>{if(c.at===b.name)for(const [k,p] of Object.entries(c.people||{}))if(p.after&&!(k==='ione'&&s.flags.ending==='tie'))out[tag+k]=p};
  C.forEach((c,i)=>{if(i<s.chapter)add(c,'c'+i)});for(const c of B)if(s.between?.[c.id]?.done)add(c,c.id);
- for(const c of K)if(s.crewDone?.[c.crew]?.done&&P.has(c.crew))for(const [k,p] of Object.entries(c.people||{})){if(!p.after||k===c.crew)continue;out[c.crew+k]=p}
+ for(const c of K)if(c.at===b.name&&s.crewDone?.[c.crew]?.done&&P.has(c.crew))for(const [k,p] of Object.entries(c.people||{})){if(!p.after||k===c.crew)continue;out[c.crew+k]=p}
  return Object.keys(out).length?out:null
 };
 St.land=(b,start)=>{
