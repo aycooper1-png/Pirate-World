@@ -42,7 +42,7 @@ const bank={
  cannon:()=>{hiss(.5,3,300,70);tone(110,.45,.6,'sine',34)},splash:()=>hiss(.6,1.6,1400,300),crack:()=>{hiss(.35,2.4,1200,200);tone(140,.2,.3,'square',60)},
  breaker:()=>{hiss(2.7,1.4,620,140);hiss(1.6,1.1,180,1300,.46)},
  sailClap:()=>{hiss(.078,2.1,2180,970,0,1.4);hiss(.15,1.27,690,390,.018,1.1);hiss(.24,.63,1180,500,.082,2)},
- knockFuse:()=>{hiss(.8,1.1,420,90);tone(145,.2,.12,'sine',55)},knockBurst:(order=1)=>{tone(78+order*11,.46,.5,'sine',29);hiss(.6,1.5,380+order*130,60);tone(41,.78,.35,'sine',24)},
+ knockFuse:()=>{hiss(.8,1.1,420,90);tone(145,.2,.12,'sine',55)},knockBurst:(order=1)=>{tone(66+order*6,.58,.48,'sine',28);hiss(.65,1.6,310+order*90,52);tone(43,.78,.42,'sine',24);hiss(.28,.60,1400,220,.055,2)},
  thunder:()=>{hiss(2.2,3.4,180,50);tone(60,1.6,.5,'sine',30)},roar:()=>{tone(90,1.3,.5,'sawtooth',46);hiss(1.2,2,260,90)},whisper:()=>{for(let i=0;i<5;i++)hiss(.16,.7,2400+600*Math.random(),null,i*.19,5)},
  blip:()=>tone(300+Math.random()*160,.05,.06,'square'),drip:()=>tone(1500,.12,.08,'sine',700),no:()=>tone(180,.18,.14,'square',140),jump:()=>tone(260,.16,.08,'sine',480),
  note:n=>tone(330*2**([0,2,4,7,9,12,14,16][n%8]/12),.7,.28,'triangle',null,0,tuneGain),wind:()=>hiss(1.6,1.5,500,1300)

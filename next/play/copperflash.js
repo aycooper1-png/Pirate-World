@@ -258,7 +258,7 @@ if(typeof Play!=='undefined'){
   armed:n=>{P.sound('knockFuse');P.ui.note(n===5?'Fivefold · listen to the fuse':'Knockseed planted · step back',1700)},
   blast:p=>{const radius=Kapi.config.radius+(state()?.rank>=2?2:0);P.sound('knockBurst',p.order);P.shake=Math.max(P.shake,1.25);if(p.id){P.sea.knockHull?.(p.id);return}
    P.knockImpacts.push({x:p.x,z:p.z,at:P.time,range:radius});if(P.knockImpacts.length>5)P.knockImpacts.shift();P.scatterLoose?.(p,radius);P.scatterCrowd={x:p.x,z:p.z,at:P.time,range:radius};
-   vista.stage.burst(p.x,P.ground(p.x,p.z)+.7,p.z,42,'#c7a17c',18,9,.9);vista.stage.burst(p.x,P.ground(p.x,p.z)+.3,p.z,22,'#8e765f',8,5,1.1);P.ui.note(p.order===5?'Fivefold complete!':'Pressure burst '+p.order,650)},
+   vista.stage.burst(p.x,P.ground(p.x,p.z)+.7,p.z,62,'#d5b08b',23,14,1.2);vista.stage.burst(p.x,P.ground(p.x,p.z)+.3,p.z,27,'#967d63',13,7,1.3);P.ui.note(p.order===5?'Fivefold complete!':'Pressure burst '+p.order,650)},
   strike:(actor,p)=>{const old=actor.hp,amount=state()?.rank>=3?7:5;P.wound(actor,actor.boss?amount*.45:amount,true);if(!actor.boss&&actor.hp>0&&actor.hp<old){const a=Math.atan2(actor.z-p.z,actor.x-p.x);P.move?.(actor,Math.cos(a)*8,Math.sin(a)*8,false);actor.state='rest';actor.t=Math.max(actor.t||0,.85);actor.wind=0;if(actor.k?.man)actor.recoil={at:P.time,side:1,fall:true}}},recoil:launch
  });
  function knockCast(big){
