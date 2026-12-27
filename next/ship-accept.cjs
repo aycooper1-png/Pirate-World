@@ -39,7 +39,7 @@ const fresh=o=>({v:1,name:'Rin',coins:20,hp:5,hull:6,reached:{Petalwind:1},last:
  say(!r.length,'On all islands she can be reached',r.length?r.length+': '+r.slice(0,12).join('; '):'');
  // Rivers: every place a tale needs must be reachable on foot from the ship. Play.wade(x,y) may say where shallow inland water can be crossed.
  const cut=await p.evaluate(()=>{const out=[];for(const w of worlds.filter(w=>w.culture)){Play.save.reached[w.name]=1;Play.ashore(w);go(.1);const g=Play.ship.gangway,c=20,key=(i,j)=>i+','+j,at=(x,y)=>[Math.round((x-w.x)/c),Math.round((y-w.y)/c)],dry=(x,y)=>islandAt(x,y)===w||!!Play.wade?.(x,y);
-  const seen=new Set(),q=[at(g.x,g.y)];seen.add(key(...q[0]));for(let n=0;n<q.length&&n<9e4;n++){const [i,j]=q[n];for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=key(i+a,j+b);if(!seen.has(k)&&dry(w.x+(i+a)*c,w.y+(j+b)*c)){seen.add(k);q.push([i+a,j+b])}}}
+  const seen=new Set(),q=[at(g.x,g.y)];seen.add(key(...q[0]));for(let n=0;n<q.length;n++){const [i,j]=q[n];for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=key(i+a,j+b);if(!seen.has(k)&&dry(w.x+(i+a)*c,w.y+(j+b)*c)){seen.add(k);q.push([i+a,j+b])}}}
   const has=(x,y)=>{const [i,j]=at(x,y);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(seen.has(key(i+a,j+b)))return true;return false};
   const T=JSON.stringify(Play.tales[w.name]||{}),names=new Set([...T.matchAll(/"(?:at|from|to)":"([a-z]+\d*)/g)].map(m=>m[1]));for(const m of T.matchAll(/"(?:near|to)":\[([^\]]*)\]/g))for(const k of m[1].matchAll(/"([a-z]+\d*)/g))names.add(k[1]);
   const miss=[];for(const n of names){if(/^sea|^[a-e]$|^end$|^here$/.test(n))continue;let q;try{q=Play.at(n,w)}catch{continue}if(q&&isFinite(q.x)&&islandAt(q.x,q.z)===w&&!has(q.x,q.z))miss.push(n)}
