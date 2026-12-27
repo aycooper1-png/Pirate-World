@@ -2,11 +2,11 @@
 // node tale-test.cjs [first] [last]  (ids) · --story plays the main story too
 const {chromium}=require('playwright');
 (async()=>{
-const args=process.argv.slice(2).filter(a=>!a.startsWith('-')).map(Number),story=process.argv.includes('--story'),pirate=process.argv.includes('--pirate'),pick=+process.env.PICK||0;// --pirate plays that voyage's chapters; PICK=1 takes every second answer
+const args=process.argv.slice(2).filter(a=>!a.startsWith('-')).map(Number),story=process.argv.includes('--story'),marine=process.argv.includes('--marine'),pirate=marine||process.argv.includes('--pirate'),pick=+process.env.PICK||0;// --pirate plays that voyage's chapters; PICK=1 takes every second answer
 const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p=await b.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message+(e.stack||'').split('\n')[1]));p.on('console',m=>{if(/No such|Unknown actor|person/.test(m.text()))errors.push(m.text())});
-await p.goto('http://localhost:8765/?look=painted'+(pirate?'&voyage=pirate':''));await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on);
-const out=await p.evaluate(async({first,last,story,pirate,pick})=>{
+await p.goto('http://localhost:8765/?look=painted'+(pirate?'&voyage='+(marine?'marine':'pirate'):''));await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on);
+const out=await p.evaluate(async({first,last,story,pirate,pick,marine})=>{
  Play.bot=true;Play.ui.close();Play.panel=false;Play.save=Object.assign(Play.fresh(),{name:'Bot',coins:9999});$('log').oncancel=null;
  const realFade=Play.fade;Play.fade=m=>{m()};Play.setT=0;Play.hurt=()=>false;Play.sea.hurt=()=>{};
  const res=[];let now=1000;
@@ -38,9 +38,9 @@ const out=await p.evaluate(async({first,last,story,pirate,pick})=>{
   return {ok:done(),why:i>=max?'too long at '+hist.pop():'',hist,sec:Math.round(i*.05)}
  };
  let last0=0;const t0=performance.now.bind(performance);let shift0=0;performance.now=()=>t0()+shift0;const performanceShift=()=>{shift0+=600};
- if(pirate){Object.assign(Play.save,{side:'pirate',chapter:99,bounty:30,arc:{ch:1,i:0,flags:{},saved:pick===1?{officer:1}:pick===2?{chest:1}:{people:1,officer:1}}});const L=Play.arcs.pirate;while(L[Play.save.arc.ch]){
+ if(pirate){Object.assign(Play.save,{side:marine?'marine':'pirate',chapter:99,bounty:30,arc:{ch:marine?0:1,i:0,flags:{},saved:pick===1?{officer:1}:pick===2?{chest:1}:{people:1,officer:1}}});const L=Play.arcs[marine?'marine':'pirate'];while(L[Play.save.arc.ch]){
   const n=Play.save.arc.ch,b=Play.isle(L[n].at);Play.save.tales[b.name]={i:99,done:1,flags:{},choice:'tie'};player.x=b.x+1e5;player.y=b.y+b.h*3;Play.tick(.05,now+=50);player.x-=1e5;player.y=landing(b);if(islandAt(player.x,player.y)!==b)player.y=b.y;Play.goal=null;Play.tick(.05,now+=50);
-  const r=drive(()=>Play.save.arc.ch>n&&!Play.talking,40000);res.push(['pirate '+n,L[n].at,r.ok,r.sec||0,r.why+' · '+Play.save.bounty+' coins, '+(Play.save.epithet||'')+', '+(Play.save.colours||''),(r.hist||[]).join(' ')]);await new Promise(r=>setTimeout(r,0));if(!r.ok)break}return res}
+  const r=drive(()=>Play.save.arc.ch>n&&!Play.talking,40000);res.push([(marine?'marine ':'pirate ')+n,L[n].at,r.ok,r.sec||0,r.why+' · '+Play.save.bounty+' coins, honour '+Play.save.honour+' standing '+Play.save.standing+' '+(Play.save.epithet||'')+', '+(Play.save.colours||''),(r.hist||[]).join(' ')]);await new Promise(r=>setTimeout(r,0));if(!r.ok)break}return res}
  const isles=worlds.filter(b=>b.culture&&Play.tales[b.name]&&b.id>=first&&b.id<=last);
  for(const b of isles){
   player.x=b.x;player.y=landing(b);if(vista)vista.landAt(player);Play.tale.leave();Play.foes=[];
@@ -58,7 +58,7 @@ const out=await p.evaluate(async({first,last,story,pirate,pick})=>{
   player.x=b.x;player.y=b.y+b.h*3;player.x+=1e5;Play.tick(.05,now+=50);player.x-=1e5;player.y=landing(b);if(islandAt(player.x,player.y)!==b)player.y=b.y;const n=Play.save.chapter;Play.goal=null;Play.tick(.05,now+=50);
   const r=drive(()=>Play.save.chapter>n&&!Play.talking,40000);res.push(['ch'+n,c.at,r.ok,r.sec||0,r.why,(r.hist||[]).join(' ')]);await new Promise(r=>setTimeout(r,0));if(!r.ok)break}res.push(['end',Play.save.flags.ending||'none',!!Play.save.flags.ending,0,'',''])}
  return res
-},{first:args[0]??0,last:args[1]??999,story,pirate,pick});
+},{first:args[0]??0,last:args[1]??999,story,pirate,pick,marine});
 let bad=0;for(const r of out){if(!r[2])bad++;console.log((r[2]?'ok   ':'FAIL ')+r[0]+' '+r[1]+' '+r[3]+'s '+r[4]+(r[2]&&!process.env.V?'':' | '+r[5]))}
 for(const e of new Set(errors)){console.log('ERROR',e);bad++}
 console.log(bad?bad+' problems':'All '+out.length+' play through');await b.close();process.exit(bad?1:0)
