@@ -6,7 +6,7 @@ const get=name=>{if(!open.has(name)){const m=moves[name];if(!m)return null;const
 export const moveTime=name=>get(name)?.time||0;
 // g: a figure with userData.bones · at: 0 to 1 through the move · weight: 0 to 1 · only: a list of joints, if not the whole body
 export function playMove(g,name,at,weight=1,only){
- const m=get(name),B=g.userData.bones;if(!m||!B||weight<=0)return false;
+ const m=get(name),B=g?.userData?.bones;if(!m||!B||!Number.isFinite(at)||!(weight>0))return false;weight=Math.min(1,weight);
  const f=Math.max(0,Math.min(1,at))*(m.n-1),i=Math.min(m.n-2,Math.floor(f)),k=f-i,p=i*W,q=p+W,v=m.v;
  for(let j=0;j<bones.length;j++){
   const o=B[bones[j]];if(!o||only&&!only.includes(bones[j]))continue;

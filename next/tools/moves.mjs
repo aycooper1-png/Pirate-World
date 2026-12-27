@@ -29,7 +29,9 @@ function load(file){
 }
 function sampler({j,read}){
  const up=j.nodes.map(()=>-1);j.nodes.forEach((n,i)=>n.children?.forEach(c=>up[c]=i));
- const an=j.animations[0],tr=an.channels.map(c=>{const s=an.samplers[c.sampler];return {node:c.target.node,path:c.target.path,t:read(s.input),v:read(s.output),step:s.interpolation==='STEP'}});
+ const an=j.animations[0],tr=an.channels.map(c=>{const s=an.samplers[c.sampler];return {node:c.target.node,path:c.target.path,t:read(s.input),v:read(s.output),step:s.interpolation==='STEP',how:s.interpolation||'LINEAR'}});
+ for(const c of tr){if(!['LINEAR','STEP'].includes(c.how))throw Error('This way of blending is not read: '+c.how);if(!['rotation','translation','scale'].includes(c.path))throw Error('This channel is not read: '+c.path);
+  if(c.path==='scale'&&c.v.some(x=>Math.abs(x-1)>.01))throw Error('A joint changes its size: '+j.nodes[c.node].name)}
  const end=Math.max(...tr.map(t=>t.t.at(-1)));
  return {end,pose(time){// time null: the rest pose
   const L=j.nodes.map(n=>({p:new V(...(n.translation||[0,0,0])),q:new Q(...(n.rotation||[0,0,0,1])),s:new V(...(n.scale||[1,1,1]))}));
@@ -40,15 +42,19 @@ function sampler({j,read}){
   const out={};j.nodes.forEach((n,i)=>{const p=new V(),q=new Q(),s=new V();world(i).decompose(p,q,s);out[n.name]={p,q}});return out}}
 }
 const data={},rows=[];
+// The state of their repository that these moves were taken from.
+const pinned='342da14956893dab0d2a4687588c2ce09f423e01';
+const {execFileSync}=await import('node:child_process');
+const at=execFileSync('git',['-C',src,'rev-parse','HEAD']).toString().trim();if(at!==pinned)console.warn('Another state of Mesh2Motion than the one we used: '+at);
 for(const [name,[file,a=0,z]] of Object.entries(want)){
- const s=sampler(load(src+'/'+file+'.glb')),rest=s.pose(null),grow=3.08/rest.pelvis.p.y;
+ const s=sampler(load(src+'/'+file+'.glb')),rest=s.pose(null);for(const b of BONES)if(!rest[from[b]])throw Error(name+' has no '+from[b]);const grow=3.08/rest.pelvis.p.y;
  const lay={};for(const b of BONES){const c=to[b];lay[b]=new Q();if(c)lay[b].setFromUnitVectors(new V(...anchor[c]).sub(new V(...anchor[b])).normalize(),rest[from[c]].p.clone().sub(rest[from[b]].p).normalize())}
  const end=z??s.end,n=Math.max(2,Math.round((end-a)*FPS)+1),buf=new Int16Array(n*(BONES.length*4+3));let k=0;const last={};
  for(let f=0;f<n;f++){
   const now=s.pose(a+(end-a)*f/(n-1)),W={};
   for(const b of BONES)W[b]=now[from[b]].q.clone().multiply(rest[from[b]].q.clone().invert()).multiply(lay[b]);
   for(const b of BONES){const q=parent[b]?W[parent[b]].clone().invert().multiply(W[b]):W[b].clone();if(last[b]&&last[b].dot(q)<0)q.set(-q.x,-q.y,-q.z,-q.w);last[b]=q;for(const c of q.normalize().toArray())buf[k++]=Math.round(c*32767)}
-  const h=now.pelvis.p.clone().sub(rest.pelvis.p).multiplyScalar(grow);for(const c of h.toArray())buf[k++]=Math.round(c*1000)
+  const h=now.pelvis.p.clone().sub(rest.pelvis.p).multiplyScalar(grow);for(const c of h.toArray()){const x=Math.round(c*1000);if(Math.abs(x)>32767)throw Error(name+' leaves its place by '+c);buf[k++]=x}
  }
  data[name]=[+(end-a).toFixed(3),n,Buffer.from(buf.buffer).toString('base64')];rows.push(name+' '+(end-a).toFixed(2)+' s, '+n+' pictures')
 }

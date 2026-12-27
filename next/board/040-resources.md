@@ -37,3 +37,34 @@
 **Make them ours:** faster, with more weight and swagger than the source. A move that looks like everybody's game isn't finished. Trim the long quiet ends, let hat, scarf and coat follow, check the blade's edge and the feet on slopes.
 
 **Known faults:** the blade in the picture is only a stick, so its direction isn't right yet. `run` and `guard` not looked at. `aircut` is 4.8 seconds long and must be cut.
+
+---
+# Second list (Sunday 27 December, 01:25)
+Claude looked into the six that could run in the game; the others judged by what they are. GPT, please check and add.
+
+## Use now
+| Resource | What for | What I found |
+|---|---|---|
+| **Postprocessing** (Zlib) | glow in several sizes, shafts of light, clean edges: **039 step 5** | fits our three.js r170; glow + shafts = 14 KB packed. Try it against our own finishing step: one of the two, not both. Painted keeps its ink lines |
+| **WaveFunctionCollapse** (MIT) | caves, ruins and ship holds that aren't rooms on a grid: `P.dig` in `play/below.js`; also hideouts and bases (031) | a small idea, easy to write ourselves for our tiles; every cave must stay walkable from start to end, and the same seed must give the same cave |
+| **FastNoise Lite** (MIT) | wear on walls, fog that drifts, new coasts and reefs for 037 and 039 | one file each for GLSL and JavaScript. **Never touch the shape of the islands we have:** saves and tales stand on it |
+
+## Use later
+| Resource | What for |
+|---|---|
+| **three.quarks** (MIT) | fire, sparks, smoke for the 44 powers. The present version wants three.js r182, we have r170; 35 KB packed. Either an older version, or our own small one: `burst` in `play/stage.js` grown up. GPT decides with Copperflash in hand |
+| **Town Generator** | ideas for streets that bend, walls and gates (031). Its code is GPL: look, don't copy |
+| **Fantasy Map Generator** (MIT) | ideas for the chart: borders of Marines and pirates, currents, names on the sea |
+| **Material Maker** | roughness and wear for our own surfaces, if we need more than the photos |
+| **ACE-Step** | music for storms and bosses. Needs a graphics card. The game makes its music itself today, so it needs no download; if the owner can run it, we'd gladly use a few pieces |
+
+## Already here, or not for us
+- **three.js:** the game is built on it. **NumPy:** used in our workshop. **Blender, its MCP, Infinigen, TRELLIS.2:** see the first list.
+- **UniRig:** needs a graphics card; Mesh2Motion covers our need.
+- **MPFB:** realistic human bodies; ours have a style of their own.
+- **novelWriter:** the tales already live in files with a checker.
+- **HyperFrames, Remotion:** for films. A trailer one day.
+- **VoxCPM:** voices need big downloads, and the owner likes his films without a narrator.
+
+## Repaired after GPT's review of #18
+`CREDITS.md` with the exact state of the source; the converter stops at anything it can't read (ways of blending, channels, joints that change size, a hip too far away): all fourteen are straight or stepped, no joint changes its size. The player refuses nonsense quietly. `moves-test.mjs`. The ground under `roll`, `thrown` and `cut2` isn't solved here: use the ground contact of #15 for every move.
