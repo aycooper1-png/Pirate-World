@@ -8,6 +8,7 @@ import {resident} from '../waterfront.js';
 import {ship} from '../voyager.js';
 import {alienResident} from '../envoys.js';
 import {beasts,beastMaker} from './beasts.js';
+import {holdDetail} from './hold-detail.js';
 const {sin,cos,PI,abs,max,min,hypot}=Math,tau=PI*2;
 
 // ---- Props. One line each: shape colour x y z w h d [turn]; T is the tint, U the second.
@@ -469,9 +470,10 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    // Brass compass medallion marks the exit in the captain's cabin.
    if(!plan.boarding){const m=new T.Mesh(new T.RingGeometry(1.15,1.45,24),new T.MeshBasicMaterial({color:0xe9be68,side:T.DoubleSide}));m.rotation.x=-PI/2;m.position.set(plan.exit.x,.045,plan.exit.z);g.add(m)}
   }
+  const detail=theme==='hold'&&plan?.cutaway&&!plan.boarding?holdDetail(Batch,plan):null;if(detail)g.add(detail.group);
   scene.add(g);
-  below={g,lamps,theme,water,color:new T.Color(plan?.boarding?'#18384b':looks[theme]?.[2]||'#22222c').multiplyScalar(plan?.boarding?1:.35),lampc}
+  below={g,lamps,theme,water,detail,color:new T.Color(plan?.boarding?'#18384b':looks[theme]?.[2]||'#22222c').multiplyScalar(plan?.boarding?1:.35),lampc}
  }
- function leave(){if(!below)return;scene.remove(below.g);below.g.traverse(m=>{if(m.isMesh)m.geometry.dispose();if(m===below?.water)m.material.dispose()});below=null}
+ function leave(){if(!below)return;below.detail?.dispose();scene.remove(below.g);below.g.traverse(m=>{if(m.isMesh)m.geometry.dispose();if(m===below?.water)m.material.dispose()});below=null}
  return {sync,tick,burst,slash,sword,bladeEcho,enter,leave,height,get below(){return below},group,points:pm,kinds}
 }
