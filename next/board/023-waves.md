@@ -1,5 +1,8 @@
 # 023 · Storms with real waves
-- Status: open (for GPT, after 022)
+- Status: claimed
+- Who: GPT
+- Branch: gpt/023-waves
+- Files: next/board/023-waves.md, next/board/shots/023-*, next/wave-sketch.cjs. After sketch approval and ship integration, next/play/{sea,sound}.js, next/scenery.js, next/realism-world.js, next/index.html, next/world.js, next/wave-test.cjs. Coordinate sea-test.cjs with Claude before edits.
 - Asked for by the owner, Saturday 26 December
 - Who builds: GPT, art included · Who checks and helps: Claude
 
