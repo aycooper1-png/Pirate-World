@@ -297,6 +297,8 @@ T.land=b=>{
  if(cur&&!rec.done&&!ours)begin(cur);
  T.side=null;P.story?.land(b,(sp,rc)=>{T.side=open(b,sp,rc,false);T.side.first=ours;if(ours||!cur||cur.rec.done)begin(T.side)});P.keep()
 };
+// The story's own people stand there while it's their turn, and stay when it's over. Nobody stands there twice.
+const onStage=()=>T.side&&(T.side.first||T.side.step||T.side.over)?T.side:null,twin=p=>{const s=onStage();return !!s&&Object.values(s.people).some(q=>q.name===p.name&&!q.gone)};
 T.leave=()=>{for(const c of [cur,T.side])c?.step?.stop?.();cur=T.side=T.now=null;P.goal=null;P.foes=[];P.shots=[];P.setRule(null);P.hour=null;P.leaveCave()};
 let was=null,wet=0;
 P.parts.push({tick(dt){
@@ -315,14 +317,15 @@ P.parts.push({tick(dt){
  if(active){active.step.tick(dt);P.goal=active.step?.goal?.text?active.step.goal:P.goal}
  else P.goal=P.story?.pointer?.()||null;
  // People you know keep their places, and have something to say for as long as you ask.
- if(cur&&!P.cave)for(const p of Object.values(cur.people)){
-  if(p.busy||p.gone)continue;if(P.far(p.x,p.z)<300)P.settle(p,b);
-  if(near(p,10)&&!(active?.def?.do==='talk'&&active.def.who===p.key)){const r=cur.rec,l=r.done?p[r.choice]||p.after||p.idle:p.idle;if(l)offer('Talk to '+P.short(p.name),()=>{const a=[].concat(l);p.n=(p.n||0);P.ui.say(p,[a[p.n++%a.length]])},2)}
+ for(const o of [cur,T.side?.over?T.side:null])if(o&&!P.cave)for(const p of Object.values(o.people)){
+  if(p.busy||p.gone||p.from&&o.rec.i<p.from||p.till&&o.rec.i>=p.till||o===cur&&twin(p))continue;if(P.far(p.x,p.z)<300)P.settle(p,b);
+  if(near(p,10)&&!(active?.def?.do==='talk'&&active.def.who===p.key)){const r=o.rec,l=o!==cur?p.after||p.idle:r.done?p[r.choice]||p.after||p.idle:p.idle;if(l)offer('Talk to '+P.short(p.name),()=>{const a=[].concat(l);p.n=(p.n||0);P.ui.say(p,[a[p.n++%a.length]])},2)}
  }
 },draw(list,t){
  if(P.cave?.ownShip)return;
  const c=P.tale.current;
- for(const o of [cur,T.side?.first||T.side?.over&&P.save.side!=='adventure'?T.side:null])if(o&&!P.cave)for(const p of Object.values(o.people)){
+ for(const o of [cur,onStage()])if(o&&!P.cave)for(const p of Object.values(o.people)){
+  if(o===cur&&twin(p))continue;
   if(p.gone||p.from&&o.rec.i<p.from||p.till&&o.rec.i>=p.till)continue;if(P.far(p.x,p.z)>240)continue;const m=P.me(),d=P.far(p.x,p.z);
   if(o!==cur)P.settle(p,o.b);
   if(!p.busy)p.rot=d<30?(p.rot||0)+P.turn(p.rot||0,Math.atan2(m.x-p.x,m.z-p.z))*.08:p.rot||0;
