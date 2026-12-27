@@ -58,6 +58,13 @@ export const beasts={
  whale:{whale:1,c:['#4d6d8c','#c9dbe6','#111']},
  maw:{maw:1,c:['#0f3c52','#0a2536','#c8fbff']}
 };
+// Local forms borrow the animation family, not the look of tale creatures.
+beasts.archcrab={...beasts.crab,c:['#6c9b85','#344f52','#e1d89e']};
+beasts.dusthound={...beasts.hound,c:['#c79965','#703f28','#ffe2a1'],body:[.7,.8,1.82]};
+beasts.cliffcrow={...beasts.crow,c:['#71828b','#20313c','#fff0bf'],wings:2.65};
+beasts.stormray={...beasts.ray,c:['#527e9e','#23495b','#d8f5fd'],wings:3.25};
+beasts.sporecap={...beasts.cap,c:['#e2dcb2','#637758','#eeeaa0']};
+const localForms={archcrab:'crab',dusthound:'hound',cliffcrow:'crow',stormray:'ray',sporecap:'cap'};
 // A colour between two others.
 const mix=(a,b,k)=>'#'+new T.Color(a).lerp(new T.Color(b),k).getHexString();
 // Skin stretched over a line of rings: pts [[x,y,z],…], rad [[across,deep],…]. shade(i,u) gives each strip its colour; u=0 is the back, PI the belly.
@@ -91,13 +98,44 @@ export const beastMaker=(ActorBatch,glow)=>{
  }
  const quiet=peltLight(0),warning=peltLight(0xbb2a06),weapon=peltLight(0x954008,1);
  return function(kind,tint,tint2,eye){
-  const o=beasts[kind],a=tint||o.c[0],b=tint2||o.c[1],e=eye||o.c[2],g=new T.Group(),B=new ActorBatch(),moving=[],pale=mix(a,'#fff2dc',o.legs===4?.2:.35),deep=mix(b,'#05060c',.45),bone='#f3e8cf';
+  const variant=kind,o=beasts[kind];kind=localForms[kind]||kind;
+  const a=tint||o.c[0],b=tint2||o.c[1],e=eye||o.c[2],g=new T.Group(),B=new ActorBatch(),moving=[],pale=mix(a,'#fff2dc',o.legs===4?.2:.35),deep=mix(b,'#05060c',.45),bone='#f3e8cf';
   const pelt=(i,u)=>cos(u)>.55?b:cos(u)<-.6?pale:a;
   const sub=(x,y,z,f)=>{const q=new ActorBatch();f(q);const m=q.finish(quiet);m.position.set(x,y,z);g.add(m);moving.push(m);return m};
   // An eye under a brow that has made up its mind.
   const stare=(q,s,x,y,z,r,cross=1)=>{q.part('ball',deep,s*x,y,z-r*.15,r*1.3,r*1.15,r*.9);q.part('ball',e,s*x,y,z+r*.25,r*.85,r*.75,r*.7);q.part('ball','#0b0a10',s*x*.97,y,z+r*.85,r*.2,r*.5,r*.18);if(cross)q.tri([s*(x-r*1.3),y+r*.35,z+r*1.1],[s*(x+r*1.6),y+r*1.5,z+r*.5],[s*(x-r*.6),y+r*1.7,z-r*.2],b)};
 
-  if(kind==='bellreef'){
+  if(variant==='archcrab'){
+   // A true open arch, not a solid crab with stones on its back. Six legs
+   // under the two springers carry a shell of independent wedge-shaped slabs.
+   const stone=['#91a498','#b5bca7','#748b83','#a4af9c'];
+   const quad=(A,C,D,E,c)=>{B.tri(A,C,D,c);B.tri(A,D,E,c)};
+   for(let i=0;i<11;i++){
+    const u=i*PI/11+.016,v=(i+1)*PI/11-.016;
+    const at=(r,t,z)=>[r*cos(t),2.35+r*sin(t),z];
+    const ring=z=>[at(2.05,u,z),at(3.15,u,z),at(3.15,v,z),at(2.05,v,z)];
+    const A=ring(-.98),C=ring(.98);
+    quad(...A,stone[i%4]);quad(...C,stone[(i+1)%4]);
+    for(let j=0;j<4;j++)quad(A[j],A[(j+1)%4],C[(j+1)%4],C[j],j===3?'#485c54':stone[(i+j)%4]);
+    const mid=(u+v)/2;B.part('round','#b9bd9c',...at(3.19,mid,-.45),.23,.22,.29)
+   }
+   for(const side of [-1,1]){
+    B.part('round',a,side*2.63,2.33,0,.68,1.18,1.04);
+    B.part('round',b,side*2.72,2.67,.68,.64,.57,.61);
+    B.bar(b,[side*2.48,3.05,.87],[side*2.43,3.49,1.03],.13);
+    stare(B,side,2.43,3.52,1.06,.21,0);
+    for(let j=0;j<3;j++)sub(side*2.74,1.94,(j-1)*.77,q=>{
+     skin(q,[[0,0,0],[side*.56,-.12,0],[side*.93,-.93,.07],[side*.5,-1.86,.24]],[.22,.28,.18,.12],(i)=>i%2?a:b,7);
+     q.part('round',b,side*.53,-1.82,.26,.27,.13,.26)
+    });
+   }
+   for(const side of [-1,1])sub(side*2.75,2.4,.76,q=>{
+    skin(q,[[0,0,0],[side*.44,-.17,.58],[side*.25,-.38,1.12]],[.33,.29,.32],b,8);
+    q.part('round',a,side*.24,-.37,1.54,.61,.52,.73);
+    skin(q,[[side*.54,-.3,1.91],[side*.68,-.08,2.41],[side*.37,-.09,2.98]],[.31,.23,.025],e,8);
+    skin(q,[[side*.02,-.39,1.95],[-side*.10,-.64,2.41],[side*.28,-.55,2.81]],[.27,.19,.03],b,8)
+   });
+  }else if(kind==='bellreef'){
    const light='#60ffed',copper='#f48c64',ink='#192550';
    skin(B,[[0,0,-12],[0,.4,-7],[0,1,0],[0,1,4],[0,.3,7],[0,-.1,8.4]],[[.1,.1],[2.9,2.6],[5,4.2],[4.8,3.8],[3,2.1],[.15,.15]],(i,u)=>cos(u)<-.3?'#ac6fc0':sin(11*u+i*.5)>.5?'#475c93':ink,24);
    for(const s of [-1,1]){
@@ -463,6 +501,20 @@ export const beastMaker=(ActorBatch,glow)=>{
   }else if(o.maw){
    for(let i=0;i<5;i++){const r=26-i*5;const m=new T.Mesh(new T.RingGeometry(r-2.6,r,40,1,0,tau*.82),glow(i%2?e:'#6fd6ea',.35));m.rotation.x=-PI/2;m.position.y=.5-.1*i;g.add(m);moving.push(m)}
    const d=new T.Mesh(new T.CircleGeometry(8,30),new T.MeshBasicMaterial({color:b}));d.rotation.x=-PI/2;d.position.y=.35;g.add(d);g.userData.spin=1
+  }
+  // Extra recognizable silhouettes, visible at normal camera distance.
+  if(variant==='dusthound'){
+   for(const side of [-1,1])for(let i=0;i<5;i++){
+    const z=-.8+.34*i;B.bar('#ead5a9',[side*.48,2.65,z],[side*.73,2.18,z-.08],.07)
+   }
+   B.part('round','#e9c992',0,2.85,1.14,.69,.43,.5)
+  }else if(variant==='cliffcrow'){
+   B.part('round','#e9e4cd',0,.02,.88,.5,.42,.38);
+   B.part('ball','#e7bf61',0,-.23,1.3,.14,.12,.14)
+  }else if(variant==='stormray'){
+   for(const side of [-1,1])for(let i=0;i<5;i++)B.part('ball','#c8eafa',side*(.25+i*.09),.22,-.7+i*.35,.083,.08,.12)
+  }else if(variant==='sporecap'){
+   for(let i=0;i<13;i++){const u=i*tau/13;B.part('ball','#d8efa8',.89*sin(u),1.75+.08*(i%3),.89*cos(u),.16,.12,.16)}
   }
   if(B.p.length){const m=B.finish(quiet);g.add(m);g.userData.body=m}
   function warn(on,attack){

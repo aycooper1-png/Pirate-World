@@ -54,7 +54,7 @@
   const b=P.footAt(player.x,player.y);
   if(b){
    if(b!==S.island||S.aboard||!S.gangway){
-    S.aboard=false;S.speed=S.heel=0;S.gangway=null;S.island=berth(b)?b:null
+    P.helm?.release();S.aboard=false;S.speed=S.heel=0;S.gangway=null;S.island=berth(b)?b:null
    }
   }else{
    if(!S.aboard){S.course=dir;S.speed=S.heel=0}
@@ -63,6 +63,7 @@
  };
  function climb(g,up){
   if(S.trip||P.vault)return;
+  P.helm?.release();
   const start={...player},end=up?{x:S.x,y:S.y}:g;
   S.gangway=g;S.speed=0;S.heel=0;P.near=null;stop();
   S.trip={start,end,up,t:0,duration:Math.max(1.25,dist(start,end)/38)};
@@ -93,21 +94,23 @@
   const power=Math.min(1,Math.hypot(x,y)),want=Math.atan2(y,x);
   if(!power||Math.abs(P.turn(want,S.intent))>.42)S.scrape=0;
   const turn=power?P.turn(S.course,S.scrape?S.escape:want):0;
-  const rudder=clamp(turn,-2.5*dt,2.5*dt);
+  const trim=P.helm?.update(dt,power,turn);
+  const anchorTurn=trim?.pivot?Math.sign(P.helm.lastTurn)*2.85*dt:0;
+  const rudder=trim?.anchor?anchorTurn:clamp(turn,-2.5*dt,2.5*dt);
   S.course+=rudder;dir=S.course;
-  S.heel+=(clamp(rudder/Math.max(.001,dt),-2,2)*.095-S.heel)*(1-Math.exp(-5*dt));
+  S.heel+=(clamp(rudder/Math.max(.001,dt),-2,2)*.095+(trim?.heel||0)-S.heel)*(1-Math.exp(-5*dt));
   const fast=sailFast&&!(P.on&&P.sea.danger())?clamp((climateAt(player.x,player.y).offshore-180)/680,0,1):0;
   const top=202*(1+fast*4)*(P.on?P.pace(null,power,dt):1);
-  const target=power*top*(S.scrape>0?.62:1)*Math.max(S.scrape>0?.45:.12,Math.cos(turn));
-  S.speed+=(target-S.speed)*(1-Math.exp(-dt*(power?2.8:2.35)));
-  if(S.speed<.6&&!power)S.speed=0;
+  const target=trim?.anchor?0:power*top*(trim?.drive??1)*(S.scrape>0?.62:1)*Math.max(S.scrape>0?.45:.12,Math.cos(turn));
+  S.speed+=(target-S.speed)*(1-Math.exp(-dt*(trim?.anchor?5.2:power?2.8:2.35)));
+  if(S.speed<.6&&(!power||trim?.anchor))S.speed=0;
   walking=S.speed>0;
   // Follow a shallow angle along the bank. Keep the chosen side while
   // rubbing the shore so a head-on input cannot alternate left and right.
   S.scrape=Math.max(0,(S.scrape||0)-dt);
   let left=S.speed*dt,contact=false;
   while(left>0){
-   const d=Math.min(5,left),next=point(player,dir,d),q=seaPosition(next.x,next.y);
+   const d=Math.min(5,left),next=point(player,dir+(trim?.slip||0),d),q=seaPosition(next.x,next.y);
    if(P.footAt(q.x,q.y)){
     let escape=null,best=-Infinity;
     // Look beyond a single step to clear jetties and the inside of bends.

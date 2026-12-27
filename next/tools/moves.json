@@ -1,0 +1,3 @@
+{"cut1":["human/animations/sword-regular-a"],"cut2":["human/animations/sword-regular-b"],"cut3":["human/animations/sword-regular-c"],"combo":["human/animations/sword-regular-combo"],
+"roll":["human/animations/roll"],"block":["human/animations/sword-block"],"aircut":["human/animations/sword-attack-air-vertical"],"hit":["human/animations/hit-chest"],"thrown":["human/animations/hit-knockback"],
+"heavy":["human/animations/two-handed-overhead-slam"],"twin":["human/animations/dual-wield-combo"],"spear":["human/animations/spear-thrust"],"guard":["human/animations/idle-sword"],"run":["human/animations/sprint"]}

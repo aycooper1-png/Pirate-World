@@ -1,4 +1,5 @@
 import {rollPose,prepareRollPose} from './roll-pose.js';
+import {createLightControls,createSpeedMeter} from './light-controls.js';
 import {stage} from './play/stage.js';
 import {lightShore} from './starlight.js';
 import {alienMonument} from './alien-cities.js';
@@ -173,7 +174,8 @@ ground.onBeforeCompile=function(shader){
  `);
 };
 // The realistic look swaps the shaders and keeps every shape, place and rule.
-const real=REAL?realSurfaces({watch,focus,wind,grain,blankRoad}):null;
+const lighting=createLightControls(location.search,REAL);
+const real=REAL?realSurfaces({watch,focus,wind,grain,blankRoad,lighting}):null;
 if(REAL){scenery.onBeforeCompile=real.built();stoneFace.onBeforeCompile=real.cliffs;ground.onBeforeCompile=real.land}
 const tmp=new T.Object3D(),up=vec(0,1,0),point=vec();
 const palette=new Map();
@@ -1514,7 +1516,8 @@ function rainfall(scene){
 }
 window.makeVista=function(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=REAL?T.PCFSoftShadowMap:T.PCFShadowMap;
+ lighting.setMode('balanced');
+ renderer.shadowMap.enabled=lighting.state.shadows;renderer.shadowMap.type=REAL?T.PCFSoftShadowMap:T.PCFShadowMap;
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(61,1,.34,6500);
  scene.fog=new T.FogExp2(0xcde9f4,.00057);
  const light=new T.DirectionalLight(0xffeed0,2.05);light.castShadow=true;
@@ -1526,7 +1529,7 @@ window.makeVista=function(canvas){
  const lantern=new T.PointLight(0xffc681,0,47,1.5);
  scene.add(light,light.target,ambient,lantern);
  const dusk={value:0},night={value:0},animate=wildlife(scene);
- const other={value:0},illustrate=(REAL?photoFrame:paintFrame)(renderer,scene,cam,dusk,night,other);
+ const other={value:0},illustrate=(REAL?photoFrame:paintFrame)(renderer,scene,cam,dusk,night,other,lighting);
  const dayFog=color(REAL?0xc3d3dd:0xcde9f4),rose=color(REAL?0xe0a582:0xffaa7a),indigo=color(REAL?0x26324f:0x384f89),tone=new T.Color();
  const sunlight=color(0xffeed0),moonlight=color(0x91cfff),evening=color(0xff9751);
  const rainFX=rainfall(scene),atmosphere={grain,surfaces,reliefs,cloudRoll:cloudStrip(rand(819)),solar:{value:vec()},luna:{value:vec()},
@@ -1619,6 +1622,7 @@ window.makeVista=function(canvas){
   flock.push(gull);scene.add(gull)
  }
  const settings={mode:'balanced'};
+ const speedMeter=createSpeedMeter(location.search,renderer,REAL,lighting,()=>settings.mode);
  const {nearby,stream}=districtCache(scene,settings);
  const exhibit=technology(scene,Batch,elevation);
  const spirits=pageant(scene,ActorBatch,elevation);
@@ -1677,6 +1681,7 @@ window.makeVista=function(canvas){
  // A cave, a hold or a crypt is drawn alone: everything of the open world rests until you're out.
  let resting=null;
  function under(time,yaw,pitch,eyes){
+  if(lighting.compiled)lighting.rain.value=0;
   const t=time/1000,c=Play.cave,x=c.x,z=c.z,b=theater.below;
   if(!resting){
    resting=scene.children.filter(o=>o.visible&&!o.isLight&&o!==theater.group&&o!==theater.points&&o!==b.g&&o!==hero.group&&o!==light.target);
@@ -1712,7 +1717,7 @@ window.makeVista=function(canvas){
  resize();addEventListener('resize',resize);
  function render(time,land,yaw,pitch,eyes){
   const play=typeof Play!=='undefined'&&(Play.on||Play.roam);
-  if(play&&Play.cave&&theater.below)return under(time,yaw,pitch,eyes);
+  if(play&&Play.cave&&theater.below){under(time,yaw,pitch,eyes);speedMeter?.sample(performance.now());return}
   if(resting){for(const o of resting)o.visible=true;resting=null;scene.background=null;lantern.color.set(0xffc681)}
   const x=player.x,z=player.y,t=time/1000;
   const wading=land&&Play.wade?.(x,z);
@@ -1722,6 +1727,7 @@ window.makeVista=function(canvas){
   const {weather,strength:k,offshore,coast}=land?{weather:land.weather,strength:1}:climateAt(x,z);
   const [haze,zenith,veil,rain,density]=fronts[weather]||fronts.clear;
   const squall=play&&!land?Play.sea.storm:0,wet=max(rain*k,squall),polar=weather==='aurora'?k:0;
+  if(lighting.compiled)lighting.rain.value=clamp(wet,0,1);
   const altitude=cos(t*tau/360),n=night.value=smooth((.08-altitude)*2.3),d=dusk.value=smooth(1-abs(altitude-.08)*2.1);
   const phase=t*tau/360;
   const sun=atmosphere.solar.value.set(.47-.38*sin(phase),.41*altitude+.044,-.88).normalize();
@@ -1929,6 +1935,7 @@ window.makeVista=function(canvas){
    if(settings.mode!=='ultra'&&interval/25>32&&ratio>.77){ratio*=.83;renderer.setPixelRatio(ratio);illustrate()}// resizing wipes the picture: draw it again at once
    interval=frameCount=0
   }}
+  speedMeter?.sample(performance.now());
  }
  // Keep exact chart coordinates unless they would land inside solid scenery.
  render.grade=(b,x,z,u,v)=>Math.abs(groundAt(b,x+u*10,z+v*10)-groundAt(b,x,z))*.1;
@@ -1985,9 +1992,10 @@ window.makeVista=function(canvas){
   const size=mode==='ultra'?2048:mode==='lite'?512:1024;
   light.shadow.mapSize.set(size,size);
   if(light.shadow.map){light.shadow.map.dispose();light.shadow.map=null}
-  renderer.shadowMap.enabled=mode!=='lite';
+  renderer.shadowMap.enabled=lighting.setMode(mode).shadows;
   resize();stream(player.x,player.y,true)
  };
+ if(speedMeter){render.lightDiagnostic=()=>({mode:settings.mode,features:{...lighting.state},...speedMeter.stats.summary(),triangles:renderer.info.render.triangles,calls:renderer.info.render.calls});}
  render.operate=exhibit.activate;
  render.skySpecies=skySpecies;
  render.visitors=visitors;

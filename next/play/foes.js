@@ -22,6 +22,10 @@ const kinds=P.foeKinds={
  duelist:{hp:7,v:36,r:9,d:1,w:.42,s:.9,ai:'guard',man:{coat:'#2a1d3a',hair:'#d8d4cf'}},guard:{hp:5,v:28,r:8,d:1,w:.6,s:1.2,ai:'guard',man:{coat:'#8a5a22',hair:'#22182c'}},
  monk:{hp:5,v:33,r:8,d:1,w:.45,s:1,ai:'rush',man:{coat:'#c9732c',hair:'#111',body:'slender'}},hunter:{hp:4,v:36,r:40,d:1,w:.8,s:1.8,ai:'shoot',shot:'#c9ff8a',man:{coat:'#3d6a45',hair:'#5a3a26'}}
 };
+// Wildlife variants have independent tuning without changing tale enemies.
+kinds.archcrab={...kinds.crab,hp:5,w:1.05,s:1.55,size:1.8};
+kinds.dusthound={...kinds.hound,hp:4,w:.85,v:37,size:2.22};
+kinds.cliffcrow={...kinds.crow,hp:3,w:.85,s:2,size:2.3};
 let n=0;
 const slamR=f=>Math.min(21,f.k.r*f.size*.85+2);
 // spawn('hound',x,z,{name,hp,size,boss,ways:['charge','slam'],tint,look})
@@ -42,7 +46,7 @@ const damage=()=>(1+P.save.gear.blade*.5)*(P.worn('anchor')?1.7:1)*(P.worn('shad
 // Read the timing at the press, before the blade's travel time. Only a
 // deliberate stroke gets the opening, never a companion or an echo.
 const runs={charge:[88,.75],pounce:[70,.42],swoop:[78,.42]};
-const airy=P.airy=new Set(['crow','bat','moth','wasp','ray','jelly','wisp']);
+const airy=P.airy=new Set(['crow','cliffcrow','bat','moth','wasp','ray','jelly','wisp']);
 const radius=f=>4+f.size*1.6;
 const opening=f=>f.state==='rest'?f.open>0:
  f.attack==='drain'?f.sip>.45:
@@ -102,7 +106,7 @@ P.wound=(f,d,heavy,timed=false)=>{
  if(f.hp<=0){
   P.foes.splice(P.foes.indexOf(f),1);P.sound('kill');vista.stage.burst(f.x,P.ground(f.x,f.z)+2.5,f.z,f.boss?40:16,f.spark||'#fff0c8',12,10,.8);
   if(f.ai==='split'&&!f.small)for(const s of [-1,1])P.spawn(f.kind,f.x+s*5,f.z+2,{small:1,size:f.size*.62,hp:1.5,group:f.group,tint:f.tint});
-  const c=f.boss?0:Math.random()<.5?1+Math.floor(Math.random()*3):0;if(c)P.coins(c);
+  const local=f.group==='wild'&&['archcrab','dusthound','cliffcrow'].includes(f.kind);const c=f.boss?0:local?1:Math.random()<.5?1+Math.floor(Math.random()*3):0;if(c)P.coins(c);
   if(f.boss)P.shake=1.6;P.save.flags.kills=(P.save.flags.kills||0)+1;f.gone?.()
  }
 };
