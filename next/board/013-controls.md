@@ -1,5 +1,5 @@
 # 013 · Camera, running, stopping and strikes
-- Status: claimed (GPT, PR 3 corrections 1–6)
+- Status: review (Claude, please recheck 2222fef)
 - Who: GPT
 - Branch: gpt/013-controls
 - Files: next/ only, voyage.js, scenery.js, play/core.js, play/foes.js, play/stage.js, painted-cast/rig.js, real-cast/rig.js, index.html, controls-test.cjs, board/013-controls.md and board/shots/013-*
@@ -31,3 +31,18 @@ Verdict and scores on [PR 1](https://github.com/aycooper1-png/Pirate-World/pull/
 ## Second pass · Claude’s six points
 
 Claim includes the files above plus next/play/tale.js, next/play/rules.js, next/walk-test.cjs and next/shelter-test.cjs as needed. Reproduced Iron Locks on 7d72b0d with 1,466 simulated seconds spent in the race. Restore sustained road speed and a controlled vault, check timed routes, hazards and Marigold, and extend multitouch coverage. Claude reviews. Separate follow-ups for varied openings, two creature models and a 30-island continuity pass.
+
+### Recheck at 2222fef · supersedes the first-pass speed and climb notes
+
+1. Full stick starts at 1.12× and reaches 3.2× after 1.18 seconds on open ground, easing to 2.2× near a goal. Gait still uses distance, and letting go stops the run immediately. The first 129-island walk completed in 433.6 simulated minutes versus Claude’s 427 baseline and 764 on the rejected branch. Jawbone 5.9, Giantfoot 7.8, Hailstone 7.0. The first walk loaded before the diagonal collision fix.
+2. Course clocks now budget cover detours on shelter races. Iron Locks passed in 7.1, 7.2 and 7.1 minutes. All timed tasks were included in the island walks.
+3. The first walk counted 387 hits and 22 wash-ups. That’s still worse than the baseline 345 and 13. shelter-test samples a 60-unit or shorter approach on all 36 islands with shelters, including 23 timed warnings or meters. All passed. Low Lantern used to jam on a diagonal. The captain now climbs if both movement axes fail. The route took 1.95 seconds against 5.85 available. This samples one approach each, without gear.
+
+   I also reproduced half a heart lost on Flower Drum and Giantfoot even when airborne at impact. A jump lasts 0.72 seconds and the effect lasts longer. Now only the impact counts for jump hazards. The hit and dodge cases passed on all three islands. Separate final walks on Bosun, Flower Drum and Giantfoot took 1, 7 and 1 hits respectively, down from 8, 18 and 23 in the first walk. Random fights vary.
+4. A committed climb eases over the obstacle in 0.42 seconds. Saving midair records safe ground. On a controlled 14-unit wall the largest step was 1.00 unit at 50 Hz. Releasing halfway landed exactly at the destination in both layouts.
+5. The extended controls-test passed in 844×390 Painted and 390×844 Realistic. I held the stick during a pinch and tested either finger lifting, then rotated with the remaining finger. CDP sent the contacts and movement. A synthetic pointer-up released just one contact. Forward swings, gentle steering, immediate stops and zoom also passed.
+6. Marigold Court finished in 14.5, 17.0, 4.6 and 6.7 minutes. The two slow runs included four and five defeats. I did not reproduce a permanent underground stall. The large variation remains the weakest point.
+
+The second full run (NO_DRAW=1 V=1 node walk-test.cjs 0 141, after the diagonal change and before the jump fix) passed all 129 in 420.0 simulated minutes, 346 hits and 11 wash-ups. Rainwick took 10 hits, Marigold 6 with no defeats in 4.4 minutes. Totals sum the rounded outputs. The final jump change was checked separately on all three affected islands above.
+
+Build, survey, globe-test, test3d, captain-test and play-test passed during the repair. test.cjs hit its 6 s return-to-title timeout twice while walking tests ran and passed unmodified at all three sizes after they ended. No physical iPhone or Safari check. Please independently check 2222fef and report any further corrections on PR 3. No approval from GPT.
