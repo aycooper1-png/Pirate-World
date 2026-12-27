@@ -2,16 +2,16 @@
 // 034 · The Marine's voyage: the first day, the first order, and the first night you'd rather not have had.
 {
 const P=Play,did=(k,h,s,why)=>()=>{P.remember(k);P.regard(h,s,why)};
-const white={coat:'#eef2f4',hair:'#33262c',style:4,seed:12,body:'human'};
+const white={marine:true,marineRank:0,coat:'#eef2f4',hair:'#33262c',style:4,seed:12,body:'human'};
 const ansel={name:'Ansel Rook',role:'your bunkmate, better at everything',look:{...white,seed:203,hair:'#d8a24a',style:2}};
-const brandt={name:'Drillmaster Oona Brandt',role:'forty years, never raised her voice',look:{...white,seed:88,hair:'#c9ced2',style:9,coat:'#dbe3e8',body:'broad'}};
+const brandt={name:'Drillmaster Oona Brandt',role:'forty years, never raised her voice',look:{...white,seed:88,marineRank:3,hair:'#c9ced2',style:9,coat:'#dbe3e8',body:'broad'}};
 P.arcs.marine=[
 {at:'Moondrop',title:'First day',hint:'The academy of the Marines stands on Moondrop.',
  people:()=>({ansel:{...ansel,at:'port+0+50',after:['I’ve polished yours as well. The left one’s got a personality.']},brandt:{...brandt,at:'town+20+16',after:['You are standing on the grass, recruit.']}}),
  steps:[
  {do:'tell',who:'Moondrop',lines:['The coat is two sizes too big. They said you’d grow into it. They say it to everybody, and they looked at your shoes when they said it.','The gate has words over it, cut deep: WHO IS IT FOR? There’s no answer written anywhere. You’ve looked.']},
  {do:'talk',who:'ansel',text:'Somebody is waiting at the pier with two bags',lines:['You’re mine! I mean, bunk nine. I’m bunk ten. Ansel. I’ve made your bed, I hope that’s all right, I’d done mine and I was still going.','I’ve wanted this since I was six. I know all the knots. I know the *old* names of the knots.','There’s a run round the walls first thing. Don’t worry about it. I only did it four times yesterday.']},
- {do:'race',at:'port',gates:6,gap:62,rival:{...ansel.look},text:'The run round the walls, with Ansel ahead of you',time:46,shout:'“Go! Sorry! *Go!*”',late:'“You were nearly there! That was *very* nearly!” Again.'},
+ {do:'race',to:['town+0+82','town+105+82','town+105-124','town-105-124','town-105+82','town+0+82','town+0+17'],gap:275,rival:{...ansel.look},text:'Run round the academy walls, then back through the gate, with Ansel',time:20,shout:'“Go! Sorry! *Go!*”',late:'“You were nearly there! That was *very* nearly!” Again.'},
  {do:'repeat',at:'town',prop:'bell',n:4,length:5,text:'Learn the harbour bells: fire, fog, wreck, supper',verb:'Ring'},
  {do:'fight',at:'town',foe:'duelist',boss:'Drillmaster Brandt',epithet:'She has asked you to try and hit her',look:{...brandt.look,armed:1},hp:8,text:'Drillmaster Brandt would like a word, with swords',shout:'“In your own time, recruit.”'},
  {do:'talk',who:'brandt',text:'Report to the Drillmaster',lines:['That was untidy. I’ve seen tidy. Tidy gets people killed.','I’ve an order for you. It’s a small one. A shop on Coconut Cay has been robbed, a crate of fever bark. There’s a girl with a red scarf. Go and fetch her.','It’s signed and it’s stamped. Any questions?'],ask:[
