@@ -13,20 +13,32 @@ P.fame=(n,why)=>{
  if(up)P.log('The poster','They print you again. '+s.bounty+' coins now'+(why?', '+why:'')+'.');
 };
 // Daring counts. Whom you hurt doesn't: ordinary people are worth nothing, and nobody pays for wild things.
+// A Marine has two names that count: what the people think, and what the office thinks. They seldom rise together.
+const ranks=['Recruit','Mate','Lieutenant','Captain','Commodore'],dots=n=>(n<0?'▽'.repeat(Math.min(6,-n)):'●'.repeat(Math.min(6,n)))||'○';
+P.regard=(honour,standing,why)=>{
+ if(side()!=='marine')return;const s=P.save;s.honour=(s.honour||0)+honour;s.standing=(s.standing||0)+standing;
+ const say=(n,k)=>k?n+(k>0?' ▲':' ▽'):'';P.sound(honour+standing>=0?'find':'no');
+ P.ui.note([say('Honour',honour),say('Standing',standing)].filter(Boolean).join('  ·  ')+(why?' · '+why:''),3600)
+};
+P.remember=k=>{const a=A();a.saved={...a.saved,[k]:1};a.flags[k]=1};
+P.promote=n=>{P.save.rank=Math.max(P.save.rank||0,n);P.sound('win');P.log('The coat','You are a '+ranks[P.save.rank].toLowerCase()+' now.')};
 P.deed=(what,o)=>{
+ if(side()==='marine'){if(what==='sink'&&['raider','ghost','crown'].includes(o.kind))P.regard(1,1,'for the sea lane you cleared');if(what==='tale')P.regard(1,0,'they’ll remember it at '+o.name);return}
  if(side()!=='pirate')return;
  if(what==='sink')P.fame({cutter:40,raider:15,ghost:30,crown:400,leviathan:300,arms:80,serpent:60}[o.kind]||0,o.kind==='cutter'?'for a cutter that went down':'for what you did out there');
  if(what==='beat'&&o.boss)P.fame(60,'for '+o.boss);
  if(what==='tale'){P.save.heart=(P.save.heart||0)+1;P.fame(25,'for meddling at '+o.name)}
 };
 P.poster=esc=>{
- if(side()!=='pirate')return '';const s=P.save;
+ const s=P.save;
+ if(side()==='marine')return '<div class="service" style="border:2px solid #9fb4bf;background:#eef3f5;color:#1d3340;padding:10px 14px;margin:0 auto 14px;max-width:290px"><small style="color:inherit">MARINES OF THE FOUR SEAS</small><h2 style="margin:4px 0;color:inherit">'+ranks[s.rank||0]+' '+esc(s.name||'')+'</h2><p style="margin:4px 0">Honour <b>'+dots(s.honour||0)+'</b><br>Standing <b>'+dots(s.standing||0)+'</b></p><small style="color:inherit">Honour is what the people think. Standing is what the office thinks.</small></div>';
+ if(side()!=='pirate')return '';
  return '<div class="poster" style="text-align:center;border:2px solid #7a5a2c;background:#efdcae;color:#33210f;padding:10px 14px;margin:0 auto 14px;max-width:270px"><small style="color:inherit">WANTED, AND NOT LIGHTLY</small><h2 style="margin:4px 0;color:inherit">'+esc(s.name||'Captain')+'</h2><i>'+esc(s.epithet||'no other name yet')+'</i><p style="font-size:22px;margin:6px 0"><b>'+(s.bounty||0)+'</b> coins</p>'+(s.colours?'<small style="color:inherit">Flies '+esc(s.colours)+'</small>':'')+'</div>'
 };
 P.ui.doors=()=>{
  const has=k=>{try{return JSON.parse(localStorage.getItem(playKeys[k]))}catch{return null}};
  const row=(k,name,text,off)=>{const v=has(k),here=side()===k;return '<div class="row"><div><b>'+name+'</b><small>'+text+(v?.name?' <i>'+v.name.replace(/[<&]/g,'')+', day '+(1+Math.floor((v.secs||0)/360))+'.</i>':'')+'</small></div><button data-door="'+k+'"'+(off||here?' disabled':'')+'>'+(here?'You are here':off?'Not yet':v?.name?'Go on':'Begin')+'</button></div>'};
- const d=P.ui.open('<h2>Three ways to sail</h2><p class="dim">Each has a captain of its own, and each is kept.</p>'+row('adventure','A rope end','Who tied the seas together, who is cutting them loose, and were they right?')+row('pirate','A black flag','You wake in chains on a burning ship. The wheel is free.')+row('marine','A uniform coat','First day on the academy rock. The door is still locked.',true)+'<button class="wide" data-x>Stay</button>');
+ const d=P.ui.open('<h2>Three ways to sail</h2><p class="dim">Each has a captain of its own, and each is kept.</p>'+row('adventure','A rope end','Who tied the seas together, who is cutting them loose, and were they right?')+row('pirate','A black flag','You wake in chains on a burning ship. The wheel is free.')+row('marine','A uniform coat','First day at the academy. The coat is two sizes too big.')+'<button class="wide" data-x>Stay</button>');
  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;P.sound('tap');if('x' in b.dataset)return P.ui.close();if(b.dataset.door)P.chooseVoyage(b.dataset.door)}
 };
 // ---- The pirate's first hour
@@ -37,8 +49,8 @@ const pirate=[
 {sea:1},
 {at:'Lark Quay',title:'What the sea left',hint:'You were washed up at Lark Quay.',
  people:f=>({tess:{name:'Tess Wren',role:'sign painter',at:'town+24+12',look:{coat:'#c9582f',hair:'#2a1d1a',style:7,seed:64,body:'human'},after:['Hold still when they paint you. It’s only polite.']},
-  odile:{name:'Odile Crane',role:'ship’s cook, until tonight',at:'port+26+0',gone:!f.people,look:{coat:'#5a6f3c',hair:'#8c8f94',style:3,seed:91,body:'broad'},after:['Eat something. You’re wanted. You’ll need the strength.']},
-  hale:{name:'Corin Hale',role:'lieutenant of Marines',at:'port+44+8',gone:!f.officer,till:4,look:{...marine,seed:31,hair:'#b58a4a'}}}),
+  odile:{name:'Odile Crane',role:'ship’s cook, until tonight',at:'port+10+60',gone:!f.people,look:{coat:'#5a6f3c',hair:'#8c8f94',style:3,seed:91,body:'broad'},after:['Eat something. You’re wanted. You’ll need the strength.']},
+  hale:{name:'Corin Hale',role:'lieutenant of Marines',at:'port-10+50',gone:!f.officer,till:4,look:{...marine,seed:31,hair:'#b58a4a'}}}),
  steps:[
  {do:'tell',who:'Lark Quay',lines:['Sand. Gulls. One gull in particular, standing on your chest, thinking it over.','You’ve still got the iron on one wrist, with a yard of chain, and nobody on the other end.']},
  {do:'talk',who:'odile',if:'people',text:'Somebody is making breakfast',lines:['There you are. I counted three of us out of the water, and you’re the one who went back. Sit.','They had me down as “accomplice”. I cooked. That was the whole of it. I cooked for the wrong table.','I don’t say thank you well. So: eggs.'],ask:[{say:'Come with me.',reply:['On what? We burned the last one.','…Find a ship, and I’ll find a pan.']},{say:'Go home, Odile.',reply:['I would. It’s on the other side of the people who arrested me.','Go on. I’ll be about. I’m hard to lose, I’m always the one with the smoke.']}]},
@@ -56,7 +68,7 @@ const pirate=[
  {do:'talk',who:'tess',text:'Go back to Tess',lines:['You bent him. He’ll keep the bend, too, it suits him.','Your ship. The one you burned. She never went down, did you know? Black to the rail, and sat there like a duck. They’ve towed her to the pound on Coconut Cay.','Take my uncle’s boat. He won’t mind. He’s got four, and he only ever sits in the one.']}],
  fame:140,why:'on the good paper',after:'Your burnt ship is in the pound at Coconut Cay.'},
 {at:'Coconut Cay',title:'The pound',hint:'Your burnt ship is in the pound at Coconut Cay.',
- people:()=>({oke:{name:'Ferris Oke',role:'keeper of the pound',at:'port+18+0',look:{coat:'#3f6b73',hair:'#e8e2d4',style:11,seed:45,body:'human'},after:['She’s signed for. I don’t know by whom. I looked away, it’s a thing I do.']}}),
+ people:()=>({oke:{name:'Ferris Oke',role:'keeper of the pound',at:'port+0+60',look:{coat:'#3f6b73',hair:'#e8e2d4',style:11,seed:45,body:'human'},after:['She’s signed for. I don’t know by whom. I looked away, it’s a thing I do.']}}),
  steps:[
  {do:'talk',who:'oke',text:'Find the keeper of the pound',lines:['One hull, burnt. One wheel, not burnt, which I’ve written down as peculiar. Forty coins a day, and it’s been a day.','Are you the owner? Only I have to ask, and then I have to write what you say.'],ask:[
   {say:'I’ll pay for her.',note:'Forty coins.',flag:'pay',reply:['Will you? People mostly shout.']},
@@ -97,7 +109,7 @@ St.land=(b,start)=>{
  const c=here(),a=A();if(!c||c.at!==b.name)return;
  for(const k of Object.keys(a.saved||{}))a.flags[k]=1;
  start({...c,people:c.people(a.flags),end(){
-  const saved=a.saved;P.save.arc={ch:a.ch+1,i:0,flags:{},saved};P.fame(c.fame,c.why);P.log(c.title,c.after);const n=here();if(n)P.save.leads[n.at]=n.hint;delete P.save.leads[c.at];
+  c.end?.();const saved=P.save.arc.saved;P.save.arc={ch:a.ch+1,i:0,flags:{},saved};P.fame(c.fame,c.why);P.log(c.title,c.after);const n=here();if(n)P.save.leads[n.at]=n.hint;delete P.save.leads[c.at];
   P.keep();setTimeout(()=>P.ui.note(c.after,6000),2800)}},a)
 };
 St.summary=()=>{
@@ -112,9 +124,10 @@ St.pointer=()=>{
 St.mend=()=>mine()?[]:rope.mend();
 St.resume=()=>mine()?undefined:rope.resume();
 St.crewTalk=k=>mine()?P.crew[k].talk.slice():rope.crewTalk(k);
-St.opening=()=>mine()?burn():rope.opening();
+St.opening=()=>side()==='marine'?enlist():mine()?burn():rope.opening();
+const enlist=()=>{P.save.chapter=99;P.save.rank=0;P.keep()};
 // ---- The burning cutter: under a minute, three things in the water, and a wheel
-const F={};P.burning=F;P.firstPlace=()=>{if(side()!=='pirate')return false;const q=open();player.x=q.x;player.y=q.z;return true};
+const F={};P.burning=F;P.firstPlace=()=>{if(side()==='marine'){P.ashore(P.isle(P.arcs.marine[0].at));return true}if(side()!=='pirate')return false;const q=open();player.x=q.x;player.y=q.z;return true};
 const dawn=()=>P.isle('Lark Quay');
 function open(){// clear water, well off the quay
  const b=dawn();for(let r=1.35;r<3;r+=.15)for(let k=0;k<16;k++){const a=k*.393+.4,x=b.x+Math.sin(a)*b.w*r+Math.sin(a)*1500,z=b.y+Math.cos(a)*b.h*r+Math.cos(a)*1500;let ok=true;for(let i=0;i<20&&ok;i++)for(const d of [400,900,1500])if(islandAt(x+Math.sin(i*.314)*d,z+Math.cos(i*.314)*d))ok=false;if(ok&&!islandAt(x,z))return {x,z}}
