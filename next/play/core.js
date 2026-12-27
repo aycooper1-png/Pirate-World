@@ -53,10 +53,15 @@ P.rot=(x,z)=>Math.atan2(x,z);
 P.shove=(dx,dz)=>{
  const m=P.me();
  if(P.cave){if(!P.cave.solid(m.x+dx,m.z))m.x+=dx;if(!P.cave.solid(m.x,m.z+dz))m.z+=dz;P.put(m.x,m.z);return}
- const b=islandAt(m.x,m.z),x=m.x+dx,z=m.z+dz;
- if(islandAt(x,z)!==b)return;
- if(b&&vista?.blocked(x,z))return;
- player.x=x;player.y=z
+ // In small steps, so that no thin wall is jumped over; along it when straight ahead is shut.
+ const b=islandAt(m.x,m.z),n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.5)),ok=(x,z)=>islandAt(x,z)===b&&!(b&&vista?.blocked(x,z));dx/=n;dz/=n;
+ for(let i=0;i<n;i++){
+  const x=player.x+dx,z=player.y+dz;
+  if(ok(x,z)){player.x=x;player.y=z}
+  else if(Math.abs(dx)>.004&&ok(x,player.y))player.x=x;
+  else if(Math.abs(dz)>.004&&ok(player.x,z))player.y=z;
+  else return
+ }
 };
 // ---- What the walking and sailing code of voyage.js asks
 P.busy=()=>!!(P.talking||P.fading||P.panel);
@@ -142,6 +147,7 @@ P.tick=(dt,time)=>{
 P.pose=(t,stage,world)=>{
  const list=[];
  for(const p of P.parts)p.draw?.(list,t);
+ P.things=list.filter(o=>o.kind!=='person'&&!o.lift).map(o=>[o.kind,o.x,o.z,o.size]);
  stage.sync(list,t);stage.tick(t);
  const land=P.land();
  stage.sword(!!land&&(P.calm<4||P.swing>0||P.foes.length>0),P.swing);

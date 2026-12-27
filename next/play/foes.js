@@ -40,6 +40,7 @@ const damage=()=>(1+P.save.gear.blade*.5)*(P.worn('anchor')?1.7:1)*(P.worn('shad
 // Read the timing at the press, before the blade's travel time. Only a
 // deliberate stroke gets the opening, never a companion or an echo.
 const runs={charge:[88,.75],pounce:[70,.42],swoop:[78,.42]};
+const airy=P.airy=new Set(['crow','bat','moth','wasp','ray','jelly','wisp']);
 const radius=f=>4+f.size*1.6;
 const opening=f=>f.state==='rest'?f.open>0:
  f.attack==='drain'?f.sip>.45:
@@ -93,7 +94,7 @@ P.wound=(f,d,heavy,timed=false)=>{
  }
  f.guarded=0;f.idle=0;f.sip=Math.max(0,(f.sip||0)-.7);f.hp-=d;f.hurt=1;f.safe=.12;P.calm=0;P.sound(timed?'counter':'hit');P.shake=Math.max(P.shake,heavy?.5:.25);
  vista.stage.burst(f.x,P.ground(f.x,f.z)+2.6*f.size,f.z,heavy?12:7,f.spark||'#ffe1b0',8,7,.5);
- if(!f.boss&&!['slam'].includes(f.ai)){const a=Math.atan2(f.x-m.x,f.z-m.z),k=heavy?9:4,x=f.x+Math.sin(a)*k,z=f.z+Math.cos(a)*k;if(P.cave?!P.cave.solid(x,z):islandAt(x,z)===P.land()){f.x=x;f.z=z}if(heavy&&f.wind>0){f.wind=0;f.state='rest';f.t=.7}}
+ if(!f.boss&&!['slam'].includes(f.ai)){const a=Math.atan2(f.x-m.x,f.z-m.z),k=heavy?9:4;P.move(f,Math.sin(a)*k,Math.cos(a)*k);if(heavy&&f.wind>0){f.wind=0;f.state='rest';f.t=.7}}
  if(f.hp<=0){
   P.foes.splice(P.foes.indexOf(f),1);P.sound('kill');vista.stage.burst(f.x,P.ground(f.x,f.z)+2.5,f.z,f.boss?40:16,f.spark||'#fff0c8',12,10,.8);
   if(f.ai==='split'&&!f.small)for(const s of [-1,1])P.spawn(f.kind,f.x+s*5,f.z+2,{small:1,size:f.size*.62,hp:1.5,group:f.group,tint:f.tint});
@@ -109,6 +110,19 @@ function land(f,d,r,minHeight=1.2){
  if(jumpHeight()>minHeight){f.dodged=true;evade();return}
  return P.hurt(f.d||d,f.name||f.k.man?'You were struck down.':'Teeth and claws.',{from:f})
 }
+// Every step of an enemy goes through here: walking, charging, being pushed. In small steps, so nothing is jumped over;
+// along the wall when straight ahead is shut. Says whether the way was clear. Whoever already stands inside something may get out.
+const shut=(f,x,z,r)=>P.cave?P.cave.solid(x,z):!P.airy.has(f.kind)&&!!P.land()&&!!vista.solid?.(x,z,r);
+P.move=(f,dx,dz,along=true,r=.8)=>{
+ const b=P.land(),n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.5)),off=(x,z)=>!P.cave&&b&&(along||!P.airy.has(f.kind))&&islandAt(x,z)!==b;let clear=true;dx/=n;dz/=n;
+ for(let i=0;i<n;i++){
+  const no=!shut(f,f.x,f.z,r)?(x,z)=>shut(f,x,z,r)||off(x,z):off;
+  if(!no(f.x+dx,f.z+dz)){f.x+=dx;f.z+=dz;continue}
+  clear=false;if(!along)break;
+  if(Math.abs(dx)>.004&&!no(f.x+dx,f.z))f.x+=dx;else if(Math.abs(dz)>.004&&!no(f.x,f.z+dz))f.z+=dz
+ }
+ return clear
+};
 P.parts.push({slow:1,tick(dt){
  const m=P.me(),b=P.land(),hiding=P.worn('shadow')&&!walking&&P.calm>.8;
  P.foes=P.foes.filter(f=>{if(P.far(f.x,f.z)<260)return true;if(f.stay)return true;f.lost=1;return false});
@@ -119,11 +133,21 @@ P.parts.push({slow:1,tick(dt){
   if(f.boss&&d<120)boss=f;
   if(d<70&&!hiding)P.calm=Math.min(P.calm,1);
   if(f.asleep){if(d<(f.wake||16)&&!hiding){f.asleep=0;P.sound('warn')}else continue}
-  if(hiding){f.wind=0;if(f.state==='wind')f.state='come';f.x+=Math.sin(f.seed+P.time*.4)*dt*8;f.z+=Math.cos(f.seed+P.time*.4)*dt*8;f.rot+=dt;continue}
-  const go=(a,s)=>{const x=f.x+Math.sin(a)*s*dt,z=f.z+Math.cos(a)*s*dt;
-   if(P.cave?!P.cave.solid(x,z):!b||islandAt(x,z)===b){f.x=x;f.z=z}else if(P.cave){if(!P.cave.solid(x,f.z))f.x=x;else if(!P.cave.solid(f.x,z))f.z=z}f.move=1;f.rot+=P.turn(f.rot,a)*Math.min(1,dt*8)};
+  if(hiding){f.wind=0;if(f.state==='wind')f.state='come';P.move(f,Math.sin(f.seed+P.time*.4)*dt*8,Math.cos(f.seed+P.time*.4)*dt*8);f.rot+=dt;continue}
+  // They walk round houses and trees as you do. Who meets a wall picks the side with room and keeps to it for a moment.
+  const go=(a,s)=>{
+   const l=s*dt,walks=!P.cave&&b&&!airy.has(f.kind);
+   if(f.round>0){f.round-=dt;const q=a+f.side*f.bend;if(!shut(f,f.x+Math.sin(a)*3,f.z+Math.cos(a)*3,.8)&&f.round<.5)f.round=0;else a=q}
+   const clear=P.move(f,Math.sin(a)*l,Math.cos(a)*l);f.move=1;f.rot+=P.turn(f.rot,a)*Math.min(1,dt*8);
+   if(walks&&!clear){
+    const room=q=>{let n=0;while(n<7&&!shut(f,f.x+Math.sin(q)*(n+1),f.z+Math.cos(q)*(n+1),.8))n++;return n};
+    const base=Math.atan2(m.x-f.x,m.z-f.z);let best=0;const old=f.side||0;
+    for(const bend of [.7,1.2,1.6,2.1,2.7])for(const side of old?[old,-old]:[1,-1]){const v=room(base+side*bend)-bend*.8+(side===old?1.5:0);if(v>best){best=v;f.side=side;f.bend=bend}}
+    f.round=1.1;f.stuck=(f.stuck||0)+dt;if(f.stuck>5){f.side=-f.side;f.stuck=0}
+   }else if(!(f.round>0)){f.stuck=0;f.side=0}
+  };
   // Everyone keeps a little room, so a crowd is still a row of single enemies.
-  for(const o of P.foes)if(o!==f){const q=Math.hypot(o.x-f.x,o.z-f.z);if(q<4.2&&q>.01){f.x+=(f.x-o.x)/q*dt*9;f.z+=(f.z-o.z)/q*dt*9}}
+  for(const o of P.foes)if(o!==f){const q=Math.hypot(o.x-f.x,o.z-f.z);if(q<4.2&&q>.01)P.move(f,(f.x-o.x)/q*dt*9,(f.z-o.z)/q*dt*9)}
   if(P.cave&&P.cave.solid(f.x,f.z)){const c=P.cave.rooms.slice().sort((a,b)=>Math.hypot(a.x-f.x,a.z-f.z)-Math.hypot(b.x-f.x,b.z-f.z))[0],l=Math.hypot(c.x-f.x,c.z-f.z)||1;f.x+=(c.x-f.x)/l*30*dt;f.z+=(c.z-f.z)/l*30*dt}
   let ai=f.ai;if(f.ways){const i=Math.min(f.ways.length-1,Math.floor((1-f.hp/f.max)*f.ways.length));ai=f.ways[i];if(f.phase!==i){if(f.phase!=null){P.sound('roar');P.shake=1.2;f.state='rest';f.t=1;f.wind=0;if(f.call){for(let j=0;j<f.call[1];j++)P.spawn(f.call[0],f.x+12*Math.sin(j*2.1),f.z+12*Math.cos(j*2.1),{group:f.group})}}f.phase=i}}
   f.idle=(f.idle||0)+dt;if(ai==='shoot'&&f.idle>9)ai='rush';// someone you can't get at comes to you
@@ -147,12 +171,12 @@ P.parts.push({slow:1,tick(dt){
     else land(f,hurt,reach+2.5);
    }continue
   }
-  if(f.state==='dash'){f.x+=Math.sin(f.dash)*f.v*dt;f.z+=Math.cos(f.dash)*f.v*dt;f.move=1;f.swing=1;
-   if(P.cave?.solid(f.x,f.z)){f.x-=Math.sin(f.dash)*f.v*dt*1.5;f.z-=Math.cos(f.dash)*f.v*dt*1.5;f.t=0;f.state='rest';f.t=1.6;P.sound('crack');continue}
+  if(f.state==='dash'){f.move=1;f.swing=1;// a charge ends at the wall you see
+   if(!P.move(f,Math.sin(f.dash)*f.v*dt,Math.cos(f.dash)*f.v*dt,false)){f.state='rest';f.t=1.6;f.open=.8;P.sound('crack');if(!P.cave)vista.stage.burst(f.x,P.ground(f.x,f.z)+2,f.z,8,'#cbb9a0',8,5,.4);continue}
    land(f,hurt,radius(f));
    // A missed dive flares its wings within reach instead of drifting away.
    if(f.t<=0||(ai==='swoop'&&f.dodged)){f.state='rest';f.t=k.s;f.open=lesson?.68:.42}continue}
-  if(f.state==='rest'){if(ai==='swoop'&&!f.dodged){f.x+=Math.sin(f.rot)*v*.5*dt;f.z+=Math.cos(f.rot)*v*.5*dt}if(f.t<=0)f.state=ai==='lurk'?'under':'come';continue}
+  if(f.state==='rest'){if(ai==='swoop'&&!f.dodged)P.move(f,Math.sin(f.rot)*v*.5*dt,Math.cos(f.rot)*v*.5*dt);if(f.t<=0)f.state=ai==='lurk'?'under':'come';continue}
   if(f.state==='under'){
    f.hidden=true;if(d>9)go(to,v);if(f.t<-1.2&&d<13||f.t<-6){f.hidden=false;windUp()}else if(d<40&&Math.random()<dt*6)vista.stage.burst(f.x,P.ground(f.x,f.z)+.5,f.z,3,'#c9a878',4,4,.4);continue
   }
@@ -166,7 +190,10 @@ P.parts.push({slow:1,tick(dt){
   if(d>start*.92)go(to,v);else if(f.t<=0||d<4){f.rot=to;windUp()}else f.rot+=P.turn(f.rot,to)*dt*5
  }
  P.ui.bar(boss?boss.name||'':null,boss?boss.hp/boss.max:0);
- for(const s of P.shots){s.x+=s.vx*dt;s.z+=s.vz*dt;s.t-=dt;if(P.cave?.solid(s.x,s.z))s.t=0;if(P.far(s.x,s.z)<s.r&&s.t>0){
+ for(const s of P.shots){s.t-=dt;const n=Math.max(1,Math.ceil(Math.hypot(s.vx,s.vz)*dt/.5)),at=s.y<2.2?1:s.y<3.7?2:s.y<5.2?4:0;// above head height nothing is in the way
+ 
+  for(let i=0;i<n&&s.t>0;i++){s.x+=s.vx*dt/n;s.z+=s.vz*dt/n;if(P.cave?P.cave.solid(s.x,s.z):vista.solid?.(s.x,s.z,.3,at)){s.t=0;P.sound('tap');vista.stage.burst(s.x,P.ground(s.x,s.z)+s.y,s.z,5,s.tint,5,4,.3)}}
+  if(P.far(s.x,s.z)<s.r&&s.t>0){
    if(!s.evaded&&jumpHeight()<s.y-.4){s.t=0;P.hurt(s.d,'Shot down.',{air:1})}
    else if(!s.evaded){s.evaded=true;evade()}
   }
