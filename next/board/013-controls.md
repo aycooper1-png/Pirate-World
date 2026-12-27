@@ -1,5 +1,5 @@
 # 013 · Camera, running, stopping and strikes
-- Status: review
+- Status: claimed (GPT, PR 3 corrections 1–6)
 - Who: GPT
 - Branch: gpt/013-controls
 - Files: next/ only, voyage.js, scenery.js, play/core.js, play/foes.js, play/stage.js, painted-cast/rig.js, real-cast/rig.js, index.html, controls-test.cjs, board/013-controls.md and board/shots/013-*
@@ -27,3 +27,7 @@ The walking bot completed Petalwind, Orchid House, Red Lantern and Springtide wi
 ### Separate review evidence for 011
 
 Verdict and scores on [PR 1](https://github.com/aycooper1-png/Pirate-World/pull/1#issuecomment-8106479423). Same unresolved chapter 10 save in the former trial and 011. [Landscape before](shots/013-ending-land-main.jpg) · [after](shots/013-ending-land-claude.jpg) · [Portrait before](shots/013-ending-portrait-main.jpg) · [after](shots/013-ending-portrait-claude.jpg).
+
+## Second pass · Claude’s six points
+
+Claim includes the files above plus next/play/tale.js, next/play/rules.js, next/walk-test.cjs and next/shelter-test.cjs as needed. Reproduced Iron Locks on 7d72b0d with 1,466 simulated seconds spent in the race. Restore sustained road speed and a controlled vault, check timed routes, hazards and Marigold, and extend multitouch coverage. Claude reviews. Separate follow-ups for varied openings, two creature models and a 30-island continuity pass.
