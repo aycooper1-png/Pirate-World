@@ -15,7 +15,7 @@ const tools=p=>p.evaluate(()=>{
  window.T0=2e4;Play.fade=m=>m();
  // Run the game by hand. Watches for blinks: no single tick may move the captain further than a running stride.
  window.go=(sec,push,watch)=>{let max=0;for(let i=0;i<sec*30;i++){Play.talking=Play.panel=false;if(Play.foes)Play.foes=[];Play.safe=9;
-   if(push){yaw=push.yaw??yaw;dx=push.x||0;dy=push.y??-1}else dx=dy=0;const a={...player};step(1/30,T0+=33.4);if(Play.on)Play.tick(1/30,T0);max=Math.max(max,Math.hypot(player.x-a.x,player.y-a.y));if(watch?.())break}dx=dy=0;return max};
+   if(push){yaw=push.yaw??yaw;priorInput=null;dx=push.x||0;dy=push.y??-1}else dx=dy=0;const a={...player};step(1/30,T0+=33.4);if(Play.on)Play.tick(1/30,T0);max=Math.max(max,Math.hypot(player.x-a.x,player.y-a.y));if(watch?.())break}dx=dy=0;return max};
  window.to=(x,y,near=6,sec=60)=>{for(let i=0;i<sec*30;i++){if(Math.hypot(player.x-x,player.y-y)<near)return true;go(1/30,{yaw:Math.atan2(x-player.x,-(y-player.y))})}return false};
  window.press=r=>{go(.1);if(Play.near&&r.test(Play.near.label)){Play.act();return true}return false};
 });
@@ -28,7 +28,7 @@ const fresh=o=>({v:1,name:'Rin',coins:20,hp:5,hull:6,reached:{Petalwind:1},last:
  const a=await p.evaluate(()=>{const g=Play.ship.gangway,there=to(g.x,g.y);const pressed=press(/aboard/i);const max=go(5,null,()=>Play.ship.aboard);return {there,pressed,max,aboard:Play.ship.aboard}});
  say(a.there&&a.pressed&&a.aboard&&a.max<4,'Climb aboard: a movement, not a blink',JSON.stringify(a));
  const h=await p.evaluate(()=>{const away=Math.atan2(Play.ship.x-Play.isle('Petalwind').x,-(Play.ship.y-Play.isle('Petalwind').y));const v=[];let q={...player};const sp=()=>{const d=Math.hypot(player.x-q.x,player.y-q.y)*5;q={...player};return Math.round(d)};
-  for(let i=0;i<30;i++){go(.2,{yaw:away});v.push(sp())}const top=Math.max(...v);const c=[];for(let i=0;i<15;i++){const o={...player};go(.2,{yaw:away+Math.PI/2});c.push(Math.atan2(player.y-o.y,player.x-o.x))}
+  for(let i=0;i<30;i++){go(.2,{yaw:away});v.push(sp())}const top=Math.max(...v);const c=[away-Math.PI/2];for(let i=0;i<15;i++){const o={...player};go(.2,{yaw:away+Math.PI/2});c.push(Math.atan2(player.y-o.y,player.x-o.x))}
   let turn=0;for(let i=1;i<c.length;i++)turn=Math.max(turn,Math.abs(Math.atan2(Math.sin(c[i]-c[i-1]),Math.cos(c[i]-c[i-1]))));sp();const r=[];for(let i=0;i<40;i++){go(.2);r.push(sp())}return {start:v[0],top,turn:+turn.toFixed(2),after:r[1],end:r.at(-1)}});
  say(h.start<h.top*.6&&h.top>80,'She gathers way',h.start+' to '+h.top);say(h.turn<.9,'She turns in a curve',h.turn+' rad in 0.2 s');say(h.after>h.top*.15&&h.end<6,'She runs on, then lies still',h.after+' then '+h.end);
  await p.evaluate(()=>Play.keep());await p.reload();await p.waitForFunction(()=>Play.on);await tools(p);const r=await p.evaluate(()=>{go(.5);return [Play.ship.aboard,!islandAt(player.x,player.y)]});say(r[0]&&r[1],'Closed at sea, opened at sea, at the wheel',r.join());

@@ -11,6 +11,8 @@ await p.goto('http://localhost:8765/?look=painted');await p.waitForFunction(()=>
 if(!await p.evaluate(()=>typeof Play.sea.wave==='function')){console.log('FAIL Play.sea.wave is not there yet');await b.close();process.exit(1)}
 const r=await p.evaluate(()=>{
  let now=2e4;Play.fade=m=>m();const home=Play.isle('Petalwind');
+ // Only storms today: other meetings at sea bring rings of their own.
+ for(const k of Object.keys(Play.sea.events))if(k!=='storm')Play.sea.events[k]=()=>0;
  const sea=()=>{Play.sea.clear();player.x=home.x;player.y=home.y+home.h*1.25+1400;if(Play.ship)Object.assign(Play.ship,{x:player.x,y:player.y,aboard:true});Play.save.hull=1e4;for(let i=0;i<10;i++)tick()};
  const tick=()=>{Play.talking=Play.panel=false;now+=33.4;step(1/30,now);Play.tick(1/30,now)};
  const W=(x,z)=>Play.sea.wave(x,z,Play.time);
@@ -23,7 +25,7 @@ const r=await p.evaluate(()=>{
    if(t%6===0){let far=0;for(let a=0;a<6.28;a+=.4)for(let d=40;d<420;d+=20)if(W(player.x+Math.cos(a)*d,player.y+Math.sin(a)*d).h>9)far=1;if(far&&seen==null)seen=t;if(!far)seen=null}
    if(w.h>9&&seen!=null)warn=Math.min(warn,(t-seen)/30);
    if(t%5===0){const l=[];for(const q of Play.parts)q.draw?.(l,now/1000);marks+=l.filter(o=>o.kind==='mark'||o.kind==='ring').length}
-   const g=steer?.(w);if(g!=null){yaw=g+Math.PI/2;dx=0;dy=-1}else dx=dy=0;tick()}
+   const g=steer?.(w);if(g!=null){yaw=g+Math.PI/2;priorInput=null;dx=0;dy=-1}else dx=dy=0;tick()}
   dx=dy=0;return {top,marks,jump,slope,warn,len:t/30,loss:h0-Play.save.hull}};
  // The way uphill is where the wave comes from.
  let keep=0;const bow=w=>{if(Math.hypot(w.sx,w.sz)>.08&&w.h<9)keep=Math.atan2(w.sz,w.sx);return keep},beam=w=>bow(w)+Math.PI/2;
