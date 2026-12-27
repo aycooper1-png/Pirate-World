@@ -140,11 +140,8 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   return {group:wrap,person:g}
  }
  function make(o){
-<<<<<<< HEAD
   if(o.kind?.startsWith('keel-'))return keelArt(o.kind);
-=======
   if(o.kind==='cloudbird'||o.kind==='cloudwings')return cloudBird(Batch,o.kind==='cloudwings');
->>>>>>> origin/gpt/038-cloudkeel
   if(o.kind==='rimebody')return rimeBody();
   if(o.kind==='person')return buildPerson(o);
   if(o.kind==='looseblade'){const g=new T.Group();g.add(blade());return {group:g}};
@@ -320,11 +317,8 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    g.rotation.set(o.tilt||0,o.rot||0,a.ship?.05*sin(u):o.roll||0,'YXZ');
    g.scale.set(s*(1+.25*(o.hurt||0)),s*(1-.22*(o.hurt||0)+wind*.1),s*(1+.25*(o.hurt||0)));
    if(a.lane)g.scale.set(o.width,1,o.size);
-<<<<<<< HEAD
    if(a.keel)a.keel(o,y,below?()=>0:(at||height));
-=======
    a.cloudBird?.(t,o);
->>>>>>> origin/gpt/038-cloudkeel
    // Load weight on the feet, fold to spring, or flare before a dive.
    if(o.attack&&wind){
     const w=wind*wind;
