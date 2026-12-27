@@ -3,6 +3,7 @@
 {
 const P=Play,el=(tag,id,html='',parent=document.body)=>{const e=document.createElement(tag);if(id)e.id=id;e.innerHTML=html;parent.append(e);return e};
 const U=P.ui={};
+const keyboardClick=e=>!e.detail&&!e.pointerType;
 const em=t=>P.named(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]).replace(/\*(.+?)\*/g,'<i>$1</i>');
 P.titled=(title)=>{
  const name=(P.save.name||'').trim().replace(/^(?:(?:recruit|cadet|mate|lieutenant|captain|commodore)(?:\s+|$))+/i,'');
@@ -39,7 +40,7 @@ U.start=()=>{
  };
  hit.onpointerup=e=>endStrike(e.pointerId);
  hit.onpointercancel=hit.onlostpointercapture=e=>endStrike(e.pointerId,true);
- hit.onclick=e=>{if(!e.detail)attackOrAnchor()};
+ hit.onclick=e=>{if(keyboardClick(e))attackOrAnchor()};
  const roll=el('button','roll','<svg viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 4-4 8-8 10-4-2-8-6-8-10V6l8-4Z"/></svg><span>Guard</span>');
  roll.setAttribute('aria-label','Guard or roll');roll.title='Hold to guard. Tap to roll (R).';
  let guardPointer=null;
@@ -53,8 +54,8 @@ U.start=()=>{
  }
  roll.onpointerup=e=>releaseGuard(e,false);
  roll.onpointercancel=roll.onlostpointercapture=e=>releaseGuard(e,true);
- roll.onclick=e=>{if(!e.detail&&e.target.closest('#roll'))P.rollStart()};
- const act=el('button','act');act.hidden=true;act.onpointerdown=e=>{e.preventDefault();P.act()};act.onclick=e=>{if(!e.detail)P.act()};
+ roll.onclick=e=>{if(keyboardClick(e)&&e.target.closest('#roll'))P.rollStart()};
+ const act=el('button','act');act.hidden=true;act.onpointerdown=e=>{e.preventDefault();P.act()};act.onclick=e=>{if(keyboardClick(e))P.act()};
  if(P.on){const b=el('button','logb','Log',document.querySelector('nav'));document.querySelector('nav').prepend(b);b.onclick=()=>U.log('now')}
  el('div','tone');el('div','dusk');el('div','wash');el('div','note');
  el('div','bar','<span></span><div><i></i></div>').hidden=true;el('div','meter','<span></span><div><i></i></div>').hidden=true;
@@ -67,7 +68,7 @@ U.start=()=>{
   if(P.busy()||atlas)return;
   if(e.key.toLowerCase()==='r'){e.preventDefault();P.cutlassGuardDown?.()}
   if(e.code==='KeyX'||e.code==='KeyJ')beginStrike(e.code);
-  if(e.key==='Enter'||e.key==='c')P.act();if(P.on&&e.key==='l')U.log('now')
+  if((e.key==='Enter'&&!e.target?.closest?.('button'))||e.key==='c')P.act();if(P.on&&e.key==='l')U.log('now')
  });
  addEventListener('keyup',e=>{if(e.key.toLowerCase()==='r')P.cutlassGuardUp?.();endStrike(e.code)});
  const cancelStrike=()=>endStrike(strikeInput,true);
