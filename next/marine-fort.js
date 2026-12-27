@@ -11,13 +11,13 @@ export const fortRects=[
  [47,-39,30,28],[-43,-39,32,28],
  // Cell yard has open front for speaking to detainees.
  [0,-47,28,4],[-15,-38,4,19],[15,-38,4,19],[0,-38,2,19],
- [0,-29,28,2]
+ [-5,-29,18,2],[12,-29,4,2]
 ];
 const rectHit=(u,v,r,[x,z,w,d])=>Math.abs(u-x)<w/2+r&&Math.abs(v-z)<d/2+r;
-export function fortSolid(b,x,z,r=0,pirate=false){
+export function fortSolid(b,x,z,r=0,pirate=false,cellOpen=false){
  const s=fortSite(b);if(!s)return false;const u=x-b.x-s.x,v=z-b.y-s.z;
  if(Math.abs(u)>90+r||Math.abs(v)>82+r)return false;
- return fortRects.some(q=>rectHit(u,v,r,q))||[-72,72].some(a=>[-66,66].some(c=>Math.hypot(u-a,v-c)<8.2+r))||[-17,17].some(a=>rectHit(u,v,r,[a,66,8,11]))||pirate&&rectHit(u,v,r,[0,66,29,5]);
+ return !cellOpen&&rectHit(u,v,r,[7,-29,6,2])||fortRects.some(q=>rectHit(u,v,r,q))||[-72,72].some(a=>[-66,66].some(c=>Math.hypot(u-a,v-c)<8.2+r))||[-17,17].some(a=>rectHit(u,v,r,[a,66,8,11]))||pirate&&rectHit(u,v,r,[0,66,29,5]);
 }
 export const fortLocal=(b,x,z)=>{const s=fortSite(b);return s?{u:x-b.x-s.x,v:z-b.y-s.z}:null};
 const letters={B:['11110','10001','10001','11110','10001','10001','11110'],R:['11110','10001','10001','11110','10100','10010','10001'],E:['11111','10000','10000','11110','10000','10000','11111'],A:['01110','10001','10001','11111','10001','10001','10001'],K:['10001','10010','10100','11000','10100','10010','10001'],W:['10001','10001','10001','10101','10101','11011','10001'],T:['11111','00100','00100','00100','00100','00100','00100'],S:['01111','10000','10000','01110','00001','00001','11110'],O:['01110','10001','10001','10001','10001','10001','01110']};
@@ -71,11 +71,12 @@ export function buildFort(B,b,s,at,detail){
   if(side<0)for(let j=0;j<4;j++){const X=u-11+j*7,V=-18;box(wood,X,ground(X,V)+.65,V,4,1.2,3)}
  }
  // Two open-air holding cells, iron grilles, benches and posted notices.
- for(const [u,v,w,d] of fortRects.slice(10,15)){
+ for(const [u,v,w,d] of fortRects.slice(10)){
   const y=ground(u,v);box(dark,u,y+.5,v,w,1,d);box(trim,u,y+7.5,v,w,.7,d);
   const along=w>d,n=Math.ceil(Math.max(w,d)/2.2);
   for(let i=0;i<n;i++)cyl('#374851',u+(along?((i+.5)/n-.5)*w:0),y+4,v+(!along?((i+.5)/n-.5)*d:0),.17,7)
  }
+ box(trim,7,ground(7,-29)+7.5,-29,6,.7,2);
  for(const side of [-1,1])box(wood,side*7,ground(side*7,-42)+.85,-42,9,1.7,2.3);
  // Courtyard markings and signal bell. The center and services stay walkable.
  if(detail){

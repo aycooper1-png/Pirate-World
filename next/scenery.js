@@ -2125,7 +2125,7 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   }
  };
  const pirateGate=()=>typeof Play!=='undefined'&&Play.on&&Play.save.side==='pirate';
- const fortHit=(b,x,z,r=0)=>fortSolid(b,x,z,r,pirateGate());
+ const fortHit=(b,x,z,r=0)=>fortSolid(b,x,z,r,pirateGate(),typeof Play!=='undefined'&&Play.fort?.cellOpen());
  render.fortLocal=(x,z)=>fortLocal(islandAt(x,z),x,z);
  render.fortHit=(x,z,r=0)=>fortHit(islandAt(x,z),x,z,r);
  render.blocked=(x,z)=>{

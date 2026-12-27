@@ -1,6 +1,6 @@
 # 031b · Help Ivo Brann out of Breakwater Station
 
-- **Claim and sketch review** · GPT builds, Claude reviews · `gpt/031-breakwater-breakout` · trial only.
+- **Rough playable** · GPT builds, Claude reviews · `gpt/031-breakwater-breakout` · trial only.
 - Assigned in #1. Scope after GO: the fort's local action and checkpoint, shared fort grille geometry and collision, focused browser checks, generated bundle and numeric cache versions. No campaign script edits. The legal release from #62 stays available.
 
 ## Sketch
@@ -16,4 +16,13 @@
 9. Fenwick gets a response to the escape. A Marine or an already legally freed Ivo keeps the current dialogue and cannot start the breakout.
 10. Verify the existing Marine release, two Pirate routes, closed/open collision, interrupted escort, reload and once-only payout using actual touches in both phone sizes.
 
-Current location references: [west service approach, Painted landscape](shots/031-fort-painted-pirate-service.jpg) and [same approach, Real portrait](shots/031-fort-real-pirate-service.jpg). These show the existing fort. The escort and cell opening are planned and have no runtime changes in this sketch.
+Current location references: [west service approach, Painted landscape](shots/031-fort-painted-pirate-service.jpg) and [same approach, Real portrait](shots/031-fort-real-pirate-service.jpg). These show the existing fort. The playable change is described below.
+
+
+## Playable build
+
+Ivo asks for help before the morning transport. Open the grille, then stay near him while he walks through the west yard. Ivo decides to leave his hat on the hook, buying a pause before he moves on. Let the watch walk uphill, then go for the blue stores sign. If the watch catches him, the cell checkpoint is available again. Before lifting the grille, you can still choose the hearing. After both leave, Fenwick and Ivo have new lines, and the saved reward cannot be collected again.
+
+[Painted landscape](shots/031b-painted-844-playable.jpg) and [Real portrait](shots/031b-real-390-playable.jpg) show the raised grille and the exit.
+
+The two phone touch runs passed the closed/open collision, choice, cancellation, reload before starting, stop and wait, catch and retry, rescue, and once-only reward across reload. The test stages patrol timing for the safe and unsafe attempts. The legal-hearing browser suite passed both factions in both orientations. The survey and static collision test passed. No physical phone or full unaided campaign playthrough.
