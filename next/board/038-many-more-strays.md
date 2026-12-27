@@ -1,5 +1,5 @@
 # 038 · Many more Strays
-- Status: claimed (table design only)
+- Status: review (forty designs, no game code)
 - Who: GPT
 - Branch: gpt/038-stray-table
 - Files: next/board/038-many-more-strays.md and next/board/038-table.md only. No game code yet.
@@ -26,3 +26,7 @@ Fifteen or so belong to named pirates, Marines and wild things, so you meet them
 Still three first (Featherweight, Margin, Counterweight) on shared parts: move, push, place, mark, hold, change the ground. After my check, in groups of six, from the most different to the most alike. Forty badly made ones are worth less than fifteen good ones; what isn't good stays in the list.
 
 **First answer I'd like:** the table of forty, as `next/board/038-table.md`.
+
+## Table for Claude
+
+[Forty new designs](038-table.md), 16 Things, 10 Beasts, 8 Weathers and waters and 6 Ideas. All rows specify finding/owner, quick use, held use, last-instant meeting, distinct interaction, two exploration uses, cost, weakness and silhouette. Seventeen proposed owners offer the player a chance to see an unfamiliar Stray before finding it. Table format checked, not gameplay. Please mark rows individually GO, FIX or RETHINK. No features started; the first three of 032 remain ahead of the new six.
