@@ -1,4 +1,4 @@
-// Copperflash demo only. One pooled, camera-facing, additive ribbon mesh.
+// Copperflash demo only. One pooled, camera-facing, ribbon mesh.
 // The thin white core sits inside a low-opacity blue halo and copper edge.
 import * as T from 'three';
 const tau=Math.PI*2,clamp=v=>Math.max(0,Math.min(1,v));
@@ -28,11 +28,11 @@ export function copperArcs(C,origin,t,height,blocked=()=>false){
    const s=seed*17+i*71,angle=i*tau/10+(random(s,3)-.5)*.5;
    const h=origin.y+[.6,2.1,3.3,4.7,5.8][i%5];
    const a=point(origin.x+Math.cos(angle)*.7,h,origin.z+Math.sin(angle)*.7);
-   const radius=2.3+random(s,4)*5.6;let r=radius,hit=false;
+   const radius=5.4+random(s,4)*7.9;let r=radius,hit=false;
    for(let q=1.3;q<radius;q+=.6)if(blocked(origin.x+Math.cos(angle)*q,origin.z+Math.sin(angle)*q)){r=q;hit=true;break}
    const x=origin.x+Math.cos(angle)*r,z=origin.z+Math.sin(angle)*r;
-   const y=height(x,z)+ (hit?.9+random(s,7)*3.6:i%4===0?2.6: .08);
-   zig(a,point(x,y,z),5,1.45,.19+random(s,8)*.09,.8+random(s,9)*.2,s,i%2===0);
+   const y=height(x,z)+ (hit?2.2+random(s,7)*3.8:i%4===0?3.2: .27);
+   zig(a,point(x,y,z),5,2.3,.41+random(s,8)*.19,.86+random(s,9)*.14,s,i%2===0);
   }
  }
  for(const [i,p] of C.trail.entries()){
@@ -40,8 +40,8 @@ export function copperArcs(C,origin,t,height,blocked=()=>false){
   const alpha=clamp(p.life/.48),n=Math.min(18,Math.max(6,Math.ceil(dist(a,b)/2)));
   // The circuit keeps every completed hop in place; regenerate the fine
   // detail, not the endpoints, to leave a coherent afterimage.
-  zig(a,b,n,1.75,.33,alpha,seed*13+i*193,true);
-  if(C.large)zig(a,b,n,2.8,.16,alpha*.72,seed*29+i*193,true);
+  zig(a,b,n,2.1,.72,alpha,seed*13+i*193,true);
+  if(C.large)zig(a,b,n,3.3,.31,alpha*.82,seed*29+i*193,true);
  }
  return out
 }
@@ -49,15 +49,19 @@ export function copperLight(scene){
  const geometry=new T.BufferGeometry(),pos=new Float32Array(MAX_SEGMENTS*18),uv=new Float32Array(MAX_SEGMENTS*12),opacity=new Float32Array(MAX_SEGMENTS*6);
  const pa=new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage),ua=new T.BufferAttribute(uv,2).setUsage(T.DynamicDrawUsage),oa=new T.BufferAttribute(opacity,1).setUsage(T.DynamicDrawUsage);
  geometry.setAttribute('position',pa);geometry.setAttribute('uv',ua);geometry.setAttribute('strength',oa);
- const material=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false,
+ const material=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,side:T.DoubleSide,blending:T.NormalBlending,toneMapped:false,
  vertexShader:'attribute float strength; varying vec2 v; varying float a; void main(){v=uv;a=strength;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
  fragmentShader:`varying vec2 v;varying float a;void main(){
- float x=abs(v.x);float core=1.-smoothstep(.12,.27,x);
- float halo=(1.-smoothstep(.18,.92,x))*.36;
- float copper=max(0.,smoothstep(.64,.73,x)*(1.-smoothstep(.78,1.,x)))*.13;
- float end=smoothstep(0.,.07,v.y)*(1.-smoothstep(.93,1.,v.y));
- vec3 c=vec3(1.,.99,.97)*core+vec3(.35,.71,1.)*halo+vec3(1.,.47,.18)*copper;
- gl_FragColor=vec4(c,a*end); }`});
+ float x=abs(v.x);
+ float core=1.-smoothstep(.19,.36,x);
+ float blue=1.-smoothstep(.34,.82,x);
+ float edge=(1.-smoothstep(.77,1.,x))*.27;
+ float copper=smoothstep(.64,.71,x)*(1.-smoothstep(.76,.87,x))*.25;
+ float end=smoothstep(0.,.035,v.y)*(1.-smoothstep(.965,1.,v.y));
+ vec3 c=mix(vec3(.12,.32,.61),vec3(.47,.77,1.),blue);
+ c=mix(c,vec3(1.,.66,.37),copper);
+ c=mix(c,vec3(1.,.995,.98),core);
+ gl_FragColor=vec4(c,a*end*max(edge,max(core,blue*.71))); }`});
  const mesh=new T.Mesh(geometry,material);mesh.frustumCulled=false;mesh.visible=false;mesh.renderOrder=5;scene.add(mesh);
  const a=new T.Vector3(),b=new T.Vector3(),d=new T.Vector3(),side=new T.Vector3(),view=new T.Vector3(),mid=new T.Vector3();
  let glowing=null,original=null;

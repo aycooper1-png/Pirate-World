@@ -3,6 +3,7 @@
 function copperEngine(env){
  const C={energy:100,active:false,available:true,trail:[],route:[],marks:[],charge:0,cooldown:0,flash:0,thunder:0};
  const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+ C.protected=()=>C.active&&C.large;
  function clear(a,b,walk=false){
   const d=gap(a,b),n=Math.max(1,Math.ceil(d/.4));let from=a;const bodies=walk?env.bodies?.()||[]:[];
   for(let i=1;i<=n;i++){const q={x:a.x+(b.x-a.x)*i/n,z:a.z+(b.z-a.z)*i/n};if(!env.pass(from,q)||bodies.some(([x,z,r])=>Math.hypot(x-q.x,z-q.z)<r+1.15))return false;from=q}
@@ -21,15 +22,23 @@ function copperEngine(env){
  C.fire=(big=false)=>{
   if(!C.available||C.active||C.cooldown>0||!env.ready())return false;
   const cost=big?48:18;if(C.energy<cost)return false;
-  const at=env.me(),direction=env.aim(),candidates=C.marks.filter(q=>gap(at,q)>=4&&gap(at,q)<=34&&clear(at,q,true));
+  const at=env.me(),direction=env.aim(),candidates=C.marks.filter(q=>gap(at,q)>=4&&gap(at,q)<=34&&clear(at,q,!big));
   candidates.sort((a,b)=>direction(a)-direction(b)||gap(at,a)-gap(at,b));
-  const route=[];let last=at;for(const q of candidates){if(route.length>=(big?3:1))break;if(clear(last,q,true)){route.push(q);last=q}}
+  // Only three conductors exist in this pilot. Try all orders so the first
+  // close, visible mark cannot leave a two-hop route behind an obstruction.
+  let route=[];
+  function find(from,visited){
+   if(visited.length>route.length)route=visited;
+   if(visited.length>=(big?3:1))return;
+   for(const q of candidates)if(!visited.includes(q)&&clear(from,q,!big))find(q,[...visited,q]);
+  }
+  find(at,[]);
   C.energy-=cost;C.cooldown=big?1.3:.5;C.charge=0;C.seen=new Set();C.route=route;C.active=true;C.t=.16;C.large=big;
   C.trail=[];C.thunder=0;pulse(at,big,C.seen);if(big)env.name('Harbour Circuit!');
   return true
  };
  C.evade=(ordinary,counter=false)=>{
-  if(!C.active||!ordinary||counter&&!C.large)return false;
+  if(!C.active||(!C.large&&(!ordinary||counter)))return false;
   env.evade();return true
  };
  C.tick=dt=>{
@@ -41,13 +50,13 @@ function copperEngine(env){
   C.t-=dt;if(C.t>0)return;
   const dest=C.route.shift();
   if(!dest){C.active=false;if(C.large)C.thunder=.24;return}
-  const at=env.me();if(!clear(at,dest,true)){C.active=false;C.route=[];return}
+  const at=env.me();if(!clear(at,dest,!C.large)){C.active=false;C.route=[];return}
   C.trail.push({a:at,b:dest,life:C.large?1.08:.48});env.put(dest);pulse(dest,C.large,C.seen);C.t=.19
  };
  return C
 }
 if(typeof Play!=='undefined'&&new URLSearchParams(location.search).has('copperflash')){
- const P=Play,baseHurt=P.hurt,fall=P.fall,pace=P.pace,tick=P.tick,strike=P.strike;
+ const P=Play,baseHurt=P.hurt,fall=P.fall,pace=P.pace,tick=P.tick,strike=P.strike,shove=P.shove,canJump=P.canJump;
  const env={
   ready:()=>!!P.land()&&!P.cave&&!P.ship?.trip&&!P.ship?.aboard&&!P.busy()&&!atlas&&!book.open&&!jumpHeight(),
   me:P.me,put:q=>P.put(q.x,q.z),aim:()=>q=>Math.abs(P.turn(yaw,Math.atan2(q.x-player.x,player.y-q.z))),
@@ -68,14 +77,16 @@ if(typeof Play!=='undefined'&&new URLSearchParams(location.search).has('copperfl
  P.keep=()=>{};P.setMode=P.restart=()=>location.href=location.pathname;
  P.strike=()=>{if(!C.active)strike()};
  P.pace=(...a)=>C.active?0:pace(...a);
+ P.shove=(...a)=>{if(!C.protected())return shove(...a)};
+ P.canJump=()=>!C.protected()&&canJump();
  P.tick=(dt,time)=>{if(!env.ready()){C.cancel();reset()}return tick(dt,time)};
  P.hurt=(n,why,o={})=>{
-  const direct=!!o.from&&!o.air,combat=!!o.from||why==='Shot down.';
-  if(C.evade(direct||C.large&&combat,!!o.from?.copperCounter))return false;
+  const direct=!!o.from&&!o.air;
+  if(C.evade(direct,!!o.from?.copperCounter))return false;
   if(C.active&&o.from?.copperCounter)C.cancel();
   return baseHurt(n,why,o)
  };
- P.fall=why=>{C.lose();fall(why)};
+ P.fall=why=>{if(!C.protected()){C.lose();fall(why)}};
  P.parts=P.parts.filter(p=>p.copperPilot);
  let button,heldId=null,downAt=0;
  const reset=()=>{heldId=null;C.charge=0};
@@ -95,7 +106,7 @@ if(typeof Play!=='undefined'&&new URLSearchParams(location.search).has('copperfl
   P.ashore(P.isle('Petalwind'));const home=P.me();
   for(const radius of [23,17,12,29])for(let i=0;i<16&&C.marks.length<3;i++){
    const a=yaw+(i%2?1:-1)*(Math.floor(i/2)*.39+.2),q={x:home.x+radius*Math.sin(a),z:home.z-radius*Math.cos(a)};
-   if(C.clear(home,q,true)&&C.marks.every(v=>Math.hypot(v.x-q.x,v.z-q.z)>8))C.marks.push(q)
+   if(C.clear(home,q,true)&&C.marks.every(v=>Math.hypot(v.x-q.x,v.z-q.z)>8&&C.clear(v,q)))C.marks.push(q)
   }
   for(let i=0;i<C.marks.length;i++){const q=C.marks[i];const f=P.spawn(i===2?'brute':'wrecker',q.x,q.z,{group:'copper',t:2.9,hp:i===2?16:4});if(i===2)f.copperCounter=true}
   button=document.createElement('button');button.id='copper-action';button.textContent='Copperflash · 100';button.setAttribute('aria-label','Copperflash: tap arc, hold circuit');document.body.append(button);

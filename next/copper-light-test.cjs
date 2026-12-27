@@ -1,12 +1,13 @@
 (async()=>{
  const assert=require('node:assert/strict'),T=await import('three'),{copperArcs,copperLight,MAX_SEGMENTS}=await import('./copper-light.js');
  const h=(x,z)=>Math.sin(x*.1)*.2,blocked=(x,z)=>x>3,origin={x:0,y:0,z:0};
+ assert(copperArcs({active:true,trail:[]},origin,0,h).some(o=>o.width>.50));
  const trail=[{a:{x:0,z:0},b:{x:12,z:8},life:1},{a:{x:12,z:8},b:{x:28,z:9},life:.8},{a:{x:28,z:9},b:{x:37,z:-1},life:.5}];
  let peak=0;
  for(let i=0;i<240;i++){
   const c={active:true,large:true,trail};const a=copperArcs(c,origin,i/24,h,blocked);
   assert(a.length>80&&a.length<=MAX_SEGMENTS);peak=Math.max(peak,a.length);
-  assert(a.every(o=>[o.a.x,o.a.y,o.a.z,o.b.x,o.b.y,o.b.z,o.width,o.alpha].every(Number.isFinite)&&o.width>0&&o.width<=.33&&o.alpha>0&&o.alpha<=1));
+  assert(a.every(o=>[o.a.x,o.a.y,o.a.z,o.b.x,o.b.y,o.b.z,o.width,o.alpha].every(Number.isFinite)&&o.width>0&&o.width<=.72&&o.alpha>0&&o.alpha<=1));
   for(const p of trail){assert(a.some(o=>Math.abs(o.b.x-p.b.x)<1e-6&&Math.abs(o.b.z-p.b.z)<1e-6))}
  }
  assert.notDeepEqual(copperArcs({active:true,trail:[]},origin,0,h),copperArcs({active:true,trail:[]},origin,1/24,h));

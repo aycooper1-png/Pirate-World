@@ -1910,7 +1910,7 @@ window.makeVista=function(canvas){
   if(copperFX)render.copperVisual=copperFX.update(C,hero.group,cam,t,(x,z)=>groundAt(islandAt(x,z),x,z),(x,z)=>render.solid(x,z,.2));
   const flash=C?min(1,C.flash/.12):0;
   const lanternColor=flash?lantern.color.clone():null,lanternPower=lantern.intensity,ambientPower=ambient.intensity;
-  if(flash){lantern.color.set(0xcceaff);lantern.intensity+=1600*flash;ambient.intensity+=.35*flash}
+  if(flash){lantern.color.set(0xcceaff);lantern.intensity+=540*flash;ambient.intensity+=.08*flash}
   focus.value.set(x,y+3,z);illustrate();
   if(flash){lantern.color.copy(lanternColor);lantern.intensity=lanternPower;ambient.intensity=ambientPower}
   const dt=time-prev;prev=time;
