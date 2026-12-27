@@ -53,13 +53,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
      return v.distanceTo(rim.localToWorld(grip))
     })
    };
-   const before=check(),count=boat.children.filter(c=>c.visible).length;
+   const before=check(),tally=()=>boat.children.reduce((n,c)=>n+(c.visible?1+(c.type==='Group'?c.children.filter(d=>d.visible).length:0):0),0),count=tally();// the sail's own fittings hang on the yard, which turns
    const old={...Play.save.gear};
    Object.assign(Play.save.gear,{cannon:3,sail:4,hull:4});
    Play.save.crew=['oru','bram','linden','cass'];
    Play.ship.heel=.18;view();
    window.resetCrew=()=>{Play.save.gear=old;Play.save.crew=[]};
-   return {before,after:check(),added:boat.children.filter(c=>c.visible).length-count}
+   return {before,after:check(),added:tally()-count}
   });
   console.log(gear);
   if(process.env.SHOTS==='crew')await p.screenshot({path:'board/shots/022-'+look+'-crew.jpg',quality:90});
