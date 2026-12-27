@@ -31,6 +31,8 @@ function hiss(len,vol,f,to,when=0,q=1){
 }
 const bank={
  tap:()=>tone(620,.07,.12,'sine'),coin:()=>{tone(1180,.12,.13,'square');tone(1560,.22,.1,'square',null,.07)},
+ evade:()=>{hiss(.32,1.3,3600,450,0,3);hiss(.18,.75,800,4600,.09,3)},
+ counter:()=>{hiss(.16,1.8,3600,900);tone(140,.16,.26,'square',46);tone(1580,.38,.21,'sine',1120,.025)},
  swing:()=>hiss(.17,1,900,2600),hit:()=>{hiss(.12,1.5,700,200);tone(180,.13,.3,'square',70)},kill:()=>{tone(320,.3,.2,'sawtooth',60);hiss(.3,1,500,120)},
  hurt:()=>{tone(210,.26,.35,'sawtooth',80);hiss(.16,1.2,400)},fall:()=>{tone(300,1.3,.3,'triangle',50);hiss(1.6,1.6,700,140)},
  warn:()=>tone(330,.16,.12,'square',420),find:()=>{[660,880,1100].forEach((f,i)=>tone(f,.3,.14,'triangle',null,i*.08,verb))},
