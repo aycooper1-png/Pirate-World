@@ -1997,7 +1997,7 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   if(bearModel)bearModel.group.visible=form===2&&!eyes;
   if(form===2){hero.group.visible=false;bearModel.group.position.set(x,y,z);bearModel.group.rotation.set(0,lastAngle,0);poseCrownback(bearModel,B.action==='roar'?'roar':B.action==='swipe'?'swipe':walking?'walk':'idle',B.action?B.phase:B.gait)}
   if(form===1)hybridMotion(hero.group,walking&&groundSpeed>25,B.action?B.phase:B.gait,B.action);
-  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?max(12,(form===2?(B.action==='roar'?51:44):form===1?27:play&&Play.ride?30:20.5)/zoom):42/zoom,dy=land?(form===2?17:form===1?7:5.5)+lift*(eyes||play&&(Play.ride||Play.knockPerch)?1:.32):9;
+  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?form===2?max(50,min(100,(B.action==='roar'?76:64)/zoom)):max(12,(form===1?27:play&&Play.ride?30:20.5)/zoom):42/zoom,dy=land?(form===2?(eyes?17:13):form===1?7:5.5)+lift*(eyes||play&&(Play.ride||Play.knockPerch)?1:.32):9;
   wake.visible=walking&&(!land||!!wading);
   if(wake.visible){
    wake.material.size=wading?.16:.56;wake.material.opacity=wading?.58:.82;
@@ -2032,7 +2032,8 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
    const cx=x-sin(yaw)*dist*cos(pitch),cz=z+cos(yaw)*dist*cos(pitch);
    const floor=islandAt(cx,cz);
    cam.position.set(cx,max(y+dy+sin(pitch)*dist,2+(groundAt(floor,cx,cz))),cz);
-   cam.lookAt(x,y+dy+(land?min(dist*.135,dist*.42-5.1):dist*.173),z)
+   if(form===2)cam.lookAt(x+sin(yaw)*10,y+dy*.70,z-cos(yaw)*10);
+   else cam.lookAt(x,y+dy+(land?min(dist*.135,dist*.42-5.1):dist*.173),z)
   }
   if(onDeck){
    const high=pitch+.26*onDeck,side=8*onDeck/zoom;

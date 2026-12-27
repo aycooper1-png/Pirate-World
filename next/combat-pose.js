@@ -90,12 +90,27 @@ export function combatPose(g,index,elapsed,{running=false,air=false,rise=false,c
   B.hips.position.y+=Math.max(-1,Math.min(1,y))*blend;
   if(mesh){let after=lowest(g,mesh);if(Number.isFinite(after)&&Number.isFinite(before))g.position.y+=before-after}
  }
- if(weapon==='greatblade')greatGrip(g,blend);
+ if(weapon==='greatblade'){
+  // Raise the steel into view early, returning to the original contact path.
+  if(index===2||index===4){const high=preparing?blend:blend*(1-smooth((phase-(p.impact-.27))/.14));raiseGreatblade(g,high)}
+  greatGrip(g,blend);
+ }
  return true
 }
 // A two-bone CCD hold keeps the off hand near the extended hilt. No arm
 // stretching or altering the model's rest lengths, and all sampling uses this pose.
 const aimFrom=new Vector3(),aimTo=new Vector3(),aimPivot=new Vector3(),aimWorld=new Quaternion(),aimParent=new Quaternion(),aimDelta=new Quaternion(),gripTarget=new Vector3();
+function raiseGreatblade(g,amount){
+ if(amount<=0)return;
+ const b=g.userData.bones,hand=b['hand+'];if(!hand?.parent)return;
+ b['upper+']?.rotateX(-.40*amount);b['forearm+']?.rotateX(-.32*amount);
+ g.updateMatrixWorld(true);
+ hand.getWorldQuaternion(aimWorld);aimFrom.set(0,0,1).applyQuaternion(aimWorld);
+ g.getWorldQuaternion(aimParent);aimTo.set(.16,.96,-.12).normalize().applyQuaternion(aimParent);
+ aimDelta.setFromUnitVectors(aimFrom.normalize(),aimTo.normalize());
+ hand.parent.getWorldQuaternion(aimParent).invert();
+ aimWorld.premultiply(aimDelta).premultiply(aimParent);hand.quaternion.slerp(aimWorld,amount);
+}
 function greatGrip(g,blend=1){
  const b=g.userData.bones,left=b['hand-'],right=b['hand+'];if(!left||!right)return;
  g.updateMatrixWorld(true);gripTarget.set(.03,-.2,-.72);right.localToWorld(gripTarget);

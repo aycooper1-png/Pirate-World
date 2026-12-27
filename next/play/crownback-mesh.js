@@ -23,7 +23,7 @@ function furMaterial(painted) {
   return new MeshStandardMaterial({vertexColors: true, roughness: .89, flatShading: painted, emissive: '#4d2d23', emissiveIntensity: .18});
 }
 
-function part(center, size, shade, painted, {grain = .025, slant = 0, taper = 0, twist = 0} = {}) {
+function part(center, size, shade, painted, {grain = .025, slant = 0, taper = 0, twist = 0, dorsal = false} = {}) {
   const small = Math.min(...size) < .55;
   const medium = Math.max(...size) < 1.80;
   const segments = small ? 8 : medium ? 12 : painted ? 14 : 18;
@@ -31,13 +31,14 @@ function part(center, size, shade, painted, {grain = .025, slant = 0, taper = 0,
   const geom = new SphereGeometry(1, segments, rings);
   const pos = geom.attributes.position;
   const colors = [];
-  const base = new Color(shade);
+  const base = new Color(shade), crown = new Color('#e8c59a');
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     const fuzz = Math.sin(x * 13 + y * 9) * Math.cos(z * 15 - y * 11);
     const volume = 1 + fuzz * grain, tip = 1 - taper * Math.max(0, (y + 1) / 2);
     pos.setXYZ(i, x * volume * tip, y * volume, z * volume * tip);
     const c = base.clone().multiplyScalar(.92 + .13 * y + .10 * fuzz);
+    if (dorsal) c.lerp(crown, smooth(-.12,.72,y+Math.max(0,-z)*.20)*(1-smooth(.28,.90,Math.abs(x)))*.96);
     colors.push(c.r, c.g, c.b);
   }
   geom.setAttribute('color', new Float32BufferAttribute(colors, 3));
@@ -148,14 +149,16 @@ function stretch(mesh, a, b, overlap = .63) {
 export function makeCrownback(painted) {
   const group = new Group(), back = new Group(), head = new Group();
   const mat = furMaterial(painted);
+  // A subtle, vertex-tinted bounce makes the dorsal fur readable in shade.
+  mat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * 0.18;')};
   group.add(back);
   back.add(head);
   head.position.set(0, 4.13, 8.05);
   const body = [
-    [[0, 1.18, -.6], [3.85, 3.53, 6.50], pelt],
-    [[0, 2.43, 4.4], [4.82, 4.97, 5.74], rust],
+    [[0, 1.18, -.6], [3.85, 3.53, 6.50], pelt, {dorsal: true}],
+    [[0, 2.43, 4.4], [4.82, 4.97, 5.74], rust, {dorsal: true}],
     [[0, .2, 5.2], [3.83, 3.51, 4.31], '#603128'],
-    [[0, 4.62, 3.61], [3.52, 3.02, 4.13], warm, {grain: .07}],
+    [[0, 4.62, 3.61], [3.52, 3.02, 4.13], warm, {grain: .07, dorsal: true}],
     [[0, 3.40, 6.71], [3.49, 3.09, 4.05], pelt],
     [[0, -.82, 2.1], [2.81, 2.35, 4.38], dark],
     [[0, 2.0, -6.32], [1.40, 1.32, 1.55], dark]
