@@ -5,6 +5,7 @@ import {illuminate} from './starlight.js';
 import {alienResident} from './envoys.js';
 import {Group,Float32BufferAttribute} from 'three';
 import {colors} from './heritage.js';
+import {isAcademy} from './academy.js';
 import {realm} from './realms.js';
 const {cos,sin,PI,hypot}=Math;
 const timber='#67412e',cream='#fff0bd',brass='#efb64d',ink='#292336';
@@ -144,9 +145,10 @@ const trades={
 export function resident(Batch,i,b,kind,guest,site,quality='balanced'){
  const seed=(Math.abs(Math.round((site?.x||0)*7+(site?.z||0)*17))+b.id*199+i*313)%991;
  const jobs=trades[site?.kind]||trades.town;
- const job=guest?'traveler':i===2||i===3?'neighbor':jobs[(i+b.id)%jobs.length];
- const elder=!guest&&i>0&&(i+b.id)%6===2;
- const youth=!guest&&i>1&&(i+b.id)%7===4&&!elder&&job!=='watch';
+ const drill=!guest&&site&&isAcademy(b,site),marine=drill||!!guest?.marine;
+ const job=drill?'watch':guest?'traveler':i===2||i===3?'neighbor':jobs[(i+b.id)%jobs.length];
+ const elder=!drill&&!guest&&i>0&&(i+b.id)%6===2;
+ const youth=!drill&&!guest&&i>1&&(i+b.id)%7===4&&!elder&&job!=='watch';
  const rank=guest?2:job==='envoy'?3:job==='scholar'||job==='watch'?2:job==='trader'?1:0;
  const east=['han','edo','chola','khmer','malay'].includes(b.culture);
  const draped=['nile','babel','hellas','roma','sahel','sumer','swahili'].includes(b.culture);
@@ -165,7 +167,7 @@ export function resident(Batch,i,b,kind,guest,site,quality='balanced'){
   const dress=Batch.paintedPeople?outfit:seaOutfit;
   const female=guest?!!(guest.style%2):((i+b.id)%2===0);
   const tint=elder?'#9590a1':guest?.hair||['#301e31','#3e2330','#8f4233','#b96b35','#22182c','#301a20'][seed%6];
-  return dress({hero:false,i,seed,job,elder,youth,kind,guest,rank,east,draped,tailored,rain,rugged,rich,plain,b,base,leather,tile,local,edge,skin,hair:tint,coat,iris:b.cold?'#3178a3':i%2?'#33857a':'#9b5437',look:(seed+3*i)%7,female,quality}).group
+  return dress({hero:false,i,seed,job,elder,youth,kind,guest:marine?{...(guest||{}),coat:'#edf0e6'}:guest,marine,marineRank:drill?0:guest?.marineRank||0,rank,east,draped,tailored,rain,rugged,rich,plain,b,base,leather,tile,local,edge,skin,hair:tint,coat,iris:b.cold?'#3178a3':i%2?'#33857a':'#9b5437',look:(seed+3*i)%7,female,quality}).group
  }
  const group=new Group(),B=new Batch();
  const girth=kind==='broad'?1.62:kind==='slender'?.68:small?1.25:horse?1:guest?1:job==='porter'?1.26:job==='watch'?1.17:[.89,1,1.13,.96,1.24][seed%5];
@@ -590,7 +592,7 @@ export function streetLife(scene,Batch,at,quality='balanced'){
   }
   const ward=s.kind==='ward',farm=s.kind==='farm',cap=s.kind==='capital';
   const full=crowdSize(b,s),day=cos(t*PI/180);
-  const count=preset==='lite'?Math.max(3,Math.ceil(full*.64)):full;
+  const drill=isAcademy(b,s),count=drill?(preset==='lite'?6:10):preset==='lite'?Math.max(3,Math.ceil(full*.64)):full;
   while(people.length<count){
    const g=b.alien?alienResident(Batch,people.length,b,preset):resident(Batch,people.length,b,population(b),null,s,preset);
    if(b.alien)illuminate(g.children[0],b.alien);
@@ -601,6 +603,7 @@ export function streetLife(scene,Batch,at,quality='balanced'){
    // Watchmen and late couriers remain. Each household closes separately.
    g.visible=i<2||job==='watch'||day>-.12-.085*((i+b.id)%7);
    if(!g.visible)continue;
+   if(drill){const x=s.x-38+(i%5)*6.7,z=s.z-6+Math.floor(i/5)*10;g.visible=true;g.position.set(b.x+x,at(b,x,z)+.14,b.y+z);g.rotation.y=0;data.stride.value=0;if(data.clock)data.clock.value=t;data.gesture.value=0;data.blink.value=Math.max(0,.95-Math.abs((t+i*.57)%3.9-2.24)*11);data.move?.(t,0,0);const arm=data.bones?.['upper+'],elbow=data.bones?.['forearm+'];if(arm&&elbow){const salute=Math.max(0,Math.sin(t*1.45));arm.rotation.x=-.92*salute;arm.rotation.z=-.5*salute;elbow.rotation.x=-.84*salute}continue}
    const pair=job==='neighbor';
    const shopper=s.kind==='town'&&i>=2&&(job==='trader'||job==='gardener'||job==='artisan');
    const L=ward?s.end/2-3:pair?28:farm?44:cap?94:shopper?9+Math.floor(i/2)*1.92:i<2?45:i<6?49:s.kind==='port'?48+i*.72:51+Math.floor(i/2)*1.67;

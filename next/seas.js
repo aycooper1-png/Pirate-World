@@ -497,6 +497,7 @@ function planWards(b){
    break
   }
  }
+ if(b.name==='Moondrop'){const academy=b.sites.find(s=>s.kind==='town');if(academy)academy.name='Four Seas Academy'}
  b.districts=b.sites.concat(b.wards)
 }
 function planRoads(b){
