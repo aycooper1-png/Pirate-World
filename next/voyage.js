@@ -60,7 +60,7 @@ function gamePoint(e){
 let flatBearing=1,baseX=0,baseY=0,stickRadius=0,heading=0,priorInput=null,hold=0;
 const angleDelta=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function releaseStick(){pointer=null;Play.stride=Play.effort=0;dx=dy=0;pad.hidden=!touchGame;priorInput=null;$('knob').style.transform=''}
-function stop(){Play.rollCancel?.();Play.finishVault?.();flatBearing=1;jumpTime=peekX=peekY=0;held.clear();releaseStick();drag=pinch=null;walking=false;chartDrag=null;save();dirty=true}
+function stop(){Play.cutlassCancel?.();Play.rollCancel?.();Play.finishVault?.();flatBearing=1;jumpTime=peekX=peekY=0;held.clear();releaseStick();drag=pinch=null;walking=false;chartDrag=null;save();dirty=true}
 addEventListener('blur',stop);addEventListener('pagehide',stop);document.addEventListener('visibilitychange',stop);
 function steer(e){
  const x=e.clientX-baseX,y=e.clientY-baseY,r=stickRadius,l=Math.hypot(x,y);

@@ -5,6 +5,7 @@ const P=Play, duration=.44, distance=16, rest=.28;
 P.rollReady=()=>!!((P.on||P.roam)&&P.land()&&!P.busy()&&!P.vault&&!P.ride&&!P.ship?.trip&&!P.ship?.aboard&&!atlas&&!book.open&&!jumpTime&&!P.dodge&&!(P.rollRest>0)&&(P.wait<=0||P.swing>=.65));
 P.rollStart=()=>{
  if(!P.rollReady())return false;
+ P.cutlassCancel?.();
  const [x,z]=P.rollInput(),a=Math.atan2(z,x),m=P.me(),b=P.land();
  P.dodge={a,t:0,d:0,b,cave:P.cave,wet:!P.cave&&!!P.wade?.(m.x,m.z),blocked:false,cut:false,evaded:false};
  dir=a;walking=false;groundSpeed=0;P.stride=0;P.push.x=P.push.z=0;P.swing=0;P.wait=0;P.facing=P.time+.8;dirty=true;P.sound('swing');

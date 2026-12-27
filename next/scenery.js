@@ -1,3 +1,6 @@
+import {bladeContact} from './combat-contact.js';
+import {ATTACKS,combatPose,combatBlade,cutlassGuardPose,cutlassReaction} from './combat-pose.js';
+import {AttackTimeline} from './combat-timeline.js';
 import {rollPose,prepareRollPose} from './roll-pose.js';
 import {createLightControls,createSpeedMeter} from './light-controls.js';
 import {stage} from './play/stage.js';
@@ -1514,6 +1517,7 @@ function rainfall(scene){
   uniforms.clock.value=time;uniforms.force.value=force
  }
 }
+window.pirateCutlassClock=()=>Object.assign(new AttackTimeline(),{attacks:ATTACKS});
 window.makeVista=function(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
  lighting.setMode('balanced');
@@ -1692,10 +1696,11 @@ window.makeVista=function(canvas){
   ambient.intensity=c.dark?.28:.85;ambient.color.set(b.lampc);
   lantern.color.set(0xffd9a0);lantern.position.set(x,6.5,z);lantern.intensity=c.dark?70:120;
   rollPrepare();hero.group.userData.tick(t,walking,gait,groundSpeed);
-  if(Play.swing&&!(walking&&Play.swing>.6))lastAngle=Play.attackAngle;else if(walking||Play.facing>Play.time)lastAngle=PI/2-dir;
+  if(Play.cutlassPose?.()||Play.swing&&!(walking&&Play.swing>.6))lastAngle=Play.attackAngle;else if(walking||Play.facing>Play.time)lastAngle=PI/2-dir;
   const lift=jumpHeight();
   hero.group.visible=!eyes;boat.visible=plank.visible=wake.visible=false;
   hero.group.position.set(x,lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.set(0,lastAngle,0);
+  if(!Play.dodge)cutlassLook();
   Play.pose(t,theater);
   if(Play.dodge){lastAngle=PI/2-Play.dodge.a;rollPose(hero.group,Play.dodge,x,0,z)}
   // From above and behind, over the tops of the walls: you see the room, not the stone.
@@ -1704,6 +1709,26 @@ window.makeVista=function(canvas){
   else{cam.position.set(x-sin(yaw)*dist*cos(P),3+sin(P)*dist,z+cos(yaw)*dist*cos(P));cam.lookAt(x+sin(yaw)*3,2.5,z-cos(yaw)*3)}
   watch.value.y=-10000;focus.value.set(x,3,z);dusk.value=0;night.value=.4;wind.value=t;illustrate()
  }
+ function cutlassLook(){
+  const pose=Play.cutlassPose?.();
+  if(pose){combatPose(hero.group,pose.index,pose.elapsed,{...pose,running:walking});return}
+  if(Play.cutlassGuard?.()){cutlassGuardPose(hero.group);return}
+  const flinch=Play.cutlassFlinch;
+  if(flinch&&Play.time-flinch.at<.31)cutlassReaction(hero.group,Play.time-flinch.at,false,flinch.side)
+ }
+ render.cutlassSweep=(index,phase,flags)=>{
+  const attack=ATTACKS[index],m=Play.me(),g=hero.group,base=Play.ground(m.x,m.z)+jumpHeight(),edges=[];
+  for(const f of [-.13,-.065,0,.065,.13]){
+   g.position.set(m.x,base,m.z);g.rotation.set(0,Play.attackAngle,0);
+   g.userData.tick(Play.time,walking,gait,groundSpeed);
+   if(combatPose(g,index,attack.seconds*clamp(phase+f,0,1),{...flags,running:walking})){
+    const edge=combatBlade(g);if(edge)edges.push(edge)
+   }
+  }
+  return edges
+ };
+ render.cutlassReaches=(m,foe,edges)=>bladeContact(m,foe,edges,
+  (x,z)=>Play.cave?Play.cave.solid(x,z):render.solid(x,z,.23),Play.ground,Play.airy?.has(foe.kind));
  render.facing=()=>new T.Vector3(0,0,1).applyQuaternion(hero.group.quaternion);
  render.stage=theater;render.folk=population;
  let lastAngle=PI,ratio=1,prev=0,frameCount=0,interval=0;
@@ -1820,7 +1845,7 @@ window.makeVista=function(canvas){
   }
   const vessel=typeof Play!=='undefined'&&Play.ship,trip=vessel?.trip,sailing=vessel?.aboard&&!trip;
   wind.value=t;rollPrepare();hero.group.userData.tick(t,walking&&!sailing,gait,groundSpeed);boat.userData.tick(t,walking);
-  if(play&&Play.swing&&!(walking&&Play.swing>.6))lastAngle=Play.attackAngle;else if(walking||dir===-PI/2||play&&Play.facing>Play.time)lastAngle=PI/2-dir;
+  if(play&&(Play.cutlassPose?.()||Play.swing&&!(walking&&Play.swing>.6)))lastAngle=Play.attackAngle;else if(walking||dir===-PI/2||play&&Play.facing>Play.time)lastAngle=PI/2-dir;
   // At a high frontal camera angle the captain follows the viewer's gaze.
   // Rotate the skull and its fitted hat around the same neck joint.
   if(!walking&&hero.group.userData.bones){
@@ -1893,6 +1918,7 @@ window.makeVista=function(canvas){
    }
    p.needsUpdate=true
   }
+  if(play&&land&&!sailing&&!trip&&!Play.dodge)cutlassLook();
   if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat});
   const wildLight=play&&Play.wild?.light();
   if(wildLight){

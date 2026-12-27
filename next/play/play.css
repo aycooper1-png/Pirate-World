@@ -51,3 +51,8 @@ dialog.log::backdrop{background:#02111ea8}
 /* Dodge sits left of Strike, without shrinking Jump or covering the interaction prompt. */
 #roll{position:absolute;right:calc(var(--edge) + clamp(68px,21vmin,94px) + clamp(70px,22vmin,98px) + 34px);bottom:calc(var(--bottom) + 17px);width:clamp(56px,15vmin,68px);aspect-ratio:1;border-radius:50%;flex-direction:column;gap:0;font-size:13px;background:radial-gradient(circle at 45% 22%,#507f77,#183f40 72%);touch-action:none}
 #roll svg{width:25px;height:25px}#roll.resting{opacity:.56}#roll.evade{outline:3px solid #51ffdb;outline-offset:2px}.atlas #roll,.talking #roll{display:none!important}
+
+#cutlass-balance{position:absolute;top:calc(var(--top) + 84px);left:var(--edge);width:106px;height:3px;border-radius:4px;overflow:hidden;background:#10282eaa;pointer-events:none}
+#cutlass-balance i{display:block;height:100%;background:#f2c87a;transform-origin:left;transition:transform .06s linear}
+.atlas #cutlass-balance,.talking #cutlass-balance{display:none!important}
+#roll.guarding{outline:2px solid #bce3ff;outline-offset:1px;opacity:1}

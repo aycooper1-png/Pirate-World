@@ -61,6 +61,7 @@ P.strike=(rise=false)=>{
  if(P.busy()||atlas||book.open||P.ship?.trip)return;
  if(P.rollBuffer?.())return;
  if(!P.land()){P.sea.fire();return}
+ if(P.cutlassStrike&&vista.cutlassSweep)return P.cutlassStrike(rise);
  if(P.wait>0)return;
  const m=P.me();let best,bd=17;
  for(const f of P.foes){if(f.state==='under')continue;const d=P.far(f.x,f.z)-f.size;if(d<bd){bd=d;best=f}}
@@ -86,6 +87,18 @@ P.strike=(rise=false)=>{
  };
  setTimeout(()=>blows(true),70);if(P.worn('echo'))setTimeout(()=>{if(P.busy()||P.dodge)return;const a=P.me();vista.stage.slash(a.x,a.z,face,'#c9a8ff',1,3);blows()},330)
 };
+P.cutlassWound=(f,index,echo)=>{
+ const hp=f.hp,heavy=index===2,old=f.state;
+ P.wound(f,damage()*(heavy?1.6:index===1?1.15:1),heavy,!echo&&opening(f));
+ if(f.hp>=hp)return false;
+ if(f.k.man){
+  const a=P.me(),side=Math.sign(P.turn(f.rot,Math.atan2(a.x-f.x,a.z-f.z)))||1;
+  f.recoil={at:P.time,side,fall:heavy&&!f.boss&&f.hp>0};
+  if(f.recoil.fall){f.state='rest';f.t=Math.max(.68,f.t);f.wind=0}
+  else if(old!=='dash'&&!f.boss){f.t=Math.max(.23,f.t)}
+ }
+ return true
+};
 P.wound=(f,d,heavy,timed=false)=>{
  if(f.hp<=0||f.safe>0)return;
  const m=P.me(),front=Math.abs(P.turn(f.rot,Math.atan2(m.x-f.x,m.z-f.z)))<1.1;
@@ -97,7 +110,7 @@ P.wound=(f,d,heavy,timed=false)=>{
   d*=1.5;f.open=0;
   if(!f.boss&&f.state==='wind'){f.state='rest';f.t=.65;f.wind=0}
   if(f.attack==='drain')f.sip=0;
-  vista.stage.slash(m.x,m.z,P.attackAngle,'#fff082',1.35,1.6+jumpHeight());
+  if(!P.cutlassPose?.())vista.stage.slash(m.x,m.z,P.attackAngle,'#fff082',1.35,1.6+jumpHeight());
   vista.stage.burst(f.x,P.ground(f.x,f.z)+3,f.z,19,'#fffbc6',15,13,.54)
  }
  f.guarded=0;f.idle=0;f.sip=Math.max(0,(f.sip||0)-.7);f.hp-=d;f.hurt=1;f.safe=.12;P.calm=0;P.sound(timed?'counter':'hit');P.shake=Math.max(P.shake,heavy?.5:.25);
@@ -138,7 +151,7 @@ P.parts.push({combat:true,slow:1,tick(dt){
  let boss=null;
  for(const f of P.foes){
   const k=f.k,d=P.far(f.x,f.z),to=Math.atan2(m.x-f.x,m.z-f.z),v=k.v*(f.quick||1);
-  f.t-=dt;f.hurt=Math.max(0,(f.hurt||0)-dt*5);f.safe=Math.max(0,(f.safe||0)-dt);f.born+=dt;f.move=0;f.swing=0;
+  f.t-=dt;f.hurt=Math.max(0,(f.hurt||0)-dt*5);f.safe=Math.max(0,(f.safe||0)-dt);f.born+=dt;f.move=0;f.swing=0;if(f.recoil&&P.time-f.recoil.at>(f.recoil.fall?.64:.31))delete f.recoil;
   if(f.boss&&d<120)boss=f;
   if(d<70&&!hiding)P.calm=Math.min(P.calm,1);
   if(f.asleep){if(d<(f.wake||16)&&!hiding){f.asleep=0;P.sound('warn')}else continue}
@@ -170,7 +183,7 @@ P.parts.push({combat:true,slow:1,tick(dt){
    f.wind=Math.min(1,f.wind+dt/f.w);
    if(!runs[ai]||f.wind<.6)f.rot+=P.turn(f.rot,to)*Math.min(1,dt*(ai==='slam'?2:6));
    if(f.wind>=1){
-    f.state='rest';f.t=k.s*(f.boss?.8:1);f.wind=0;f.swing=1;
+    f.state='rest';f.t=k.s*(f.boss?.8:1);f.wind=0;f.swing=1;f.bladeAt=P.time;
     if(runs[ai]){f.state='dash';[f.v,f.t]=runs[ai];f.dash=f.rot}
     else if(['slam','burst','lurk','shoot'].includes(ai))f.open=.42;
     if(runs[ai])continue;
@@ -185,7 +198,7 @@ P.parts.push({combat:true,slow:1,tick(dt){
    land(f,hurt,radius(f));
    // A missed dive flares its wings within reach instead of drifting away.
    if(f.t<=0||(ai==='swoop'&&f.dodged)){f.state='rest';f.t=k.s;f.open=lesson?.68:.42}continue}
-  if(f.state==='rest'){if(ai==='swoop'&&!f.dodged)P.move(f,Math.sin(f.rot)*v*.5*dt,Math.cos(f.rot)*v*.5*dt);if(f.t<=0)f.state=ai==='lurk'?'under':'come';continue}
+  if(f.state==='rest'){if(f.kind==='duelist'&&f.t>.50&&f.bladeAt>P.time-.25&&!f.recoil)P.move(f,-Math.sin(f.rot)*dt*9,-Math.cos(f.rot)*dt*9);if(ai==='swoop'&&!f.dodged)P.move(f,Math.sin(f.rot)*v*.5*dt,Math.cos(f.rot)*v*.5*dt);if(f.t<=0)f.state=ai==='lurk'?'under':'come';continue}
   if(f.state==='under'){
    f.hidden=true;if(d>9)go(to,v);if(f.t<-1.2&&d<13||f.t<-6){f.hidden=false;windUp()}else if(d<40&&Math.random()<dt*6)vista.stage.burst(f.x,P.ground(f.x,f.z)+.5,f.z,3,'#c9a878',4,4,.4);continue
   }
@@ -222,6 +235,8 @@ P.parts.push({combat:true,slow:1,tick(dt){
 },draw(list){
  for(const f of P.foes){
   const g=Math.min(1,f.born*3),o={id:f.id,kind:f.k.man?'person':f.kind,x:f.x,z:f.z,rot:f.rot,size:f.size*g,tint:f.tint,tint2:f.tint2,eye:f.eye,look:f.look,move:f.move,attack:f.attack,open:f.open,wind:f.wind,hurt:f.hurt,swing:f.swing,hidden:f.hidden};
+  if(f.kind==='cutter'||f.kind==='duelist'){o.cutlass=f.kind;o.bladeTime=P.time-(f.bladeAt??-Infinity)}
+  if(f.recoil)o.recoil={time:P.time-f.recoil.at,side:f.recoil.side,fall:f.recoil.fall};
   list.push(o);
   const ai=f.attack||f.ai;
   if(f.wind>0&&ai!=='drain'){

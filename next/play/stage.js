@@ -1,3 +1,4 @@
+import {combatBlade,cutlassReaction,opponentCutlassPose} from '../combat-pose.js';
 // The actors, props and effects of the adventure. The logic (plain scripts in
 // this folder) describes what is on stage as a list; this file draws it.
 // An entry: {id, kind, x, z, lift, rot, size, tint, tint2, move, wind, hurt, fade, look}
@@ -254,12 +255,54 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
  // A newly dressed captain is a new figure, and gets the blade back.
  let bones,held;
  function arm(){if(held===hero.group)return;held=hero.group;bones=held.userData.bones;(bones?.['hand+']||held).add(heroBlade);if(bones?.['hand+'])heroBlade.position.set(.03,-.2,.1)}
+ // Six blade edges, one pooled strip. It is left behind in the world and
+ // fades instead of tracking the captain like the old ring.
+ const bladeEdges=[],edgePos=new Float32Array(5*18),edgeGeo=new T.BufferGeometry();
+ const edgeAttr=new T.BufferAttribute(edgePos,3).setUsage(T.DynamicDrawUsage);
+ edgeGeo.setAttribute('position',edgeAttr);
+ const edgeMat=glow('#d9f5ff',.35);
+ edgeMat.depthTest=true;
+ const edgeMesh=new T.Mesh(edgeGeo,edgeMat);
+ edgeMesh.frustumCulled=false;edgeMesh.visible=false;group.add(edgeMesh);
+ let previousAttack=null;
+ function writeTrail(t){
+  while(bladeEdges.length&&t-bladeEdges[0].time>.11)bladeEdges.shift();
+  let n=0;
+  for(let i=1;i<bladeEdges.length;i++){
+   const a=bladeEdges[i-1],b=bladeEdges[i];
+   for(const p of [a.base,a.tip,b.tip,a.base,b.tip,b.base]){
+    edgePos[n++]=p.x;edgePos[n++]=p.y;edgePos[n++]=p.z
+   }
+  }
+  edgeGeo.setDrawRange(0,n/3);edgeAttr.needsUpdate=true;edgeMesh.visible=n>0;
+  edgeMat.opacity=max(0,.48*(1-(t-(bladeEdges.at(-1)?.time??t))/.11))
+ }
+ function swordTrail(pose){
+  const time=Play.time;
+  if(pose&&pose.phase>.25&&pose.phase<.87){
+   if(previousAttack!==pose.index)bladeEdges.length=0;
+   const edge=combatBlade(hero.group),last=bladeEdges.at(-1);
+   if(edge&&(!last||time-last.time>.012&&edge.tip.distanceTo(last.tip)>.07)){
+    bladeEdges.push({...edge,time});if(bladeEdges.length>6)bladeEdges.shift()
+   }
+   previousAttack=pose.index
+  }else if(!pose)previousAttack=null;
+  writeTrail(time)
+ }
+ function bladeEcho(edges){
+  if(!edges?.length)return;
+  bladeEdges.length=0;
+  for(const edge of edges.slice(-6))bladeEdges.push({...edge,time:Play.time});
+  writeTrail(Play.time)
+ }
  function sword(show,swing,roll){
   arm();
+  const pose=Play.cutlassPose?.();swordTrail(pose);
   heroBlade.visible=show;if(!show)return;
   const k=max(0,min(1,swing)),up=sin(k*PI);
   if(bones?.['hand+']){
    if(roll){heroBlade.rotation.set(-Math.PI/2,0,-.15);return}
+   if(pose||Play.cutlassGuard?.()){heroBlade.rotation.set(0,0,0);return}
    heroBlade.rotation.set(k?-.1:.75,0,0);
    if(k){bones['upper+'].rotation.set(-1.5-.5*up,.9-2.3*k,.25,'YXZ');bones['forearm+'].rotation.set(-.25*(1-k),0,0);bones.chest.rotation.y+=.5-k;
     // Cancel the wrist and elbow tilt so the blade sweeps through local +Z.
@@ -328,5 +371,5 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   below={g,lamps,theme,color:new T.Color(looks[theme]?.[2]||'#22222c').multiplyScalar(.35),lampc}
  }
  function leave(){if(!below)return;scene.remove(below.g);below.g.traverse(m=>{if(m.isMesh)m.geometry.dispose()});below=null}
- return {sync,tick,burst,slash,sword,enter,leave,height,get below(){return below},group,points:pm,kinds}
+ return {sync,tick,burst,slash,sword,bladeEcho,enter,leave,height,get below(){return below},group,points:pm,kinds}
 }
