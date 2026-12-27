@@ -38,7 +38,7 @@ let sideways=false,jumpTime=0,peekX=0,peekY=0;
 const airtime=.72;let airFor=airtime;
 function jump(){
  if(Play.knockLeaveRoof?.())return;
- if(!atlas&&!book.open&&!jumpTime&&islandAt(player.x,player.y)&&(!Play.on||Play.canJump())){
+ if(!atlas&&!book.open&&!jumpTime&&(Play.cave?.plan?.boarding||islandAt(player.x,player.y))&&(!Play.on||Play.canJump())){
   airFor=airtime*(Play.on?Math.sqrt(Play.jumpScale())*(Play.jumpScale()>1?1.35:1):1);if(Play.on||Play.roam)Play.sound('jump');jumpTime=airFor;dirty=true;$('tip').hidden=true
  }
 }
@@ -421,7 +421,7 @@ function step(dt,time){
   if(!Play.on){Play.near=null;ship.prompt();const act=$('act');act.hidden=!Play.near;if(Play.near)act.textContent=Play.near.label}
  }
  if(jumpTime){
-  jumpTime=islandAt(player.x,player.y)?Math.max(0,jumpTime-dt):0;dirty=true
+  jumpTime=(Play.cave?.plan?.boarding||islandAt(player.x,player.y))?Math.max(0,jumpTime-dt):0;dirty=true
  }
  if((Play.on||Play.roam)&&Play.rollAdvance?.(dt))return;
  if(Play.on&&(Play.vault||Play.ride)){walking=false;dirty=true;return}
@@ -542,7 +542,7 @@ function hud(x,y,land){
  const sight=land?.sites.find(s=>Math.hypot(x-land.x-s.x,y-land.y-s.z)<(s.kind==='capital'?290:s.kind==='port'?225:158));
  const belt=!land&&beltAt(y);
  $('location').classList.toggle('still',!!belt);
- const name=Play.cave?.ownShip?Play.cave.name:Play.ship?.deck?'Your ship':land?land.name:belt?belt.name:'Open water',region=Play.cave?.ownShip?'Your ship · Below deck':Play.ship?.deck?'On deck':belt?'Still waters · Sailing':(!atlas&&vista?.visitor)||(sight?sight.name:regionAt(x,y))+' · '+(land?'On foot':'Sailing');
+ const name=Play.cave?.plan?.boarding?Play.cave.name:Play.cave?.ownShip?Play.cave.name:Play.ship?.deck?'Your ship':land?land.name:belt?belt.name:'Open water',region=Play.cave?.plan?.boarding?'Enemy ship · On deck':Play.cave?.ownShip?'Your ship · Below deck':Play.ship?.deck?'On deck':belt?'Still waters · Sailing':(!atlas&&vista?.visitor)||(sight?sight.name:regionAt(x,y))+' · '+(land?'On foot':'Sailing');
  if(vista&&!atlas){
   const button=$('operate');
   if(button.hidden===!!vista.action)button.hidden=!vista.action;
