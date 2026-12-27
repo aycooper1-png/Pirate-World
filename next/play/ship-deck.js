@@ -45,12 +45,15 @@
  };
  S.saveDeck=()=>{
   const d=S.deck;if(!d||!S.aboard||S.trip||P.boarded||P.falling)return null;
-  const level=d.climb?(d.climb.up?null:'lookout'):d.level;return {...worldPoint(),u:d.x,v:d.z,course:S.course,anchor:!!P.helm?.anchor,below:!!P.cave?.ownShip,level,moor:S.moor?{x:S.moor.g.x,y:S.moor.g.y}:null};
+  const level=d.climb?(d.climb.up?null:'lookout'):d.level;return {...worldPoint(),u:d.x,v:d.z,course:S.course,anchor:!!P.helm?.anchor,below:!!P.cave?.ownShip,level,moor:S.moor?{x:S.moor.g.x,y:S.moor.g.y,to:{x:S.moor.x,y:S.moor.y,course:S.moor.course}}:null};
  };
  S.restoreDeck=()=>{
   const r=P.save.ownDeck;if(!P.on||!r||!Number.isFinite(r.course)||Math.hypot(r.x-player.x,r.y-player.y)>2||(r.level==='lookout'?L.lookoutSurface(r.u,r.v):L.deckSurface(r.u,r.v))==null)return;
   S.course=r.course;if(P.helm)P.helm.anchor=!!r.anchor;
-  if(r.moor&&islandAt(r.moor.x,r.moor.y)){S.gangway={...r.moor};S.moor={g:{...r.moor},x:player.x,y:player.y,course:r.course,t:1};S.x=player.x;S.y=player.y}
+  if(r.moor&&islandAt(r.moor.x,r.moor.y)){S.gangway={x:r.moor.x,y:r.moor.y};
+   // Closed while she was still swinging? Then she has finished it meanwhile.
+   const to=r.moor.to;if(to&&Number.isFinite(to.x)&&Number.isFinite(to.y)&&Number.isFinite(to.course)&&!P.footAt(to.x,to.y)&&Math.hypot(to.x-player.x,to.y-player.y)<90){player.x=to.x;player.y=to.y;S.course=to.course}
+   S.moor={g:{x:r.moor.x,y:r.moor.y},x:player.x,y:player.y,course:S.course,t:1};S.x=player.x;S.y=player.y}
   setDeck({x:r.u,z:r.v});if(r.level==='lookout'){S.deck.level='lookout';S.deck.y=L.LOOKOUT.y}dir=S.deck.face;walkReset();
   // Reload at the hatch, not in an unloaded interior; the ship and route
   // remain at their saved coordinates, the inside can be entered again.
