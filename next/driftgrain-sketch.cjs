@@ -89,7 +89,12 @@ async function placeSketch(page) {
       background: '#20252d', padding: '4px', display: 'flex', gap: '4px', zIndex: '1200',
     });
     let time = 20000;
-    window.paintDriftgrain = () => frame(time += 16);
+    window.paintDriftgrain = () => {
+      time += 16;
+      if (slip.group.visible) slip.trickle(time / 1000);
+      if (split.group.visible) split.trickle(time / 1000);
+      frame(time);
+    };
     function choose(index) {
       P.foes = [];
       for (const group of groups) group.visible = false;

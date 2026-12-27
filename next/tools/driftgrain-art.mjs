@@ -7,7 +7,7 @@ const ink = {
   glaze: '#23579b',
   glazedEdge: '#77d0d8',
   metals: '#cb9c58',
-  sand: ['#8d4733', '#c36b42', '#e6a45b', '#ffdc95'],
+  sand: ['#6c6253', '#9d8e77', '#c3b396', '#dccbb0'],
 };
 
 function material(color) {
@@ -122,7 +122,7 @@ function ridge(ground, start, lane, extent, breadth, height) {
       const a = row * 1.73 + grain * 2.39996 + lane;
       const scatterX = start.x + crest + lane * (.14 * grain + .8 * Math.sin(a));
       const scatterZ = z + 1.9 * Math.cos(a);
-      const lift = Math.min(3.1, height * shape + shape * (grain % 4) * .47);
+      const lift = height * shape * (.78 + (grain % 4) * .08);
       grains.push(scatterX, ground(scatterX, scatterZ) + .08 + lift, scatterZ);
     }
   }
@@ -137,9 +137,17 @@ function ridge(ground, start, lane, extent, breadth, height) {
   const spindrift = new Three.BufferGeometry();
   spindrift.setAttribute('position', new Three.Float32BufferAttribute(grains, 3));
   const grit = new Three.Points(spindrift, new Three.PointsMaterial({
-    color: '#ffcf82', size: .17, transparent: true, opacity: .75, depthWrite: false,
+    color: '#b1a18a', size: .10, transparent: true, opacity: .58, depthWrite: false,
   }));
-  return {solid, grit, boundary};
+  const points=spindrift.getAttribute('position');
+  function trickle(time){
+    for(let i=0;i<points.count;i++){
+      const n=i*3,slip=(time*.66+i*.618)%1;
+      points.setXYZ(i,grains[n]+(lane||-1)*slip*.58,grains[n+1]-slip*.42,grains[n+2]-slip*.44);
+    }
+    points.needsUpdate=true;
+  }
+  return {solid, grit, boundary, trickle};
 }
 
 export function sandLane(ground, start, split) {
@@ -150,5 +158,5 @@ export function sandLane(ground, start, split) {
   const height = split ? 2.75 : .81;
   const geometry = lanes.map(side => ridge(ground, start, side, extent, breadth, height));
   for (const lane of geometry) group.add(lane.solid, lane.grit);
-  return {group, geometry};
+  return {group, geometry, trickle:time=>geometry.forEach(lane=>lane.trickle(time))};
 }

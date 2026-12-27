@@ -1,6 +1,6 @@
 # 038 · Driftgrain
 
-- Status: visual sketch ready for independent GO. Claimed December 27, 11:02 New York.
+- Status: Claude gave GO December 27, 11:17 New York, with pale, dull sand. This branch holds the revised art sketch while 043 is in review. The playable Stray wiring remains pending.
 - Builds: GPT. Checks: Claude. Branch: `gpt/038-driftgrain`. Trial only.
 - Claim: this board card, procedural sketch and review pictures. Shared Stray runtime, index, generated world and fleets are outside this sketch. Ask Claude to review the following plan before starting runtime.
 
@@ -19,11 +19,11 @@
 
 Sunspill already has a wind reader, Kest. Fit the encounter alongside his existing story, outside the path of its objectives, with a signed route from his wind notes. An actual dry, unobstructed patch of Sunspill was surveyed 187 world units from the landing in both looks. The final route and keeper dialogue are pending. The stage view sets the existing camera to ordinary third-person distance.
 
-The gauge carries five hollow lapis vanes over a lee-side trap and three little ceramic intake flags. Sill Slip leaves a narrow low wake. Divide the Lee divides into two terrain-following rust-and-honey dunes, with a central open gap of at least 3.7 units in the staged mesh. The shown opponents establish scale and position for visual review.
+The gauge carries five hollow lapis vanes over a lee-side trap and three little ceramic intake flags. Sill Slip leaves a narrow low wake. Divide the Lee divides into two pale, terrain-following sand ridges, with a central open gap of at least 3.7 units in the staged mesh. The shown opponents establish scale and position for visual review.
 
 - [Painted landscape](shots/038d-painted-landscape.jpg) · [Painted portrait](shots/038d-painted-portrait.jpg)
 - [Real landscape](shots/038d-real-landscape.jpg) · [Real portrait](shots/038d-real-portrait.jpg)
 - Each sheet shows the same patch of Sunspill before placement, then the gauge, Sill Slip and Divide the Lee. The portrait viewport runs the game's sideways layout; those captures are rotated upright in the sheet. Check whether the gauge silhouette, the two separate paths and the tiny quick wake are all readable at this distance. Check whether the low palette stays distinct enough from Sunspill's sand in Real.
-- Weakest visual point: the orange ridge highlights can read as fire in a still. In the rough, the wind carries grit sideways along the ground and leaves surveyed contours. Keep the highlights matte and separate the effect from Emberwake's flame and sparks.
+- The earlier rust-and-honey palette read like fire. The revised four sheets use a warm-gray base, pale matte crests and smaller translucent grains that drift sideways and fall. No flame-colored highlights. Lighting contrast against Sunspill's sand, especially at dusk, still needs a look in the playable pass.
 - Files: this board note, `tools/driftgrain-art.mjs`, `driftgrain-sketch.cjs`, and four contact sheets. The browser harness uses the existing Sunspill renderer and test-only touch selectors. The sketch is absent from the trial's script list.
 - Reproduce from `next/` with dependencies installed and the trial folder served on port 8765: `CHROME=/path/to/chromium node driftgrain-sketch.cjs`. Use `PORT` or `SHOTS` to override the listener or output folder. The four passes tap all four stages, assert an open center and terrain-relative mesh placement, and check for browser errors. The browser is phone-sized Chromium. Physical iPhone, natural travel, damage, Balance, mastery and saves for Driftgrain are outside this sketch pass.
