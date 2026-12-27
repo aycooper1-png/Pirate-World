@@ -3,6 +3,7 @@
 // Each voyage has a save of its own. Here: the pirate's story, what counts as daring, and the doors between the voyages.
 {
 const P=Play,St=P.story,rope={...St},side=()=>P.save.side||'adventure',mine=()=>side()!=='adventure';
+const F={};// the burning ship, further down
 const A=()=>P.save.arc=P.save.arc||{ch:0,i:0,flags:{}};
 // ---- A price on your head
 const steps=[100,250,500,1000,2000,4000,8000];
@@ -112,10 +113,48 @@ const pirate=[
   {say:'Sail with somebody, some time. Side by side.',run:kind,reply:['*Slowly?*','…I could try it for an afternoon.']},
   {say:'Same time next year?',run:kind,reply:['*Tomorrow.* Next year. Tomorrow *and* next year.']}]},
  {do:'tell',who:'The second page',lines:['“One boat, the *Second Merrily*, off Springtide. With a boy in it.” The ink’s run there. It’s run more than once.','“Eleven gulls’ eggs, for a cake.”','“The tune the lamplighters had, on Red Lantern.”','And in the margin, in the same small hand as before: *Some of these know the way back. Ask them.*']}],
- fame:300,why:'for being in front of Merrily Vane',after:'Two pages of five. The list has places on it now, and somebody has been writing in the margins.'}
+ fame:300,why:'for being in front of Merrily Vane',after:'Two pages of five. The third belongs to Ottoline Grave, who has been arrested. She’s on a prison ship, off Sweetwater. She did it on purpose.'},
+{at:'Sweetwater',title:'Ottoline Grave won’t come out',hint:'Ottoline Grave, third of the five, is on a prison ship off Sweetwater. She got herself arrested.',
+ people:()=>({mim:{name:'Mim',role:'Ottoline’s first mate, and her daughter',at:'port+0+52',look:{coat:'#2f3a46',hair:'#5b2d22',style:16,seed:302,body:'human'},after:['Forty-one, I count now. She’s taught them all to whistle. It’s unbearable.']},
+  grave:{name:'Ottoline Grave',role:'one of the five great captains',at:'port+16+70',from:2,look:{coat:'#20262d',hair:'#dfe3e6',style:9,seed:288,body:'broad'},after:['I don’t leave people. It’s not a virtue, it’s just very bad for my sleep.']}}),
+ steps:[
+ {do:'talk',who:'mim',text:'Somebody is whistling at the prison ship, very badly',lines:['She can hear me. She’s not whistling back. That means “go away, Mim, I’m busy.”','She walked into the garrison and said, “I believe you’re looking for me.” They’d forty people in that hull already. For unpaid things. Nets. Bread. She’d heard, and she couldn’t get aboard any other way.','I’ve tried twice to get her out. She won’t *come*. “Not the one of me, Mim,” she says. “The lot.”','They’re moving the ship tonight. After that it’s the Salt Islands, and nobody’s ever written home from there.'],ask:[
+  {say:'Then we take the whole ship’s company.',run:kind,reply:['All forty? In *that*?','…She’s going to like you. It’s awful, being liked by her. You end up doing things.']},
+  {say:'I came for a page.',note:'It’s the truth.',reply:['She hasn’t got it. She burned it. She knows it by heart.','So you’ll want her heart kept going, won’t you.']}]},
+ {do:'board',at:'sea3',ship:'company',size:5,dark:.45,v:112,name:'The Settled Account',text:'Come alongside the *Settled Account*',shout:'She’s slow, and low in the water. She’s got forty people in her.',over:'The hooks bite. From under the deck, very faintly, somebody whistles two notes.',out:'They go up the ladder one after another, and every one of them stops at the top to look at the sky.',
+  says:['“Heave to! There’s nobody aboard but *debtors*!”','Hands, at the gratings. A great many hands.','Mim’s at your rail with a hook in each fist, whistling.'],
+  steps:[
+   {do:'fight',at:'b',foe:'guard',n:2,text:'Two turnkeys, on the ladder',shout:'“Visiting day’s *Thursday*!”'},
+   {do:'find',near:['c','d','b'],n:3,prop:'key',tint:'#e6c15a',tint2:'#7a5a2c',text:'Three keys. They hung them where the prisoners could see',each:['One. “That’s the men’s side,” says somebody in the dark. “Mind Old Tam, he cries when it opens.”','Two. A small voice counts along with you.','Three. And behind the last door, sitting on an upturned bucket, a large calm woman, knitting.']},
+   {do:'defend',at:'d',prop:'lamp',tint:'#ffd98a',time:34,foe:'cutter',n:2,every:8,hp:16,text:'Hold the lamp, while forty people climb out by it',shout:'“Children first,” says Ottoline Grave. “Then anybody who’s frightened. Then the rest of you liars.”',lost:'The lamp’s out. In the dark they all sit down again, very quietly.'},
+   {do:'fight',at:'end',foe:'brute',boss:'Warden Cobb Lister',epithet:'He keeps the accounts, and the people',hp:18,ways:['charge','slam'],text:'The warden has found his boots',shout:'“They *owe*! It’s written down! They all *owe*!”'}]},
+ {do:'tell',who:'The quay at Sweetwater',lines:['Forty, on the stones, in blankets. People come out of the houses with bread. Nobody asked them to. One of them’s the baker who’d had a man locked up for a loaf, and he’s brought six.','Ottoline Grave counts them, twice. Then she sits down on the bucket, which she’s brought.']},
+ {do:'talk',who:'grave',text:'She has kept her side of it',lines:['You’ll want your page. I burned it. I don’t trust paper, it gets taken off you at the door.','“One word, from a mother to a son, not sent. Little Pearl.”','“The names of the lamps on Low Lantern.”','“Forty people, off Sweetwater.” She stops. “Well. That’s one you can write *returned* on. I don’t believe anybody ever has.”'],ask:[
+  {say:'Write it yourself.',note:'She did the sitting.',run:kind,reply:['I can’t, dear. I’ve no hands. I’ve been holding forty people for a month.','…Give it here.']},
+  {say:'We’ll write it together.',run:kind,reply:['Your *g*’s are dreadful. Good. It should look as if somebody meant it.']}]},
+ {do:'tell',who:'The third page',lines:['*Returned.* The ink dries. And you’d swear that somewhere a long way under the keel something very large, and very old, has shifted in its sleep, and made a little more room.','Mim whistles two notes. All forty-one of them whistle back.']}],
+ fame:400,why:'for forty people who are at home tonight',after:'Three pages of five, and the first thing on the list has gone home. The Marines have written to you. It’s a polite letter. That’s worse.'}
 ];
 P.arcs={pirate};
 const list=()=>P.arcs[side()]||[],here=()=>list()[A().ch];
+// ---- The other side. Nobody is born with a coat on; a voyage remembers both.
+P.maySwitch=()=>{const s=P.save;if(F.on||!P.land()||P.cave||P.foes.length||P.busy()&&!P.panel)return null;
+ if(side()==='marine'&&(A().ch>=2||s.turned))return 'pirate';if(side()==='pirate'&&(A().ch>=4||s.turned))return 'marine';return null};
+P.switchSides=()=>{
+ const to=P.maySwitch();if(!to)return;const s=P.save,leave=to==='pirate';
+ P.ui.say(leave?{name:'The coat'}:{name:'A polite letter',role:'with a seal on it'},leave?['It fits by now. That’s the trouble with it.','If you fold it up and leave it on the pier, somebody will find it in the morning. By noon there’ll be a poster.']:['“Captain {name}. It has been noticed that people are glad to see you. The office finds this difficult to file.”','“There is a coat here, two sizes too big. If you were to come for it, certain papers could be lost. We lose papers very well.” It’s signed *O. Brandt, Drillmaster*.'],null,[
+  {say:leave?'Leave the coat on the pier.':'Go and get the coat.',note:leave?'You become a pirate. Your ship, coins, friends and weapons stay with you.':'You become a Marine. Your ship, coins, friends and weapons stay with you.',then:()=>turn(to)},
+  {say:'Not today.',note:'You can come back to this in the log.'}])
+};
+const turn=to=>{
+ const s=P.save,from=side();s.past=s.past||{};s.past[from]={arc:s.arc,rank:s.rank||0,bounty:s.bounty||0};s.turned=(s.turned||0)+1;
+ const was=s.past[to];s.side=to;
+ if(to==='pirate'){s.bounty=Math.max(400,(was?.bounty||0)+150);s.heart=Math.max(s.heart||0,Math.min(4,s.honour||0));s.epithet=s.epithet||'“The White Coat”';s.colours=s.colours||'one broken link';s.arc=was?.arc||{ch:3,i:0,flags:{},saved:{...(s.arc?.saved||{})}};P.log('The coat','You left it on the pier, folded. By noon there was a poster: “The White Coat”.')}
+ else{s.rank=was?.rank||0;s.honour=Math.max(s.honour||0,Math.min(4,s.heart||0));s.standing=Math.min(s.standing||0,-1);s.arc=was?.arc||{ch:0,i:0,flags:{turned:1},saved:{turned:1}};P.log('The coat','Certain papers were lost. You went and got the coat.')}
+ const c=P.arcs[to][s.arc.ch];if(c?.at)s.leads[c.at]=c.hint;
+ P.sound('win');P.keep();P.fade(()=>{P.on=false;location.href=location.pathname},[leaveText(to)])
+};
+const leaveText=to=>to==='pirate'?'The wind’s cold without it. Then you notice that it’s only wind.':'It smells of soap, and of other people. You turn the sleeves up.';
 const titles={pirate:'The Unpaid Hoard',marine:'The White Coat'};
 St.title=()=>titles[side()]||'The Long Rope';
 St.goesFirst=b=>mine()&&here()?.at===b.name;
@@ -144,7 +183,7 @@ St.crewTalk=k=>mine()?P.crew[k].talk.slice():rope.crewTalk(k);
 St.opening=()=>side()==='marine'?enlist():mine()?burn():rope.opening();
 const enlist=()=>{P.save.chapter=99;P.save.rank=0;P.keep()};
 // ---- The burning cutter: under a minute, three things in the water, and a wheel
-const F={};P.burning=F;P.firstPlace=()=>{if(side()==='marine'){P.ashore(P.isle(P.arcs.marine[0].at));return true}if(side()!=='pirate')return false;const q=open();player.x=q.x;player.y=q.z;return true};
+P.burning=F;P.firstPlace=()=>{if(side()==='marine'){P.ashore(P.isle(P.arcs.marine[0].at));return true}if(side()!=='pirate')return false;const q=open();player.x=q.x;player.y=q.z;return true};
 const dawn=()=>P.isle('Lark Quay');
 function open(){// clear water, well off the quay
  const b=dawn();for(let r=1.35;r<3;r+=.15)for(let k=0;k<16;k++){const a=k*.393+.4,x=b.x+Math.sin(a)*b.w*r+Math.sin(a)*1500,z=b.y+Math.cos(a)*b.h*r+Math.cos(a)*1500;let ok=true;for(let i=0;i<20&&ok;i++)for(const d of [400,900,1500])if(islandAt(x+Math.sin(i*.314)*d,z+Math.cos(i*.314)*d))ok=false;if(ok&&!islandAt(x,z))return {x,z}}

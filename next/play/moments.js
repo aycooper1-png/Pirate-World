@@ -87,7 +87,9 @@ S.regatta=(s,c)=>{
 };
 // {do:'board',at,ship,steps,theme,…} Come alongside a ship that runs, keep beside her until the hooks hold, and go over. No guns.
 S.board=(s,c)=>{
- const p=P.at(s.at||'sea',c.b);let on=0,h=null,ang=0,hold=0,inside=0,t=0,turn=0,said=0,want=0,bump=0;const need=s.hold||4.5;
+ const p={...P.at(s.at||'sea',c.b)};// clear of lagoons and river mouths
+ {const ox=p.x-c.b.x,oz=p.z-c.b.y,l=Math.hypot(ox,oz)||1;for(let i=0;i<40&&[0,1,2,3,4,5,6,7].some(k=>P.footAt?.(p.x+Math.sin(k*.785)*190,p.z+Math.cos(k*.785)*190));i++){p.x+=ox/l*60;p.z+=oz/l*60}}
+ let on=0,h=null,ang=0,hold=0,inside=0,t=0,turn=0,said=0,want=0,bump=0;const need=s.hold||4.5;
  return {sea:1,prey:()=>h,goal:{text:s.text},stop(){P.ui.meter(null);P.boarded=null},tick(dt){
   if(inside)return;const m=P.me();
   if(!on){this.goal.x=p.x;this.goal.z=p.z;this.goal.count='';if(!P.land()&&P.far(p.x,p.z)<330){on=1;h={x:p.x,z:p.z};ang=want=Math.atan2(p.x-c.b.x,p.z-c.b.y);if(s.shout)P.ui.note(s.shout,3600);P.sound('bell')}return}
