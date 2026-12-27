@@ -417,6 +417,8 @@ export function regionalWildlife(Batch,scene,elevation,nearby){
  }
  function locate(b,x,z){
   lastX=x;lastZ=z;
+  // Keep the fort's enclosed drill ground and gate clear of wildlife.
+  if(b.sites.some(s=>s.kind==='fort'&&Math.abs(x-s.x)<105&&Math.abs(z-s.z)<110)){key='fort-empty';paths=[];return}
   let ax=Math.round(x/384)*384,az=Math.round(z/384)*384,d=155,street=false;
   for(const s of b.districts){
    const dist=hypot(x-s.x,z-s.z);

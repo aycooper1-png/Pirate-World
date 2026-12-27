@@ -436,6 +436,8 @@ for(const b of worlds){
  }
 }
 for(const b of worlds)if(b.alien&&b.port)b.port.name=industries[b.alien][3];
+// Separate, surveyed harbour station: preserve the town, kite field and existing port.
+{const b=worlds.find(b=>b.name==='Lark Quay');if(b?.port)b.sites.push({x:205.28,z:916.8,kind:'fort',radius:110,name:'Breakwater Station'})}
 function quay(b,x,z){
  const s=b.port;
  return !!s&&Math.abs(x-s.x)<=7&&(z-s.shore)*s.sign>=-24&&(z-s.shore)*s.sign<=76
@@ -508,9 +510,9 @@ function planRoads(b){
  for(const s of b.sites){
   const dir=s.kind==='port'?-s.sign:1;
   if(b.name==='Pearl Bank'&&s.kind==='center'){junctions.push([120,0]);b.roads.push([[57,0],[120,0]]);continue}
-  const offset=s.kind==='capital'?237:s.kind==='center'?(b.h<900&&b.type!=='town'?135:219):s.kind==='manor'?127:107;
+  const offset=s.kind==='capital'?237:s.kind==='center'?(b.h<900&&b.type!=='town'?135:219):s.kind==='manor'?127:s.kind==='fort'?122:107;
   const z=s.z+dir*offset;
-  const start=s.kind==='port'?s.shore-s.sign*18:s.kind==='town'?s.z:s.kind==='center'?s.z+(b.type==='volcano'?87:68):s.kind==='capital'?s.z-66:s.kind==='manor'?s.z+25:s.kind==='farm'?s.z:s.z+74;
+  const start=s.kind==='port'?s.shore-s.sign*18:s.kind==='town'?s.z:s.kind==='center'?s.z+(b.type==='volcano'?87:68):s.kind==='capital'?s.z-66:s.kind==='manor'?s.z+25:s.kind==='farm'?s.z:s.kind==='fort'?s.z+85:s.z+74;
   const end=coastDistance(b,s.x,z)>12?z:s.z+dir*81;
   junctions.push([s.x,end]);
   if(s.kind==='capital')for(const v of [-24,104])b.roads.push([[s.x-98,s.z+v],[s.x+98,s.z+v]]);

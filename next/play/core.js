@@ -195,7 +195,7 @@ P.parts.push({tick(dt){
  // A small thumb deflection is a walk, not an attempt to climb.
  const blocked=P.effort>.65&&(P.wallStop||vista.blocked(player.x+Math.cos(dir)*2,player.y+Math.sin(dir)*2));
  leanT=blocked&&moved<dt*17?leanT+dt:Math.max(0,leanT-dt*3);
- if(leanT>1.1){leanT=.3;for(let d=5;d<62;d+=3)for(const e of [0,.35,-.35]){const x=player.x+Math.cos(dir+e)*d,y=player.y+Math.sin(dir+e)*d;if(islandAt(x,y)===b&&vista.free(x,y)&&!vista.blocked(x+Math.cos(dir+e)*2,y+Math.sin(dir+e)*2)){P.vault={x:player.x,y:player.y,u:x,v:y,t:0};airFor=jumpTime=.42;P.sound('jump');return}}}
+ if(leanT>1.1){leanT=.3;if(vista.fortHit?.(player.x+Math.cos(dir)*3,player.y+Math.sin(dir)*3,1.2))return;for(let d=5;d<62;d+=3)for(const e of [0,.35,-.35]){const x=player.x+Math.cos(dir+e)*d,y=player.y+Math.sin(dir+e)*d;if(islandAt(x,y)===b&&vista.free(x,y)&&!vista.blocked(x+Math.cos(dir+e)*2,y+Math.sin(dir+e)*2)){P.vault={x:player.x,y:player.y,u:x,v:y,t:0};airFor=jumpTime=.42;P.sound('jump');return}}}
 }});
 P.act=()=>{if(!P.knockPerch&&P.near&&!P.busy()){P.sound('tap');P.near.fn()}};
 P.time0=0;
