@@ -18,7 +18,15 @@ for(const [look,width,height] of [['painted',844,390],['real',390,844]]){
  const before=await p.evaluate(()=>({hp:Play.save.hp,cost:Play.emberwake.cost(),balance:Play.cutlassBalance}));
  await tap('#copper-action');const cast=await p.evaluate(()=>({mode:Play.emberwake.active?.mode,balance:Play.cutlassBalance,body:actors().some(o=>o.id==='ember-body'),uses:Play.save.stray.uses}));assert(cast.mode==='rush'&&cast.body&&cast.uses===1&&cast.balance<=before.balance-before.cost+1,JSON.stringify(cast));
  await p.evaluate(()=>F(8));await shot('rush');let evade=await p.evaluate(()=>{const P=Play,f=P.foes[0],hp=P.save.hp;P.safe=0;return {hurt:P.hurt(1,'ordinary blade',{from:f}),hp:P.save.hp,before:hp,active:!!P.emberwake.active}});assert(evade.hurt===false&&evade.hp===evade.before&&evade.active);
- await p.evaluate(()=>F(25));const end=await p.evaluate(id=>{const P=Play,m=P.me(),f=P.foes.find(f=>f.id===id);return {m,hp:f?.hp,patches:P.emberwake.patches.length,active:!!P.emberwake.active}},foe);assert(Math.hypot(end.m.x-start.x,end.m.z-start.z)>12&&end.patches>=3&&end.hp<25&&!end.active,JSON.stringify(end));await shot('trail');
+ await p.evaluate(()=>F(25));const end=await p.evaluate(id=>{const P=Play,m=P.me(),f=P.foes.find(f=>f.id===id);return {m,hp:f?.hp,patches:P.emberwake.patches.length,active:!!P.emberwake.active}},foe);assert(Math.hypot(end.m.x-start.x,end.m.z-start.z)>12&&end.patches>=3&&end.hp<25&&!end.active,JSON.stringify(end));
+ if(!process.env.BASELINE){
+  const art=await p.evaluate(()=>{
+   const patches=vista.stage.group.children.filter(g=>g.name==='Emberwake ground fire');
+   return {count:patches.length,geometry:patches.every(g=>g.children.length===2&&g.getObjectByName('Scorched rim')&&g.getObjectByName('Flame tongues and sparks')&&g.children.every(m=>m.geometry.attributes.position.array.every(Number.isFinite)))};
+  });
+  assert(art.count>=3&&art.count<=24&&art.geometry,JSON.stringify(art));
+ }
+ await shot('trail');
  const place=await p.evaluate(()=>findOpen());await p.evaluate(({x,z,h})=>{const P=Play,radius=P.emberwake.cost()>20?18.36:27,selected=[];for(let i=0;i<2;i++){let point;for(let j=0;j<24;j++){const a=h+j*Math.PI/12,d=radius*[.28,.77][i],q={x:x+Math.sin(a)*d,z:z-Math.cos(a)*d};if(P.copperflash.clear({x,z},q)&&selected.every(v=>Math.abs(P.turn(v.a,a))>1.4)){point={...q,a};break}}if(!point)throw Error('no clear separated target');selected.push(point);const f=P.spawn('cutter',point.x,point.z,{hp:28,stay:1});f.state='rest';f.t=9}},place);
  const r=await p.locator('#copper-action').boundingBox(),at={x:r.x+r.width/2,y:r.y+r.height/2},cd=await p.context().newCDPSession(p);
  await cd.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[at]});await p.waitForTimeout(460);await cd.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await p.evaluate(()=>F(22));const storm=await p.evaluate(()=>({mode:Play.emberwake.active?.mode,waves:Play.emberwake.active?.wave,patches:Play.emberwake.patches.length,balance:Play.cutlassBalance}));assert(storm.mode==='hearth'&&storm.waves>=2&&storm.patches>5,JSON.stringify(storm));await shot('hearthstorm');
