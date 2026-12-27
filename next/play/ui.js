@@ -116,7 +116,7 @@ let hudAt=0;
 U.tick=()=>{
  U.drain(P.land()?(P.rule?.drain??(P.rule?.dread?.45:P.cave?.dread?.5:0)):P.sea.slack*.95+P.sea.storm*.05);
  const ship=P.ship,step=P.tale.current?.step;
- let g=P.goal;
+ let g=P.cave?.ownShip?{text:"Explore the hold · exit in the captain’s cabin"}:P.ship?.deck?{text:"Walk the deck · wheel aft, hatch below"}:P.goal;
  // Change the next bearing, never the tale's actual objective.
  if(ship&&!ship.trip&&!P.cave&&g){
   const land=P.land(),target=g.x==null?null:P.footAt(g.x,g.z);

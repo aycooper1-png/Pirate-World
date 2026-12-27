@@ -351,6 +351,11 @@ export function ship(Batch,T,own=false){
   B.part('cylinder',sun,s*2.65,7.58,-8.53,.48,.67,.48);
   B.part('cone',blue,s*2.65,8.24,-8.53,.59,.64,.59)
  }
+ // Port cargo hatch on the main deck; its brass pull matches the real entry.
+ B.part('box','#825437',-1.55,2.075,2.7,1.73,.18,1.65);
+ for(let j=0;j<4;j++)B.part('box','#bc8552',-2.16+j*.40,2.18,2.7,.36,.055,1.51);
+ B.part('box',gold,-1.55,2.30,3.22,.55,.13,.14);
+ B.part('box',blue,-1.55,2.28,2.12,1.60,.10,.12);
  // Steps from the main deck to the helm and a stern safety rail.
  for(let j=0;j<8;j++){
   B.part('box',oak,1.28,2.21+j*.44,-1.25-j*.35,1.45,.24,.43);

@@ -54,10 +54,10 @@
   const b=P.footAt(player.x,player.y);
   if(b){
    if(b!==S.island||S.aboard||!S.gangway){
-    P.helm?.release();S.aboard=false;S.speed=S.heel=0;S.gangway=null;S.island=berth(b)?b:null
+    P.helm?.release();S.deck=null;P.save.ownDeck=null;S.aboard=false;S.speed=S.heel=0;S.gangway=null;S.island=berth(b)?b:null
    }
   }else{
-   if(!S.aboard){S.course=dir;S.speed=S.heel=0;P.helm?.atWheel()}
+   if(!S.aboard){S.aboard=true;S.course=dir;S.speed=S.heel=0;S.restoreDeck?.();P.helm?.atWheel()}
    S.aboard=true;S.x=player.x;S.y=player.y
   }
  };
@@ -65,7 +65,7 @@
   if(S.trip||P.vault)return;
   P.helm?.release();
   const start={...player},end=up?{x:S.x,y:S.y}:g;
-  S.gangway=g;S.speed=0;S.heel=0;P.near=null;stop();
+  S.gangway=g;S.deck=null;P.save.ownDeck=null;S.speed=0;S.heel=0;P.near=null;stop();
   S.trip={start,end,up,t:0,duration:Math.max(1.25,dist(start,end)/38)};
   if(P.on)P.sound('tap')
  }
@@ -82,10 +82,11 @@
   }
  };
  S.prompt=()=>{
-  if(S.trip||P.vault||P.cave||atlas||!vista||P.busy())return;
-  S.sync();
+  if(S.trip||P.vault||atlas||!vista||P.busy())return;
+  if(P.cave){S.deckPrompt?.();return}
+  S.sync();if(S.deckPrompt?.())return;
   const g=S.aboard?shore():S.gangway;
-  if(!g||(!S.aboard&&dist(player,g)>15))return;
+  if(!g||(!S.aboard&&dist(player,g)>15)){if(S.aboard&&P.on&&!(P.near?.d<0))P.near={label:'Leave the wheel',d:0,fn:S.leaveWheel};return}
   if(P.near?.d<0)return;
   const up=!S.aboard;
   P.near={label:up?'Climb aboard':'Drop anchor',d:0,fn:()=>climb(g,up)}

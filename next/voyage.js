@@ -429,7 +429,7 @@ function step(dt,time){
  const length=Math.hypot(x,y),turn=Number(held.has('e'))-Number(held.has('q'));
  hold=Math.max(0,hold-dt);
  if(vista&&turn){yaw+=dt*1.85*turn;hold=.45}
- if(!length&&ship?.aboard){priorInput=null;ship.sail(dt,0,0,time);return}
+ if(!length&&ship?.aboard){priorInput=null;if(!ship.deckWalk?.(dt,0,0,time))ship.sail(dt,0,0,time);return}
  if(!length){Play.stride=Play.effort=0;flatBearing=1;priorInput=null;if(walking){walking=false;save();dirty=true}return}
  if(vista){
   // Reorient on intentional direction changes. A steady thumb keeps
@@ -451,13 +451,13 @@ function step(dt,time){
  if(!vista){x*=flatBearing;y*=flatBearing}
  if(!touched){touched=true;$('tip').hidden=true}
  if(Play.on)[x,y]=Play.steer([x,y]);
- if(ship?.aboard){ship.sail(dt,x,y,time);return}
+ if(ship?.aboard){if(!ship.deckWalk?.(dt,x,y,time))ship.sail(dt,x,y,time);return}
  walking=true;dir=Math.atan2(y,x);dirty=true;
  const foot=ship?Play.land():islandAt(player.x,player.y),pace=Play.on?Play.pace(foot,Math.min(1,Math.hypot(x,y)),dt):1;
  const ox=player.x,oy=player.y;
  if(Play.knockRoofStep?.(x,y,dt/Math.max(1,length))){stride(Math.hypot(player.x-ox,player.y-oy),dt);return}
  if(Play.on&&Play.cave){
-  const u=43*pace/Math.max(1,length),m=Play.me();
+  const u=(Play.cave.ownShip?15:43)*pace/Math.max(1,length),m=Play.me();
   Play.walkBelow(x*u,y*u,dt);stride(Play.far(m.x,m.z),dt);return
  }
  if(!vista||!foot)gait+=dt*14*Math.min(1,length);
@@ -536,13 +536,13 @@ $('operate').onclick=()=>{if(vista?.action)vista.operate()};
 function hud(x,y,land){
  sailControl.hidden=!!land||!Play.ship.aboard||!!Play.ship.trip;
  if(!sailControl.hidden)paintSail();
- $('jump').hidden=!touchGame||!land;
+ $('jump').hidden=!touchGame||!land||!!Play.cave?.ownShip;
  if(!land)jumpTime=0;
  if(land&&sailFast)sail(false);
  const sight=land?.sites.find(s=>Math.hypot(x-land.x-s.x,y-land.y-s.z)<(s.kind==='capital'?290:s.kind==='port'?225:158));
  const belt=!land&&beltAt(y);
  $('location').classList.toggle('still',!!belt);
- const name=land?land.name:belt?belt.name:'Open water',region=belt?'Still waters · Sailing':(!atlas&&vista?.visitor)||(sight?sight.name:regionAt(x,y))+' · '+(land?'On foot':'Sailing');
+ const name=Play.cave?.ownShip?Play.cave.name:Play.ship?.deck?'Your ship':land?land.name:belt?belt.name:'Open water',region=Play.cave?.ownShip?'Your ship · Below deck':Play.ship?.deck?'On deck':belt?'Still waters · Sailing':(!atlas&&vista?.visitor)||(sight?sight.name:regionAt(x,y))+' · '+(land?'On foot':'Sailing');
  if(vista&&!atlas){
   const button=$('operate');
   if(button.hidden===!!vista.action)button.hidden=!vista.action;
