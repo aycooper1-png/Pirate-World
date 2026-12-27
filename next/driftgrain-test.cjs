@@ -101,3 +101,29 @@ assert.equal(t.D.form,null);assert.equal(t.D.wake.length,0);assert.equal(t.D.coo
 t=setup();assert(t.D.cast('divide'));t.D.tick(NaN);assert.equal(t.D.form.distance,0);
 t.D.reset();assert.equal(t.D.cooldown,0);assert.equal(t.D.pace(),1);
 console.log('PASS Driftgrain: dry swept slip and split, center refuge, wind and wet counters, safe gap and return, Balance, timed Meeting, tide-high survey and reset');
+
+const land={name:'Sunspill',weather:'clear'};
+let me={x:0,z:0},owned=true,floor=()=>0,water=()=>false,wall=()=>false;
+const captain={land:()=>land,me:()=>me,put:(x,z)=>{me={x,z}},ground:(x,z)=>floor(z),wade:(x,z)=>water(z),
+ save:{stray:{rank:1},flags:{}},cutlassBalance:100,time:12,helm:{windAt:()=>-Math.PI/2},push:{x:0,z:0},
+ foes:[],airy:new Set(),sound:()=>{},ui:{note:line=>feedback.push(line)},move:(f,x,z)=>{f.x+=x;f.z+=z}};
+const feedback=[];
+const mount=vm.runInNewContext(['driftgrain','driftgrain-voyage'].map(file=>fs.readFileSync('./play/'+file+'.js','utf8')).join('\n')+'\ndriftgrainVoyage',{
+ islandAt:(x,z)=>water(z)?null:land,vista:{strayFit:(x,z)=>!wall(x,z)}
+});
+const bridge=mount(captain,{owned:()=>owned,eligible:()=>true,bearing:()=>0,visible:()=>true});
+assert.equal(bridge.surface({x:0,z:-3}),'dry');
+floor=z=>z< -3.5&&z> -4.5?-1.5:0;
+assert.equal(bridge.surface({x:0,z:-4}),'gap');
+floor=z=>z< -3.5&&z> -4.5?-3:0;
+assert.equal(bridge.surface({x:0,z:-4}),'blocked');
+floor=()=>0;water=z=>z< -7;assert.equal(bridge.surface({x:0,z:-8}),'wet');
+assert(bridge.engine.cast());for(let i=0;i<30;i++)bridge.engine.tick(1/30);
+assert.equal(me.z,-7);assert.equal(captain.cutlassBalance,82);assert.equal(captain.cutlassBalanceUntil,13);
+bridge.engine.reset();me={x:0,z:0};water=()=>false;
+captain.foes=[{x:3.05,z:-8,hp:10,wind:1},{x:0,z:-9,hp:10,wind:1}];
+assert(bridge.engine.cast('divide'));for(let i=0;i<33;i++)bridge.engine.tick(1/30);
+assert.equal(captain.foes[0].wind,0);assert.equal(captain.foes[0].x,5.15);assert.equal(captain.foes[1].wind,1);
+bridge.engine.reset();land.weather='rain';assert(!bridge.engine.cast());assert.match(feedback.at(-1),/Wet sand/);
+land.weather='clear';owned=false;assert(!bridge.engine.cast());assert.equal(captain.cutlassBalance,46);
+console.log('PASS Driftgrain voyage boundary: dry support, low and deep sills, water, shared Balance, live foe deflection contract and ownership gate');
