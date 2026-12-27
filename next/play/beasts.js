@@ -5,8 +5,9 @@ const {sin,cos,PI,max}=Math,tau=PI*2;
 // body: [width,height,length], legs: count, reach; head: size; extra parts by name.
 export const beasts={
  bellreef:{c:['#4864ae','#164155','#ffe553']},
- skipper:{legs:4,h:2.16,body:[.57,.63,1.45],head:.49,snout:.93,tail:3,c:['#ae552b','#173c50','#cda165']},
- rimehorn:{legs:4,h:2.65,body:[1.32,1.48,2.46],head:.91,snout:.52,tail:1,c:['#6885a2','#1a2942','#f4d486']},
+ skipper:{legs:4,h:2.16,body:[.57,.63,1.45],head:.49,snout:.93,tail:3,c:['#b65a27','#253645','#ffe1a6']},
+ rimehorn:{legs:4,h:2.65,body:[1.32,1.48,2.46],head:.91,snout:.52,tail:1,c:['#6b8397','#121f2f','#ffbd66']},
+ pawprint:{c:['#77533a','#5c4438','#ae825c']},
  reedlamp:{c:['#bad795','#264046','#fff7ad']},
  wakeglow:{c:['#70ffdf','#23457e','#fff']},
 
@@ -100,6 +101,7 @@ export const beastMaker=(ActorBatch,glow)=>{
      const A=[s*x,2*r,z],D=[s*(x+2),h+2,z-2];
      skin(B,[A,[s*(x+1),h,z-.5],D],[.69,.45,.13],j%3?copper:'#ffce73');
      B.part('round',light,...D,.32,.44,.32);
+     const gl=new T.Mesh(new T.SphereGeometry(.23,6,5),new T.MeshBasicMaterial({color:0xa8ffeb}));gl.position.set(...D);g.add(gl);
      const W=[s*(4+10*r),.22+1.6*cos(j*.53),z-3.6];
      sub(0,0,0,q=>{q.tri(A,W,[s*x,.6,z+2],j%2?'#2e92a3':'#465d94');
      q.bar('#73cfbf',A,W,.11);q.part('round',light,...W,.19,.21,.22)})
@@ -124,6 +126,9 @@ export const beastMaker=(ActorBatch,glow)=>{
     const z=-9+j*1.3,h=6.2*sin((j+1)*PI/13)+1.2*sin(j*.9),x=side*(3.4*sin((j+1)*PI/13)+2);
     for(let k=0;k<3;k++)B.bar('#9ae3dc',[x,h*.33*k+.12,z-2],[x+.07*side,h*.33*(k+1),z-2.08],.036)
    }
+  }else if(kind==='pawprint'){
+   const m=new T.Mesh(new T.CircleGeometry(.5,9),new T.MeshBasicMaterial({color:new T.Color(a),polygonOffset:true,polygonOffsetFactor:-1}));m.rotation.x=-PI/2;m.position.y=.12;m.scale.set(.57,1,1);g.add(m);
+   for(let j=0;j<3;j++){const q=m.clone();q.geometry=m.geometry.clone();q.scale.set(.20,.28,1);q.position.set((j-1)*.25,.13,-.5+.09*Math.abs(j-1));g.add(q)}
   }else if(kind==='wakeglow'){
    const foam=new T.Mesh(new T.CircleGeometry(1,24),glow(a,.48));
    foam.rotation.x=-PI/2;foam.scale.set(1,.24,1);g.add(foam)
@@ -159,6 +164,7 @@ export const beastMaker=(ActorBatch,glow)=>{
      }
     }
     if(kind==='rimehorn'){
+     for(let i=0;i<8;i++)thorn(B,'#142031',[s*w*.37,y+h*.65,l*.77-i*.33],[s*w*.77,y+h*(1.36-i*.03),l*.75-i*.35],.21);
      const root=[s*.58,Y+.51,Z],arch=[s*1.47,Y+2.16,Z-.84];
      skin(B,[root,[s*1.35,Y+1.15,Z+.22],arch,[s*.93,Y+2.56,Z-1.31],[s*.67,Y+2.34,Z-1.88]],[.38,.32,.24,.14,.02],(i,u)=>i===1?'#7094b9':'#d8fcfa');
      for(let k=0;k<6;k++)thorn(B,'#d0edee',[s*.8,y+.95,1.8-.53*k],[s*1.48,y-.3+.21*sin(k),1.4-.53*k],.36)

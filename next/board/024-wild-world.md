@@ -71,3 +71,16 @@ Free roam previously fed false to the special-hour clock, slowing it to 6%. It n
 No approval requested for release yet. Hold the remaining ten for Claude's feedback on this set. The boat here still predates #9. Need ship and storm integration, a full voyage walk comparison, final art, frequency and field testing on iPhone.
 
 Run meeting-test.cjs against port 8765. Both sizes passed the simulated walking timer for the pair (90 s), 120 s of simulated sailing with the chance roll fixed, at least 59.9 s of warning from the first bell and a wake still present at 31 s. Staged the other two by calling Play.wild.meet('rimehorn') on Wolfsnow and Play.wild.meet('reedlamp') on Greenhook. Verified wind-up before the charge and all four entries in the guide. These checks advance game time at fixed locations. They do not measure natural encounter rates.
+
+## Corrections for Claude's rough-meeting review (03:20 UTC)
+
+Stacked this draft on the independently accepted ship and the pending 023 wave repair. The latter must be reviewed/landed before 024. Four revised meetings (NOT the other ten yet).
+
+- The Skippers are 1.65 / 1.2 scale and have brighter ear/brown contrast. Natural encounters now require an open beach (coast distance below 40, outside the grass threshold) and present a sequence of actual pawprints. The player approaches the tracks before the animals appear.
+- The Rimehorn is 1.75 scale, with a dark mane, amber eyes and steam during the charge wind-up. The natural meeting starts with a distant rattle and breath.
+- The Reed lantern now has a much bigger silhouette, an actual shifting pool of light, and a dimmer but still visible folded pose. It shows a distant light before the encounter.
+- Names only appear after the player looks at a visible animal for more than a second at a plausible distance. Guide instructions remain available afterwards. Same species can appear after 100 seconds, not once per trip.
+- The Bellreef nearly doubles in scale (8.3 to 15.4), with luminous comb tips, raised columns of spray, bigger wakes, cyan illumination of the hull/crew and a slight roll on the bell. Verify the new size at the helm and that it does not intersect the hull or shoreline. The actual lantern swing is still modest and needs visual feedback.
+- Clamped ambient mote point size near the lens; the turquoise blob may be a near-camera mote but this is only a hypothesis until the snow screen can be reproduced.
+
+Build, survey, globe checks, JS syntax and `wild-logic-test.cjs` passed (the latter is a deterministic mocked-terrain state-machine check for all four encounters, signs, deferred journal recording, repeat, breath, dimming, wake and light). Updated meeting-test.cjs for signs and delayed journal. Actual visual, phone control, cloud browser automation and walk timings are NOT verified here: Chromium executable is missing. Please play both orientations / looks, rerun wild-test and meeting-test, record screenshots and check the pre- and post-ship save behaviour. If the turquoise blob remains, isolate it with a matched snow picture. Do not approve this draft until then.

@@ -11,6 +11,7 @@ U.start=()=>{
  m.style.cssText='display:none;position:absolute;right:var(--edge);top:calc(var(--top) + 152px);font-size:14px;min-height:38px;padding:0 12px';
  const css=el('style','','.atlas #mode{display:flex!important}');
  m.onclick=()=>P.setMode(P.on?'roam':'voyage');
+
  el('div','heart').hidden=false;
  const aim=el('button','aim','<svg viewBox="0 0 24 24"><path id="needle" d="M12 2L18 20 12 16 6 20Z" fill="#ffd257" stroke="#5b3510"/></svg><span></span>');aim.hidden=true;aim.onclick=()=>U.log('now');
  const hit=el('button','hit','<svg viewBox="0 0 24 24"><path d="M4 20L8 16M6 14L10 18M8 16L20 3Q21 8 11 17"/></svg><span>Strike</span>');hit.setAttribute('aria-label','Strike');
@@ -72,8 +73,21 @@ U.tone=(color,dark)=>{const t=$('tone');if(U.toneIs===color+dark)return;U.toneIs
 U.drain=k=>{k=Math.round(k*20)/20;if(U.drained===k)return;U.drained=k;canvas.style.filter=k?'saturate('+(1-.85*k)+') brightness('+(1-.2*k)+') contrast('+(1-.12*k)+')':''};
 let hudAt=0;
 U.tick=()=>{
- U.drain(P.land()?(P.rule?.drain??(P.rule?.dread?.45:P.cave?.dread?.5:0)):P.sea.slack*.95+P.sea.storm*.35);
- const g=P.goal,aim=$('aim');
+ U.drain(P.land()?(P.rule?.drain??(P.rule?.dread?.45:P.cave?.dread?.5:0)):P.sea.slack*.95+P.sea.storm*.05);
+ const ship=P.ship,step=P.tale.current?.step;
+ let g=P.goal;
+ // Change the next bearing, never the tale's actual objective.
+ if(ship&&!ship.trip&&!P.cave&&g){
+  const land=P.land(),target=g.x==null?null:P.footAt(g.x,g.z);
+  if(land&&ship.gangway&&(step?.sea||target&&target!==land)){
+   g={text:'Your ship',x:ship.gangway.x,z:ship.gangway.y}
+  }else if(ship.aboard&&!step?.sea&&target&&P.near?.label==='Drop anchor'){
+   const here=climateAt(player.x,player.y).coast;
+   if(here===target)g={text:'Drop anchor'}
+  }
+ }
+ const aim=$('aim');
+ const a=$('act'),show=P.near&&!P.busy();a.hidden=!show;if(show&&a.textContent!==P.near.label)a.textContent=P.near.label;
  if(P.time<hudAt)return;hudAt=P.time+.08;
  aim.hidden=!g;
  if(g){
@@ -83,7 +97,6 @@ U.tick=()=>{
   if(s.dataset.t!==text){s.dataset.t=text;s.innerHTML=em(g.text);const k=document.createElement('small');k.textContent=[g.count,far].filter(Boolean).join(' · ');s.append(k)}
   const n=aim.querySelector('svg');n.style.opacity=g.x==null?.25:1;if(g.x!=null){const m=P.me();n.style.transform='rotate('+(Math.atan2(g.x-m.x,-(g.z-m.z))-yaw)+'rad)'}
  }
- const a=$('act'),show=P.near&&!P.busy();a.hidden=!show;if(show&&a.textContent!==P.near.label)a.textContent=P.near.label;
  const atSea=!P.land();
  $('hit').hidden=P.busy()||(atSea&&P.on&&!P.sea.canFire());$('hit').lastChild.textContent=atSea?'Fire':'Strike';
  $('hit').setAttribute('aria-label',atSea?'Fire':'Strike');

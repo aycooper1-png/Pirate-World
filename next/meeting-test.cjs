@@ -44,6 +44,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
       for(let i=0;i<1810;i++){
        Play.tick(.05,now+=50);
        if(now<389900&&journal().length)throw Error('Too soon');
+       const list=[];for(const part of Play.parts)if(part.combat)part.draw?.(list,now/1000);
+       const paw=list.find(o=>o.kind==='pawprint');
+       if(paw){
+        if(now<389900)throw Error('Tracks arrived before the quiet interval');
+        if(journal().includes(k))throw Error('Discovered before seeing animal');
+        const a=Math.atan2(paw.x-player.x,player.y-paw.z);
+        player.x=paw.x-10*Math.sin(a);player.y=paw.z+10*Math.cos(a);yaw=a;walking=false;
+        for(let f=0;f<60;f++)Play.tick(.05,now+=50);
+        return journal().includes(k)
+       }
        if(journal().includes(k)){walking=false;return true}
        if(i>1800||now>390150)break
       }
@@ -55,7 +65,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   for(const kind of ['skipper','rimehorn','reedlamp','bellreef']){
    assert(await p.evaluate(k=>testMeeting(k),kind),kind);
    const result=await p.evaluate(k=>{
-    for(let i=0;i<13;i++)Play.tick(.05,now+=50);
+    for(let i=0;i<30;i++)Play.tick(.05,now+=50);
     frame(now+=50);$('tip').hidden=true;$('postcard').style.display='none';
     if(!vista)throw Error('WebGL fallback');
     if(k==='rimehorn'&&!Play.foes.some(f=>f.kind===k))throw Error('Missing hunter');
