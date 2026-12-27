@@ -167,12 +167,13 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad}){
  #include <color_fragment>
  vec3 r=focus-cameraPosition,rel=foliage-cameraPosition;
  float d=dot(rel,r)/max(dot(r,r),.001);
- if(d<1.&&length(rel-d*r)<5.5)discard;
+ // What stands between you and the captain gives way. A trunk beside the captain stays as a veil: it stops you, so you must see it.
+ if(d<1.&&length(rel-d*r)<5.5&&(d<.5||foliage.y>focus.y+4.5||fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))>.42))discard;
  // a tree standing between the camera and the pirate steps aside whole
  if(stuff<11.5||stuff>13.5||abs(stuff-12.75)<.05||abs(stuff-13.1)<.04){
   vec2 t2=trunk.xz-cameraPosition.xz;float along=clamp(dot(t2,r.xz)/max(dot(r.xz,r.xz),.01),0.,.92);
   float gap=length(t2-along*r.xz);
-  if(gap<7.+5.*fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2)))*43758.5))discard;
+  if(gap<7.+5.*fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2)))*43758.5)&&(along<.5||foliage.y>focus.y+4.5||fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))>.42))discard;
  }
  float far=length(rel);
  vec3 pig=diffuseColor.rgb;

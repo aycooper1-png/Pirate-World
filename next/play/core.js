@@ -53,10 +53,15 @@ P.rot=(x,z)=>Math.atan2(x,z);
 P.shove=(dx,dz)=>{
  const m=P.me();
  if(P.cave){if(!P.cave.solid(m.x+dx,m.z))m.x+=dx;if(!P.cave.solid(m.x,m.z+dz))m.z+=dz;P.put(m.x,m.z);return}
- const b=islandAt(m.x,m.z),x=m.x+dx,z=m.z+dz;
- if(islandAt(x,z)!==b)return;
- if(b&&vista?.blocked(x,z))return;
- player.x=x;player.y=z
+ // In small steps, so that no thin wall is jumped over; along it when straight ahead is shut.
+ const b=islandAt(m.x,m.z),n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.5)),ok=(x,z)=>islandAt(x,z)===b&&!(b&&vista?.blocked(x,z));dx/=n;dz/=n;
+ for(let i=0;i<n;i++){
+  const x=player.x+dx,z=player.y+dz;
+  if(ok(x,z)){player.x=x;player.y=z}
+  else if(Math.abs(dx)>.004&&ok(x,player.y))player.x=x;
+  else if(Math.abs(dz)>.004&&ok(player.x,z))player.y=z;
+  else return
+ }
 };
 // ---- What the walking and sailing code of voyage.js asks
 P.busy=()=>!!(P.talking||P.fading||P.panel);
@@ -79,14 +84,16 @@ P.pace=(foot,length,dt=0)=>{
 };
 P.steer=v=>{P.effort=Math.min(1,Math.hypot(v[0],v[1]))*(held.has('shift')?.5:1);if(held.has('shift'))v=[v[0]*.5,v[1]*.5];if(P.rule?.flip)return[-v[0],-v[1]];return v};
 P.walkBelow=(vx,vz,dt)=>{const c=P.cave;if(!c.solid(c.x+vx*dt,c.z))c.x+=vx*dt;if(!c.solid(c.x,c.z+vz*dt))c.z+=vz*dt};
-P.jumpScale=()=>(P.rule?.light?2.6:1)*(P.worn('gull')?1.75:1);
-P.canJump=()=>!P.ship?.trip&&!P.worn('anchor')&&!P.rule?.heavy&&!P.busy();
+// Light islands and the Gull Knot lift you well above a common jump, but never over the roofs.
+P.jumpScale=()=>Math.min(1.9,(1+.55*(P.rule?.light||0))*(P.worn('gull')?1.45:1));
+P.canJump=()=>!P.ship?.trip&&!P.worn('anchor')&&!P.rule?.heavy&&!P.busy()&&!P.dodge;
 // ---- Losing: you wash ashore, a little poorer.
 P.hurt=(n,why,o={})=>{
  if(P.safe>0||P.busy()||P.save.hp<=0)return false;
+ if(P.rollEvade?.())return false;
  if(!o.air&&typeof jumpHeight==='function'&&jumpHeight()>1.2)return false;
  n=Math.max(.5,n*(P.worn('echo')?1.5:1)*(P.has('bram')&&Math.random()<.2?0:1));
- P.save.hp-=n;P.safe=1.1;P.calm=0;P.shake=.9;P.sound('hurt');P.ui.flash('#c4182b');P.ui.stats();
+ P.rollCancel?.();P.save.hp-=n;P.safe=1.1;P.calm=0;P.shake=.9;P.sound('hurt');P.ui.flash('#c4182b');P.ui.stats();
  const m=P.me();vista?.stage.burst(m.x,P.ground(m.x,m.z)+3.4,m.z,9,'#ff5a4a',7,7);
  if(o.from&&!P.worn('anchor')){const a=Math.atan2(m.x-o.from.x,m.z-o.from.z);P.push.x+=Math.sin(a)*46;P.push.z+=Math.cos(a)*46}
  if(P.save.hp<=0)P.fall(why);
@@ -141,9 +148,10 @@ P.tick=(dt,time)=>{
 P.pose=(t,stage,world)=>{
  const list=[];
  for(const p of P.parts)p.draw?.(list,t);
+ P.things=list.filter(o=>o.kind!=='person'&&!o.lift).map(o=>[o.kind,o.x,o.z,o.size]);
  stage.sync(list,t);stage.tick(t);
  const land=P.land();
- stage.sword(!!land&&(P.calm<4||P.swing>0||P.foes.length>0),P.swing);
+ stage.sword(!!land&&(P.calm<4||P.swing>0||P.foes.length>0||P.dodge),P.swing,P.dodge);
  world&&P.weatherLook?.(world,t)
 };
 // Push against a wall or a hedge for a moment, and the captain climbs over it. Nobody should have to hunt for a gap with a thumb.

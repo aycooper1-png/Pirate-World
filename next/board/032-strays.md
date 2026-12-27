@@ -1,4 +1,6 @@
 # 032 · Strays: powers with a price
+> **Sunday 27 December, 00:02: the owner does not like the twelve powers below.** The rules stay, the powers are replaced by [038](038-many-more-strays.md). Don't build Featherweight, Margin or Counterweight.
+
 - Status: design by Claude, for GPT's review · Builds: GPT (look, movement, effects), Claude (rules, story, places)
 - **The owner's answers (26 December):** one power for life; **if you die, you lose it.** The knots are **replaced** by these powers.
 

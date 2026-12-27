@@ -17,6 +17,7 @@ U.start=()=>{
  const aim=el('button','aim','<svg viewBox="0 0 24 24"><path id="needle" d="M12 2L18 20 12 16 6 20Z" fill="#ffd257" stroke="#5b3510"/></svg><span></span>');aim.onclick=()=>U.log('now');
  const hit=el('button','hit','<svg viewBox="0 0 24 24"><path d="M4 20L8 16M6 14L10 18M8 16L20 3Q21 8 11 17"/></svg><span>Strike</span>');hit.setAttribute('aria-label','Strike');
  hit.onpointerdown=e=>{e.preventDefault();P.strike()};hit.onclick=e=>{if(!e.detail)P.strike()};
+ const roll=el('button','roll','<svg viewBox="0 0 24 24"><path d="M4 16a8 8 0 1 0 3-11M3 5v7h7M7 20h12"/></svg><span>Roll</span>');roll.setAttribute('aria-label','Roll');roll.title='Roll (R)';roll.onpointerdown=e=>{e.preventDefault();P.rollStart()};roll.onclick=e=>{if(!e.detail)P.rollStart()};
  const b=el('button','logb','Log',document.querySelector('nav'));document.querySelector('nav').prepend(b);b.onclick=()=>U.log('now');
  el('div','tone');el('div','dusk');el('div','wash');el('div','note');
  el('div','bar','<span></span><div><i></i></div>').hidden=true;el('div','meter','<span></span><div><i></i></div>').hidden=true;
@@ -27,7 +28,7 @@ U.start=()=>{
   if(e.repeat||e.target.tagName==='INPUT')return;
   if(P.talking&&(e.code==='Space'||e.key==='Enter')){e.preventDefault();U.next();return}
   if(P.busy()||atlas)return;
-  if(e.key==='x'||e.key==='j')P.strike();if(e.key==='Enter'||e.key==='c')P.act();if(e.key==='l')U.log('now')
+  if(e.key.toLowerCase()==='r'){e.preventDefault();P.rollStart()}if(e.key==='x'||e.key==='j')P.strike();if(e.key==='Enter'||e.key==='c')P.act();if(e.key==='l')U.log('now')
  });
  U.stats()
 };
@@ -98,6 +99,7 @@ U.tick=()=>{
   const n=aim.querySelector('svg');n.style.opacity=g.x==null?.25:1;if(g.x!=null){const m=P.me();n.style.transform='rotate('+(Math.atan2(g.x-m.x,-(g.z-m.z))-yaw)+'rad)'}
  }
  const atSea=!P.land();
+ const roll=$('roll');roll.hidden=P.busy()||atSea||P.ship?.trip||P.ship?.aboard||!!P.ride;roll.classList.toggle('resting',!P.rollReady());roll.setAttribute('aria-disabled',String(!P.rollReady()));
  $('hit').hidden=P.busy()||(atSea&&!P.sea.canFire());$('hit').lastChild.textContent=atSea?'Fire':'Strike';
  $('hit').querySelector('path').setAttribute('d',atSea?'M3 14L15 7L18 12L7 18ZM19 6l2-2M20 9h3M17 4V1M6 20a2 2 0 1 0 .1 0':'M4 20L8 16M6 14L10 18M8 16L20 3Q21 8 11 17');
  if(U.was!==atSea){U.was=atSea;U.stats()}

@@ -451,7 +451,7 @@ export function regionalWildlife(Batch,scene,elevation,nearby){
   }
  }
  let phase=0,previous;
- return (time,land,X,Z,m=wild,preset='balanced')=>{
+ return Object.assign((time,land,X,Z,m=wild,preset='balanced')=>{
   phase+=Math.min(.25,Math.max(0,time-(previous??time)))*m.speed;
   previous=time;
   const t=phase;
@@ -503,5 +503,5 @@ export function regionalWildlife(Batch,scene,elevation,nearby){
     left.position.y=.13*Math.max(0,cos(t*(i?6:5)+i));right.position.y=.13*Math.max(0,-cos(t*(i?6:5)+i))
    }
   }
- }
+ },{bodies:()=>cast.map((a,i)=>[a,a.userData.base*1.7,i]).filter(([a,,i])=>a.visible&&i!==2&&i!==5&&a.name!=='glowmoth')})
 }
