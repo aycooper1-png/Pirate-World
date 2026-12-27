@@ -147,6 +147,17 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   return {group:wrap,person:g}
  }
  function make(o){
+  if(o.kind==='highreachring'){
+   const group=new T.Group();
+   const metal=new T.MeshStandardMaterial({color:o.tint||'#cd985c',metalness:.52,roughness:.5});
+   const ring=new T.Mesh(new T.TorusGeometry(.74,.115,8,24),metal);
+   group.add(ring);
+   for(let i=0;i<3;i++){
+    const a=(i+1)*Math.PI/2,notch=new T.Mesh(new T.BoxGeometry(.21,.37,.18),metal);
+    notch.position.set(Math.cos(a)*.65,Math.sin(a)*.65,0);notch.rotation.z=a-Math.PI/2;group.add(notch);
+   }
+   return {group}
+  }
   if(o.kind?.startsWith('keel-'))return keelArt(o.kind);
   if(o.kind==='cloudbird'||o.kind==='cloudwings')return cloudBird(Batch,o.kind==='cloudwings');
   if(o.kind==='rimebody')return rimeBody();
@@ -347,6 +358,11 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    g.visible=!o.hidden;
    if(a.person){
     const d=a.person.userData;
+    const watching=typeof Play!=='undefined'&&Play.highreach?.giant&&!o.talk&&Play.far(o.x,o.z)<24;
+    if(watching){
+     const captain=Play.me();g.rotation.y=Math.atan2(captain.x-o.x,captain.z-o.z);
+     a.highreachLean??=a.person.rotation.x;a.person.rotation.x=a.highreachLean-.14;
+    }else if(a.highreachLean!==undefined){a.person.rotation.x=a.highreachLean;delete a.highreachLean}
     if(d.move)d.move(u,u*8,move*.48);
     if(d.gesture)d.gesture.value=wind?1.6+wind:o.talk?.7+.5*sin(t*4):.3;
     if(d.blink)d.blink.value=max(0,.95-abs((u%4)-2)*11);

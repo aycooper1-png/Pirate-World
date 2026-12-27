@@ -5,6 +5,7 @@ globalThis.pirateFleetLayout=fleetLayout;
 import {knockseed,KNOCKSEED} from './play/knockseed.js';
 import {knockseedImpact} from './play/knockseed-fx.js';
 import {addCrownbackHybrid,makeCrownback,poseCrownback,hybridMotion,crownbackImpact} from './play/crownback-mesh.js';
+import {highreachCostume} from './play/highreach-pose.js';
 import {copperLight} from './copper-light.js';
 import {bladeContact} from './combat-contact.js';
 import {ATTACKS,weaponAttacks,combatPose,combatBlade,combatBlades,weaponHoldPose,cutlassGuardPose,cutlassReaction} from './combat-pose.js';
@@ -1848,7 +1849,9 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   cam.aspect=(globalThis.pirateViewport?.width||innerWidth)/(globalThis.pirateViewport?.height||innerHeight);cam.fov=cam.aspect<.8?74:60;cam.updateProjectionMatrix()
  }
  resize();addEventListener('resize',resize);
+ const dressHighreach=highreachCostume();
  function render(time,land,yaw,pitch,eyes){
+  dressHighreach();
   const play=typeof Play!=='undefined'&&(Play.on||Play.roam);
   if(play&&Play.cave&&theater.below){if(bearModel)bearModel.group.visible=false;if(bearWas){bearHybrid?.show(false);bearWas=false}if(copperFX){copperFX.restore();copperFX.mesh.visible=false}under(time,yaw,pitch,eyes);speedMeter?.sample(performance.now());return}
   if(resting){for(const o of resting)o.visible=true;resting=null;scene.background=null;lantern.color.set(0xffc681)}
@@ -2046,6 +2049,7 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
     }else{hero.group.position.copy(helmPos);hero.group.quaternion.copy(boat.quaternion);holdWheel()}
    }
   }
+  const high=play&&land&&!sailing&&!trip?Play.highreach:null,giant=!!high?.giant;
   const B=play&&land&&!sailing&&!trip?Play.crownback:null,form=B?.form||0;
   if(bearWas&&(!form||bearHero!==hero.group)){bearHybrid?.show(false);bearWas=false}
   if(form===1&&bearHero!==hero.group){bearHero=hero.group;bearHybrid=addCrownbackHybrid(hero.group,!REAL);bearWas=true}
@@ -2057,8 +2061,8 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   if(form===1)hybridMotion(hero.group,walking&&groundSpeed>25,B.action?B.phase:B.gait,B.action);
   const bird=play&&Play.cloudkeel?.form===2,flight=play&&Play.cloudkeel?.flight;
   const ice=play&&Play.rimeward?.active,rimeGlide=ice?.mode==='glide';
-  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?form===2?max(50,min(100,(B.action==='roar'?76:64)/zoom)):bird?max(41,min(88,53/zoom)):max(12,(form===1?27:rimeGlide?30:play&&Play.ride?30:20.5)/zoom):42/zoom;
-  const dy=land?(form===2?(eyes?17:13):form===1?7:5.5)+lift*(eyes||flight||play&&(Play.ride||Play.knockPerch)?1:.32):9;
+  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?giant?max(39,min(75,51/zoom)):form===2?max(50,min(100,(B.action==='roar'?76:64)/zoom)):bird?max(41,min(88,53/zoom)):max(12,(form===1?27:rimeGlide?30:play&&Play.ride?30:20.5)/zoom):42/zoom;
+  const dy=land?(giant?(eyes?17:12):form===2?(eyes?17:13):form===1?7:5.5)+lift*(eyes||flight||play&&(Play.ride||Play.knockPerch)?1:.32):9;
   wake.visible=(walking||!!(vessel?.deck&&vessel.speed>1))&&(!land||!!wading);
   if(wake.visible){
    wake.material.size=wading?.16:.56;wake.material.opacity=wading?.58:.82;
@@ -2073,7 +2077,9 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   if(play&&land&&!sailing&&!trip&&!Play.dodge&&!form){
    const inAir=airPose(),cut=cutlassLook(y+lift);finishMotion(y+lift,inAir&&!cut)
   }
+  dressHighreach(hero.group,high);
   if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat});
+  if(giant)theater.sword(false);
   if(play&&land&&(Play.cloudkeel?.form===2||Play.rimeward?.active))hero.group.visible=false;
  if(play&&land&&Play.emberwake?.active){hero.group.visible=false;lantern.position.set(x,y+3.5,z);lantern.color.set(0xff8a39);lantern.intensity=160;lantern.distance=26}
   const wildLight=play&&Play.wild?.light();
@@ -2099,7 +2105,8 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
    const cx=x-sin(angle)*dist*cos(pitch),cz=z+cos(angle)*dist*cos(pitch);
    const floor=islandAt(cx,cz);
    cam.position.set(cx,max(y+dy+sin(pitch)*dist,2+(groundAt(floor,cx,cz))),cz);
-   if(form===2)cam.lookAt(x+sin(yaw)*10,y+dy*.70,z-cos(yaw)*10);
+   if(giant)cam.lookAt(x+sin(yaw)*5,y+10,z-cos(yaw)*5);
+   else if(form===2)cam.lookAt(x+sin(yaw)*10,y+dy*.70,z-cos(yaw)*10);
    else if(bird||flight)cam.lookAt(x,y+lift+2.4,z);
    else if(rimeGlide)cam.lookAt(x+sin(yaw)*1.5,y+1.85,z-cos(yaw)*1.5);
    else cam.lookAt(x,y+dy+(land?min(dist*.135,dist*.42-5.1):dist*.173),z)
