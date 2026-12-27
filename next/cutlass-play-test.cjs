@@ -12,14 +12,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  const {captain}=await import('./'+look+'-cast/players.js');
  const rig=captain().group;
  const island={},player={x:0,y:0},profile={hp:5},glow=[],sounds=[];
- let wall=false,deflects=0,rolls=0,paused=false;
+ let wall=false,deflects=0,rolls=0,paused=false,onLand=true,shots=0;
  const context=vm.createContext({window:{pirateCutlassClock:()=>Object.assign(new AttackTimeline(),{attacks:ATTACKS})},
   player,atlas:false,book:{open:false},dir:Math.PI/2,eyes:false,yaw:0,jumpHeight:()=>context.jumpTime,jumpTime:0,
-  islandAt:()=>island,vista:{solid:()=>false,stage:{burst(){},slash(){},bladeEcho(){}}},
+  islandAt:()=>onLand?island:null,vista:{solid:()=>false,stage:{burst(){},slash(){},bladeEcho(){}}},
   Math,Date,setTimeout(){throw Error('Cutlass used wall-clock hit timer')}});
  for(const path of ['play/core.js','play/foes.js','play/cutlass.js'])vm.runInContext(fs.readFileSync(path,'utf8'),context);
  const P=vm.runInContext('Play',context);
  P.on=true;P.parts=[];P.busy=()=>paused;P.sound=s=>sounds.push(s);P.ui={note:s=>glow.push(s),flash(){},stats(){},tick(){}};
+ P.sea={fire:()=>{shots++}};
  P.rollReady=()=>true;P.rollStart=()=>{rolls++;P.cutlassCancel();return true};
  context.vista.cutlassSweep=(i,phase,flags)=>[-.13,-.065,0,.065,.13].map(f=>{
   rig.position.set(player.x,context.jumpTime,player.y);rig.rotation.set(0,P.attackAngle,0);rig.userData.tick(P.time,false,0,0);
@@ -67,6 +68,27 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  assert(P.strike());advance(.05);paused=true;advance(.3);paused=false;
  assert(!P.cutlassPose()&&f.hp===20);
  assert(deflects===1&&sounds.includes('counter')&&glow.includes('Guard broken'));
- console.log(look+': Played all three cutlass contacts on the actual rig and play clock. Wall, tap roll, held guard, parry, break and pause passed.');
+ P.cutlassBalance=100;player.x=player.y=0;f=foe();
+ assert(P.cutlassPress());advance(.06);assert(P.cutlassRelease());
+ assert.equal(P.cutlassPose().index,0);advance(.55);const light=20-f.hp;assert(light>0);
+ P.cutlassBalance=100;player.x=player.y=0;f=foe('duelist',4.6);f.state='prowl';f.attack='guard';
+ assert(P.cutlassPress());assert(!P.cutlassPress());advance(.38);
+ assert.equal(P.cutlassProgress(),1);assert.equal(f.hp,20);assert.equal(P.cutlassBalance,100);
+ assert(P.cutlassRelease());assert(!P.cutlassRelease());assert.equal(P.cutlassPose().index,4);assert.equal(P.cutlassBalance,76);
+ assert.equal(P.pace(),0);
+ advance(.15);assert.equal(f.hp,20);
+ advance(.28);assert(20-f.hp>=2*light&&f.recoil?.fall,'heavy cut should break the front guard and drop the duelist');
+ advance(.55);assert(!P.cutlassPose());assert.equal(impacts.at(-1),4);
+ f=foe();P.cutlassBalance=23;
+ assert(P.cutlassPress());advance(.38);assert(!P.cutlassRelease());assert.equal(P.cutlassBalance,23);assert.equal(f.hp,20);
+ P.cutlassBalance=100;
+ assert(P.cutlassPress());advance(.36);assert(!P.cutlassRelease(true));assert(!P.cutlassPose());
+ assert(P.cutlassPress());advance(.36);assert(P.cutlassGuardDown());assert(!P.cutlassRelease());P.cutlassGuardUp(true);
+ assert(P.cutlassPress());advance(.14);paused=true;advance(.31);paused=false;assert(!P.cutlassRelease());assert.equal(f.hp,20);
+ assert(P.cutlassPress());advance(.14);onLand=false;advance(.02);
+ assert(!P.cutlassRelease());assert.equal(shots,0);P.strike();assert.equal(shots,1);onLand=true;
+ assert(P.cutlassPress());advance(.14);context.jumpTime=1.3;advance(.02);assert(!P.cutlassRelease());
+ assert(P.cutlassPress());advance(.05);assert(P.cutlassRelease());assert.equal(P.cutlassPose().index,3);
+ console.log(look+': Three light contacts, held cut vs front guard, late tap, spending, canceled inputs, parry, roll, air and sea passed on the actual rigs and play clock.');
  }
 })().catch(error=>{console.error(error);process.exitCode=1});

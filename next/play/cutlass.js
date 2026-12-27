@@ -3,7 +3,7 @@
 // Balance and defensive inputs are transient, so older saves load as before.
 {
 const P=Play, clock=window.pirateCutlassClock?.();
-const guardAt=.175, parryFor=.145;
+const guardAt=.175, parryFor=.145, heavyAt=.30;
 const spend=n=>{
  if(P.cutlassBalance<n)return false;
  P.cutlassBalance-=n;
@@ -12,19 +12,24 @@ const spend=n=>{
 };
 // Whoever cuts at somebody behind him plants his feet for it: he never slides backwards along with the run.
 const pace=P.pace;
-P.pace=(...a)=>{const v=pace(...a);return clock?.active&&P.time<P.facing&&Math.abs(P.turn(P.attackAngle,Math.PI/2-dir))>1.4?v*.08:v};
+P.pace=(...a)=>{
+ const v=pace(...a);
+ if(clock?.index===4&&clock.phase<.77)return 0;
+ return clock?.active&&P.time<P.facing&&Math.abs(P.turn(P.attackAngle,Math.PI/2-dir))>1.4?v*.08:v
+};
 P.cutlassBalance=100;
-let guard=null,session=null,freeze=0;
+let guard=null,session=null,charge=null,freeze=0;
 const getLand=()=>P.cave||P.land();
 const allowed=()=>!!(getLand()&&!P.busy()&&!atlas&&!book.open&&!P.vault&&!P.ride&&!P.ship?.trip&&!P.ship?.aboard);
 P.cutlassGuard=()=>guard&&guard.held>=guardAt;
 P.cutlassCancel=()=>{
- if(!clock?.active&&!session&&!guard&&!freeze)return;
- clock?.cancel();session=null;guard=null;freeze=0;
+ if(!clock?.active&&!session&&!guard&&!charge&&!freeze)return;
+ clock?.cancel();session=null;guard=null;charge=null;freeze=0;
  P.swing=0;P.wait=0
 };
 P.cutlassGuardDown=()=>{
  if(!clock||!allowed()||jumpTime||P.dodge||guard||clock.active&&clock.phase<.74)return false;
+ charge=null;
  guard={held:0,land:getLand(),angle:Math.PI/2-dir};
  return true
 };
@@ -55,7 +60,7 @@ P.cutlassBlock=(damage,source,air)=>{
  return true
 };
 if(clock){
- const balanceCosts=[5,6,8,6];
+ const balanceCosts=[5,6,8,6,24];
  function place(rise){
   const m=P.me();
   let best,nearest=15;
@@ -65,24 +70,40 @@ if(clock){
   }
   if(!rise&&best){
    dir=Math.atan2(best.z-m.z,best.x-m.x);
-   if(nearest>4.2&&nearest<12)P.shove(Math.cos(dir)*Math.min(3,nearest-4),Math.sin(dir)*Math.min(3,nearest-4))
+   if(clock.index!==4&&nearest>4.2&&nearest<12)P.shove(Math.cos(dir)*Math.min(3,nearest-4),Math.sin(dir)*Math.min(3,nearest-4))
   }else if(!rise&&eyes)dir=yaw-Math.PI/2;
   P.attackAngle=Math.PI/2-dir;
-  P.facing=P.time+.53;
+  P.facing=P.time+(clock.index===4?clock.attacks[4].seconds:.53);
   session={land:getLand(),air:clock.index===3,rise:!!rise,echo:null};
   P.swing=.001;P.wait=.52;P.sound('swing');
  }
- P.cutlassStrike=rise=>{
+ P.cutlassStrike=(rise,heavy=false)=>{
   if(!allowed()||P.cutlassGuard())return false;
-  if(clock.active)return clock.buffer();
+  if(clock.active)return !heavy&&clock.buffer();
   if(P.wait>0)return false;
   const air=jumpHeight()>1.2;
-  if(!spend(balanceCosts[air?3:0])||!clock.start(air))return false;
-  guard=null;place(rise);
+  const index=air?3:heavy?4:0;
+  if(!spend(balanceCosts[index])||!clock.start(index))return false;
+  charge=null;guard=null;place(rise);
   return true
  };
+ P.cutlassPress=()=>{
+  if(!allowed()||guard||charge)return false;
+  charge={land:getLand(),held:0,lightOnly:clock.active||!!(P.dodge||jumpTime||P.wait>0)};
+  return true
+ };
+ P.cutlassProgress=()=>charge&&!charge.lightOnly?Math.min(1,Math.max(0,(charge.held-.08)/(heavyAt-.08))):0;
+ P.cutlassRelease=(cancel=false)=>{
+  const pending=charge;charge=null;
+  if(!pending||cancel||!allowed()||getLand()!==pending.land)return false;
+  if(pending.held<heavyAt)return P.strike();
+  if(pending.lightOnly||jumpTime||P.dodge)return false;
+  if(P.cutlassBalance<balanceCosts[4]){P.ui.note('Catch your breath for a heavy cut',950);return false}
+  return P.cutlassStrike(false,true)
+ };
  P.cutlassPose=()=>clock.active&&session?{index:clock.index,elapsed:clock.elapsed,air:session.air,rise:session.rise,
-  chainIn:clock.chainIn,chainOut:clock.queued,phase:clock.phase}:null;
+  chainIn:clock.chainIn,chainOut:clock.queued,phase:clock.phase}:P.cutlassProgress()>0?
+  {index:4,elapsed:0,charge:P.cutlassProgress(),phase:0}:null;
  function hit(index,chainIn,chainOut,echo=false){
   const casting=session;if(!casting)return;
   const origin=P.me(),attack=clock.attacks[index],phase=attack.impact;
@@ -97,20 +118,27 @@ if(clock){
    if(session!==casting)return
   }
   if(!echo){
-   if(struck)freeze=index===2?.056:.039;
+   if(struck)freeze=index===4?.074:index===2?.056:.039;
    if(P.worn('echo'))session.echo={index,chainIn,chainOut,time:P.time+.20}
   }
   for(const part of P.parts)if(P.on||part.combat)part.struck?.(origin,P.attackAngle)
  }
  P.cutlassAdvance=dt=>{
   if(!allowed()){P.cutlassCancel();return}
+  if(charge){
+   if(getLand()!==charge.land||(!charge.lightOnly&&(jumpTime||P.dodge)))charge=null;
+   else{
+    charge.held+=dt;
+    if(P.cutlassProgress()>0)P.attackAngle=Math.PI/2-dir
+   }
+  }
   if((session||guard)&&(getLand()!==(session?.land??guard.land)||P.dodge)){P.cutlassCancel();return}
   if(guard&&jumpTime)guard=null;
   if(guard){
    guard.held+=dt;
    if(guard.held>=guardAt)P.facing=P.time+.1
   }
-  if(!clock.active&&!guard)P.cutlassBalance=Math.min(100,P.cutlassBalance+dt*16);
+  if(!clock.active&&!guard&&!charge)P.cutlassBalance=Math.min(100,P.cutlassBalance+dt*16);
   if(freeze>0){freeze=Math.max(0,freeze-dt);return}
   if(session?.echo&&P.time>=session.echo.time){
    const e=session.echo;session.echo=null;hit(e.index,e.chainIn,e.chainOut,true)

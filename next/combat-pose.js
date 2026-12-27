@@ -11,7 +11,8 @@ export const ATTACKS=Object.freeze([
  Object.freeze({clip:'combo',from:0,to:.155,seconds:.34,impact:.52,name:'Rising cross'}),
  Object.freeze({clip:'combo',from:.155,to:.34,seconds:.37,impact:.47,name:'Returning sweep'}),
  Object.freeze({clip:'combo',from:.34,to:.63,seconds:.49,impact:.70,name:'Anchor cut'}),
- Object.freeze({clip:'aircut',from:.15,to:.25,seconds:.40,impact:.49,name:'Skyward cut'})
+ Object.freeze({clip:'aircut',from:.15,to:.25,seconds:.40,impact:.49,name:'Skyward cut'}),
+ Object.freeze({clip:'heavy',from:.25,to:.78,seconds:.66,impact:.32,name:'Mast cut'})
 ]);
 const upper=new Set(['chest','head','upper-','upper+','forearm-','forearm+','hand-','hand+']);
 const opposite=b=>/[+-]$/.test(b)?b.slice(0,-1)+(b.endsWith('+')?'-':'+'):b;
@@ -41,15 +42,16 @@ export function attackPhase(index,elapsed){
 }
 // A caller ticks its existing idle/run pose first. Chain=true preserves full
 // weight at the segment boundary; blend in/out is explicit, not a wall-clock timer.
-export function combatPose(g,index,elapsed,{running=false,air=false,rise=false,chainIn=false,chainOut=false,weight=1}={}){
+export function combatPose(g,index,elapsed,{running=false,air=false,rise=false,chainIn=false,chainOut=false,weight=1,charge=null}={}){
  const a=attackPhase(index,elapsed),B=g?.userData?.bones;
  if(!a||!B||!Number.isFinite(weight)||weight<=0||!Object.hasOwn(moves,a.p.clip))return false;
  const {phase,source,p}=a;
- let blend=clamp(weight)*(chainIn?1:smooth(phase/.17))*(chainOut?1:smooth((1-phase)/.23));
+ const preparing=charge!==null;
+ const blend=clamp(weight)*(preparing?smooth(charge):(chainIn?1:smooth(phase/.17))*(chainOut?1:smooth((1-phase)/.23)));
  if(blend===0)return true;
  const mesh=g.children?.find(o=>o.isSkinnedMesh);
  const before=!running&&!air&&mesh?lowest(g,mesh):null;
- if(!playMove(scratch,p.clip,source,1))return false;
+ if(!playMove(scratch,p.clip,preparing?source*mix(.25,1,charge):source,1))return false;
  for(const k of bones){
   if((running||air)&&!upper.has(k))continue;
   const q=scratch.userData.bones[opposite(k)].quaternion;
