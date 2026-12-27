@@ -32,7 +32,8 @@ S.ride=(s,c)=>{
   const m=P.me();r={d:0,off:0,side:0,up:0,v:18,a:spot(0).a,base:P.ground(m.x,m.z),hang:high>0,got:0,hit:0,h:0,t:0,things:[]};
   const n=s.n||0;for(let i=0;i<n;i++)r.things.push({d:150+(len-290)*(i+.5)/n,off:wave(1,i)*wide*.75,up:s.fly?wave(3,i)*9:0,good:1,i});
   for(let i=0;i<(s.rocks||0);i++)r.things.push({d:110+(len-230)*(i+.15)/s.rocks,off:wave(2.2,i)*wide*.6,up:0,i});
-  P.ride=r;P.ridePitch=pitch;P.facing=P.time+1;jumpTime=0;vista.flow?.(null);P.sound('jump');if(s.shout)P.ui.note(s.shout)
+  // Whoever closes the game in the middle wakes up where it began, and may begin again.
+  r.from={x:player.x,y:player.y};P.ride=r;P.ridePitch=pitch;P.facing=P.time+1;jumpTime=0;vista.flow?.(null);P.sound('jump');if(s.shout)P.ui.note(s.shout)
  };
  const over=()=>{
   P.ride=null;pitch=P.ridePitch??pitch;vista.flow?.(null);const q={x:player.x,y:player.y};vista.landAt(q);if(own(q.x,q.y)){player.x=q.x;player.y=q.y}

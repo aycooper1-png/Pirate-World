@@ -18,7 +18,7 @@ P.load=()=>{
 };
 P.keep=()=>{
  if(!P.on)return;
- if(!P.cave&&!P.falling)P.save.pos=P.ship?.trip?.start??(P.vault?{x:P.vault.u,y:P.vault.v}:{x:player.x,y:player.y});
+ if(!P.cave&&!P.falling)P.save.pos=P.ride?.from??P.ship?.trip?.start??(P.vault?{x:P.vault.u,y:P.vault.v}:{x:player.x,y:player.y});
  try{localStorage.setItem(playKey,JSON.stringify(P.save))}catch{}
 };
 P.setMode=m=>{P.keep();try{localStorage.setItem(modeKey,m)}catch{}location.href=location.pathname};

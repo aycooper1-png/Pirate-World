@@ -1961,6 +1961,7 @@ window.makeVista=function(canvas){
     cam.lookAt(hx+side*cos(yaw)+sin(yaw)*onDeck*17,hy+onDeck*1.5,hz+side*sin(yaw)-cos(yaw)*onDeck*17)
    }
   }
+  if(play&&Play.tilt)cam.rotateZ(Play.tilt);
   if(play&&Play.shake>0){cam.position.x+=(Math.random()-.5)*Play.shake;cam.position.y+=(Math.random()-.5)*Play.shake}
   parting.value+=((play&&Play.ride?1:0)-parting.value)*min(1,Math.abs(time-prev)*.004);
   focus.value.set(x,y+3,z);illustrate();
