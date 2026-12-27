@@ -194,11 +194,7 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad,lighting}){
   vColor.xyz*=vec3(1.)-instanceColor.r*vec3(.68,.82,.73)*(1.-.45*real);
  `);
  if(photo)shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','if(stuff>9.5&&stuff<12.5){vec4 shotTexel=texture2D(map,vMapUv);diffuseColor*=shotTexel;}');
-<<<<<<< HEAD
- shader.fragmentShader=photoLib+'uniform sampler2D washMap; varying float stuff; varying vec3 foliage,own,heart,bend,lay,trunk; uniform float clearing; uniform vec3 guard,focus;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-=======
- shader.fragmentShader=photoLib+'uniform float thinEnabled; uniform sampler2D washMap; varying float stuff; varying vec3 foliage,own,heart,bend,lay,trunk; uniform vec3 guard,focus;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
->>>>>>> origin/gpt/039c-light
+ shader.fragmentShader=photoLib+'uniform float thinEnabled; uniform sampler2D washMap; varying float stuff; varying vec3 foliage,own,heart,bend,lay,trunk; uniform float clearing; uniform vec3 guard,focus;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec3 r=focus-cameraPosition,rel=foliage-cameraPosition;
  float d=dot(rel,r)/max(dot(r,r),.001);
