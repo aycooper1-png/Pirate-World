@@ -147,7 +147,7 @@ P.switchSides=()=>{
   {say:'Not today.',note:'You can come back to this in the log.'}])
 };
 const turn=to=>{
- const s=P.save,from=side();s.past=s.past||{};s.past[from]={arc:s.arc,rank:s.rank||0,bounty:s.bounty||0};s.turned=(s.turned||0)+1;
+ const s=P.save,from=side();s.past=s.past||{};s.past[from]={...(s.past[from]||{}),arc:s.arc,rank:s.rank||0,bounty:s.bounty||0};s.turned=(s.turned||0)+1;
  const was=s.past[to];s.side=to;
  if(to==='pirate'){s.bounty=was?was.bounty+(was.left?0:150):400;s.past.pirate={...(was||{}),left:1};s.heart=Math.max(s.heart||0,Math.min(4,s.honour||0));s.epithet=s.epithet||'“The White Coat”';s.colours=s.colours||'one broken link';s.arc=was?.arc||{ch:3,i:0,flags:{},saved:{...(s.arc?.saved||{})}};P.log('The coat','You left it on the pier, folded. By noon there was a poster: “The White Coat”.')}
  else{s.rank=was?.rank||0;s.honour=Math.max(s.honour||0,Math.min(4,s.heart||0));s.standing=Math.min(s.standing||0,-1);s.arc=was?.arc||{ch:0,i:0,flags:{turned:1},saved:{turned:1}};P.log('The coat','Certain papers were lost. You went and got the coat.')}
