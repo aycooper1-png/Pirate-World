@@ -28,6 +28,7 @@ assert.deepEqual(await p.evaluate(()=>[Play.save.name,Play.save.coins,Play.land(
 // Losing: ashore, 15% poorer, tale kept
 await p.evaluate(()=>{Play.ui.next(true);Play.safe=0;Play.save.hp=1;Play.hurt(3,'Test.',{air:1})});await p.waitForFunction(()=>Play.save.falls===1&&Play.save.hp===5,{timeout:15000});
 assert.deepEqual(await p.evaluate(()=>[Play.save.coins,Play.save.tales.Copperlight.i]),[65,2]);
+await p.waitForFunction(()=>!Play.falling);// nobody falls twice at once
 await p.evaluate(()=>{Play.save.coins=0;Play.safe=0;Play.fading=false;Play.save.hp=1;Play.hurt(3,'Test.',{air:1})});await p.waitForFunction(()=>Play.save.falls===2,{timeout:15000});
 assert.equal(await p.evaluate(()=>Play.save.coins),0,'nobody goes into debt');
 // Knots go on and off freely, never more than the rope allows
