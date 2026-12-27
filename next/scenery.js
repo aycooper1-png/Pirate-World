@@ -2029,7 +2029,7 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   if(form===1)hybridMotion(hero.group,walking&&groundSpeed>25,B.action?B.phase:B.gait,B.action);
   const bird=play&&Play.cloudkeel?.form===2,flight=play&&Play.cloudkeel?.flight;
   const ice=play&&Play.rimeward?.active,rimeGlide=ice?.mode==='glide';
-  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?form===2?max(50,min(100,(B.action==='roar'?76:64)/zoom)):bird?max(26,38/zoom):max(12,(form===1?27:rimeGlide?30:play&&Play.ride?30:20.5)/zoom):42/zoom;
+  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?form===2?max(50,min(100,(B.action==='roar'?76:64)/zoom)):bird?max(41,min(88,53/zoom)):max(12,(form===1?27:rimeGlide?30:play&&Play.ride?30:20.5)/zoom):42/zoom;
   const dy=land?(form===2?(eyes?17:13):form===1?7:5.5)+lift*(eyes||flight||play&&(Play.ride||Play.knockPerch)?1:.32):9;
   wake.visible=(walking||!!(vessel?.deck&&vessel.speed>1))&&(!land||!!wading);
   if(wake.visible){

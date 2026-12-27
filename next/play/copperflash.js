@@ -96,7 +96,7 @@ function strayState(save){
 if(typeof Play!=='undefined'){
  const P=Play,baseHurt=P.hurt,fall=P.fall,pace=P.pace,tick=P.tick,strike=P.strike,shove=P.shove,canJump=P.canJump,
  advance=P.cutlassAdvance,press=P.cutlassPress,guardDown=P.cutlassGuardDown,rollStart=P.rollStart,begin=P.begin,load=P.load;
- const state=()=>P.save.stray,owned=()=>P.on&&state()?.id==='copperflash',bearOwned=()=>P.on&&state()?.id==='crownback',knockOwned=()=>P.on&&state()?.id==='knockseed',emberOwned=()=>P.on&&state()?.id==='emberwake',rimeOwned=()=>P.on&&state()?.id==='rimeward',cloudOwned=()=>P.on&&state()?.id==='cloudkeel',rivetOwned=()=>P.on&&state()?.id==='rivetheart',anyOwned=()=>owned()||bearOwned()||knockOwned()||emberOwned()||rimeOwned()||cloudOwned()||rivetOwned();
+ const state=()=>P.save.stray,owned=()=>P.on&&state()?.id==='copperflash',bearOwned=()=>P.on&&state()?.id==='crownback'&&!!P.crownback,knockOwned=()=>P.on&&state()?.id==='knockseed'&&!!P.knockseed,emberOwned=()=>P.on&&state()?.id==='emberwake'&&!!P.emberwake,rimeOwned=()=>P.on&&state()?.id==='rimeward'&&!!P.rimeward,cloudOwned=()=>P.on&&state()?.id==='cloudkeel'&&!!P.cloudkeel,rivetOwned=()=>P.on&&state()?.id==='rivetheart'&&!!P.rivetheart,anyOwned=()=>owned()||bearOwned()||knockOwned()||emberOwned()||rimeOwned()||cloudOwned()||rivetOwned();
  const eligible=()=>!!P.on&&!P.roam&&!P.cave&&!P.vault&&!P.ride&&!P.dodge&&!P.ship?.trip&&!P.ship?.aboard&&!!islandAt(player.x,player.y)&&!P.busy()&&!atlas&&!book.open&&!jumpHeight();
  const ready=()=>owned()&&eligible();
  let barrelIsland=null,barrels=[],barrelSites=[];
@@ -352,6 +352,10 @@ if(typeof Play!=='undefined'){
    vista.stage.burst(p.x,P.ground(p.x,p.z)+.7,p.z,62,'#d5b08b',23,14,1.2);vista.stage.burst(p.x,P.ground(p.x,p.z)+.3,p.z,27,'#967d63',13,7,1.3);P.ui.note(p.order===5?'Fivefold complete!':'Pressure burst '+p.order,650)},
   strike:(actor,p)=>{const old=actor.hp,amount=state()?.rank>=3?7:5;P.wound(actor,actor.boss?amount*.45:amount,true);if(!actor.boss&&actor.hp>0&&actor.hp<old){const a=Math.atan2(actor.z-p.z,actor.x-p.x);P.move?.(actor,Math.cos(a)*8,Math.sin(a)*8,false);actor.state='rest';actor.t=Math.max(actor.t||0,.85);actor.wind=0;if(actor.k?.man)actor.recoil={at:P.time,side:1,fall:true}}},recoil:launch
  });
+ // A joined trial may accidentally load an engine after this dispatcher. Fail visibly,
+ // keep the saved ownership, and hide an unavailable action instead of dereferencing null.
+ const strayEngines={copperflash:C,crownback:B,knockseed:K,emberwake:E,rimeward:R,cloudkeel:A,rivetheart:V};
+ for(const [id,engine] of Object.entries(strayEngines))if(!engine)console.warn(`[Strays] ${id} engine missing. Load its script before play/copperflash.js; its saved ownership is preserved.`);
  function knockCast(big){
   if(!K||!knockReady())return false;
   if(P.ship?.aboard){if(big){P.ui.note('One seed at a time on a moving hull.',1200);return false}const h=P.sea.nearHull?.();if(!h){if(P.cutlassBalance>=19){P.cutlassBalance-=19;P.cutlassBalanceUntil=P.time+1;P.sound('knockFuse');P.ui.note('The seed hisses out on your own wet deck.',1200)}return false}
@@ -548,7 +552,7 @@ if(typeof Play!=='undefined'){
   if(cloudOwned()&&A?.form&&!eyes){
    const m=P.me(),rot=A.flight?Math.PI+A.flight.a:Math.PI/2-dir;
    l.push({id:'cloudkeel-player',kind:A.form===2?'cloudbird':'cloudwings',x:m.x,z:m.z,rot,lift:A.flight?.h||0,
-    airborne:!!A.flight,size:A.form===2?1.04:.72,roll:A.flight?Math.sin(Math.PI*A.flight.t/A.flight.duration)*.22:0})
+    airborne:!!A.flight,size:A.form===2?2.08:.72,roll:A.flight?Math.sin(Math.PI*A.flight.t/A.flight.duration)*.22:0})
   }
   if(rimeOwned()&&R){
    if(R.active&&!eyes){const m=P.me();l.push({id:'rimeward-body',kind:'rimebody',x:m.x,z:m.z,rot:R.active.a+Math.PI,size:1.15})}
@@ -567,7 +571,7 @@ if(typeof Play!=='undefined'){
   for(const f of P.foes)if(f.copperShock>P.time){const actor=l.find(o=>o.id===f.id);if(actor){actor.roll=Math.sin(t*81)*.12*(f.copperShock-P.time)/.38;actor.hurt=Math.max(actor.hurt||0,.5)}}
   for(let i=0;i<C.beacons.length;i++){const q=C.beacons[i];l.push({id:'cu-live'+i,kind:'mark',x:q.x,z:q.z,size:2.8,tint:'#b9edff',fill:.24})}
  }});
- P.strayStatus=()=>{const s=state();if(!s)return null;
+ P.strayStatus=()=>{const s=state();if(!s)return null;if(s.id&&Object.hasOwn(strayEngines,s.id)&&!strayEngines[s.id])return (kinds[s.id]?.name||s.id)+' · temporarily unavailable; reload after an update. Ownership kept.';
   if(s.id==='rivetheart')return 'Rivetheart · '+(['','Borrowed','Yours — coat lasts longer','Tide-high — Throw the Rivet'][s.rank]||'Borrowed')+' · Tap Hammer Joint; hold Stove Coat. Plates slow you down.';
   if(s.id==='cloudkeel')return 'Cloudkeel · '+(['','Borrowed','Yours — longer lift','Tide-high — Crosswind Fold'][s.rank]||'Borrowed')+' · Tap for forms; hold to fly into a headwind. Defeat scatters it.';
   if(s.id==='rimeward')return 'Rimeward · '+(['','Borrowed','Yours — longer Cold Keel','Tide-high — Last Brake'][s.rank]||'Borrowed')+' · Tap for the Wedge; hold to glide. Heat weakens the ice.';

@@ -37,7 +37,7 @@ if(process.env.SHOTS)mkdirSync(process.env.SHOTS,{recursive:true});
    };
    const choose=async name=>{
     await p.evaluate(()=>{for(let i=0;i<15&&Play.talking&&!$('choices').childElementCount;i++)Play.ui.next(true)});
-    await p.waitForTimeout(340);
+    await p.waitForTimeout(700);
     await tap(p.getByRole('button',{name,exact:true}));await p.evaluate(()=>tickCloud(3));
    };
    const shot=async name=>{if(process.env.SHOTS){
@@ -83,7 +83,7 @@ if(process.env.SHOTS)mkdirSync(process.env.SHOTS,{recursive:true});
    assert(await p.evaluate(()=>Play.cloudkeel.form===1&&cloudActors().some(a=>a.kind==='cloudwings')));
    await shot('hybrid');
    await tap(action);await p.evaluate(()=>tickCloud(3));
-   assert(await p.evaluate(()=>Play.cloudkeel.form===2&&cloudActors().some(a=>a.kind==='cloudbird'&&a.id==='cloudkeel-player')));
+   assert(await p.evaluate(()=>Play.cloudkeel.form===2&&cloudActors().some(a=>a.kind==='cloudbird'&&a.id==='cloudkeel-player'&&a.size===2.08)));
    await shot('albatross');
    const rect=await action.boundingBox();assert(rect);
    const session=await p.context().newCDPSession(p);
