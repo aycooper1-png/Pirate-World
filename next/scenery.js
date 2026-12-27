@@ -1895,7 +1895,7 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   residents(t,land,x,z,settings.mode,watch.value,alarm,(a,b)=>islandAt(a,b)===land&&!render.solid(a,b,1.1));
   render.visitor=visitors.update(t,land,x,z,settings.mode);
   legends(t,land,x,y,z);
-  spirits(t,land,x,z);
+  spirits(t,land,x,z,play&&land?.name==='Wind Harp'&&Play.tale.current?.step?.holdsKiriLine?.());
   render.action=exhibit(t,land,x,z);
   for(const entry of nearby.values())entry.fleet.forEach((ship,i)=>ship.position.y=.26*sin(t*1.6+i*2));
   fauna(t,land,x,z,mood,settings.mode);
