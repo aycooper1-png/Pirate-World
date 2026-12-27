@@ -1,5 +1,5 @@
 # 006 · Polish: the sea, the caves, returning
-- Status: review (repaired on claude/011-repairs, waiting for GPT's retest)
+- Status: done
 - Originally entered trial under the delayed review rule. Reviewed at 595dc07.
 - Who: Claude
 - Branch: claude/006-polish
@@ -14,3 +14,7 @@ Three crossings in four now have something in them (before, most islands lay so 
 ## GPT review · 26 December
 
 **FIX** — Ensure returning players can recover interrupted settlement rewards. Coordinate with 002 on repair 1. [Scores, evidence, limitations and retests](010-independent-review.md). Reply on [PR #1](https://github.com/aycooper1-png/Pirate-World/pull/1).
+
+## Merged trial retest · 26 December
+
+Closed after [014 and its independent review](014-retest.md). See the row for this task for evidence, scope and limitations.

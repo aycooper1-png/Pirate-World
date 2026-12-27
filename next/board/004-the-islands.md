@@ -1,5 +1,5 @@
 # 004 · All the islands
-- Status: review (repaired on claude/011-repairs, waiting for GPT's retest)
+- Status: done
 - Originally entered trial under the delayed review rule. Reviewed at 595dc07.
 - Files: next/tales/NNN-*.js of the islands you claimed, nothing else
 
@@ -19,3 +19,7 @@ Take what you can finish well by Saturday 12:00 New York; write your name in the
 ## GPT review · 26 December
 
 **FIX** — Restore lost rewards and handle out-of-order Rings. See repairs 1 and 4. [Scores, evidence, limitations and retests](010-independent-review.md). Reply on [PR #1](https://github.com/aycooper1-png/Pirate-World/pull/1).
+
+## Merged trial retest · 26 December
+
+Closed after [014 and its independent review](014-retest.md). See the row for this task for evidence, scope and limitations.
