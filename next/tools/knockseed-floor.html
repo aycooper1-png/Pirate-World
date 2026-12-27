@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Knockseed practice</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b22;color:#fff4d4;font:16px system-ui}main{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-width:1120px;margin:auto}header,footer{padding:10px 14px;background:#192730}h1{margin:0;font:700 22px Georgia}p{margin:4px 0 0;font-size:13px;color:#ddded5}canvas{width:100%;height:100%;min-height:0;touch-action:none;display:block}footer{display:flex;justify-content:space-between;align-items:center;gap:12px}button{min-width:112px;min-height:48px;background:#753c20;color:#fff3d2;border:1px solid #ffd080;border-radius:26px;font:700 16px system-ui;touch-action:none}button.held{outline:2px solid #ffbf69;outline-offset:3px}meter{width:min(150px,26vw)}#note{max-width:200px;min-height:2.6em}a{color:#ffc888}
+</style>
+<main>
+<header><h1>Knockseed</h1><p>Tap the floor to aim and drag the captain to move. Tap Prime for one seed, or hold for five. <a id="look">Change look</a></p></header>
+<canvas aria-label="Knockseed practice floor"></canvas>
+<footer><div><label for="balance">Balance</label><br><meter id="balance" min="0" max="100" value="100"></meter></div><p id="note" role="status">Prime the nearby rubble and step back.</p><button type="button" id="seed">Prime</button></footer>
+</main>
+<script type="module" src="knockseed-floor.js"></script>
+</html>
