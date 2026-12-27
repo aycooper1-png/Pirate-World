@@ -12,3 +12,6 @@ This is the first usable Stray integrated onto today's main. It is not a merge o
 2. Test first and third person with a route near walls, a beach, docks, on a ship, inside a cave, mid-roll, modal open, and with held input interrupted. Test ordinary attack, shots, grounded counter, repeated casts and shared Balance.
 3. Save with ownership, kill captain, reload *during* fade, verify recovery clue and only one ordinary loss. Sail to recovery island, reacquire. Check legacy save and free roam. Check actual speed meter and test UI overlap.
 4. Baseline build: no overwriting helm, sword or other current-main files. Run node next/tests/copper-voyage.cjs (12 deterministic cases, real core save/fall, mocked environmental/visual authorities). Previous demo's 120 site cast passes are evidence for the reused pilot engine only, not this integration.
+
+### Reconciled after 041 and 029 approvals
+Updated to main fbdae526. Sea phase, dynamic quality, gangway, rides, moments and both script versions retained. World cache v78, generated bundle and all 12 local checks pass against the new core.
