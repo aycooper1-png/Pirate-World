@@ -24,6 +24,7 @@ const out=await p.evaluate(async({first,last,story})=>{
    let g=s?.bot?.()||(Play.goal?.x!=null?Play.goal:null);
    if(d==='still'||d==='watch'){if(g&&Play.far(g.x,g.z)<9){walking=false}if(d==='watch'&&g){const p=s.beam;Play.put(p.x,p.z);walking=false;yaw=Math.atan2(Play.goal.x-p.x,-(Play.goal.z-p.z));g=null}}
    if(d==='follow'&&g){const q=T.person(T.def.who);const r=T.def.secret?22:9;for(let a=0;a<6.3;a+=.7){const x=q.x+r*Math.cos(a),z=q.z+r*Math.sin(a);if(Play.cave||islandAt(x,z)===T.b){Play.put(x,z);break}}g=null}
+   if(d==='lead'&&g&&T.def.do===d){const w=Play.goal,m=Play.me();if(w?.x!=null){yaw=Math.atan2(w.x-m.x,-(w.z-m.z));dir=yaw-Math.PI/2}const l=Math.hypot(w.x-m.x,w.z-m.z);if(!s.behind()&&l>3)Play.put(m.x+(w.x-m.x)/l*3,m.z+(w.z-m.z)/l*3);g=null}
    if(d==='chase'&&g){Play.put(g.x+1,g.z);g=null}
    if(d==='lure'&&s.beam&&g){const z=s.beam;const a=Play.goal;let q=null;const list=[];s.draw(list);q=list.find(o=>o.id.startsWith('lure')&&Math.hypot(o.x-z.x,o.z-z.z)>(T.def.r||13));if(q){const l=Math.hypot(z.x-q.x,z.z-q.z)||1,k=T.def.herd?-11:10;Play.put(q.x+(z.x-q.x)/l*k,q.z+(z.z-q.z)/l*k)}g=null}
    if(g){const m=Play.me(),dd=Math.hypot(g.x-m.x,g.z-m.z);if(dd>4){const k=dd>150?1-60/dd:Math.min(1,14/dd);Play.put(m.x+(g.x-m.x)*k,m.z+(g.z-m.z)*k)}}

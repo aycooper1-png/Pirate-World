@@ -1,7 +1,7 @@
 // Surfaces, sky and sea of the realistic look. scenery.js uses these instead of its
 // painted shaders when the player picks Look: Realistic in the chart.
 import * as T from 'three';
-import {photoLib,bindPhotos,surfaces,reliefs} from './realism.js';
+import {photoLib,bindPhotos,surfaces,reliefs,clearing} from './realism.js';
 import {matterPrefix} from './matter.js';
 export function realSurfaces({watch,focus,wind,grain,blankRoad,lighting}){
  const matter=lighting?.compiled?matterPrefix:'';
@@ -161,7 +161,7 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad,lighting}){
  const greens=(photo=false)=>shader=>{
  shader.uniforms.thinEnabled=lighting.transmission;
  bindPhotos(shader);shader.uniforms.breeze=wind;shader.uniforms.washMap=grain;
- shader.uniforms.guard=watch;shader.uniforms.focus=focus;
+ shader.uniforms.clearing=clearing;shader.uniforms.guard=watch;shader.uniforms.focus=focus;
  shader.vertexShader='attribute float mat; varying float stuff; varying vec3 foliage,own,heart,lay,trunk; varying vec3 bend; uniform float breeze;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
   #include <begin_vertex>
   vec3 origin=instanceMatrix[3].xyz;
@@ -194,10 +194,11 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad,lighting}){
   vColor.xyz*=vec3(1.)-instanceColor.r*vec3(.68,.82,.73)*(1.-.45*real);
  `);
  if(photo)shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','if(stuff>9.5&&stuff<12.5){vec4 shotTexel=texture2D(map,vMapUv);diffuseColor*=shotTexel;}');
- shader.fragmentShader=photoLib+'uniform float thinEnabled; uniform sampler2D washMap; varying float stuff; varying vec3 foliage,own,heart,bend,lay,trunk; uniform vec3 guard,focus;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader=photoLib+'uniform float thinEnabled; uniform sampler2D washMap; varying float stuff; varying vec3 foliage,own,heart,bend,lay,trunk; uniform float clearing; uniform vec3 guard,focus;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec3 r=focus-cameraPosition,rel=foliage-cameraPosition;
  float d=dot(rel,r)/max(dot(r,r),.001);
+ if(clearing>.02&&foliage.y>focus.y+1.5&&fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))<clearing*(1.-smoothstep(52.,84.,length(foliage.xz-focus.xz))))discard;
  // What stands between you and the captain gives way. A trunk beside the captain stays as a veil: it stops you, so you must see it.
  if(d<1.&&length(rel-d*r)<5.5&&(d<.5||foliage.y>focus.y+4.5||fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))>.42))discard;
  // a tree standing between the camera and the pirate steps aside whole
@@ -391,18 +392,30 @@ void main(){
  col+=gloom*mix(vec3(.34,.72,.68),vec3(1.,.28,.07),ember)*(eclipse+.32*exp(-22.*abs(moon-.085)))*(1.-.74*cover);
  gl_FragColor=vec4(col,1.);
 }`;
-export const realSea=horizon=>horizon+photoLib+`
+// The water is counted from a buoy (see waterVertex). home is where the buoy lies in the world: every pattern adds its own whole-turn rest
+// of it, so when the buoy moves up, no wave jumps. way: for sines. lay: for repeating pictures.
+export const seaCount=`
+uniform vec2 home;
+float way(vec2 q,vec2 k){return dot(q,k)+mod(dot(home,k),6.28318530718);}
+vec2 lay(vec2 q,vec2 k){return q*k+fract(home*k);}
+vec2 lay(vec2 q,mat2 m,float k){return m*q*k+fract(m*home*k);}
+`;
+export const realSea=horizon=>horizon+photoLib+seaCount+`
 uniform sampler2D grain;
 varying vec3 world;
+varying vec3 rel;
 vec3 lin(vec3 c){return pow(max(c,0.),vec3(2.2));}
 void main(){
  vec2 p=world.xz;
- vec3 view=normalize(world-cameraPosition);
- float dist=length(world-cameraPosition);
+ vec3 view=normalize(rel);
+ float dist=length(rel);
  // Three sizes of the same measured wave field, crossing at angles.
- vec2 a=p/210.+t*vec2(.0052,.0031),b=mat2(.86,.5,-.5,.86)*p/67.-t*vec2(.0091,-.0062),c=mat2(.64,-.77,.77,.64)*p/19.+t*vec2(.021,.017);
+ // They run with the wind, each size at the speed water of that size has, and never quite the same way.
+ mat2 turnB=mat2(.86,.5,-.5,.86),turnC=mat2(.64,-.77,.77,.64);
+ vec2 pa=p-vec2(.8,.6)*5.2*t,pb=p-vec2(.95,.31)*3.4*t;
+ vec2 a=lay(pa,vec2(1./210.)),b=lay(pb,turnB,1./67.),c=lay(p-vec2(.55,.83)*2.1*t,turnC,1./19.),b2=lay(p-vec2(.62,.79)*2.9*t,turnC,1./88.)+.37;
  float near=1.-smoothstep(30.,260.,dist),mid=1.-smoothstep(200.,1500.,dist);
- vec2 slope=bump(a,8.)*.17+bump(b,8.)*.15*mid+bump(c,8.)*.085*near;
+ vec2 slope=bump(a,8.)*.17+(bump(b,8.)*.6+bump(b2,8.)*.6)*.15*mid+bump(c,8.)*.085*near;
  slope*=(.62+.55*storm)*(1.-.55*smoothstep(500.,3500.,dist));
  vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
  float facing=max(0.,dot(n,-view));
@@ -425,8 +438,8 @@ void main(){
  vec3 beam=mix(mix(vec3(1.,.93,.78),vec3(1.,.55,.22),dusk),vec3(.42,.55,.75)*.35,night);
  col+=beam*(5.5*pow(glint,520.)+.55*pow(glint,60.)*(.5+.6*dusk))*(1.-.85*storm)*(1.-.7*gloom);
  // Whitecaps only where waves pile up.
- float cap=texture(surfaces,vec3(b*1.3,8.)).r*.55+texture(surfaces,vec3(a*1.7,8.)).r*.45;
- float lace=texture2D(grain,p*.055+slope*.3).a*.6+texture2D(grain,p*.17).g*.4;
+ float cap=texture(surfaces,vec3(lay(pb,turnB,1.3/67.),8.)).r*.55+texture(surfaces,vec3(lay(pa,vec2(1.7/210.)),8.)).r*.45;
+ float lace=texture2D(grain,lay(p,vec2(.055))+slope*.3).a*.6+texture2D(grain,lay(p,vec2(.17))).g*.4;
  float foam=smoothstep(.69-.13*storm,.80-.1*storm,cap)*smoothstep(.42,.62,lace)*(1.-smoothstep(250.,900.,dist));
  col=mix(col,vec3(.62,.67,.69)*(day+.05),foam*.8);
  col*=.96;col=clamp((col*(2.51*col+.03))/(col*(2.43*col+.59)+.14),0.,1.);

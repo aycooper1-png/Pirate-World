@@ -12,15 +12,15 @@ import {travelers} from './visitors.js';
 import {growPainted} from './orchard.js';
 import {painted,uvFor} from './botany.js';
 import {paintFrame,cloudStrip} from './illustration.js';
-import {REAL,photoFrame,material,surfaces,reliefs,cost} from './realism.js';
-import {realSurfaces,realSky,realSea} from './realism-world.js';
+import {REAL,photoFrame,material,surfaces,reliefs,cost,clearing as parting} from './realism.js';
+import {realSurfaces,realSky,realSea,seaCount} from './realism-world.js';
 import {specimen} from './wild-plants.js';
 import {photoTree,photoCrown,photoGrass,foliage} from './photo-trees.js';
 import {pageant} from './pageant.js';
 import {bestiary,legend} from './bestiary.js';
 import {peopleName,resident} from './waterfront.js';
 import {berth,streetLife,population} from './waterfront.js';
-import {solidWorld} from './solids.js';
+import {solidWorld,readGrove} from './solids.js';
 import {realm,routeNames,wild} from './realms.js';
 import {encounters} from './encounters.js';
 import {regionalWildlife,skySpecies} from './fauna.js';
@@ -657,7 +657,7 @@ const leaves=solid.clone();
 leaves.onBeforeCompile=shader=>{
  shader.uniforms.thinEnabled=lighting.transmission;
  shader.uniforms.breeze=wind;shader.uniforms.washMap=grain;
- shader.uniforms.guard=watch;shader.uniforms.focus=focus;
+ shader.uniforms.clearing=parting;shader.uniforms.guard=watch;shader.uniforms.focus=focus;
  shader.vertexShader='varying vec3 foliage; uniform float breeze;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
   #include <begin_vertex>
   vec3 origin=instanceMatrix[3].xyz;
@@ -677,10 +677,11 @@ leaves.onBeforeCompile=shader=>{
   vColor.xyz=mix(vColor.xyz,vec3(.9,.29,.47),instanceColor.b*.29*canopy);
   vColor.xyz*=vec3(1.)-instanceColor.r*vec3(.68,.82,.73);
  `);
- shader.fragmentShader='uniform float thinEnabled; uniform sampler2D washMap; varying vec3 foliage; uniform vec3 guard,focus;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader='uniform float thinEnabled; uniform sampler2D washMap; varying vec3 foliage; uniform float clearing; uniform vec3 guard,focus;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec3 r=focus-cameraPosition,rel=foliage-cameraPosition;
  float d=dot(rel,r)/max(dot(r,r),.001);
+ if(clearing>.02&&foliage.y>focus.y+1.5&&fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))<clearing*(1.-smoothstep(52.,84.,length(foliage.xz-focus.xz))))discard;
  // What stands between you and the captain gives way. A trunk beside the captain stays as a veil: it stops you, so you must see it.
  if(d<1.&&length(rel-d*r)<5.5&&(d<.5||foliage.y>focus.y+4.5||fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))>.42))discard;
  vec2 stroke=foliage.xy+vec2(.71,.31)*foliage.z;
@@ -1173,7 +1174,7 @@ function districtCache(scene,settings){
 }
 const vertexShader=`
 varying vec3 world;
-void main(){vec4 pos=modelMatrix*vec4(position,1.);world=pos.xyz;gl_Position=projectionMatrix*viewMatrix*pos;}`;
+void main(){world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 // One moving cast, reused as the player crosses climates.
 function wildlife(scene){
  const ray=new T.Group(),wings=[],back=new ActorBatch();
@@ -1415,32 +1416,47 @@ void main(){
 }`;
 const realLook=REAL?{sky:realSky(horizon),sea:realSea(horizon)}:null;
 // Denser geometry under the hull, long cells out at the horizon.
+// The long swell, for the sea and for every hull on it: how it runs (x, z), how fast, how high. All with the wind, as deep water does.
+const SWELL=[[.0560,.0419,1.02,.24],[.0905,.0389,1.22,.15],[.0813,.1093,1.44,.085]];
+const swellAt=(x,z,t)=>SWELL.reduce((h,[u,w,s,a])=>h+a*sin(u*x+w*z-s*t),0);
 const waterVertex=`
 attribute vec2 breaker;
 varying float surfLip;
 uniform float t,storm;
-varying vec3 world;
+uniform vec2 base;uniform vec3 lens,phase;
+varying vec3 world,rel;
+// The islands lie hundreds of thousands of units from the middle of the world. A phone rounds such numbers off, and the sea
+// twitches. So everything here is counted from the captain: rel from the eye, world from a buoy that moves only rarely.
 void main(){
  vec3 p=position;
  p.xy*=135.+4165.*pow(abs(p.xy),vec2(2.));
- world=(modelMatrix*vec4(p,1.)).xyz;
- float waves=sin(dot(world.xz,vec2(.086,.044))+t*1.45)+.57*cos(dot(world.xz,vec2(.14,-.094))-t*1.93);
+ vec2 q=vec2(p.x,-p.y);
+ float waves=dot(vec3(${SWELL.map(w=>`sin(dot(q,vec2(${w[0].toFixed(5)},${w[1].toFixed(5)}))+phase.${'xyz'[SWELL.indexOf(w)]})`).join(',')}),vec3(${SWELL.map(w=>w[3].toFixed(3)).join(',')}));
  surfLip=breaker.y;
- world.y=breaker.x+waves*(.26+.23*storm)*(1.-smoothstep(140.,490.,length(p.xy)));
- gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+ float h=breaker.x+waves*(1.+.9*storm)*(1.-smoothstep(38.,125.,length(q)));
+ world=vec3(q.x+base.x,h,q.y+base.y);rel=vec3(q.x,h,q.y)-lens;
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(p.xy,h,1.);
 }`;
-const oceanShader=horizon+`
+const oceanShader=horizon+seaCount+`
+// The same patches as brush, but the patch keeps its number when the buoy moves.
+float seaBrush(vec2 q,float k){
+ vec2 rest=home*k,whole=floor(rest),p=q*k+fract(rest),u=fract(p),i=floor(p)+whole;u=u*u*(3.-2.*u);
+ return mix(mix(hash21(i),hash21(i+vec2(1.,0.)),u.x),mix(hash21(i+vec2(0.,1.)),hash21(i+1.),u.x),u.y);
+}
+varying vec3 rel;
 uniform sampler2D grain;
 varying vec3 world;
 void main(){
  vec2 p=world.xz;
- float dist=length(world-cameraPosition);
- vec3 view=normalize(world-cameraPosition);
+ float dist=length(rel);
+ vec3 view=normalize(rel);
  float rim=pow(max(0.,1.+view.y),4.);
  float glare=max(0.,dot(view,reflect(mix(solar,luna,night),vec3(0.,1.,0.))));
- float swell=sin(.048*p.y+.013*p.x-t*.55)+cos(.08*p.x+.067*p.y+t*.61);
- float v=sin(p.x*.27+sin(p.y*.37+t)*2.+t)+sin(p.y*1.6+.35*p.x+t*1.3)+sin(p.y*.72+p.x*.31-t);
- float band=brush(p*.016+vec2(.028,.053)*t);
+ // Every wave runs with the wind, the long ones faster than the short ones, and they bend round each other instead of boiling on the spot.
+ float swell=sin(way(p,vec2(.056,.042))-t*1.02)+cos(way(p,vec2(.034,.071))-t*1.1);
+ vec2 bent=p+vec2(1.9,-2.3)*sin(way(p,vec2(-.061,.083))-t*.42)+vec2(-1.2,1.5)*sin(way(p,vec2(.13,-.05))+t*.31);
+ float v=sin(way(bent,vec2(.24,.13))-t*1.5)+sin(way(bent,vec2(.31,.55))-t*2.1+.7*swell)+sin(way(bent,vec2(.93,.42))-t*2.7);
+ float band=seaBrush(p-vec2(2.125,1.5625)*t,.016);
  vec3 col=mix(vec3(.01,.36,.67),vec3(.02,.85,.83),.17+band*.67+v*.021+.067*swell);
  col=mix(col,vec3(.18,.48,.73),rim*.59);
  col=mix(col,vec3(.38,.28,.54)+.04*v,dusk*.8);
@@ -1458,15 +1474,15 @@ void main(){
  col+=reflection*stripe*(.1+.86*chop)*(.41+.54*dusk+.18*night)*(1.-.8*storm)*(1.-.7*gloom);
  col+=vec3(.11,.25,.24)*clamp(world.y,0.,1.)*(.9-.68*night);
 
- float crest=sin(.28*p.y+.064*p.x+1.25*swell+t*.89);
+ float crest=sin(way(bent,vec2(.17,.23))+1.25*swell-t*1.4);
  float streak=smoothstep(.978,.998,crest)*smoothstep(.43,.76,band+.18*swell);
  float glitter=smoothstep(2.47-pow(glare,12.)*.95,2.87,v);
  col+=vec3(.78,.99,1.)*(glitter+.38*streak)*(.94-.28*night-.32*storm)*(1.-smoothstep(80.,360.,dist));
- vec2 shoal=vec2(p.x+.31*sin(p.y*.37+t),p.y+.37*cos(.5*p.x-t))*.36;
+ vec2 shoal=vec2(way(p,vec2(.36,0.)),way(p,vec2(0.,.36)))+.36*vec2(.31*sin(way(p,vec2(0.,.37))+t),.37*cos(way(p,vec2(.5,0.))-t));
  float lattice=sin(shoal.x+cos(shoal.y+t*.43))+sin(shoal.y+sin(shoal.x-.31*t));
  float caustic=(1.-smoothstep(.0,.095,abs(lattice)))*smoothstep(.41,.76,band)*(1.-smoothstep(24.,88.,dist));
  col+=vec3(.34,.68,.73)*caustic*.51*(1.-night);
- vec2 waveUV=p*vec2(.008,.017)+vec2(.006,-.013)*t;
+ vec2 waveUV=lay(p,vec2(.008,.017))-vec2(.013,.02)*t;
  vec4 curls=texture2D(grain,waveUV+.013*swell);
  float ribbons=dot(curls,vec4(.54,.29,.13,.04));
  float ice=1.-smoothstep(.003,.021,abs(ribbons-.64));
@@ -1548,9 +1564,9 @@ window.makeVista=function(canvas){
  };
  const sky=new T.Mesh(new T.SphereGeometry(5260,42,24),new T.ShaderMaterial({side:T.BackSide,vertexShader,fragmentShader:REAL?realLook.sky:skyShader,uniforms:atmosphere,depthWrite:false}));
  const surf=`
- float froth=texture2D(grain,world.xz*.017+t*.017).r+.5*texture2D(grain,world.xz*.072).b;
- float veins=sin(world.x*.4+world.z*.14+6.*froth)+.4*sin(world.x*1.3);
- float wash=texture2D(grain,vec2(world.x*.038+world.z*.012,world.y*.02+t*.18)).r;
+ float froth=texture2D(grain,lay(world.xz,vec2(.017))+t*.017).r+.5*texture2D(grain,lay(world.xz,vec2(.072))).b;
+ float veins=sin(way(world.xz,vec2(.4,.14))+6.*froth)+.4*sin(way(world.xz,vec2(1.3,0.)));
+ float wash=texture2D(grain,vec2(dot(world.xz,vec2(.038,.012))+fract(dot(home,vec2(.038,.012))),world.y*.02+t*.18)).r;
  float flow=smoothstep(.68,.9,wash*.6+froth*.52+.08*veins);
  vec3 face=mix(vec3(.02,.16,.28),vec3(.10,.81,.69),smoothstep(.16,.94,surfLip+.065*veins));
  face+=vec3(.16,.24,.19)*flow+vec3(.12,.18,.13)*smoothstep(.5,.84,surfLip);
@@ -1568,7 +1584,8 @@ window.makeVista=function(canvas){
  const facePass='if(surfLip>.045){vec3 ordinary=col;col=vec3(.018,.17,.31);'+surf+'col=mix(ordinary,col,smoothstep(.045,.32,surfLip)*smoothstep(.4,4.,world.y));}';
  const marker='gl_FragColor=vec4(col,1.);';
  const stormSea='varying float surfLip;\n'+(REAL?realLook.sea:oceanShader).replace(marker,facePass+marker);
- const sea=new T.Mesh(new T.PlaneGeometry(2,2,96,96),new T.ShaderMaterial({vertexShader:waterVertex,fragmentShader:stormSea,uniforms:atmosphere}));
+ const buoy=new T.Vector2(1e9,0);
+ const sea=new T.Mesh(new T.PlaneGeometry(2,2,96,96),new T.ShaderMaterial({vertexShader:waterVertex,fragmentShader:stormSea,uniforms:Object.assign(atmosphere,{home:{value:buoy},base:{value:new T.Vector2()},lens:{value:new T.Vector3()},phase:{value:new T.Vector3()}})}));
  // Sample the same function as the hull at the projected vertex positions.
  const mesh=sea.geometry,grid=mesh.attributes.position,breakers=new T.BufferAttribute(new Float32Array(grid.count*2),2);
  mesh.setAttribute('breaker',breakers);
@@ -1593,7 +1610,7 @@ window.makeVista=function(canvas){
   for(let j=0;j<=5;j++)boards.part('box','#754324',side*1.85,.82,j/5-.5,.14,1.95,.01);
   boards.part('box','#ffc957',side*1.85,1.78,0,.14,.15,1)
  }
- const plank=boards.finish(),helmPos=new T.Vector3(),pier=new T.Vector3(),deck=new T.Vector3(),axis=new T.Vector3(0,0,1);
+ const plank=boards.finish(),helmPos=new T.Vector3(),pier=new T.Vector3(),deck=new T.Vector3(),plankWay=new T.Vector3(),plankSide=new T.Vector3(),plankUp=new T.Vector3(),plankTurn=new T.Matrix4(),ride0={y:0,pitch:0,roll:0};
  scene.add(plank);plank.visible=false;
  // Sailcloth and planks for the ship.
  if(REAL)boat.traverse(o=>{if(o.isMesh&&o.geometry.attributes.mat){o.material=solid.clone();o.material.onBeforeCompile=real.built(true);o.material.customProgramCacheKey=()=>'real-boat'}});
@@ -1734,13 +1751,47 @@ window.makeVista=function(canvas){
  };
  render.cutlassReaches=(m,foe,edges)=>bladeContact(m,foe,edges,
   (x,z)=>Play.cave?Play.cave.solid(x,z):render.solid(x,z,.23),Play.ground,Play.airy?.has(foe.kind));
+ render.plankUp=()=>{const u=new T.Vector3(0,1,0).applyQuaternion(plank.quaternion),r=new T.Vector3(1,0,0).applyQuaternion(plank.quaternion);return {y:u.y,tilt:r.y}};
+ render.sharpness=()=>[ratio,sharp];
+ render.deckHeight=()=>hero.group.position.y;
+ render.moor=(x,z)=>buoy.set(x,z);// for the test: the same water, counted from somewhere else
+ // A sheet of moving water laid over the land: rows of [number, x, z, heading, half width, how full].
+ const flowRows=40,flowCols=9,flowGeo=new T.BufferGeometry(),flowAt=new Map(),flowPos=new Float32Array(flowRows*flowCols*3),flowCol=new Float32Array(flowRows*flowCols*3);
+ {const ix=[];for(let i=0;i<flowRows-1;i++)for(let j=0;j<flowCols-1;j++){const a=i*flowCols+j;ix.push(a,a+1,a+flowCols,a+1,a+flowCols+1,a+flowCols)}flowGeo.setIndex(ix);flowGeo.setAttribute('position',new T.BufferAttribute(flowPos,3));flowGeo.setAttribute('color',new T.BufferAttribute(flowCol,3))}
+ const flowMesh=new T.Mesh(flowGeo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.9,emissive:0x0b3340,emissiveIntensity:.45}));flowMesh.frustumCulled=false;flowMesh.visible=false;scene.add(flowMesh);
+ const flowDeep=new T.Color(),flowFoam=new T.Color('#f4feff'),flowMix=new T.Color();
+ render.flow=(rows,t,color='#4fc3dc')=>{
+  flowMesh.visible=!!rows&&rows.length>1;if(!rows){flowAt.clear();return}
+  flowDeep.set(color).multiplyScalar(.62);const n=min(rows.length,flowRows);
+  for(let i=0;i<n;i++){const [k,x,z,a,w,full]=rows[i],key=k%97;let h=flowAt.get(key);
+   if(!h||h.k!==k){h={k,y:[]};for(let j=0;j<flowCols;j++){const o=(j/(flowCols-1)*2-1)*24,X=x+cos(a)*o,Z=z-sin(a)*o;h.y.push(groundAt(islandAt(X,Z),X,Z))}
+    // Water lies level from bank to bank as far as the slope lets it.
+    const top=max(...h.y);h.y=h.y.map(y=>max(y,top-3.5));flowAt.set(key,h)}
+   for(let j=0;j<flowCols;j++){const e=j/(flowCols-1)*2-1,q=(i*flowCols+j)*3,side=abs(e);
+    flowPos[q]=x+cos(a)*w*e;flowPos[q+2]=z-sin(a)*w*e;
+    flowPos[q+1]=h.y[j]+(1.5+.5*sin(k*.9-t*7+j)+.35*sin(j*2.3+t*3))*min(1,full*1.6)-(side>.99?1.6:0);
+    const f=max(smooth((side-.7)/.25)*.9,smooth((sin(k*1.7-t*9+j*1.9+sin(j*5+k*.3))-.72)/.2)*.7,(1-full)*.8);
+    flowMix.copy(flowDeep).lerp(flowFoam,f);flowCol[q]=flowMix.r;flowCol[q+1]=flowMix.g;flowCol[q+2]=flowMix.b}}
+  flowGeo.setDrawRange(0,(n-1)*(flowCols-1)*6);flowGeo.attributes.position.needsUpdate=flowGeo.attributes.color.needsUpdate=true;flowGeo.computeVertexNormals()
+ };
+ render.flowTop=k=>{const i=Math.floor(k),j=Math.ceil(k),a=flowAt.get(i%97),b=flowAt.get(j%97);return a?.k===i&&b?.k===j?1.5+a.y[4]+(b.y[4]-a.y[4])*(k%1):null};
+ // What stands in the way far ahead, before it is drawn: trunks of a square of 144, and the great rocks. [x, z, radius] in the island's own places.
+ const forests=new Map();
+ render.trunks=(b,x,z)=>{
+  const i=Math.floor((x-b.x)/144),j=Math.floor((z-b.y)/144),k=b.id+':'+i+':'+j;
+  if(!forests.has(k)){const m=grove(b,i,j,0);forests.set(k,m?readGrove(m):[]);m?.dispose?.();if(forests.size>240)forests.delete(forests.keys().next().value)}
+  return forests.get(k)
+ };
+ render.rocks=b=>nearby.get(b)?.parts.get('p')?.userData.blocks||[];
  render.facing=()=>new T.Vector3(0,0,1).applyQuaternion(hero.group.quaternion);
  render.stage=theater;render.folk=population;
+ let sharp=1,steady=0,fell=0,tries=0;
  let lastAngle=PI,ratio=1,prev=0,frameCount=0,interval=0;
  function resize(){
   const lite=settings.mode==='lite',ultra=settings.mode==='ultra';
   const budget=lite?820000:ultra?4000000:1850000;
   ratio=Math.min(ultra?max(1.35,devicePixelRatio||1):devicePixelRatio||1,lite?.87:ultra?2.35:1.55,sqrt(budget/(innerWidth*innerHeight)));
+  sharp=ratio;steady=tries=0;
   renderer.setPixelRatio(ratio);renderer.setSize(globalThis.pirateViewport?.width||innerWidth,globalThis.pirateViewport?.height||innerHeight,false);
   cam.aspect=(globalThis.pirateViewport?.width||innerWidth)/(globalThis.pirateViewport?.height||innerHeight);cam.fov=cam.aspect<.8?74:60;cam.updateProjectionMatrix()
  }
@@ -1866,16 +1917,26 @@ window.makeVista=function(canvas){
   const lift=land&&typeof jumpHeight==='function'?jumpHeight():0;
   hero.group.position.set(x,y+lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.set(0,lastAngle,0);
   for(let j=0;j<2;j++){const f=walking?sin(gait+j*PI):0;hero.legs[j].rotation.x=f*.69+lift*(j?.15:-.2);hero.arms[j].rotation.x=-f*.52-lift*.26}
-  const heave=sin(x*.086+z*.044+t*1.45)+.57*cos(x*.14-z*.094-t*1.93);
-  boat.position.set(x,.16+heave*(.26+.23*wet),z);boat.rotation.set(.03*sin(t),lastAngle,.055*sin(1.5*t),'YXZ');
+  const vessel0=typeof Play!=='undefined'?Play.ship:null;
+  // A hull takes the swell slowly, and the faster she runs the less of it: otherwise she'd shake, and the eye with her.
+  const since=min(.1,Math.abs(time-prev)/1000),calmer=1/(1+(vessel0?.speed||0)/70),ease=1-Math.exp(-since*2.6);
+  const along0=[cos(vessel0?.course||0),sin(vessel0?.course||0)],bowAt=swellAt(x+along0[0]*16,z+along0[1]*16,t),sternAt=swellAt(x-along0[0]*16,z-along0[1]*16,t),leftAt=swellAt(x+along0[1]*6,z-along0[0]*6,t),rightAt=swellAt(x-along0[1]*6,z+along0[0]*6,t);
+  ride0.y+=((bowAt+sternAt)*.5*calmer*(1+.9*wet)-ride0.y)*ease;ride0.pitch+=((sternAt-bowAt)/32*1.6*calmer-ride0.pitch)*ease;ride0.roll+=((leftAt-rightAt)/12*1.2*calmer-ride0.roll)*ease;
+  const heave=ride0.y;
+  boat.position.set(x,.16+heave,z);boat.rotation.set(.03*sin(t),lastAngle,.055*sin(1.5*t),'YXZ');
+  for(let j=0;j<2;j++){const f=walking?sin(gait+j*PI):0,air=min(lift,3.4);hero.legs[j].rotation.x=f*.69+air*(j?.15:-.2);hero.arms[j].rotation.x=-f*.52-air*.26}
+  if(play&&Play.ride?.hang&&hero.group.userData.bones){// both hands on the bar overhead, legs trailing
+   const o=hero.group.userData.bones;for(const k of ['-','+']){o['upper'+k]?.rotation.set(-2.95,0,k==='+'?-.16:.16);o['forearm'+k]?.rotation.set(-.12,0,0)}
+   hero.group.rotation.set(.3,lastAngle,-(Play.ride.side||0)*.011,'YXZ')
+  }else hero.group.rotation.order='XYZ';
   let onDeck=0;
   plank.visible=false;
   if(vessel&&(vessel.gangway||vessel.aboard)){
    const s=vessel;
    boat.visible=(!eyes||!sailing)&&hypot(x-s.x,z-s.y)<1700;
    boat.scale.setScalar(2.12);
-   boat.position.set(s.x,.16+(sailing?heave*(.26+.23*wet):.19*sin(t)),s.y);
-   boat.rotation.set(.025*sin(t),PI/2-s.course,.032*sin(1.5*t)+s.heel,'YXZ');
+   boat.position.set(s.x,.16+(sailing?heave:.6*swellAt(s.x,s.y,t)),s.y);
+   boat.rotation.set((sailing?ride0.pitch:0)+.012*sin(t*.8),PI/2-s.course,(sailing?ride0.roll:0)+.014*sin(1.1*t)+s.heel,'YXZ');
    if(swelling){
     // Read the contact patch under the keel, not only the tangent at its centre.
     const along=cos(s.course),across=sin(s.course);
@@ -1901,7 +1962,9 @@ window.makeVista=function(canvas){
     pier.set(g.x,max(0,groundAt(islandAt(g.x,g.y),g.x,g.y))+.25,g.y);
     boat.localToWorld(deck.set(0,5.62,-8.6));
     plank.visible=true;plank.position.lerpVectors(pier,deck,.5);plank.scale.z=pier.distanceTo(deck);
-    plank.quaternion.setFromUnitVectors(axis,deck.clone().sub(pier).normalize());
+    // Its boards lie flat, whichever way it leads: only the slope tilts it.
+    plankWay.copy(deck).sub(pier).normalize();plankSide.set(plankWay.z,0,-plankWay.x).normalize();plankUp.crossVectors(plankWay,plankSide);
+    plank.quaternion.setFromRotationMatrix(plankTurn.makeBasis(plankSide,plankUp,plankWay));
    }
    if(trip||sailing){
     hero.group.visible=!eyes;
@@ -1916,7 +1979,7 @@ window.makeVista=function(canvas){
     }else{hero.group.position.copy(helmPos);hero.group.quaternion.copy(boat.quaternion);holdWheel()}
    }
   }
-  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?max(12,20.5/zoom):42/zoom,dy=land?5.5+lift*(eyes?1:.32):9;
+  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?max(12,(play&&Play.ride?30:20.5)/zoom):42/zoom,dy=land?5.5+lift*(eyes||play&&Play.ride?1:.32):9;
   wake.visible=walking&&(!land||!!wading);
   if(wake.visible){
    wake.material.size=wading?.16:.56;wake.material.opacity=wading?.58:.82;
@@ -1964,11 +2027,21 @@ window.makeVista=function(canvas){
     cam.lookAt(hx+side*cos(yaw)+sin(yaw)*onDeck*17,hy+onDeck*1.5,hz+side*sin(yaw)-cos(yaw)*onDeck*17)
    }
   }
+  if(play&&Play.tilt)cam.rotateZ(Play.tilt);
   if(play&&Play.shake>0){cam.position.x+=(Math.random()-.5)*Play.shake;cam.position.y+=(Math.random()-.5)*Play.shake}
+  if(hypot(x-buoy.x,z-buoy.y)>4096)buoy.set(Math.round(x/64)*64,Math.round(z/64)*64);// whole steps, so the shader gets exactly this number
+  atmosphere.base.value.set(x-buoy.x,z-buoy.y);atmosphere.lens.value.copy(cam.position).sub(sea.position);
+  atmosphere.phase.value.fromArray(SWELL.map(([u,w,s])=>(u*x+w*z-s*t)%(2*PI)));
+  parting.value+=((play&&Play.ride?1:0)-parting.value)*min(1,Math.abs(time-prev)*.004);
   focus.value.set(x,y+3,z);illustrate();
   const dt=time-prev;prev=time;
-  if(dt>0&&dt<2000){interval+=dt;if(++frameCount===25){
-   if(settings.mode!=='ultra'&&interval/25>32&&ratio>.77){ratio*=.83;renderer.setPixelRatio(ratio);illustrate()}// resizing wipes the picture: draw it again at once
+  // Loading an island makes single long pictures. They say nothing about the phone, so they don't count.
+  if(dt>0&&dt<140){interval+=dt;if(++frameCount===25){
+   const mean=interval/25;
+   if(settings.mode!=='ultra'&&mean>32&&ratio>.77){ratio*=.83;fell=time;steady=0;tries++;renderer.setPixelRatio(ratio);illustrate()}// resizing wipes the picture: draw it again at once
+   // Running smoothly for a while: sharp again, step by step. A phone that has to step down again and again is left alone.
+   else if(mean<21&&ratio<sharp-.01&&tries<4){if(++steady>=12&&time-fell>8000){ratio=min(sharp,ratio/.83);steady=0;renderer.setPixelRatio(ratio);illustrate()}}
+   else if(mean>=21)steady=0;
    interval=frameCount=0
   }}
   speedMeter?.sample(performance.now());

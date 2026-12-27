@@ -17,3 +17,6 @@ Checks executed on actual source:
 - Browser scripts adapted to new default and panel; need Claude's actual four-way mobile comparison (including camera walking, noon stone/brass/roof, rainy wood, forest backlight, dry beach), repeat old/new/new/old frame pacing. No browser binary or physical phone here; cannot claim appearance or FPS.
 
 Source references and review of user's four lists: PR #1 GPT note. World Taste fixed camera sheet: coastal shade, one dominant composition, no generic uniform terrain. No copying of other games.
+
+### Restacked after the ride and sea approvals
+Merged the latest trial base (fbdae526). Preserved new foliage clearing alongside transmission, calm/storm sea geometry, gangplank and moment scripts. World cache v77; regenerated bundle. The same 24 controls, 6000 snap checks, 119790 material samples and all 28 shader compiles pass. Sea/ride/moment browser suites were attempted but the local browser is missing; ask Claude to rerun them.
