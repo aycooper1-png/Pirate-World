@@ -16,6 +16,7 @@ U.start=()=>{
  const balance=el('div','cutlass-balance','<i></i>');balance.hidden=true;balance.setAttribute('aria-hidden','true');
  const aim=el('button','aim','<svg viewBox="0 0 24 24"><path id="needle" d="M12 2L18 20 12 16 6 20Z" fill="#ffd257" stroke="#5b3510"/></svg><span></span>');aim.hidden=true;aim.onclick=()=>U.log('now');
  const hit=el('button','hit','<svg viewBox="0 0 24 24"><path d="M4 20L8 16M6 14L10 18M8 16L20 3Q21 8 11 17"/></svg><span>Strike</span>');hit.setAttribute('aria-label','Strike');
+<<<<<<< HEAD
  hit.onpointerdown=e=>{e.preventDefault();P.strike()};hit.onclick=e=>{if(!e.detail)P.strike()};
  const roll=el('button','roll','<svg viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 4-4 8-8 10-4-2-8-6-8-10V6l8-4Z"/></svg><span>Guard</span>');
  roll.setAttribute('aria-label','Guard or roll');roll.title='Hold to guard. Tap to roll (R).';
@@ -32,6 +33,11 @@ U.start=()=>{
  roll.onpointercancel=roll.onlostpointercapture=e=>releaseGuard(e,true);
  roll.onclick=e=>{if(!e.detail&&e.target.closest('#roll'))P.rollStart()};
 
+=======
+ const attackOrAnchor=()=>P.helm?.anchorable()&&(P.helm.anchor||!P.sea.canFire())?P.helm.toggleAnchor():P.strike();
+ hit.onpointerdown=e=>{e.preventDefault();attackOrAnchor()};hit.onclick=e=>{if(!e.detail)attackOrAnchor()};
+ const roll=el('button','roll','<svg viewBox="0 0 24 24"><path d="M4 16a8 8 0 1 0 3-11M3 5v7h7M7 20h12"/></svg><span>Roll</span>');roll.setAttribute('aria-label','Roll');roll.title='Roll (R)';roll.onpointerdown=e=>{e.preventDefault();P.rollStart()};roll.onclick=e=>{if(!e.detail)P.rollStart()};
+>>>>>>> origin/gpt/037-wind-study
  const act=el('button','act');act.hidden=true;act.onpointerdown=e=>{e.preventDefault();P.act()};act.onclick=e=>{if(!e.detail)P.act()};
  if(P.on){const b=el('button','logb','Log',document.querySelector('nav'));document.querySelector('nav').prepend(b);b.onclick=()=>U.log('now')}
  el('div','tone');el('div','dusk');el('div','wash');el('div','note');
@@ -43,7 +49,11 @@ U.start=()=>{
   if(e.repeat||e.target.tagName==='INPUT')return;
   if(P.talking&&(e.code==='Space'||e.key==='Enter')){e.preventDefault();U.next();return}
   if(P.busy()||atlas)return;
+<<<<<<< HEAD
   if(e.key.toLowerCase()==='r'){e.preventDefault();P.cutlassGuardDown?.()}if(e.key==='x'||e.key==='j')P.strike();if(e.key==='Enter'||e.key==='c')P.act();if(P.on&&e.key==='l')U.log('now')
+=======
+  if(e.key.toLowerCase()==='r'){e.preventDefault();P.rollStart()}if(e.key==='x'||e.key==='j')attackOrAnchor();if(e.key==='Enter'||e.key==='c')P.act();if(P.on&&e.key==='l')U.log('now')
+>>>>>>> origin/gpt/037-wind-study
  });
  addEventListener('keyup',e=>{if(e.key.toLowerCase()==='r')P.cutlassGuardUp?.()});
  U.stats()
@@ -119,10 +129,19 @@ U.tick=()=>{
   const n=aim.querySelector('svg');n.style.opacity=g.x==null?.25:1;if(g.x!=null){const m=P.me();n.style.transform='rotate('+(Math.atan2(g.x-m.x,-(g.z-m.z))-yaw)+'rad)'}
  }
  const atSea=!P.land();
+<<<<<<< HEAD
  const roll=$('roll');roll.hidden=P.busy()||atSea||P.ship?.trip||P.ship?.aboard||!!P.ride;roll.classList.toggle('resting',!P.rollReady());roll.setAttribute('aria-disabled',String(!P.rollReady()&&!P.cutlassGuard?.()));
  $('hit').hidden=P.busy()||(atSea&&P.on&&!P.sea.canFire());$('hit').lastChild.textContent=atSea?'Fire':'Strike';
  $('hit').setAttribute('aria-label',atSea?'Fire':'Strike');
  $('hit').querySelector('path').setAttribute('d',atSea?'M3 14L15 7L18 12L7 18ZM19 6l2-2M20 9h3M17 4V1M6 20a2 2 0 1 0 .1 0':'M4 20L8 16M6 14L10 18M8 16L20 3Q21 8 11 17');
+=======
+ const roll=$('roll');roll.hidden=P.busy()||atSea||P.ship?.trip||P.ship?.aboard||!!P.ride;roll.classList.toggle('resting',!P.rollReady());roll.setAttribute('aria-disabled',String(!P.rollReady()));
+ const anchor=atSea&&P.helm?.anchorable()&&(P.helm.anchor||!P.sea.canFire());
+ const hit=$('hit'), action=anchor?(P.helm.anchor?'Lift anchor':'Anchor'):atSea?'Fire':'Strike';
+ hit.hidden=P.busy()||(atSea&&P.on&&!anchor&&!P.sea.canFire());hit.lastChild.textContent=action;
+ hit.setAttribute('aria-label',action);
+ hit.querySelector('path').setAttribute('d',anchor?'M12 5v15M7 9h10M4 14c1 4 3 6 8 7 5-1 7-3 8-7M12 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4':atSea?'M3 14L15 7L18 12L7 18ZM19 6l2-2M20 9h3M17 4V1M6 20a2 2 0 1 0 .1 0':'M4 20L8 16M6 14L10 18M8 16L20 3Q21 8 11 17');
+>>>>>>> origin/gpt/037-wind-study
  if(U.was!==atSea){U.was=atSea;U.stats()}
  if(P.cave){$('place').textContent=P.cave.name||'Below';$('region').textContent=P.cave.b.name+' · Below'}
 };

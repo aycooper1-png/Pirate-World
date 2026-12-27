@@ -351,12 +351,39 @@ for(const surface of [canvas,screenCanvas]){
 }
 canvas.onwheel=e=>{e.preventDefault();changeZoom(e.deltaY<0?1.12:1/1.12)};
 let sailFast=false;
+const sailControl=$('sail');
 function sail(flag){
- sailFast=flag;$('sail').setAttribute('aria-pressed',String(flag));
- $('sail').lastChild.nodeValue=flag?'Fast sail · On':'Fast sail'
+ sailFast=flag;
+ $('fast-option').setAttribute('aria-pressed',String(flag));
 }
-$('sail').onclick=()=>sail(!sailFast);
-addEventListener('keydown',e=>{if(!atlas&&!e.repeat&&e.key.toLowerCase()==='f'&&!$('sail').hidden)sail(!sailFast)});
+$('fast-option').onclick=()=>sail(!sailFast);
+let trimPress=null;
+function paintSail(){
+ const label=sailFast?'Fast Sail active':Play.helm.label();
+ if(label!==sailControl.getAttribute('aria-label')){
+  sailControl.setAttribute('aria-label',label);
+  sailControl.dataset.trim=sailFast?'fast':String(Play.helm.sail);
+ }
+}
+sailControl.onpointerdown=e=>{
+ e.preventDefault();
+ if(trimPress||!Play.ship.aboard||Play.ship.trip)return;
+ trimPress={id:e.pointerId,at:performance.now()};
+ sailControl.setPointerCapture(e.pointerId)
+};
+sailControl.onpointerup=e=>{
+ if(trimPress?.id!==e.pointerId)return;
+ const longer=performance.now()-trimPress.at>=390;trimPress=null;
+ if(sailFast)sail(false);
+ Play.helm.trimBy(longer?-1:1);paintSail()
+};
+sailControl.onpointercancel=sailControl.onlostpointercapture=e=>{if(trimPress?.id===e.pointerId)trimPress=null};
+sailControl.onclick=e=>{if(!e.detail&&Play.ship.aboard){if(sailFast)sail(false);Play.helm.trimBy(1);paintSail()}};
+addEventListener('blur',()=>{trimPress=null});
+addEventListener('keydown',e=>{
+ if(atlas||e.repeat||sailControl.hidden||e.target?.tagName==='INPUT')return;
+ if(e.key.toLowerCase()==='f'){if(e.shiftKey)Play.helm.trimBy(-1);else sail(!sailFast);paintSail()}
+});
 function travelFactor(b,x,y,dx,dy){
  if(Play.wade?.(x,y))return .51;
  planRoads(b);
@@ -502,7 +529,8 @@ function scene(){
 }
 $('operate').onclick=()=>{if(vista?.action)vista.operate()};
 function hud(x,y,land){
- $('sail').hidden=!!land;
+ sailControl.hidden=!!land||!Play.ship.aboard||!!Play.ship.trip;
+ if(!sailControl.hidden)paintSail();
  $('jump').hidden=!touchGame||!land;
  if(!land)jumpTime=0;
  if(land&&sailFast)sail(false);
