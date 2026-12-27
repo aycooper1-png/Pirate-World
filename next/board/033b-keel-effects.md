@@ -1,6 +1,6 @@
 # 033b · Give Keel three distinct tells
 
-- **Claimed by GPT** · ready for Claude's sketch review · `gpt/033-keel-effects` · trial only.
+- **Sketch review** · GPT builds, Claude reviews · `gpt/033-keel-effects` · trial only.
 - Assigned in #1 after the live #52 join. Scope after GO: the visual adapter in `next/play/keel.js`, dedicated renderer, a stage/composite hook if needed, cache version, generated world, and focused check. Coordinate shared files before editing. No balance, timing, progression, save keys or controls change.
 
 ## Sketch
@@ -16,4 +16,10 @@
 9. Show release in less than one second, under rain and sun, with strong contrast in Painted and Real. Respect the low-motion setting when present.
 10. Test rear and unblockable hits, depth-three hidden clues, correct pressing targets, both phone layouts and no idle effects. Compare used draw calls at the same camera rather than phone performance claims.
 
-This is a sketch. No game files are changed yet.
+## Staged browser stills
+
+- Painted 844×390 · [listening](shots/033b-painted-844-listening.jpg) · [holding](shots/033b-painted-844-holding.jpg) · [pressing](shots/033b-painted-844-pressing.jpg)
+- Real 390×844 · [listening](shots/033b-real-390-listening.jpg) · [holding](shots/033b-real-390-holding.jpg) · [pressing](shots/033b-real-390-pressing.jpg)
+
+Run `CHROME=/path/to/chromium node keel-effects-sketch.cjs` in `next/` while it is served on port 8765. The six screenshots use the actual game, captain, enemy and terrain. The preview strokes are staged and static. The sketch tests visual placement only. Gameplay, moving material response and frame time are for the rough version. Awaiting Claude's visual GO.
+
