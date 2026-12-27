@@ -85,4 +85,28 @@ S.regatta=(s,c)=>{
  },draw(l){for(let k=i;k<Math.min(ps.length,i+2);k++){l.push({id:'rg'+k,kind:'buoy',tint:k===i?'#ffd257':'#b7c4c9',x:ps[k].x,z:ps[k].z,y:0,size:2.4});if(k===i)l.push({id:'rgb'+k,kind:'beam',x:ps[k].x,z:ps[k].z,y:0,size:3.4})}
   if(h){l.push({id:'rivalship',kind:'ship',tint:s.ship||'raider',x:h.x,z:h.z,y:0,rot:ang,size:s.size||1.5});if(count<=0&&Math.random()<.5)vista.stage.burst(h.x-Math.sin(ang)*18,.6,h.z-Math.cos(ang)*18,2,'#e9fbff',4,4,.6)}}}
 };
+// {do:'board',at,ship,steps,theme,…} Come alongside a ship that runs, keep beside her until the hooks hold, and go over. No guns.
+S.board=(s,c)=>{
+ const p=P.at(s.at||'sea',c.b);let on=0,h=null,ang=0,hold=0,inside=0,t=0,turn=0,said=0,want=0;const need=s.hold||4.5;
+ return {sea:1,prey:()=>h,goal:{text:s.text},stop(){P.ui.meter(null)},tick(dt){
+  if(inside)return;const m=P.me();
+  if(!on){this.goal.x=p.x;this.goal.z=p.z;this.goal.count='';if(!P.land()&&P.far(p.x,p.z)<330){on=1;h={x:p.x,z:p.z};ang=want=Math.atan2(p.x-c.b.x,p.z-c.b.y);if(s.shout)P.ui.note(s.shout,3600);P.sound('bell')}return}
+  t+=dt;turn-=dt;const d=P.far(h.x,h.z);
+  // She runs out to sea, and jinks when you come close. Round the island rather than into it.
+  if(turn<0){turn=2.6+1.8*Math.abs(Math.sin(t*3.1));want=Math.atan2(h.x-m.x,h.z-m.z)+(Math.sin(t*7.7)>0?1:-1)*(d<160?.75:.25);const out=Math.atan2(h.x-c.b.x,h.z-c.b.y),far=Math.hypot(h.x-c.b.x,h.z-c.b.y);if(far>Math.max(c.b.w,c.b.h)*1.3+1300)want=out+Math.PI*.72}
+  ang+=P.turn(ang,want)*Math.min(1,dt*.95);const v=(s.v||128)*(d>420?.45:d>230?.75:hold>0?.86:1),x=h.x+Math.sin(ang)*v*dt,z=h.z+Math.cos(ang)*v*dt;
+  if(!islandAt(x+Math.sin(ang)*60,z+Math.cos(ang)*60)){h.x=x;h.z=z}else{want=ang+1.4;ang+=dt*2.4}
+  this.goal.x=h.x;this.goal.z=h.z;
+  // Alongside: near, and going the same way. Ramming her doesn't count.
+  const along=Math.abs(P.turn(Math.PI/2-P.ship.course,ang)),ok=d<62&&along<.75;hold=Math.max(0,Math.min(need,hold+dt*(ok?1:-.55)));
+  this.goal.count=ok?'Hold her there':d<62?'Turn along with her':Math.round(d/10)+' lengths';P.ui.meter(hold>0?'Hooks':null,hold/need);
+  if(ok&&Math.random()<dt*7)vista.stage.burst((h.x+m.x)/2,5,(h.z+m.z)/2,3,'#e9d6a4',5,6,.5);
+  const l=s.says||[];if(said<l.length&&t>6+said*9){P.ui.note(l[said++],4000)}
+  if(sailFast)sail(false);
+  if(hold>=need){inside=1;P.ui.meter(null);P.sound('crack');P.shake=.7;P.sea.clear();const q={x:player.x,y:player.y};
+   P.fade(()=>{P.enterCave(c.b,{theme:'hold',...s});c.push(s.steps,()=>P.fade(()=>{P.leaveCave();player.x=q.x;player.y=q.y;c.next()},s.out?[s.out]:null))},s.over?[s.over]:null)}
+ },draw(l){if(inside)return;if(!on){l.push({id:'brd',kind:'beam',x:p.x,z:p.z,y:0,size:4,tint:'#ff8a6a'});return}
+  l.push({id:'preyship',kind:'ship',tint:s.ship||'company',x:h.x,z:h.z,y:0,rot:ang,size:s.size||1.5});l.push({id:'preybeam',kind:'beam',x:h.x,z:h.z,y:0,size:2.6,tint:'#ffb070'});
+  const m=P.me();if(hold>0)for(let i=0;i<3;i++){const a=ang,u=(i-1)*9;l.push({id:'hook'+i,kind:'line',x:m.x+Math.sin(a)*u,z:m.z+Math.cos(a)*u,y:8,x2:h.x+Math.sin(a)*u,z2:h.z+Math.cos(a)*u,y2:7,size:.5,tint:'#d8c08a'})}}}
+};
 }

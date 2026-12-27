@@ -1,0 +1,17 @@
+// Boarding with the real wheel: ramming doesn't count, sailing along does; into her hold and out again. SHOTS=folder. next/ served on 8765.
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+let bad=0;const say=(ok,n,i='')=>{if(!ok)bad++;console.log((ok?'ok   ':'FAIL ')+n+' · '+i)};
+for(const look of (process.env.LOOKS||'painted,real').split(',')){const p=await b.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});p.on('pageerror',e=>say(false,'page error',e.message));
+await p.addInitScript(()=>{window.requestAnimationFrame=()=>0;localStorage.setItem('pirate-next.play.marine.v1',JSON.stringify({v:1,name:'Wren',side:'marine',chapter:99,rank:1,arc:{ch:3,i:4,flags:{}}}))});
+await p.goto('http://localhost:8765/?voyage=marine&look='+look,{timeout:90000});await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on,{},{timeout:60000});
+await p.evaluate(()=>{const P=Play;P.fade=m=>m();$('tip').hidden=true;window.ct=2e4;for(const k of Object.keys(P.sea.events))P.sea.events[k]=()=>0;
+ window.F=(n,see)=>{for(let i=0;i<n;i++){ct+=33.4;P.safe=9;if(P.talking){P.ui.next(true);continue}if(see)frame(ct);else{step(1/30,ct);P.tick(1/30,ct)}}};
+ window.SET=()=>{const w=P.isle('Lark Quay');P.tale.leave();P.save.arc={ch:3,i:4,flags:{}};P.ashore(w);P.tale.land(w);F(3);const s=P.tale.current.step;P.sea.clear();const x=s.goal.x,z=s.goal.z,a=Math.atan2(x-w.x,z-w.y);player.x=x+Math.sin(a+.5)*300;player.y=z+Math.cos(a+.5)*300;Object.assign(P.ship,{x:player.x,y:player.y,aboard:true,gangway:null,speed:0});P.helm.sail=1;return s};
+ window.GO=(s,side,n,see)=>{let k=0;while(k++<n&&P.tale.current?.step===s&&!P.cave){const h=s.prey()||s.goal,hx=h.x,hz=h.z;if(!h.px){h.px=hx;h.pz=hz}const vx=(hx-h.px)*30,vz=(hz-h.pz)*30;h.px=hx;h.pz=hz;const l=Math.hypot(vx,vz)||1,d=P.far(hx,hz),lead=side?Math.min(2.2,d/170):0,tx=hx+vx*lead+(side?-vz/l*34+vx/l*(d<110?70:0):0),tz=hz+vz*lead+(side?vx/l*34+vz/l*(d<110?70:0):0),a=Math.atan2(tx-player.x,-(tz-player.y))-yaw,pw=side&&d<75?.72:1;priorInput=null;dx=Math.sin(a)*pw;dy=-Math.cos(a)*pw;F(1,see);dx=dy=0}return k}});
+const r=await p.evaluate(()=>{const s=SET();const k=GO(s,1,3600);return {secs:Math.round(k/30),cave:!!Play.cave,steps:Play.tale.current?.def?.do}});say(r.cave&&r.secs<110,look+': alongside, hooked and over',JSON.stringify(r));
+const c=await p.evaluate(()=>{const P=Play,at={x:player.x,y:player.y};let n=0;P.leaveCave();P.tale.leave();const land=!!islandAt(player.x,player.y);F(5);return {land,aboard:P.ship.aboard,cave:!!P.cave}});say(!c.land&&!c.cave,look+': back on the water after it',JSON.stringify(c));
+if(process.env.SHOTS){await p.evaluate(()=>{const s=SET();GO(s,1,3600*.5|0);});await p.evaluate(()=>{const P=Play;if(P.cave){F(6,1)}});await p.screenshot({path:process.env.SHOTS+'/034-board-hold-'+look+'.jpg',quality:87,timeout:90000});
+ await p.evaluate(()=>{Play.leaveCave();const s=SET();let n=0;while(n++<120&&!($('meter').hidden===false&&parseFloat($('meter').querySelector('i').style.width)>45)&&!Play.cave)GO(s,1,12);GO(s,1,2,1)});await p.screenshot({path:process.env.SHOTS+'/034-board-'+look+'.jpg',quality:87,timeout:90000})}
+await p.close()}
+await b.close();console.log(bad?bad+' to do':'Over the rail');process.exit(bad?1:0)})().catch(e=>{console.log('FAIL',e.message.split('\n')[0]);process.exit(1)});
