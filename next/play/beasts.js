@@ -192,6 +192,77 @@ export const beastMaker=(ActorBatch,glow)=>{
    for(const s of [-1,1])sub(s*.8*(thin?.85:1),4.1,0,q=>{const k=thin?1.25:1;skin(q,[[0,.1,0],[s*.16,-.8*k,.35],[s*.22,-1.7*k,.85],[s*.3,-2.3*k,1.25]],[o.veil?.3:.24,o.veil?.24:.2,.14,.12],(i)=>i>1?mix(a,b,.6):a,7);for(let i=0;i<4;i++)thorn(q,kind==='slack'?b:thin?a:pale,[s*(.3+.08*(i-1.5)),-2.25*k,1.25],[s*(.32+.2*(i-1.5)),-2.95*k,1.55+.1*(i%2)],.06)});
    for(let i=0;i<6;i++)sub(sin(i*tau/6)*.7,.9,cos(i*tau/6)*.5,q=>{const u=i*tau/6;q.tri([-.2*cos(u),.45,.2*sin(u)],[.2*cos(u),.45,-.2*sin(u)],[sin(u)*.45,-.9,cos(u)*.45],i%2?b:deep)});
    g.userData.drift=1
+  }else if(kind==='puppet'||kind==='scarecrow'){
+   // Four independent pivots in stage order: left arm and leg, then right.
+   const straw=kind==='scarecrow',gold='#f9bd51',ink='#21152a',cord='#e7d098';
+   if(straw){
+    // A torn, stuffed smock on a crooked orchard pole.
+    B.bar(deep,[0,1.2,0],[0,5.2,0],.15);
+    B.bar(b,[-2.42,4.24,-.12],[2.4,3.82,-.12],.13);
+    skin(B,[[0,1.5,0],[0,2.6,0],[0,3.6,0],[0,4.02,0],[0,4.2,0]],
+     [[.96,.54],[.52,.39],[.84,.54],[1,.38],[.35,.28]],(i,u)=>cos(4*u+i)>.5?mix(b,a,.24):b,10);
+    for(let i=0;i<14;i++){
+     const u=i*tau/14,v=(i+1)*tau/14;
+     B.tri([.92*sin(u),1.65,.52*cos(u)],[.92*sin(v),1.65,.52*cos(v)],[1.21*sin(v),.74+.63*sin(7*u+.7),.69*cos(v)],i%2?b:deep);
+     thorn(B,i%2?gold:a,[.5*sin(u),2.7,.38*cos(u)],[1.05*sin(u),1.45+.24*sin(i*5),.67*cos(u)],.075)
+    }
+    B.part('cylinder',cord,0,2.62,0,.6,.13,.43);
+    B.part('round',a,0,4.87,.07,.76,.83,.69);
+    B.part('cylinder','#9f3826',0,4.19,0,.68,.28,.53);
+    B.tri([-.3,4.28,.4],[-.4,3.96,.35],[-1.96,3.12,.12],'#d44823');
+    // A collapsed brim and a bent crown, tied on with red wool.
+    skin(B,[[0,5.34,0],[0,5.46,0],[.1,5.6,0],[.25,6.12,0],[.73,6.34,0],[.99,6.16,0]],
+     [1.49,1.53,.82,.53,.21,.04],(i,u)=>i===2?'#ad3729':i===0?deep:b,12);
+    for(let i=0;i<9;i++){
+     const x=(i-4)*.132,y=4.49+x*x*.67,z=.72-x*x*.49;
+     B.bar(ink,[x-.08,y-.035,z],[x+.08,y+.035,z],.045);
+     if(i%2)B.bar(ink,[x-.04,y+.12,z],[x+.04,y-.13,z],.029)
+    }
+   }else{
+    // Lacquered theatre automaton, cut porcelain face, split jaw and escapement.
+    B.part('cylinder',deep,0,2.15,0,.66,.45,.5);
+    skin(B,[[0,2.22,0],[0,3.02,0],[0,3.82,0],[0,4.14,0]],
+     [[.59,.41],[.54,.45],[.89,.55],[.55,.32]],(i,u)=>cos(5*u)>.7?mix(a,b,.36):b,10);
+    B.part('cylinder',gold,0,2.41,0,.66,.13,.48);
+    B.part('ball',gold,0,3.19,.48,.39,.41,.12);
+    B.part('ball',ink,0,3.19,.56,.27,.29,.09);
+    B.bar(gold,[0,3.14,.65],[.14,3.39,.65],.043);
+    B.part('ball',deep,0,4.96,-.04,.83,.91,.72);
+    B.part('round',bone,0,4.97,.23,.76,.71,.6);
+    B.part('box',ink,0,4.52,.62,.8,.24,.24);
+    B.part('box',pale,0,4.32,.54,.86,.24,.43);
+    for(let i=0;i<12;i++){
+     const u=tau*i/12;
+     B.tri([0,4.28,0],[sin(u),4+.12*(i%2),cos(u)*.74],[sin(u+.54),4+.12*((i+1)%2),cos(u+.54)*.74],i%2?bone:gold)
+    }
+    for(let i=-1;i<=1;i++)B.part('box',bone,.22*i,4.58,.76,.14,.12,.08);
+    B.bar(gold,[0,5.7,0],[0,6.38,0],.065);
+    for(const s of [-1,1]){
+     B.part('ball',gold,s*.23,6.35,0,.26,.23,.08);
+     B.part('ball',deep,s*.23,6.35,.06,.13,.11,.04);
+     B.part('ball','#b22e43',s*.49,4.74,.66,.14,.12,.07)
+    }
+   }
+   for(const s of [-1,1]){
+    const y=straw?4.96:5.07,z=straw?.65:.81;
+    B.part('ball',ink,s*.31,y,z,.245,.22,.1);
+    B.part('ball',straw?e:gold,s*.31,y,z+.08,.115,.145,.055);
+    B.part('ball',straw?gold:e,s*.31,y,z+.13,.045,.1,.03);
+    if(straw)for(let i=0;i<5;i++)thorn(B,i%2?a:gold,[s*.52,5.27,.09*i],[s*(.89+i*.1),4.77+.32*sin(i*2),.1*i],.079);
+    sub(s*.88,4-s*.08,0,q=>{
+     const elbow=[s*(straw?1.02:.3),straw?-.25:-1,.11],hand=[s*(straw?1.47:.64),straw?-1.19:-1.86,.46];
+     q.bar(b,[0,0,0],elbow,.25);q.bar(a,elbow,hand,.14);
+     q.part('ball',straw?cord:gold,...elbow,.24,.23,.24);
+     q.part('round',straw?b:bone,...hand,.23,.28,.22);
+     for(let j=-2;j<=2;j++)thorn(q,straw?(j%2?a:gold):deep,hand,[hand[0]+j*.17,hand[1]-.48-.18*cos(j),.76],.07)
+    });
+    sub(s*.37,1.99,0,q=>{
+     const knee=[s*.12,-.97,.18];
+     q.bar(b,[0,0,0],knee,.21);q.bar(a,knee,[s*.21,-1.81,.05],.15);
+     q.part('round',straw?cord:gold,...knee,.22,.22,.22);
+     q.part('box',deep,s*.21,-1.8,.18,.5,.33,.84)
+    })
+   }
   }else if(o.golem){
    const w=o.thin?.62:1.15,stoneish=!o.thin&&kind!=='brass';
    if(o.thin){

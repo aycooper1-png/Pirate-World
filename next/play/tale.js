@@ -86,7 +86,11 @@ S.race=(s,c)=>{
  const ps=(s.to||[]).map(a=>({...P.at(a,c.b)}));if(s.gates){// a course laid out from here
   const a=P.at(s.at||'here',c.b),r=P.seed(c.b.name+'race');let x=a.x,z=a.z,d=r()*6;for(let i=0;i<s.gates;i++){for(let k=0;k<12;k++){const e=d+(r()-.5)*1.6,u=x+Math.sin(e)*(s.gap||70),v=z+Math.cos(e)*(s.gap||70);if(islandAt(u,v)===c.b){x=u;z=v;d=e;break}d+=1}ps.push({x,z,raw:1})}}
  const long=(l,v)=>l.reduce((q,p,i)=>i?q+Math.hypot(p.x-l[i-1].x,p.z-l[i-1].z)/v:0,0);
- let i=0,on=0,t=Math.max(s.time||30,long(ps,P.rule?.pulse||P.rule?.meter?45:60)+8),rival=s.rival&&{...ps[0]},ri=0;const tot=t,all=t;
+ // The course clock must allow detours to cover and time spent waiting
+ // for each hazard to clear. Keep the original minimum for short races.
+ const pulse=P.rule?.pulse,route=long(ps,pulse||P.rule?.meter?45:60)+8;
+ const cover=pulse?.safe==='haven'?Math.ceil(route/(pulse.every||14))*((pulse.len||1.4)+2):0;
+ let i=0,on=0,t=Math.max(s.time||30,route+cover),rival=s.rival&&{...ps[0]},ri=0;const tot=t,all=t;
  return {goal:{text:s.text},tick(dt){const p=ps[i];P.settle(p,c.b);this.goal.x=p.x;this.goal.z=p.z;this.goal.count=(i?i+' of '+(ps.length-1)+' · ':'')+(on?Math.ceil(t)+' s':'Go to the start');
   if(on){t-=dt;if(rival&&ri<ps.length-1){const q=ps[ri+1],d=Math.hypot(q.x-rival.x,q.z-rival.z),v=(s.gap||70)*(ps.length-1)/tot*1.12;if(d<4)ri++;else{rival.x+=(q.x-rival.x)/d*v*dt;rival.z+=(q.z-rival.z)/d*v*dt;rival.rot=Math.atan2(q.x-rival.x,q.z-rival.z)}}if(t<=0)return c.fail(s.late||'Too slow. Again from the start.')}
   if(near(p,on?11:10)){if(!on){on=1;P.sound('bell');P.ui.note(s.shout||'Go!')}else P.sound('note',i);i++;if(i===ps.length)c.next()}},
@@ -213,6 +217,10 @@ function open(b,spec,rec,own){
 function end(c,failed){c.step?.stop?.();const s=c.def;if(c.step&&s&&!failed){if(s.flag)c.rec.flags[s.flag]=1;if(s.pay)P.coins(s.pay)}c.step=null;P.goal=null;if(P.ui.meter)P.ui.meter(null)}
 function begin(c){
  const f=c.stack[c.stack.length-1],list=f?f.steps:c.spec.steps||[],i=f?f.i:c.rec.i;
+ // Keep the original step indices for captains partway through a tale.
+ if(!f&&c.own&&i===0&&c.spec.opening&&!c.rec.flags.arrived){
+  return c.push([c.spec.opening],()=>{c.rec.flags.arrived=1;P.keep();begin(c)})
+ }
  if(i>=list.length){if(f){c.stack.pop();c.step=f.out;c.def=f.def;f.then();return}if(!c.rec.done)finish(c);return}
  const s=list[i];if(s.if&&!c.rec.flags[s.if]||s.unless&&c.rec.flags[s.unless]||s.met&&!P.done(s.met)||s.unmet&&P.done(s.unmet)){f?f.i++:c.rec.i++;return begin(c)}
  const make=S[s.do];if(!make){console.warn('No such step',s.do);f?f.i++:c.rec.i++;return begin(c)}

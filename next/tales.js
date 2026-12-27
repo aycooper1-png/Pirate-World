@@ -73,6 +73,7 @@ rumour:'The island hums. Nobody there needs a clock, or a band.',
 people:{
  taro:{name:'Taro Venn',role:'kite racer',at:'town+20+18',look:{coat:'#199a8e',hair:'#34223f',style:2,seed:19,body:'reach'},idle:['First one past the harbor wall buys the other a kite!'],tie:'It’s learned a sea shanty. It does the bass part.',loose:'We hear it at night, far off. It’s got a second voice with it now.'},
  lala:{name:'Mama Lala',role:'listens with her feet',at:'nautilus+18+26',look:{coat:'#c95f7d',hair:'#4a3a3a',style:8,seed:60,body:'broad'},idle:['Shoes off, dear. You can’t hear it in shoes.'],after:'I sing it to sleep. Then it sings me. Fair’s fair.'}},
+opening:{do:'listen',at:'town',range:24,sound:'bell',prop:'shell',text:'Follow the hum under the sand',label:'Lift the singing shell'},
 steps:[
  {do:'talk',who:'taro',text:'Talk to the man with the long arms',lines:['Hear it? No? Wait for it… There! Everything hums here. You hum, it hums. My uncle taught it a rude song in the war and we had to live with that for a year.','But since the new moon it’s been humming something nobody taught it. Same six notes. All night. The dogs can’t stand it.']},
  {do:'repeat',at:'nautilus',n:5,length:6,prop:'shell',text:'Learn the tune from the big shells',verb:'Blow'},
@@ -91,6 +92,7 @@ rumour:'A ferrywoman there sells the truth, one day late.',
 people:{
  dewi:{name:'Dewi',role:'ferrywoman',at:'town+24+16',look:{coat:'#3e6b4f',hair:'#d0c8c0',style:11,seed:71},idle:['It rained yesterday. …See? Never wrong.'],tie:'You left in a hurry, last time. I’ll tell you about it tomorrow.',loose:'I said something today that hasn’t happened yet. I had to go and lie down.'},
  rafi:{name:'Rafi',role:'smuggler, lost',at:'wild2',look:{coat:'#a5632f',hair:'#241c1a',seed:15},idle:['I know exactly where I am. I’m here.'],after:'Turns out I live two trees from where I was lost.'}},
+opening:{do:'use',at:'town+10+24',prop:'sign',text:'A ferry ticket has your name on it',label:'Check the date · tomorrow'},
 steps:[
  {do:'talk',who:'dewi',text:'Ask the ferrywoman the way',lines:['You want the Lost Colonnade. You wanted it yesterday, too. You didn’t find it.','I only know things a day late. It’s the water here. It keeps yesterday. I can tell anyone exactly where they went wrong.','Yesterday a man called Rafi went in among the roots, running. That’s all I’ve got on Rafi.']},
  {do:'go',at:'wild2',text:'Look for the man who ran. Don’t run',r:14},
@@ -111,6 +113,7 @@ rumour:'A river runs uphill there, and tastes of when you were six.',
 people:{
  ines:{name:'Inês',role:'runs the river festival',at:'falls+24+34',look:{coat:'#e0563f',hair:'#2a1a1c',style:6,seed:29},idle:['Race you to the top! …You’re no fun.'],tie:'Sundays only. One cup each. I’m the one with the cup.',loose:'It goes downhill now. We’ve had to learn to swim the other way.'},
  abel:{name:'Old Abel',role:'has a full bucket',at:'nautilus+20+20',look:{coat:'#6b7f8c',hair:'#e3ddd6',seed:44},idle:['Seven years old, today. All day. Lovely.'],after:'I’m seventy-three. I looked it up. My knees could have told me.'}},
+opening:{do:'chase',at:'falls+30+44',what:'fish',v:34,range:48,tint:'#ffb64b',text:'Catch the crown before it swims away',each:['A gold fish with a little velvet strap under its chin.']},
 steps:[
  {do:'talk',who:'ines',text:'Join the festival',lines:['You’re just in time! River goes up, we go up after it, first to the top gets crowned with a fish. It’s an honour. It’s a small fish.','Jump! You’ll see. Everything’s a bit lighter here. Watch out for my cousin, he cheats.']},
  {do:'race',at:'town+30+40',gates:7,gap:52,time:32,prop:'flag',tint:'#ffd257',rival:{seed:29,coat:'#2f8a5a',hair:'#1b1414'},text:'Beat Inês’s cousin up the river',shout:'Long jumps! He never jumps!',late:'He won. He’s wearing the fish. Again!'},
@@ -144,6 +147,7 @@ rumour:'The sky post lost one letter in a hundred years. They still look for it.
 people:{
  bram:{name:'Bram Tern',role:'sky courier',at:'town+20+20',look:{coat:'#703378',hair:'#f2cf6b',style:4,seed:4,body:'centaur'},idle:['Letters fly faster when you leave out the apologies.'],after:'Room for a horse on that boat? Half a horse?'},
  post:{name:'Postmistress Ida Pell',role:'sky post',at:'orrery+20+20',look:{coat:'#2f5a8c',hair:'#e6e1da',style:9,seed:37},idle:['Next! There’s nobody else. I like to say it.'],tie:'All letters present. I counted them. Then I had a little sit down.',loose:'They come down like snow, some days. All over the seas. Somebody’s always getting one.'}},
+opening:{do:'chase',at:'town+14+40',what:'letter',v:40,lift:2,range:42,text:'Catch the envelope flying against the wind',each:['Eleven forwarding addresses. All in the same hand.']},
 steps:[
  {do:'talk',who:'bram',text:'Talk to the courier',lines:['Stand clear, I’m late! I’m always late. I’ve been late for eleven years, with the same letter.','One in a hundred years. That’s all this post ever lost. I had it in my hand. It was raining, I sneezed, and it went over the edge.','I’ve never read it. But I know who it was to. He still comes to the harbour on Mondays.']},
  {do:'race',at:'kites',gates:7,gap:70,time:34,prop:'kite',tint:'#ffffff',text:'The updraft brings paper back. Run with it',shout:'Jump where the wind’s going!',late:'Down it goes. The wind turns round. It’ll be back.'},
@@ -161,6 +165,7 @@ rumour:'A girl there has not touched the ground since spring.',
 people:{
  vani:{name:'Vani',role:'tunes the great harp',at:'harp+26+30',look:{coat:'#d9772f',hair:'#1c1520',style:7,seed:36},idle:['Duck. …Now.'],tie:'Gentle westerlies, all week. I wrote them myself.',loose:'It plays whatever it likes. Yesterday it did snow. In the key of D.'},
  kiri:{name:'Kiri',role:'four metres up',at:'windmill+30+40',size:.8,look:{coat:'#f3c04a',hair:'#2b1b1e',style:5,seed:48},idle:['Can you pass me that apple? …Higher.'],after:'I can come down whenever I like. I just don’t like, much.'}},
+opening:{do:'watch',at:'harp+38+34',of:'town',show:'feather',tint:'#ffe69a',time:2,text:'Watch the plume blow uphill toward town'},
 steps:[
  {do:'talk',who:'vani',text:'Shout to the woman at the harp',lines:['Hold on to something! There’s a loose string, and every time it sounds somebody loses a hat!','The harp makes the wind here. It’s not the other way round, whatever they tell you. I tune it, we get weather. It was a good system.','Then my daughter plucked the string I told her not to. Go and see. She’s by the mill. *Above* the mill.']},
  {do:'talk',who:'kiri',text:'Look up',lines:['Hello! You look funny from here. Everybody’s just hats.','I only wanted to see over the wall. I tied my wrist to a gull’s foot with a gull’s knot, and thought like a gull. Now I can’t think of how to think like a person.','It’s nice. It’s cold. I miss soup. You have to hold the bowl *under* it.'],ask:[{say:'Are you stuck?',reply:['No! …Yes. Don’t tell Mum.']},{say:'Will you teach me?',reply:['You go over, under, and then you sort of stop believing in your feet.']}]},
@@ -196,6 +201,7 @@ rumour:'It is always evening there. Somebody has been taking the daylight.',
 people:{
  pell:{name:'Pell',role:'night-shift smith',at:'forge+20+26',look:{coat:'#be5325',hair:'#3a2620',seed:31,job:'ward'},idle:['See this square on my palm? Sunburn. Four years old. I held a sheet too long.'],tie:'We’ve gone back to lamps. Lamps are fine. A lamp never cost anyone an afternoon.',loose:'First proper noon in four years. I didn’t know what to do with my hands.'},
  ada:{name:'Sister Ada',role:'from the hospital hill',at:'capital+30+20',look:{coat:'#e8eef0',hair:'#5a3b2a',style:3,seed:9},idle:['Quiet on the ward, please. They’re asleep. That’s the whole point.'],after:'Thirty-one beds. Thirty-one. I count them every time the light changes.'}},
+opening:{do:'use',at:'forge+32+16',prop:'jar',tint:'#ffc34d',text:'A jar of sunlight is rattling on the forge step',label:'Tighten the lid'},
 steps:[
  {do:'talk',who:'pell',text:'Find the smith who works at night',lines:['Mind the whistle. When it blows, the forge lets go of whatever light’s left over, all at once. Get behind a shutter, or you’ll have my sunburn.','I beat daylight into copper. One sheet, one minute. The Company buys them. Good money. Only… it’s been evening here since spring, and nobody’s asked me why.','There’s sheets gone astray between here and the mill. I’d get them, but I’m on shift. I’m always on shift.']},
  {do:'find',near:['forge-90+110','windmill+30+40','town+60+30'],n:3,prop:'mirror',tint:'#ffb35c',text:'Find three sheets of hammered daylight',each:['Warm as a hand. It smells of June.','You hold it to your ear. Children, playing.','Stamped on the back, very small: the town’s own seal.'],trap:{foe:'moth',n:3,on:2}},
@@ -213,6 +219,7 @@ rumour:'A drowned street comes up at night, with its lamps still burning.',
 people:{
  nemi:{name:'Nemi',role:'takes attendance',at:'port+6-40',look:{coat:'#2286a8',hair:'#1e1420',style:4,seed:17,body:'dwarf'},idle:['Late. I’m marking you late.'],tie:'Everyone’s present. I had to do the register twice, because of crying.',loose:'We have geography on Tuesdays. We just look out of the window.'},
  mast:{name:'Harbourmaster Coll',role:'does not want to talk about it',at:'town+20+10',look:{coat:'#5a4a3a',hair:'#8f8a86',seed:3},idle:['Nothing happened here. Nothing has ever happened here.'],after:'I remember all their names. I think I always did.'}},
+opening:{do:'find',near:['port+18-38','port-10-36'],n:2,prop:'letter',text:'Gather two wet slips from the roll book',each:['Asha. A little blue thumbprint.','Bruno. He signed with a drawing of a ship.']},
 steps:[
  {do:'talk',who:'nemi',text:'A girl is taking attendance on an empty pier',lines:['Asha. …Asha isn’t here. Bruno. …Not here. Captain. Present! Good, that’s one.','I was ill the day the school went. So I’m the class now. Somebody has to say their names, or the lagoon takes them properly.','The grown-ups forgot. On purpose, I think. When you forget a thing here it goes down to the water, and it floats.']},
  {do:'find',near:['shore1','shore2','shore3','kites+20+40'],n:4,prop:'book',tint:'#2286a8',tint2:'#ffd257',text:'Fish out four exercise books',each:['“My house has nine windows.” By Asha.','“When I grow up I will be a bridge.” By Bruno.','A drawing: the whole class, and a rope going down into the sea.','The last one is the teacher’s. “They have asked us to be quiet about the rope.”']},
@@ -231,6 +238,7 @@ rumour:'Everyone there freezes when the bell rings. It’s a wonderful place to 
 people:{
  jem:{name:'Jem Tully',role:'bell-ringer',at:'town+26-14',look:{coat:'#37506b',hair:'#a5522c',style:2,seed:26},idle:['Four hundred and six tolls yesterday. Not that I count.'],tie:'Kept the bell. Changed the reason. When it rings now, we all have to say something nice.',loose:'It’s so quiet. I keep stopping anyway, and then feeling a fool.'},
  mog:{name:'Old Mog',role:'honest merchant, he says',at:'manor+22+18',look:{coat:'#7a4b2a',hair:'#d6d0c9',style:12,seed:83,body:'broad'},idle:['Brandy? What brandy? Oh, *that* brandy. That’s vinegar.'],after:'I’ve gone straight. It’s terrible. I’ve got *receipts*.'}},
+opening:{do:'still',at:'town+36-22',time:2,shout:'Even the pickpocket has stopped with his hand in a pocket.',text:'The bell tolls. Freeze with the crowd'},
 steps:[
  {do:'talk',who:'jem',text:'Find out why everyone just stopped',lines:['There. You can breathe. It’s an old rule: when she tolls, you stand. Anyone who moves is a smuggler, because only a smuggler would have a reason to.','It’s a good rule. We’ve never caught one. And yet every morning the customs house is a barrel lighter.','Four barrels last night. While I was *ringing*.']},
  {do:'talk',who:'mog',text:'Ask the honest merchant',lines:['A mystery! I’m as shocked as you are. Mind that crate. It’s got hay in it. Don’t sniff the hay.','If a man *were* to move while the bell rang, and I’m not saying, he’d need to not be there. You see? He’d have to be so still that he was somewhere else.','Ask the anchor. It’s down by the forge. Heaviest thing on the island. I learned everything I know from it.']},
@@ -250,6 +258,7 @@ rumour:'They light four hundred lamps there every evening. Nobody will say what 
 people:{
  wick:{name:'Mother Wick',role:'lamplighter, blind',at:'town+22+12',look:{coat:'#5a4632',hair:'#e8e2da',style:7,seed:9},idle:['You smell of salt and worry. Sit down.'],tie:'I still light them. It likes to know where we are. So do I.',loose:'He walked to the end of the pier and kept going. Didn’t splash.'},
  boy:{name:'Finn',role:'carries the oil',at:'windmill+20+24',size:.78,look:{coat:'#7c8f5a',hair:'#8f4a24',style:4,seed:31},idle:['Four hundred and one. I counted a lamp that wasn’t there.'],after:'He waved at me. I waved back. Was that wrong?'}},
+opening:{do:'go',at:'town+34+28',prop:'lamp',tint:'#ffd98a',text:'Step into the lamplight before the fog catches up'},
 steps:[
  {do:'talk',who:'wick',text:'Go to the woman with the taper',lines:['Is that a stranger? Stand in the light so it can see you’re a person. There.','I’m blind, and I light the lamps. People think that’s a joke. But I’m the only one here who never saw it, you see. So I’m the only one who’ll go near.','Five have gone out, down the mill road. That’s never the wind.']},
  {do:'order',near:['town-60+60','windmill+60+60','windmill-40+90','harp+50+40','harp-30+70'],names:['the first lamp','the second lamp','the third lamp','the fourth lamp','the last lamp'],prop:'beacon',lit:'lit',verb:'Light',text:'Light the five lamps along the mill road, in order',clue:'From the town outwards',foe:'slack'},
@@ -266,6 +275,7 @@ rumour:'The trees there used to be the choir.',
 people:{
  linden:{name:'Linden',role:'seed keeper',at:'orchid+20+24',look:{coat:'#2c7745',hair:'#49653b',style:10,seed:6,body:'grove'},idle:['A forest can fit in that little pocket of yours.'],after:'The boat’s wood. I’ve said hello to it. It’s from a good family.'},
  abbot:{name:'The Abbot',role:'mostly bark',at:'ruins+20+30',look:{coat:'#5b4a35',hair:'#7f9a5a',style:9,seed:58,body:'grove'},idle:['…'],tie:'We… chose… it… you… know…',loose:'I have *knees*! Look at them! They’re dreadful!'}},
+opening:{do:'chase',at:'orchid+30+36',what:'moth',lift:2,v:32,range:42,text:'Follow the moth with a seed tied to its leg',each:['It drops the seed into a footprint. A root curls round your boot.']},
 steps:[
  {do:'talk',who:'linden',text:'Find the seed keeper',lines:['Walk while we talk. Round and round, that’s right. If you stop here, you stop.','There was an abbey. They took a vow of stillness. This is a very fertile island. You see the difficulty.','Two hundred monks. That oak is Brother Anselm. The birch beside him never liked him. They’re *still at it*, look, all up one side.']},
  {do:'find',near:['falls+20+40','moth+20+20','manor+30+20'],n:3,prop:'seed',tint:'#c98a3a',tint2:'#ffe08a',hidden:1,text:'Find three heart-seeds under the oldest trees',each:['It’s beating.','It’s warm on one side, as if someone had just held it.','It’s humming a psalm, rather flat.'],trap:{foe:'beetle',n:3,on:2}},
@@ -302,6 +312,7 @@ people:{
  hesta:{name:'Hesta',role:'speaks for the uplanders',at:'lotus+20+24',look:{coat:'#8a5a34',hair:'#cfc9c0',style:6,seed:72},idle:['The lowlanders’ case is excellent, and I’ll tell you why.'],tie:'We lost! That is, they lost. That is, I’ve never been so proud.',loose:'We’ve a river each now. I miss them. We’ve started a lawsuit about it.'},
  corr:{name:'Corr',role:'speaks for the lowlanders',at:'falls+24+24',look:{coat:'#3f6a5a',hair:'#3a2f2a',style:4,seed:73},idle:['If only you could hear how right the uplanders are.'],after:'She does me better than I do me.'},
  aunt:{name:'Aunt Dell',role:'the judge, asleep',at:'manor+18+14',look:{coat:'#b98a3a',hair:'#eae4dc',style:11,seed:74,body:'broad'},idle:['Hm? Sustained.'],after:'Ninety years. I had it at sixty. I just like the company.'}},
+opening:{do:'use',at:'manor+24+32',prop:'book',text:'An open court register is rolling up in the sun',label:'Sign the only empty line · Witness'},
 steps:[
  {do:'talk',who:'aunt',text:'Wake the judge',lines:['Hm? Oh, good, a witness. We’ve run out of witnesses.','It’s about the spring. It rises on the line between the two halves of the valley, and there’s enough for one. That was my grandmother’s time. There used to be spears.','So she made the rule. In this hollow you can only argue for the other side. You’ve no idea how it slows a person down.']},
  {do:'talk',who:'hesta',text:'Hear Hesta, an uplander',lines:['The lowlanders must have it! They’ve babies, and eels. An eel can’t live on dew. I went down there to find out how weak their case was, and I came home and cried.','What have *we* got? Goats. A goat can walk to water. Don’t write that down. Do. Write it down.']},
@@ -319,6 +330,7 @@ rumour:'You can buy a sunset in a bottle there. Look at the label.',
 people:{
  juno:{name:'Juno Quill',role:'glassblower',at:'nautilus+22+22',look:{coat:'#2286a8',hair:'#823147',style:8,seed:25},idle:['You can blow a whole sunset into a bottle here.'],tie:'I’m making windows. Ordinary windows. You’d be amazed what’s behind them.',loose:'It’s sand again, most of it. I’ve built a castle. Haven’t done that since I was five.'},
  glass:{name:'Your reflection',role:'in a shop window',at:'town2+20+20',look:{coat:'#9fd8ea',hair:'#cfeefa',style:3,seed:7,body:'human'},idle:['(It moves its lips. You can’t hear it. It looks fond of you.)']}},
+opening:{do:'find',near:['nautilus+40+26','nautilus+22+36'],n:2,prop:'shard',tint:'#ffa784',text:'Pick up the last two pieces of sunset',each:['Still warm.','A gull is trapped in the reflection. It flies off.']},
 steps:[
  {do:'talk',who:'juno',text:'Step carefully to the glassblower',lines:['Soft shoes, soft shoes! We’ve only just had it swept.','Sunsets, sixpence. First snow, a shilling. That’s the Company’s order on the shelf: four thousand bottles, all the same size. I asked what for. The man said, “For evenings.”','I’ve stopped sleeping. I blow the bottle, and there’s somebody in the glass, looking out. And it isn’t me.']},
  {do:'watch',at:'town2',of:'center',time:3,text:'Look into the big window, and stay still'},
@@ -335,6 +347,7 @@ rumour:'Left is right there, up to a point.',
 people:{
  dov:{name:'Dov',role:'town planner',at:'windmill+20+20',look:{coat:'#d6c7a4',hair:'#2b2622',style:2,seed:38},idle:['No, no, you came in by the exit. So you’ve just left. Goodbye!'],tie:'It’s perfectly logical, if you stand on your head. We’ve put in handrails.',loose:'Everybody’s bumping into each other. It’s chaos. It’s marvellous. I’ve met my neighbours.'},
  revo:{name:'Vod',role:'Dov’s reflection',at:'falls+20+20',look:{coat:'#a4b3d6',hair:'#2b2622',style:2,seed:38},idle:['Goodbye! I’m so glad you’re leaving. Do come in.'],after:'He’s the backwards one. I’ve been too polite to say.'}},
+opening:{do:'go',at:'windmill+34+22',prop:'sign',text:'Back up to the sign that points at you'},
 steps:[
  {do:'talk',who:'dov',text:'Ask the way. It’s behind you',lines:['Welcome! You’ll have noticed your feet have opinions. It’s the water. Our founders planned the town by looking in the canal, and got it all back to front. By the time anyone noticed, we were used to it.','Trouble is the bells. We cast twelve, for the hours. They ring from the bottom of the canal. Up here they’re silent. We’re always late. Or early. We’re *very* punctual, in reverse.']},
  {do:'race',at:'town2+20+30',gates:5,gap:40,time:40,prop:'post',tint:'#8fd8ff',text:'Learn to walk: go round the posts',shout:'Pull left to go right!',late:'You went into the canal twice. Everybody does.'},
@@ -352,6 +365,7 @@ rumour:'A town that was never quite moored. They bet on everything there.',
 people:{
  zaza:{name:'Zaza',role:'keeps the bank',at:'town+20+20',look:{coat:'#e3b23c',hair:'#b23a48',style:0,seed:27},idle:['Ten says you’ll say something nice. …See? You didn’t. Double or nothing?'],tie:'First day ashore, and four people were sick. *Land*-sick. I made a fortune.',loose:'We passed Petalwind on Tuesday. We waved. They looked furious. I love it out here.'},
  nic:{name:'Nic',role:'owes everybody',at:'kites+16+26',look:{coat:'#4a5f7a',hair:'#d8a24a',style:6,seed:90},idle:['I’ll pay you Friday. I’ve said that to eleven people, so it’s bound to be true.'],after:'I’m square! I’m *square*! What do people do now?'}},
+opening:{do:'use',at:'town+22+38',prop:'table',text:'The deck tips. Save the dealer’s table',label:'Wedge a coin under the short leg'},
 steps:[
  {do:'talk',who:'zaza',text:'Slide over to the woman with the cards',lines:['Mind the deck! She’s lively today. Welcome to Spindrift. Half raft, half town, all luck.','You look like a gambler. I’ll bet you ten that you can’t catch three crabs before they’re over the side.']},
  {do:'chase',at:'nautilus',what:'crab',n:3,v:52,text:'Catch three racing crabs on a moving deck',each:['Number seven, “Regret”.','Number two, “Tuesday”. Fast.','Number nine. It pinched you, and it’s named after her mother.'],pay:10},
@@ -385,6 +399,7 @@ rumour:'The moon is down a well there. They lower it sandwiches.',
 people:{
  avi:{name:'Avital',role:'keeper of the well',at:'orrery+22+22',look:{coat:'#4b5f9a',hair:'#d9d4cf',style:9,seed:28},idle:['It’s waning. It’s always a bit down when it’s waning.'],tie:'She comes up on Fridays. We put out the good chairs.',loose:'I wave. I know she can’t. …The tide went out when I waved, though. So.'},
  the:{name:'The scholars',role:'both talking',at:'town+20+20',look:{coat:'#8f8a6a',hair:'#3a2f2a',style:11,seed:29},idle:['It’s a *reflection*. / It’s eaten my *sandwich*.'],after:'We were both wrong. / We were both *magnificently* wrong.'}},
+opening:{do:'watch',at:'town+30+34',of:'center',time:2,show:'gem',tint:'#ecedff',text:'Look inland. A second moon is sinking'},
 steps:[
  {do:'talk',who:'the',text:'Two scholars are arguing by a wall',lines:['The moon can’t fall down a well. It’s much too big. It’s a matter of simple…','It’s only big because it’s *far away*. It’s a matter of simple…','You! You’ve sea legs. You’ve a neutral sort of face. Go down and have a look. And take this, it’s cheese.']},
  {do:'talk',who:'avi',text:'Ask the keeper of the well',lines:['I heard the splash. I was nine. Everyone looked up, and I looked down, and there she was, very surprised.','She’s no trouble. She makes the bread rise. But the tides have gone silly all over the Dawn Sea, and I know why, and I’ve never told a soul. I didn’t want them to take her away.','You can jump down. You’ll fall slowly. Everything does, near her.']},
@@ -400,6 +415,7 @@ rule:{say:'An oyster makes a pearl from what hurts it. So does he.',tone:'#f6eef
 rumour:'One man lives there. He’ll swap you a pearl for something you’re sorry about.',
 people:{
  perl:{name:'Halvard',role:'pearl maker',at:'nautilus+20+16',look:{coat:'#7d8fa6',hair:'#cfcac2',style:9,seed:93},idle:['Sit. There’s only one chair. You have it.'],tie:'I’m still sorry. But it’s got a shine on it.',loose:'I rowed over and told him. He’d forgotten! He’d forgotten the whole *thing*! …I could have been having dinners.'}},
+opening:{do:'listen',at:'nautilus',range:26,prop:'shell',sound:'tap',text:'Trace the sobbing along the tide line',label:'Hold the shell to your ear'},
 steps:[
  {do:'talk',who:'perl',text:'There’s one house, and one man',lines:['You’ll have come for a pearl. They all do. It’s easy. You think of something you’re sorry for. You turn it over, and over. After about a year it stops cutting.','Try it. I’ll row you nothing, there’s no need of a boat. Just sit by the water.']},
  {do:'still',at:'shore1',time:9,text:'Sit by the water, and think of something you’re sorry for',shout:'(It’s all right. Nobody else can hear.)'},
@@ -415,6 +431,7 @@ rumour:'The wolves there used to be soldiers. Or it’s the other way about.',
 people:{
  sanna:{name:'Sanna',role:'tracker',at:'town+22+18',look:{coat:'#5061bf',hair:'#532e25',style:9,seed:701},idle:['Follow my footprints. Especially where they stop.'],after:'I can smell the land from here. It smells of *supper*.'},
  yefim:{name:'Yefim',role:'four-legged, on and off',at:'icegate+20+26',kind:'hound',size:1.5,tint:'#b9c4d4',tint2:'#7f8aa0',idle:['(He looks at your hands. He looks at your throat. He wags, once, from habit.)'],tie:'(He’s got his cap on. It’s been cut to go round the ears.)',loose:'I… keep turning round. Before I sit. *Three times.* Is that… does everybody…?'}},
+opening:{do:'go',at:'town+32+22',prop:'fire',text:'Reach the fire. Another set of feet is keeping pace'},
 steps:[
  {do:'talk',who:'sanna',text:'Get to the fire, and the woman beside it',lines:['Sit with your back to the wood. They like that. They’re polite.','There was a company of men wintering here, in the war. Forty. The relief never came. They’d no food, and one night the wolves came down and looked at them. And in the morning there were forty wolves *more*, and forty coats folded up on the snow.','It was that or die. I’d have done it. One of them’s my grandfather. I’ve been tracking him since I could walk.']},
  {do:'find',near:['fossil+30+40','manor+40+30','ruins+30+30'],n:3,prop:'flag',tint:'#8a2f3a',hidden:1,text:'Look for the places where the paw prints turn into boot prints',each:['Here. It’s only for four steps. He was trying to *remember*.','A button, licked clean.','Someone’s scratched on a tree, low down, with a claw: Y E F'],trap:{foe:'hound',n:3,on:2}},
@@ -431,6 +448,7 @@ rumour:'It’s hailed teapots there. And once, a horse.',
 people:{
  aki:{name:'Akiak',role:'deals in fallen goods',at:'forge+20+20',look:{coat:'#c46a3a',hair:'#1c1820',style:4,seed:711,body:'broad'},idle:['Teapots, two for one. They’ve no lids. The lids come down on *Thursdays*.'],tie:'We send it all back up with a note on. *Is this yours?* Sometimes there’s an answer.',loose:'It’s only *snow*. It’s so soft. We stood out in it with our tongues out.'},
  ptar:{name:'Mrs. Tulu',role:'was hailed',at:'manor+20+20',look:{coat:'#6a4a7a',hair:'#d9d4cc',style:7,seed:712},idle:['I came down on the eleventh of March. On to that shed.'],after:'I’ve had a postcard from my own *kitchen*.'}},
+opening:{do:'use',at:'forge+36+18',prop:'cart',text:'A wardrobe is falling. Get beside the cart',label:'Duck under the axle'},
 steps:[
  {do:'talk',who:'aki',text:'Run for the forge, from cart to cart',lines:['Under here! Quick! …That was a wardrobe. That’s good wood, that is.','It’s the cold up top. Anything that gets lost, *really* lost, goes up. Then it freezes, and gets heavy, and it comes down on us. We’ve done very well out of it. I’ve got nine hundred left gloves.','But it’s getting *bigger*. Last week we had a jetty.']},
  {do:'talk',who:'ptar',text:'Talk to the lady who came down',lines:['I’d gone out to look for my cat. It got dark, and I thought, *I don’t know where I am.* And up I went. Like a leaf.','There’s a whole country up there. It’s all of it things that somebody’s stopped looking for. It’s quite well furnished. But it’s so *full*, dear. It’s starting to give.','There was a town. I could hear a school bell.']},
@@ -480,6 +498,7 @@ rumour:'They’ve four legs there, and they’ll bet you a horse that you can’
 people:{
  altan:{name:'Altan',role:'horn-bearer',at:'windmill+30+30',look:{coat:'#c4822c',hair:'#1c1614',style:4,seed:741},idle:['You’ve only got *two*. How do you stay up?'],tie:'It blows for everyone, now. Even my brother. *Especially* my brother. He’s awful at it.',loose:'There’s no wind but what we make. So we run *more*.'},
  naran:{name:'Naran',role:'lame in the near hind',at:'town+24+20',look:{coat:'#6a4a8a',hair:'#8a5a34',style:5,seed:742},idle:['I keep the scores. Somebody’s got to stand still, to see who’s *won*.'],after:'They’ve put me at the *front*. I set the pace. They’re all complaining. They’ve noticed that there are *flowers*.'}},
+opening:{do:'chase',at:'windmill+40+36',what:'flag',v:36,lift:1,range:50,text:'Snatch the racing pennant out of the grass',each:['The hoofbeats stop. Somebody behind you is laughing.']},
 steps:[
  {do:'talk',who:'altan',text:'Hail the rider. Oh. There isn’t a rider',lines:['HA! A two-leg! Welcome to the grass! We race for the Horn. Whoever holds the Horn can call the wind. I’ve held it nine years. I’m the *fastest there is*.','I’ll tell you a thing. It’s been nine years since the wind was any good. It comes when I blow. It goes round me, twice, and it lies down. I think that it’s *bored*.','Race me!']},
  {do:'race',at:'windmill',gates:9,gap:80,time:44,prop:'flag',tint:'#c4822c',rival:{seed:741,coat:'#c4822c',hair:'#1c1614',style:4,body:'centaur'},text:'Race Altan across the steppe',shout:'“HYAAAH!”',late:'He’s been, and come back, and had lunch. Again!'},
@@ -531,6 +550,7 @@ rumour:'The deer there shoot *back*.',
 people:{
  oyun:{name:'Oyuna',role:'huntress, on odd days',at:'town+24+20',look:{coat:'#3d6a45',hair:'#1c1614',style:5,seed:771},idle:['It’s Wednesday. I’m *grass*, on Wednesdays.'],tie:'Tag! You’re the deer! …It’s *much* better exercise.',loose:'I’ve been a woman for eleven days running. My ears feel so *small*.'},
  hart:{name:'The White Hart',role:'has never been caught',at:'orchid+30+40',kind:'stag',size:1.5,tint:'#f4f2ec',tint2:'#cfc8bc',idle:['(It looks at you as if you owed it something.)'],after:'(It’s let a wren sit on it. It’s being terribly careful with its head.)'}},
+opening:{do:'still',at:'town+38+26',time:2,text:'Hold still in the archer’s sights',shout:'An arrow pins the brim of your hat to a post.'},
 steps:[
  {do:'talk',who:'oyun',text:'Don’t move. That arrow’s for you',lines:['Oh! You’re a *person*. All the way round? How dull for you. Sorry about the hat.','It’s an old bargain. We hunt the hill, and the hill hunts us. A day each. You go to bed with a bow, and you wake up with *hooves*. It makes you very careful about how you shoot.','Only my brother went out last month on a hoof-day, and somebody shot him. And it wasn’t one of us. *We* don’t use iron.']},
  {do:'find',near:['ruins+30+30','manor+40+30','wild1'],n:3,prop:'shard',tint:'#8f98a4',tint2:'#c4182b',size:.5,text:'Look for the iron arrowheads',each:['It’s got a maker’s mark on it. A small white bird. *Shearwater.*','A price tag. “White Hart, one. Antlers for the boardroom.”','The third is in a tree. There’s a scrap of hide. It’s not a deer’s. It’s got a *button* on it.'],trap:{foe:'gunner',n:2,on:3}},

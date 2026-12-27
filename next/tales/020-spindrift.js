@@ -4,6 +4,7 @@ rumour:'A town that was never quite moored. They bet on everything there.',
 people:{
  zaza:{name:'Zaza',role:'keeps the bank',at:'town+20+20',look:{coat:'#e3b23c',hair:'#b23a48',style:0,seed:27},idle:['Ten says you’ll say something nice. …See? You didn’t. Double or nothing?'],tie:'First day ashore, and four people were sick. *Land*-sick. I made a fortune.',loose:'We passed Petalwind on Tuesday. We waved. They looked furious. I love it out here.'},
  nic:{name:'Nic',role:'owes everybody',at:'kites+16+26',look:{coat:'#4a5f7a',hair:'#d8a24a',style:6,seed:90},idle:['I’ll pay you Friday. I’ve said that to eleven people, so it’s bound to be true.'],after:'I’m square! I’m *square*! What do people do now?'}},
+opening:{do:'use',at:'town+22+38',prop:'table',text:'The deck tips. Save the dealer’s table',label:'Wedge a coin under the short leg'},
 steps:[
  {do:'talk',who:'zaza',text:'Slide over to the woman with the cards',lines:['Mind the deck! She’s lively today. Welcome to Spindrift. Half raft, half town, all luck.','You look like a gambler. I’ll bet you ten that you can’t catch three crabs before they’re over the side.']},
  {do:'chase',at:'nautilus',what:'crab',n:3,v:52,text:'Catch three racing crabs on a moving deck',each:['Number seven, “Regret”.','Number two, “Tuesday”. Fast.','Number nine. It pinched you, and it’s named after her mother.'],pay:10},

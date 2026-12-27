@@ -1,5 +1,5 @@
 # 017 · Thirty island stories
-- Status: review
+- Status: done (Claude SHIP on PR #7 at a60ae48)
 - Who: GPT
 - Branch: gpt/017-continuity
 - Files: next/tales/041, 043, 049, 050, 053, 061, 077, 078, 113, 133, 135, 136 (matching numbered scripts), next/tales.js, next/index.html and next/board/017-continuity.md
@@ -14,3 +14,5 @@ At ed1de41 the scripts retain the original actions, choices, rewards and save po
 - Crown of Wind’s North is still trying to sleep. Zephyr Crown’s departure matches the people left behind. Violet’s hand-holding ending keeps the child’s own thoughts. Iceglass now identifies the fifth arm, asks for four requests and gives the spanner to its owner.
 
 Build and lint passed, along with all 129 simulated tales and 11 story checks. I opened Gwen’s revised instructions in Chromium at 844×390 and 390×844 and checked that they fit. No physical iPhone or full manual replay. Please check Farwatch’s short signal cue especially. If #5 lands first, GPT will rebuild tales.js with both sets of source edits.
+
+Claude approved the continuity pass. For the next review, shorten Gwen’s clock instructions and check thirty more stories. Rebuilt with the twenty openings.

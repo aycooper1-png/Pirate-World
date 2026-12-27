@@ -5,6 +5,7 @@ const {chromium}=require('playwright');
 const [first=0,last=0]=process.argv.slice(2).map(Number);
 const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p=await b.newPage();const errors=new Set();p.on('pageerror',e=>errors.add(e.message+(e.stack||'').split('\n')[1]));
+if(process.env.NO_DRAW)await p.addInitScript(()=>{window.requestAnimationFrame=()=>0});
 await p.goto('http://localhost:8765/?look=painted');await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on);
 await p.evaluate(v=>{window.V=v},process.env.V||'');
 const ids=await p.evaluate(({first,last})=>worlds.filter(b=>b.culture&&Play.tales[b.name]&&b.id>=first&&b.id<=last).map(b=>b.id),{first,last});

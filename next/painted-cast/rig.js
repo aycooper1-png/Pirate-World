@@ -209,7 +209,8 @@ export function bind(geometry,material,spec){
  geometry.computeBoundingSphere();
  mesh.boundingSphere=geometry.boundingSphere.clone();
  mesh.boundingSphere.radius+=1.42;
- const {hips,chest,head,scarf,tip}=bones,foot={};
+ const {hips,chest,head,scarf,tip}=bones,foot={},slowFoot={};
+ let run=1;
  const data=group.userData;
  data.bones=bones;data.stepScale=tall?1.42:1;data.ground=0;data.trade=spec.job;
  data.stride={value:0};data.gesture={value:0};
@@ -234,7 +235,7 @@ export function bind(geometry,material,spec){
   const bob=hero?.275+.125*cos(phase*2-.926):.171+.091*cos(phase*2-.511);
   hips.position.set(.054*weight+.037*idle*bias,hips.userData.anchor.y-.024*idle-bob*power*(tall?1.24:1),0);
   hips.rotation.set(0,(hero?.15:.115)*power*stride,.038*weight+.019*idle*bias,'YXZ');
-  chest.rotation.set((hero?.158:.032)*power+(elder?.07:0)+.012*breath,
+  chest.rotation.set((hero?.035+.123*run:.032)*power+(elder?.07:0)+.012*breath,
     -(hero?.393:.318)*power*stride+idle*(.092*bias+.031*look),-.072*weight-.024*idle*bias,'YXZ');
   head.rotation.set(-(hero?.126:.03)*power-.014*breath+.023*cos(t*1.27+offset),
     (hero?.174:.156)*power*stride+idle*(.121*look-.052*bias),
@@ -248,13 +249,19 @@ export function bind(geometry,material,spec){
   for(const s of [-1,1]){
    const k=s<0?'-':'+';
    trajectory(s<0?p:(p+.5)%1,hero?jog:walk,foot);
+   if(hero&&run<1){
+    trajectory(s<0?p:(p+.5)%1,walk,slowFoot);
+    foot.z=slowFoot.z+(foot.z-slowFoot.z)*run;
+    foot.lift=slowFoot.lift+(foot.lift-slowFoot.lift)*run;
+    foot.pitch=slowFoot.pitch+(foot.pitch-slowFoot.pitch)*run
+   }
    if(tall){foot.z*=data.stepScale;foot.lift*=1.32}
    plant(bones,k,s,foot,power,track,lengths);
    const armSwing=-s*power*cos(phase+(hero?1.476:-.153))*(longArm?.672:1);
    const signal=s<0?clamp(data.gesture.value/2.5):0;
    const raise=signal*(2-signal)*(longArm?.836:1);
-   const elbowBend=hero?.955:.278;
-   const reach=(hero?.817:.518)*armSwing+(hero?.346:.119)*power+.049*idle;
+   const elbowBend=hero?.31+.645*run:.278;
+   const reach=(hero?.46+.357*run:.518)*armSwing+(hero?.346:.119)*power+.049*idle;
    // Swing out around the corner of the captain's mantle on the backswing.
    const arc=hero?.156*ease(.19,.84,armSwing):0;
    const spread=longArm?max(spec.job==='trader'?.061:.014,.021+.015*breath+.03*power):.042+.031*breath+.061*power;
@@ -270,12 +277,12 @@ export function bind(geometry,material,spec){
   mesh.position.y=0;
   pose(t,phase,clamp(amplitude/.48))
  };
- data.tick=(t,walking,gait=0)=>{
-  // The map also bobs its original walker. The skinned rig supplies all
-  // vertical travel via the pelvis, so cancel only that inherited offset.
+ data.tick=(t,walking,gait=0,speed=43)=>{
   mesh.position.y=walking?-.19*abs(sin(gait)):0;
   data.blink.value=ease(.101,.009,abs((t+offset)%4.117-3.672));
-  pose(t,gait,walking?1:0)
+  // Advance from a planted walk to the running cycle. Stop on release.
+  run=clamp((speed-7)/25);
+  pose(t,gait,walking?clamp(speed/6):0)
  };
  pose(0,0,0);
  // The original player loop still assigns two limb angles after tick().

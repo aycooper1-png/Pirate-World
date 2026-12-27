@@ -56,7 +56,10 @@ P.parts.push({tick(dt){
  if(pulse){
   const q=r.pulse,w=q.warn||2.6,l=q.len||1.4;pulse.t+=dt;
   if(pulse.t>-w&&!pulse.w){pulse.w=1;P.sound(q.sound||'bell');if(q.cue)P.ui.note(q.cue,1500)}
-  if(pulse.t>0){if(!pulse.hit&&!test(q.safe,b)){pulse.hit=1;
+  if(pulse.t>0){
+   // A jump dodges the impact. Landing during the lingering effect is safe.
+   if(q.safe==='jump'&&!pulse.go&&test('jump',b))pulse.dodged=true;
+   if(!pulse.dodged&&!pulse.hit&&!test(q.safe,b)){pulse.hit=1;
     if(q.push){const a=Math.random()*7;P.push.x+=Math.sin(a)*q.push;P.push.z+=Math.cos(a)*q.push}
     if(q.hurt)P.hurt(q.hurt,q.say||'You were caught in the open.',{air:q.safe!=='jump'});
     if(q.foe){const a=P.me(),u=Math.random()*7;P.spawn(q.foe,a.x+26*Math.sin(u),a.z+26*Math.cos(u),{group:'rule'})}}
