@@ -27,6 +27,16 @@ function ware(part,weather,c,n,u,h,v,i){
  if(weather==='aurora'){part('box',c,u,h+.2,v,.26,.95-.3*(i%2),.26);return true}
  return false
 }
+// And one thing that is big enough to be read from the end of the street, at both ends of the counter.
+function showpiece(part,B,pt,weather,wood){
+ for(const e of [-1,1]){const u=-2.7,v=e*3.6,hang=(h,len)=>B.bar(wood,pt(u,h+len,v),pt(u,h,v),.05);
+  if(weather==='snow'){hang(4.4,1.2);part('ball','#c3d6de',u,3.2,v,.38,1.5,.85);part('cone','#8fb0c0',u,1.55,v,.2,.9,1.05);part('ball','#22303a',u-.3,4,v+.2,.12,.12,.12);part('ball','#e2a48e',u,3.1,v+e*.95,.3,1.15,.6)}
+  else if(weather==='ember'){hang(5,.6);for(let i=0;i<9;i++)part('cone',i%3?'#e23a22':'#ff7a2a',u+.42*sin(i*2.4),4.7-i*.32,v+.42*cos(i*2.4),.2,1.05,.2)}
+  else if(weather==='rain'||weather==='squall'||weather==='mist'){hang(4.6,1);for(let i=0;i<6;i++)part('ball',i%2?'#2f3f66':'#e9e2d2',u+.4*sin(i*2.4),4.3-i*.42,v+.45*cos(i*2.4),.62,.34,.5)}
+  else if(weather==='dust'){part('cylinder',wood,u-.2,.5,v,1.15,1,1.15);part('cone',e>0?'#e0822e':'#c23f2a',u-.2,1.9,v,1.1,2,1.1)}
+  else if(weather==='aurora'){for(let i=0;i<5;i++)part('box',['#7ff0d0','#b79bff','#e8f4ff'][i%3],u-.1+.42*sin(i*2.5),1.1+.35*(i%3),v+.45*cos(i*2.5),.42,2.2+.7*(i%3),.42)}
+ }
+}
 // Shop fronts stay outside the central avenue and the cross street.
 export function market(B,b,x,z,at,camp){
  const [,wood,tile,accent]=colors(b),zone=realm(b,x,z);
@@ -75,6 +85,7 @@ export function market(B,b,x,z,at,camp){
   }
   part('ball',bulb,-2.15,4.68,3.61,.52,.77,.52);
   part('roof',tile,-2.15,5.36,3.61,.77,.64,.77);
+  showpiece(part,B,pt,b.weather,wood);
   B.blocks.push([X,Z,3.97])
  }
  // Street gardens and paired lanterns at the ends of the display rows.
