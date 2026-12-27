@@ -14,6 +14,7 @@ import {pageant} from './pageant.js';
 import {bestiary,legend} from './bestiary.js';
 import {peopleName,resident} from './waterfront.js';
 import {berth,streetLife,population} from './waterfront.js';
+import {solidWorld} from './solids.js';
 import {realm,routeNames,wild} from './realms.js';
 import {encounters} from './encounters.js';
 import {regionalWildlife,skySpecies} from './fauna.js';
@@ -1121,7 +1122,7 @@ function districtCache(scene,settings){
    planRoads(b);
    const state=old||{parts:new Map(),blocks:[]},parts=state.parts,used=new Set();
    state.rotors=[];state.fleet=[];
-   state.blocks=[];nearby.set(b,state);
+   state.blocks=[];state.near=[];state.groves=[];nearby.set(b,state);
    function use(key,f){
     if(!parts.has(key)){
      const obj=f();parts.set(key,obj);
@@ -1136,7 +1137,7 @@ function districtCache(scene,settings){
     if(d>(s.kind==='ward'?1320:2300))continue;
     const near=d<(s.kind==='capital'?525:390);
     const m=use('s'+i+':'+near,()=>district(b,s,i,near));
-    if(near)state.blocks.push(...m.userData.blocks);
+    if(near){state.blocks.push(...m.userData.blocks);state.near.push(m)}
     if(m.userData.fleet)state.fleet.push(...m.userData.fleet);
     if(m.userData.rotor)state.rotors.push(m.userData.rotor)
    }
@@ -1150,7 +1151,7 @@ function districtCache(scene,settings){
    }
    tiles(tileSize,2620,(i,j,d)=>{const fine=d<645;use('g'+i+':'+j+':'+fine,()=>terrainTile(b,i,j,fine))});
    const lite=settings.mode==='lite',ultra=settings.mode==='ultra';
-   tiles(144,lite?650:ultra?1030:870,(i,j,d)=>{const level=d<(lite?105:ultra?225:160)?2:0;use('t'+i+':'+j+':'+level,()=>grove(b,i,j,level))});
+   tiles(144,lite?650:ultra?1030:870,(i,j,d)=>{const level=d<(lite?105:ultra?225:160)?2:0;const m=use('t'+i+':'+j+':'+level,()=>grove(b,i,j,level));if(m&&d<165)state.groves.push(m)});
    if(abs(coastDistance(b,X,Z))<510)tiles(144,335,(i,j)=>use('beach'+i+':'+j,()=>littoral(b,i,j)));
    tiles(48,lite?74:ultra?142:113,(i,j)=>use('f'+i+':'+j,()=>grove(b,i,j,3)));
    for(const [key,o] of parts)if(!used.has(key)){discard(o);parts.delete(key)}
@@ -1215,7 +1216,7 @@ function wildlife(scene){
  const palette={snow:0xffffff,crystal:0xbdffff,sakura:0xffb5cd,volcano:0xff8125,spore:0xffec88,forest:0xfffb8b,coral:0xb3ffff,sky:0xfffabf};
  const wrap=(n,d)=>n-d*Math.floor(n/d)-d*.5;
  let ax=-9999,az=0,seaLevel=false;
- return (t,b,x,y,z,m,influence)=>{
+ return Object.assign((t,b,x,y,z,m,influence)=>{
   const power=m.power*influence;
   animalPaint.color.setRGB(1,1,1).lerp(m.stone,.73*power);
   animalPaint.emissive.copy(m.glow).multiplyScalar(.057*power);
@@ -1248,7 +1249,7 @@ function wildlife(scene){
     z+wrap(d-z+cos(t+i)*spin,86))
   }
   coords.needsUpdate=true
- }
+ },{grazer})
 }
 const horizon=`
 uniform float t,dusk,night,storm,curtain,bow,veil,fogfall,gloom,spell,ember,joy;
@@ -1588,7 +1589,7 @@ window.makeVista=function(canvas){
  const visitors=travelers(scene,ActorBatch,elevation,worlds);
  const residents=streetLife(scene,ActorBatch,elevation);
  const roam=encounters(scene,ActorBatch,elevation);
- const fauna=regionalWildlife(ActorBatch,scene,elevation,nearby);
+ const fauna=regionalWildlife(ActorBatch,scene,elevation,nearby),solid=solidWorld(nearby,elevation);
  // Use each recruit's own island look, with a fixed station on the moving deck.
  const stations=[[-1.6,5.62,-5.6,-.45],[1.42,5.62,-7.75,.7],[-1.5,2.06,-2,-1.2],
   [1.15,2.35,4.4,.4],[-1.15,2.35,4.4,-.55],[1.5,1.95,.85,1.25],
@@ -1837,11 +1838,12 @@ window.makeVista=function(canvas){
  render.landAt=p=>{
   const b=islandAt(p.x,p.y);if(!b)return;
   stream(p.x,p.y,true);
+  solid.work(b);
   const blocks=nearby.get(b).blocks.slice();
   if(b.type==='ridge')for(const [other,entry] of nearby){
    if(other!==b&&other.type==='ridge')for(const [u,v,r] of entry.blocks)blocks.push([u+other.x-b.x,v+other.y-b.y,r])
   }
-  const clear=(x,z)=>!blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<r*r);
+  const clear=(x,z)=>!blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<r*r)&&!solid.hit(b,x-b.x,z-b.y,1.4);
   if(clear(p.x,p.y))return;
   for(let d=3;d<max(b.w,b.h);d+=3)for(let j=0;j<36;j++){
    const x=p.x+sin(j*tau/36)*d,z=p.y+cos(j*tau/36)*d;
@@ -1860,12 +1862,23 @@ window.makeVista=function(canvas){
    })
   }
   if(hitBlock(b,entry))return true;
+  // Never hold on to somebody who is already inside something.
+  if(solid.hit(b,x-b.x,z-b.y)&&!solid.hit(b,player.x-b.x,player.y-b.y))return true;
   if(b.type==='ridge')for(const [other,data] of nearby){
    if(other!==b&&other.type==='ridge'&&hitBlock(other,data))return true
   }
   return false
  };
- render.free=(x,z)=>{const b=islandAt(x,z),e=nearby.get(b);return !!e&&!e.blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<(r+1.5)**2)};
+ render.free=(x,z)=>{const b=islandAt(x,z),e=nearby.get(b);return !!e&&!e.blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<(r+1.5)**2)&&!solid.hit(b,x-b.x,z-b.y,1.8)};
+ // Everybody who stands or walks near you, as circles. Those who fly are left out.
+ render.bodies=()=>{
+  const out=[],here=islandAt(player.x,player.y);if(here)solid.work(here,4);
+  for(const g of residents.people())if(g.visible)out.push([g.position.x,g.position.z,1.1*g.scale.x]);
+  for(const [g,r] of fauna.bodies())out.push([g.position.x,g.position.z,r]);
+  if(animate.grazer.visible)out.push([animate.grazer.position.x,animate.grazer.position.z,6]);
+  return out
+ };
+ render.solid=(x,z,r)=>{const b=islandAt(x,z);return !!b&&solid.hit(b,x-b.x,z-b.y,r)};
  render.height=(x,z)=>groundAt(islandAt(x,z),x,z);
  render.legend=legend;render.sightings=legends.sites;
  render.quality=(mode)=>{

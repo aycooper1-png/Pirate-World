@@ -571,7 +571,7 @@ export function crowdSize(b,s){
 // turns and walk phase use one analytical clock, with no background AI.
 export function streetLife(scene,Batch,at,quality='balanced'){
  let people=[],home,wide,mode;
- return (t,b,X,Z,preset=quality,guard)=>{
+ return Object.assign((t,b,X,Z,preset=quality,guard)=>{
   let s,best=Infinity;
   if(b)for(const d of b.districts){
    if(!trades[d.kind])continue;
@@ -647,5 +647,5 @@ export function streetLife(scene,Batch,at,quality='balanced'){
    if(data.move)data.move(t,5.2*t/(g.scale.z*(data.stepScale||1))+i,elapsed>=duration?0:.48*Math.hypot(cos(a),(pair||shopper?0:(wide?3:4)/L)*sin(a)));
    else g.scale.y=g.scale.x*(1+.012*cos(4*t+i))
   }
- }
+ },{people:()=>people})
 }

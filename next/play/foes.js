@@ -40,6 +40,7 @@ const damage=()=>(1+P.save.gear.blade*.5)*(P.worn('anchor')?1.7:1)*(P.worn('shad
 // Read the timing at the press, before the blade's travel time. Only a
 // deliberate stroke gets the opening, never a companion or an echo.
 const runs={charge:[88,.75],pounce:[70,.42],swoop:[78,.42]};
+const airy=P.airy=new Set(['crow','bat','moth','wasp','ray','jelly','wisp']);
 const radius=f=>4+f.size*1.6;
 const opening=f=>f.state==='rest'?f.open>0:
  f.attack==='drain'?f.sip>.45:
@@ -121,7 +122,10 @@ P.parts.push({slow:1,tick(dt){
   if(f.asleep){if(d<(f.wake||16)&&!hiding){f.asleep=0;P.sound('warn')}else continue}
   if(hiding){f.wind=0;if(f.state==='wind')f.state='come';f.x+=Math.sin(f.seed+P.time*.4)*dt*8;f.z+=Math.cos(f.seed+P.time*.4)*dt*8;f.rot+=dt;continue}
   const go=(a,s)=>{const x=f.x+Math.sin(a)*s*dt,z=f.z+Math.cos(a)*s*dt;
-   if(P.cave?!P.cave.solid(x,z):!b||islandAt(x,z)===b){f.x=x;f.z=z}else if(P.cave){if(!P.cave.solid(x,f.z))f.x=x;else if(!P.cave.solid(f.x,z))f.z=z}f.move=1;f.rot+=P.turn(f.rot,a)*Math.min(1,dt*8)};
+   // On land they walk round houses and trees as you do. One that is truly wedged may squeeze through.
+  const wall=!P.cave&&b&&!airy.has(f.kind)&&!(f.wedged>1.4)&&vista.solid?.(x,z,.8)&&!vista.solid(f.x,f.z,.8);
+  if(wall){const u=!vista.solid(x,f.z,.8)&&islandAt(x,f.z)===b,w=!vista.solid(f.x,z,.8)&&islandAt(f.x,z)===b;if(u&&Math.abs(x-f.x)>.02)f.x=x;else if(w&&Math.abs(z-f.z)>.02)f.z=z;f.wedged=(f.wedged||0)+dt}
+  else if(P.cave?!P.cave.solid(x,z):!b||islandAt(x,z)===b){f.x=x;f.z=z;f.wedged=f.wedged>1.4?f.wedged-dt*.8:Math.max(0,(f.wedged||0)-dt)}else if(P.cave){if(!P.cave.solid(x,f.z))f.x=x;else if(!P.cave.solid(f.x,z))f.z=z}f.move=1;f.rot+=P.turn(f.rot,a)*Math.min(1,dt*8)};
   // Everyone keeps a little room, so a crowd is still a row of single enemies.
   for(const o of P.foes)if(o!==f){const q=Math.hypot(o.x-f.x,o.z-f.z);if(q<4.2&&q>.01){f.x+=(f.x-o.x)/q*dt*9;f.z+=(f.z-o.z)/q*dt*9}}
   if(P.cave&&P.cave.solid(f.x,f.z)){const c=P.cave.rooms.slice().sort((a,b)=>Math.hypot(a.x-f.x,a.z-f.z)-Math.hypot(b.x-f.x,b.z-f.z))[0],l=Math.hypot(c.x-f.x,c.z-f.z)||1;f.x+=(c.x-f.x)/l*30*dt;f.z+=(c.z-f.z)/l*30*dt}
@@ -166,7 +170,7 @@ P.parts.push({slow:1,tick(dt){
   if(d>start*.92)go(to,v);else if(f.t<=0||d<4){f.rot=to;windUp()}else f.rot+=P.turn(f.rot,to)*dt*5
  }
  P.ui.bar(boss?boss.name||'':null,boss?boss.hp/boss.max:0);
- for(const s of P.shots){s.x+=s.vx*dt;s.z+=s.vz*dt;s.t-=dt;if(P.cave?.solid(s.x,s.z))s.t=0;if(P.far(s.x,s.z)<s.r&&s.t>0){
+ for(const s of P.shots){s.x+=s.vx*dt;s.z+=s.vz*dt;s.t-=dt;if(P.cave?.solid(s.x,s.z)||!P.cave&&vista.solid?.(s.x,s.z,.3))s.t=0;if(P.far(s.x,s.z)<s.r&&s.t>0){
    if(!s.evaded&&jumpHeight()<s.y-.4){s.t=0;P.hurt(s.d,'Shot down.',{air:1})}
    else if(!s.evaded){s.evaded=true;evade()}
   }

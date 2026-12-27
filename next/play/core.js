@@ -141,6 +141,7 @@ P.tick=(dt,time)=>{
 P.pose=(t,stage,world)=>{
  const list=[];
  for(const p of P.parts)p.draw?.(list,t);
+ P.things=list.filter(o=>o.kind!=='person'&&!o.lift).map(o=>[o.kind,o.x,o.z,o.size]);
  stage.sync(list,t);stage.tick(t);
  const land=P.land();
  stage.sword(!!land&&(P.calm<4||P.swing>0||P.foes.length>0),P.swing);
