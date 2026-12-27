@@ -673,7 +673,8 @@ leaves.onBeforeCompile=shader=>{
  #include <color_fragment>
  vec3 r=focus-cameraPosition,rel=foliage-cameraPosition;
  float d=dot(rel,r)/max(dot(r,r),.001);
- if(d<1.&&length(rel-d*r)<5.5)discard;
+ // What stands between you and the captain gives way. A trunk beside the captain stays as a veil: it stops you, so you must see it.
+ if(d<1.&&length(rel-d*r)<5.5&&(d<.5||foliage.y>focus.y+4.5||fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))>.42))discard;
  vec2 stroke=foliage.xy+vec2(.71,.31)*foliage.z;
  vec4 leaves=texture2D(washMap,stroke*vec2(.026,.048));
  float daub=dot(leaves,vec4(.34,.35,.23,.08));
@@ -1936,7 +1937,8 @@ window.makeVista=function(canvas){
   }
   if(hitBlock(b,entry))return true;
   // Never hold on to somebody who is already inside something.
-  if(walls.hit(b,x-b.x,z-b.y)&&!walls.hit(b,player.x-b.x,player.y-b.y))return true;
+  // Whoever is already too close to a wall may come away from it, but not go on through it.
+  for(const r of [1,.3])if(!walls.hit(b,player.x-b.x,player.y-b.y,r)){if(walls.hit(b,x-b.x,z-b.y,r))return true;break}
   if(b.type==='ridge')for(const [other,data] of nearby){
    if(other!==b&&other.type==='ridge'&&hitBlock(other,data))return true
   }
