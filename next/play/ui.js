@@ -17,7 +17,25 @@ U.start=()=>{
  const aim=el('button','aim','<svg viewBox="0 0 24 24"><path id="needle" d="M12 2L18 20 12 16 6 20Z" fill="#ffd257" stroke="#5b3510"/></svg><span></span>');aim.hidden=true;aim.onclick=()=>U.log('now');
  const hit=el('button','hit','<svg viewBox="0 0 24 24"><path d="M4 20L8 16M6 14L10 18M8 16L20 3Q21 8 11 17"/></svg><span>Strike</span>');hit.setAttribute('aria-label','Strike');
  const attackOrAnchor=()=>P.helm?.anchorable()&&(P.helm.anchor||!P.sea.canFire())?P.helm.toggleAnchor():P.strike();
- hit.onpointerdown=e=>{e.preventDefault();attackOrAnchor()};hit.onclick=e=>{if(!e.detail)attackOrAnchor()};
+ let strikeInput=null;
+ function beginStrike(input){
+  if(strikeInput!==null)return false;
+  if(!P.land()||!P.cutlassPress){attackOrAnchor();return false}
+  if(!P.cutlassPress())return false;
+  strikeInput=input;return true
+ }
+ function endStrike(input,cancel=false){
+  if(strikeInput===null||strikeInput!==input)return;
+  strikeInput=null;P.cutlassRelease(cancel)
+ }
+ hit.onpointerdown=e=>{
+  if(e.button!==0)return;
+  e.preventDefault();
+  if(beginStrike(e.pointerId))hit.setPointerCapture(e.pointerId)
+ };
+ hit.onpointerup=e=>endStrike(e.pointerId);
+ hit.onpointercancel=hit.onlostpointercapture=e=>endStrike(e.pointerId,true);
+ hit.onclick=e=>{if(!e.detail)attackOrAnchor()};
  const roll=el('button','roll','<svg viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 4-4 8-8 10-4-2-8-6-8-10V6l8-4Z"/></svg><span>Guard</span>');
  roll.setAttribute('aria-label','Guard or roll');roll.title='Hold to guard. Tap to roll (R).';
  let guardPointer=null;
@@ -43,9 +61,15 @@ U.start=()=>{
   if(e.repeat||e.target.tagName==='INPUT')return;
   if(P.talking&&(e.code==='Space'||e.key==='Enter')){e.preventDefault();U.next();return}
   if(P.busy()||atlas)return;
-  if(e.key.toLowerCase()==='r'){e.preventDefault();P.cutlassGuardDown?.()}if(e.key==='x'||e.key==='j')attackOrAnchor();if(e.key==='Enter'||e.key==='c')P.act();if(P.on&&e.key==='l')U.log('now')
+  if(e.key.toLowerCase()==='r'){e.preventDefault();P.cutlassGuardDown?.()}
+  if(e.code==='KeyX'||e.code==='KeyJ')beginStrike(e.code);
+  if(e.key==='Enter'||e.key==='c')P.act();if(P.on&&e.key==='l')U.log('now')
  });
- addEventListener('keyup',e=>{if(e.key.toLowerCase()==='r')P.cutlassGuardUp?.()});
+ addEventListener('keyup',e=>{if(e.key.toLowerCase()==='r')P.cutlassGuardUp?.();endStrike(e.code)});
+ const cancelStrike=()=>endStrike(strikeInput,true);
+ addEventListener('blur',cancelStrike);
+ addEventListener('pagehide',cancelStrike);
+ document.addEventListener('visibilitychange',cancelStrike);
  U.stats()
 };
 U.stats=()=>{
@@ -121,9 +145,13 @@ U.tick=()=>{
  const atSea=!P.land();
  const roll=$('roll');roll.hidden=P.busy()||atSea||P.ship?.trip||P.ship?.aboard||!!P.ride;roll.classList.toggle('resting',!P.rollReady());roll.setAttribute('aria-disabled',String(!P.rollReady()&&!P.cutlassGuard?.()));
  const anchor=atSea&&P.helm?.anchorable()&&(P.helm.anchor||!P.sea.canFire());
- const hit=$('hit'), action=anchor?(P.helm.anchor?'Lift anchor':'Anchor'):atSea?'Fire':'Strike';
+ const hit=$('hit'),charge=atSea?0:P.cutlassProgress?.()||0;
+ const action=anchor?(P.helm.anchor?'Lift anchor':'Anchor'):atSea?'Fire':charge===1?'Release':'Strike';
  hit.hidden=P.busy()||(atSea&&P.on&&!anchor&&!P.sea.canFire());hit.lastChild.textContent=action;
- hit.setAttribute('aria-label',action);
+ hit.classList.toggle('heavy-ready',charge===1);
+ hit.style.setProperty('--charge',Math.round(charge*100)+'%');
+ hit.setAttribute('aria-label',atSea||charge===1?action:'Strike. Hold for a heavy cut.');
+ hit.title=atSea?action:'Tap to strike. Hold, then release for a heavy cut.';
  hit.querySelector('path').setAttribute('d',anchor?'M12 5v15M7 9h10M4 14c1 4 3 6 8 7 5-1 7-3 8-7M12 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4':atSea?'M3 14L15 7L18 12L7 18ZM19 6l2-2M20 9h3M17 4V1M6 20a2 2 0 1 0 .1 0':'M4 20L8 16M6 14L10 18M8 16L20 3Q21 8 11 17');
  if(U.was!==atSea){U.was=atSea;U.stats()}
  if(P.cave){$('place').textContent=P.cave.name||'Below';$('region').textContent=P.cave.b.name+' · Below'}

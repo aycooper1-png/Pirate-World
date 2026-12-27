@@ -84,9 +84,40 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     assert(await p.evaluate(()=>!Play.dodge&&!Play.cutlassGuard()));
     await tap(b);
     assert(await p.evaluate(()=>!!Play.dodge));
+    await p.evaluate(()=>{Play.rollCancel();resetFoe('duelist')});
+    const touchStrike=await hit.boundingBox();
+    const strikePoint={x:touchStrike.x+touchStrike.width/2,y:touchStrike.y+touchStrike.height/2};
+    const capture=async name=>{
+     if(process.env.SHOTS)await p.screenshot({path:'board/shots/028-'+look+'-'+width+'-'+name+'.jpg',quality:86})
+    };
+    await tap(touchStrike);
+    await p.evaluate(()=>combatFrames(11));
+    await capture('light-contact');
+    await p.evaluate(()=>resetFoe('duelist'));
+    await cd.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[strikePoint]});
+    await p.evaluate(()=>combatFrames(26));
+    assert(await p.evaluate(()=>Play.foes[0].hp===30&&Play.cutlassProgress()===1&&Play.cutlassBalance===100));
+    assert.equal(await hit.locator('span').textContent(),'Release');
+    await capture('charged');
+    await cd.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    assert.equal(await p.evaluate(()=>Play.cutlassPose()?.index),4);
+    const before=await p.evaluate(()=>Play.foes[0].hp);
+    await p.evaluate(()=>combatFrames(13));
+    await capture('heavy-contact');
+    assert(await p.evaluate(hp=>Play.foes[0].hp<hp&&Play.foes[0].recoil?.fall,before),'Held heavy cut should land once and fell the duelist');
+    await p.evaluate(()=>resetFoe('duelist'));
+    await cd.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[strikePoint]});
+    await p.evaluate(()=>combatFrames(22));
+    await cd.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+    await p.evaluate(()=>combatFrames(24));
+    assert(await p.evaluate(()=>!Play.cutlassPose()&&Play.foes[0].hp===30));
+    await p.keyboard.down('x');
+    await p.evaluate(()=>combatFrames(21));
+    await p.keyboard.up('x');
+    assert.equal(await p.evaluate(()=>Play.cutlassPose()?.index),4);
     assert.deepEqual(errors,[]);
     assert(await p.evaluate(()=>Play.save.knots.includes('gull')&&!!vista&&!canvas.hidden&&canvas.getContext('webgl2')&&!canvas.getContext('webgl2').isContextLost()));
-    console.log(look,width,height,'real touch, staged cutter/Duelist, parry/roll, saved knot and WebGL pass');
+    console.log(look,width,height,'touch combo and heavy cut, canceled hold, keyboard hold, parry/roll, saved knot and WebGL pass');
    }finally{await p.close()}
   }
  }finally{await browser.close()}

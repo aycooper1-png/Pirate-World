@@ -14,13 +14,15 @@
     for(let i=0;i<=20;i++){
      reset();const base=lowest();assert(combatPose(g,a,p.seconds*i/20,{air:a===3,chainIn:a>0&&a<3,chainOut:a<2}));
      const lo=lowest(),b=combatBlade(g);assert(b&&b.tip.toArray().every(Number.isFinite));minTip=Math.min(minTip,b.tip.y);bladeLow=Math.min(bladeLow,b.tip.y);
-     if(a<3){worst=Math.max(worst,Math.abs(base-lo));assert(Math.abs(base-lo)<.14,'feet contact '+look+' '+a+' '+i)}
+     if(a!==3){worst=Math.max(worst,Math.abs(base-lo));assert(Math.abs(base-lo)<.14,'feet contact '+look+' '+a+' '+i)}
      n++;
     }
     reset();combatPose(g,a,p.seconds*p.impact,{chainIn:a>0&&a<3,chainOut:a<2,air:a===3});forward=combatBlade(g).tip.z;assert(forward>4,'blade reaches ahead at contact '+look+' '+a);assert(minTip>.3,'weapon ground clearance');rows.push({look,face,a,impactZ:+forward.toFixed(2),minTip:+minTip.toFixed(2)});
     reset(true);const leg=g.userData.bones['thigh+'].quaternion.clone(),hip=g.userData.bones.hips.position.clone();
     combatPose(g,a,p.seconds*.5,{running:true});assert(leg.angleTo(g.userData.bones['thigh+'].quaternion)<1e-7);assert(hip.distanceTo(g.userData.bones.hips.position)<1e-7);
    }
+   reset();combatPose(g,4,0,{charge:1});const ready=combatBlade(g).tip;
+   reset();combatPose(g,4,0,{chainIn:true});assert(ready.distanceTo(combatBlade(g).tip)<.002,'heavy pose jumps at release');
    for(let a=0;a<2;a++){reset();combatPose(g,a,ATTACKS[a].seconds,{chainIn:true,chainOut:true});const end=combatBlade(g).tip;reset();combatPose(g,a+1,0,{chainIn:true,chainOut:true});const start=combatBlade(g).tip;boundary=Math.max(boundary,end.distanceTo(start));assert(end.distanceTo(start)<.002)}
   }
  }

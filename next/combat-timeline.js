@@ -7,7 +7,10 @@ export class AttackTimeline{
  cancel(){this.index=-1;this.elapsed=0;this.hit=false;this.queued=false;this.chainIn=false}
  get active(){return this.index>=0}
  get phase(){return this.active?this.elapsed/ATTACKS[this.index].seconds:0}
- start(air=false){if(this.active)return false;this.index=air?3:0;this.elapsed=0;this.hit=false;this.queued=false;this.chainIn=false;return true}
+ start(index=0){
+  if(this.active||!ATTACKS[index])return false;
+  this.index=index;this.elapsed=0;this.hit=false;this.queued=false;this.chainIn=index===4;return true
+ }
  buffer(){
   if(!this.active||this.index>1||this.queued||this.phase<.25)return false;
   this.queued=true;return true
