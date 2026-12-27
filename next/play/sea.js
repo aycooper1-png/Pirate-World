@@ -168,7 +168,7 @@ P.parts.push({combat:true,tick(dt){
  P.sea.t=(P.sea.t||0)+dt;
  // The next thing that happens. Crossings are short: three in four of them have something in them.
  if(ashore){ashore=0;event=!P.save.shown.wakes?1.2:Math.random()<.75?1+Math.random()*4:Math.max(event,8)}
- if(P.on&&off>420&&!A.danger()&&walking){event-=dt*(sailFast?1.5:1);if(event<=0){const k=choose();if(events[k]()){last=k;event=17+Math.random()*20;if(['serpent','arms','slack','ghost'].includes(k))calmFor=1}else event=4}}
+ if(P.on&&off>420&&!A.danger()&&(walking||P.ship?.speed>1)){event-=dt*(sailFast?1.5:1);if(event<=0){const k=choose();if(events[k]()){last=k;event=17+Math.random()*20;if(['serpent','arms','slack','ghost'].includes(k))calmFor=1}else event=4}}
  P.seaSpeed=patch?.45:1;if(P.save.loosed.length>P.save.tied.length+6)P.seaSpeed*=1.12;
  let boss=null;
  for(const e of E.slice()){
