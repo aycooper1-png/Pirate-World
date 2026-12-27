@@ -24,7 +24,7 @@ const seed=JSON.stringify({v:1,name:'Rin',coins:411,hp:2,hull:3,gear:{blade:3},r
    if(process.env.BEFORE){await shot('before-land');await p.evaluate(()=>window.testSea());await shot('before-sea');continue}
    assert.equal(await p.evaluate(()=>Play.roam&&!Play.on&&Play.save.gear.blade===0),true);
    await p.evaluate(()=>{window.foe=Play.spawn('hound',player.x,player.y-6);window.hp=foe.hp;frame(now+=100)});
-   await tap('hit');await p.evaluate(()=>frame(now+=45));await p.waitForTimeout(120);await shot('strike');
+   await tap('hit');await p.evaluate(()=>frame(now+=45));await p.waitForFunction(()=>foe.hp<hp,null,{polling:50,timeout:5000});await shot('strike');
    assert(await p.evaluate(()=>Play.swing>0&&foe.hp<hp));
    await p.evaluate(()=>{Play.safe=0;Play.hurt(99,'test')});
    const washed=async()=>{

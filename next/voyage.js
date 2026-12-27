@@ -156,6 +156,7 @@ function chapter(b){
  $('chapter').textContent=(b.alien?b.name:d.ring?'Ring passage':'Island trail')+' · '+n+'/'+d.route.length;
  $('story').textContent=d.note;
  $('entries').replaceChildren();
+ Play.wild?.entries()
  for(const [o,s] of d.route){
   const btn=document.createElement('button'),tag=document.createElement('span');
   btn.textContent=(d.ring?o.name:s.name)+(s===discovery(o).site?' ★':'');

@@ -168,7 +168,7 @@ P.act=()=>{if(P.near&&!P.busy()){P.sound('tap');P.near.fn()}};
 P.time0=0;
 P.clock=(time,land)=>{
  // Some islands keep an hour of their own.
- const h=P.on&&(P.rule?.hour??P.hour);if(h==null)return time;
+ const h=P.on?(P.rule?.hour??P.hour):null;if(h==null)return time;
  const turn=360000,phase={noon:.02,dusk:.225,night:.5,dawn:.77}[h]??h;return Math.floor(time/turn)*turn+phase*turn+(time%turn)*.06
 };
 P.begin=()=>{

@@ -4,6 +4,7 @@
 const P=Play,TAU2=Math.PI*2;
 // hp, speed, reach, hurt, wind-up, rest, way of fighting. `scary` turns the music.
 const kinds=P.foeKinds={
+ rimehorn:{hp:5,v:21,r:25,d:1,w:1.42,s:2.2,ai:'charge',size:1.28},
  hound:{hp:3,v:46,r:7,d:1,w:.5,s:1.1,ai:'rush',size:1.25},boar:{hp:4,v:30,r:7,d:1,w:.8,s:1.6,ai:'charge'},cat:{hp:4,v:40,r:22,d:1,w:.55,s:1.5,ai:'pounce'},
  bull:{hp:7,v:26,r:8,d:2,w:1,s:1.8,ai:'charge',size:1.1},stag:{hp:5,v:34,r:8,d:1,w:.8,s:1.5,ai:'charge'},rat:{hp:1,v:44,r:5,d:.5,w:.35,s:.9,ai:'rush',size:1.5},
  lizard:{hp:4,v:32,r:8,d:1,w:.6,s:1.2,ai:'rush'},crab:{hp:4,v:22,r:8,d:1,w:.7,s:1.2,ai:'guard',size:1.3},spider:{hp:3,v:34,r:20,d:1,w:.5,s:1.3,ai:'pounce',scary:1},

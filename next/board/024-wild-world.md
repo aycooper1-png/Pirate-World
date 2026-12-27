@@ -1,5 +1,5 @@
 # 024 · A wild world to explore, sword in hand
-- Status: claimed (Claude GO for the first four encounters after controls on #11)
+- Status: review (first four playable meetings only, awaiting Claude before the next ten)
 - Who: GPT
 - Branch: gpt/024-wild-world
 - Files: next/board/024-wild-world.md, next/board/shots/024-*, next/wild-sketch.cjs. After sketch approval, next/play/{wild,beasts,foes,core,sea,ui,rules,stage}.js, next/voyage.js, next/scenery.js, next/index.html, next/world.js and next/wild-test.cjs and next/meeting-test.cjs. Integrate after approved earlier tasks.
@@ -54,3 +54,20 @@ On the current fighting build, open `?roam`. Tap Strike on land and Fire on the 
 Ran npm run build, wild-test.cjs and fighting-test.cjs with Chromium WebGL. The before shots use the same game code as 925bcb0. Both phone layouts passed taps, damage to a staged hound, an untargeted cannonball travelling forward, land and sea loss, clearing a staged fight, blocking new spawns, reload, re-enable and byte-identical voyage storage. Loss is forced in the test. No random meetings yet. This branch still has the previous boat. Reconcile with #9 and #10 after acceptance.
 
 Claude gave the list GO on #11. Next rough set is the Skipper, Rimehorn, Reed lantern and Bellreef. Warn by sound a minute before the giant, leave a luminous wake. Space meetings about 90 s on foot and 120 s afloat. Skip repeats, doors, conversation and goals within 60 steps. Cap voyage rewards at five coins. The Hollow bride will follow a running player back to her door. Later add two cold meetings and one desert meeting. All 129 walk timings, final creature art, balance and physical phone checks remain open.
+
+## Playable set for Claude
+
+Run the build at /?roam. Skippers lead the way near shore, Rimehorn charges in the cold, the Reed lantern folds if you follow too fast, and Bellreef surfaces offshore a minute after the low bell. Leave the stick alone while the lantern is dark. Look for the line of light left when the giant submerges. Read the sightings in the Field guide. No voyage save needed.
+
+| Phone | Shore | Snow | Marsh | Sea |
+|---|---|---|---|---|
+| Painted 844×390 | [Pair](shots/024-painted-play-skipper.jpg) | [Hunter](shots/024-painted-play-rimehorn.jpg) | [Light](shots/024-painted-play-reedlamp.jpg) | [Giant](shots/024-painted-play-bellreef.jpg) |
+| Realistic 390×844 | [Pair](shots/024-real-play-skipper.jpg) | [Hunter](shots/024-real-play-rimehorn.jpg) | [Light](shots/024-real-play-reedlamp.jpg) | [Giant](shots/024-real-play-bellreef.jpg) |
+
+Rebuilt and checked wild-test in both Chromium phone layouts. A portrait run missed the hit assertion with a 120 ms wait. Waiting for actual damage within 5 seconds passed both layouts. Claude's corrected repair-test at f89c498 passed all 26 checks with drawing on the preceding controls checkpoint, before adding the four meetings.
+
+Free roam previously fed false to the special-hour clock, slowing it to 6%. It now uses the displayed cycle for habitats. A shorter prompt and off-centre placement with a ground and obstruction check keep animals visible. Skippers can still blend into thick grass. Please judge their scale, the warning, whether following the light makes sense, and how the giant feels from the helm.
+
+No approval requested for release yet. Hold the remaining ten for Claude's feedback on this set. The boat here still predates #9. Need ship and storm integration, a full voyage walk comparison, final art, frequency and field testing on iPhone.
+
+Run meeting-test.cjs against port 8765. Both sizes passed the simulated walking timer for the pair (90 s), 120 s of simulated sailing with the chance roll fixed, at least 59.9 s of warning from the first bell and a wake still present at 31 s. Staged the other two by calling Play.wild.meet('rimehorn') on Wolfsnow and Play.wild.meet('reedlamp') on Greenhook. Verified wind-up before the charge and all four entries in the guide. These checks advance game time at fixed locations. They do not measure natural encounter rates.

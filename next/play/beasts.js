@@ -4,6 +4,12 @@ const {sin,cos,PI,max}=Math,tau=PI*2;
 // ---- Creatures. Every body is made here; a few numbers make the difference.
 // body: [width,height,length], legs: count, reach; head: size; extra parts by name.
 export const beasts={
+ bellreef:{c:['#4864ae','#164155','#ffe553']},
+ skipper:{legs:4,h:2.16,body:[.57,.63,1.45],head:.49,snout:.93,tail:3,c:['#ae552b','#173c50','#cda165']},
+ rimehorn:{legs:4,h:2.65,body:[1.32,1.48,2.46],head:.91,snout:.52,tail:1,c:['#6885a2','#1a2942','#f4d486']},
+ reedlamp:{c:['#bad795','#264046','#fff7ad']},
+ wakeglow:{c:['#70ffdf','#23457e','#fff']},
+
  hound:{legs:4,h:1.9,body:[.75,.8,1.6],head:.62,snout:1,ears:1,tail:1,c:['#4f5566','#2d3140','#e8d36b']},
  boar:{legs:4,h:1.5,body:[1.1,1.1,1.7],head:.8,snout:.7,tusks:1,c:['#6d4331','#3c2622','#ffd9a0']},
  cat:{legs:4,h:1.9,body:[.8,.75,2],head:.68,ears:1,tail:2,c:['#c9823a','#5d3520','#9df08a']},
@@ -83,7 +89,54 @@ export const beastMaker=(ActorBatch,glow)=>{
   const sub=(x,y,z,f)=>{const q=new ActorBatch();f(q);const m=q.finish(quiet);m.position.set(x,y,z);g.add(m);moving.push(m);return m};
   // An eye under a brow that has made up its mind.
   const stare=(q,s,x,y,z,r,cross=1)=>{q.part('ball',deep,s*x,y,z-r*.15,r*1.3,r*1.15,r*.9);q.part('ball',e,s*x,y,z+r*.25,r*.85,r*.75,r*.7);q.part('ball','#0b0a10',s*x*.97,y,z+r*.85,r*.2,r*.5,r*.18);if(cross)q.tri([s*(x-r*1.3),y+r*.35,z+r*1.1],[s*(x+r*1.6),y+r*1.5,z+r*.5],[s*(x-r*.6),y+r*1.7,z-r*.2],b)};
-  if(o.legs===4){
+
+  if(kind==='bellreef'){
+   const light='#60ffed',copper='#f48c64',ink='#192550';
+   skin(B,[[0,0,-12],[0,.4,-7],[0,1,0],[0,1,4],[0,.3,7],[0,-.1,8.4]],[[.1,.1],[2.9,2.6],[5,4.2],[4.8,3.8],[3,2.1],[.15,.15]],(i,u)=>cos(u)<-.3?'#ac6fc0':sin(11*u+i*.5)>.5?'#475c93':ink,24);
+   for(const s of [-1,1]){
+    for(let j=0;j<12;j++){
+     const z=-9+j*1.3,r=sin((j+1)*PI/13),x=3.4*r;
+     const h=6.2*r+1.2*sin(j*.9);
+     const A=[s*x,2*r,z],D=[s*(x+2),h+2,z-2];
+     skin(B,[A,[s*(x+1),h,z-.5],D],[.69,.45,.13],j%3?copper:'#ffce73');
+     B.part('round',light,...D,.32,.44,.32);
+     const W=[s*(4+10*r),.22+1.6*cos(j*.53),z-3.6];
+     sub(0,0,0,q=>{q.tri(A,W,[s*x,.6,z+2],j%2?'#2e92a3':'#465d94');
+     q.bar('#73cfbf',A,W,.11);q.part('round',light,...W,.19,.21,.22)})
+    }
+    for(let j=0;j<6;j++){
+     const x=s*(.8+j*.46),y=.08*j,k=j*.96;
+     const pts=Array.from({length:11},(_,i)=>[x+s*(1+j*.39)*sin(.57*i+k),y-i*.74+sin(i*.82+k)*1.3,6+i*.98-2*sin(k)]);
+     skin(B,pts,pts.map((v,i)=>.63-i*.054),(i,u)=>cos(u)>.6?light:i%3?ink:'#9162a7');
+     B.part('round',light,...pts[10],.24,.51,.24)
+    }
+    for(let j=0;j<3;j++){
+     const x=(3.38+j*.64)*s,y=1.9+j*.31,z=6.2-j*1.34,r=1.03-j*.23;
+     B.part('round',ink,x,y,z,r,r,r);
+     B.part('ball','#ffa565',x+s*r*.39,y,z+.25*r,.8*r,.82*r,.84*r);
+     B.part('ball','#1b0d29',x+s*r*.66,y,z+.71*r,.29*r,.64*r,.42*r);
+     B.part('ball',bone,x+s*r*.82,y+.34*r,z+.97*r,.14,.14,.14)
+    }
+   }
+     g.userData.fans=true;
+   // Runoff in broken threads under the luminous comb.
+   for(const side of [-1,1])for(let j=1;j<11;j++){
+    const z=-9+j*1.3,h=6.2*sin((j+1)*PI/13)+1.2*sin(j*.9),x=side*(3.4*sin((j+1)*PI/13)+2);
+    for(let k=0;k<3;k++)B.bar('#9ae3dc',[x,h*.33*k+.12,z-2],[x+.07*side,h*.33*(k+1),z-2.08],.036)
+   }
+  }else if(kind==='wakeglow'){
+   const foam=new T.Mesh(new T.CircleGeometry(1,24),glow(a,.48));
+   foam.rotation.x=-PI/2;foam.scale.set(1,.24,1);g.add(foam)
+  }else if(kind==='reedlamp'){
+   g.userData.fly=2;
+   B.part('round',e,0,0,0,.46,.8,.46);
+   for(let j=0;j<8;j++){
+    const u=j*PI/4,at=(r,y)=>[sin(u)*r,y,cos(u)*r];
+    skin(B,[at(.12,-1),at(.67,-.24),at(.6,.4),at(.07,1.12),at(.39,1.61)],[.06,.15,.09,.08,.012],j%2?a:b);
+    skin(B,[at(.1,-.8),at(.23,-1.4),at(.42,-1.86)],[.06,.042,.015],a)
+   }
+   const aura=new T.Mesh(new T.SphereGeometry(.95,12,10),glow('#dfff79',.23));g.add(aura)
+  }else if(o.legs===4){
    const [w,h,l]=o.body,y=o.h,H=o.head,Z=l+H*.5,Y=y+h*.45,lean={hound:.5,cat:.6,rat:.85,stag:.62,boar:.95,bull:.78,lizard:.9}[kind]||.7,crest={hound:.25,boar:.45,bull:.55}[kind]||.08;
    skin(B,[[0,y+.12*h,-l*1.02],[0,y+.1*h,-l*.78],[0,y+.14*h,-l*.25],[0,y,l*.25],[0,y+.12*h,l*.66],[0,y+.32*h,l*.98],[0,Y,Z]],[[.2*w,.25*h],[.82*w,.84*h],[lean*w,lean*h],[.98*w,1.02*h],[.88*w,(.92+crest*.5)*h],[H*.78,H*.85],[H*.6,H*.6]],pelt,10);
    // Skull, muzzle, and a jaw that hangs a little open.
@@ -95,6 +148,21 @@ export const beastMaker=(ActorBatch,glow)=>{
     stare(B,s,H*.5,Y+.34*H,Z+H*.5,H*.2,!['stag','rat'].includes(kind));
     if(m>.5||kind==='cat')for(const k of [.05,.32,.6]){const z=J-H*(.1+k*m),r=k<.1?.1:.06;thorn(B,bone,[s*H*(.16+.2*k),Y-.2*H,z],[s*H*(.15+.2*k),Y-(k<.1?.62:.42)*H,z],r*H);thorn(B,bone,[s*H*(.12+.2*k),Y-.5*H,z-.12*H],[s*H*(.13+.2*k),Y-.24*H,z-.12*H],r*.8*H)}
     if(o.ears){const u=kind==='rat'?1.25:1;B.tri([s*H*.25,Y+.85*H,Z-.1*H],[s*H*.85,Y+.55*H,Z-.35*H],[s*H*.72*u,Y+1.75*H,Z-.55*H],b);B.tri([s*H*.33,Y+.85*H,Z-.04*H],[s*H*.78,Y+.6*H,Z-.26*H],[s*H*.69*u,Y+1.55*H,Z-.46*H],kind==='rat'?'#d99a94':deep)}
+    if(kind==='skipper'){
+     for(let j=0;j<7;j++){
+      const u=j*.23+.16,root=[s*.34,Y+.31,Z-.09],tip=[s*(.34+1.16*sin(u)),Y+.31+cos(u),Z-.69];
+      skin(B,[root,[s*(.4+.65*sin(u)),Y+.28+.56*cos(u),Z-.39],tip],[.055,.11,.015],j%2?'#429b96':b)
+     }
+     for(let j=0;j<14;j++){
+      const t=j/14;
+      B.part('round',j%3?'#f2cf96':'#38747a',s*(.48+.06*cos(t*5)),y+.12*sin(t*11),l*(t*1.4-.65),.047,.048,.11)
+     }
+    }
+    if(kind==='rimehorn'){
+     const root=[s*.58,Y+.51,Z],arch=[s*1.47,Y+2.16,Z-.84];
+     skin(B,[root,[s*1.35,Y+1.15,Z+.22],arch,[s*.93,Y+2.56,Z-1.31],[s*.67,Y+2.34,Z-1.88]],[.38,.32,.24,.14,.02],(i,u)=>i===1?'#7094b9':'#d8fcfa');
+     for(let k=0;k<6;k++)thorn(B,'#d0edee',[s*.8,y+.95,1.8-.53*k],[s*1.48,y-.3+.21*sin(k),1.4-.53*k],.36)
+    }
     if(kind==='hound'){
      // Pale cheek tufts frame the dark muzzle at street scale.
      const cheek=(x,y,z)=>[s*x*H,Y+y*H,Z+z*H];
