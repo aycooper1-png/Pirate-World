@@ -20,6 +20,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await act();await p.waitForFunction(()=>!Play.fading&&Play.cave?.plan?.visitor,{},{polling:100});await p.evaluate(()=>F(2));assert(await p.evaluate(()=>Play.cave?.plan?.flag==='patchwake'&&!!vista.stage.below.water));
  await shot('deck');
  const npc=await p.evaluate(()=>Play.cave.plan.people[0]);
+ assert.equal(npc.name,'Captain Sabine Vell');
  async function talk(){
   await p.evaluate(o=>routeTo(o.x-2.7,o.z),npc);
   const arrived=await p.evaluate(()=>({label:Play.near?.label,me:Play.me(),busy:Play.busy(),people:Play.cave.plan.people}));assert(arrived.label?.includes(npc.name),JSON.stringify(arrived));await act();await p.waitForTimeout(750)

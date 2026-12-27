@@ -31,7 +31,7 @@ export function visitPlan(id){const p=vesselProfile(id);if(!p)return null;const 
    fixture(center-1,8.5,'brokenmast',1.7,1.7,'#936345'),
    fixture(center-3,9.3,'fallen-yard',3.4,2.1,'#9a644f'),
    fixture(center+3,10,'crate',2.5,2.5,'#ac7f56'));
-  people.push({...at(center+1,4),id:'salvor',name:'Captain Mara Vell',role:'Salvage captain',seed:68},{...at(center+1,7.1),id:'rigger',name:'Orris Fen',role:'Rigging hand',seed:92});
+  people.push({...at(center+1,4),id:'salvor',name:'Captain Sabine Vell',role:'Salvage captain',seed:68},{...at(center+1,7.1),id:'rigger',name:'Orris Fen',role:'Rigging hand',seed:92});
  }else{
   station(center,2,'Gangway','exit');station(center,4,'Trading aisle','manifest');station(center,7.2,'Cargo counter','captain');station(center,10,'Forward rail','view');
   fixtures.push(fixture(center,1.0,'deckwheel',2.4,.8,'#c69b65'),fixture(center-2,3.1,'crate',1.8,1.8,'#bd8b54'),fixture(center+2,3.1,'crate',1.8,1.8,'#c29666'),fixture(center-2,4.8,'deckbarrels',2.65,2.1,'#8d6138'),fixture(center+2,4.8,'deckbarrels',2.65,2.1,'#86643b'),fixture(center,6,'deckmast',1.65,1.65,'#d6bb8d'),fixture(center-2,7.4,'crate',1.8,1.8,'#b29465'),fixture(center+2,7.4,'crate',1.8,1.8,'#ae8452'),fixture(center+1.5,8.4,'shipdesk',2.1,1.6,'#b58a54'),fixture(center,9,'deckmast',1.65,1.65,'#c4a574'));
