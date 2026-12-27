@@ -23,7 +23,7 @@ K.grow=(k,n=1,pause=2.5)=>{
 };
 K.page=()=>{const l=Object.keys(sides).filter(k=>K.depth(k));return l.length?'<h4>Keel</h4>'+l.map(k=>'<p><b>'+sides[k].name+'</b> '+'❘'.repeat(K.depth(k))+'<br><span class="dim">'+sides[k].of+'</span></p>').join(''):''};
 const pay=n=>{if(P.cutlassBalance<n)return false;P.cutlassBalance-=n;P.cutlassBalanceUntil=P.time+1.2;return true};
-const foot=()=>!!(P.cave||P.land())&&!P.ship?.aboard&&!P.ship?.trip&&!P.ride&&!P.knockFlight&&!P.knockPerch;
+const foot=()=>!!(P.cave||P.land())&&(!P.ship?.aboard||!!P.cave?.plan?.boarding)&&!P.ship?.trip&&!P.ride&&!P.knockFlight&&!P.knockPerch;
 // ---- Listening
 let ear=null,earAt=-9,thick=0;
 const roll=P.rollEvade;if(roll)P.rollEvade=(...a)=>{const y=roll(...a);if(y)K.grow('listen',1);return y};
