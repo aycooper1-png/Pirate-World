@@ -19,6 +19,7 @@ const props={
  shipbunk:'box #5f402b 0 .48 0 2.25 .95 4.9;box #ddc8a7 0 1.08 0 2.05 .36 4.6;box T 0 1.32 .56 2.06 .27 3.36;box #f4e9cf 0 1.38 -1.55 1.8 .36 .85;box #94683f 0 1.15 -2.38 2.31 1.55 .16;box #94683f 0 .83 2.38 2.31 .95 .16',
  shipdesk:'box #8a5630 0 1.50 0 2.1 .20 1.6;box #8a5630 -.86 .68 -.62 .19 1.4 .19;box #8a5630 .86 .68 -.62 .19 1.4 .19;box #8a5630 -.86 .68 .62 .19 1.4 .19;box #8a5630 .86 .68 .62 .19 1.4 .19;box #eed6a0 0 1.64 0 1.2 .045 .95;box #704023 .74 1.73 -.36 .3 .14 .42',
 
+ emberstray:'cylinder #2f232d 0 .22 0 .76 .44 .76;ball #4b2830 0 .82 0 .64 .63 .64;cone #ba471e 0 1.4 0 .58 1.25 .58;cone T 0 1.66 0 .42 1.38 .42;ball #ffdc91 0 1.36 0 .33 .49 .33;cylinder #bd7340 0 .44 0 .68 .14 .68',
  chest:'box #7a3f22 0 .8 0 1.7 1.2 1.1;box #a35a2c 0 1.65 0 1.8 .5 1.2;box #ffc64f 0 1.2 .6 1.9 .22 .1;box #ffc64f 0 1.25 .66 .4 .6 .1;box #ffc64f -.7 1.2 0 .16 1.5 1.24;box #ffc64f .7 1.2 0 .16 1.5 1.24',
  crate:'box #a9713f 0 .9 0 1.8 1.8 1.8;box #6f4426 0 1.75 0 1.95 .2 1.95;box #6f4426 0 .1 0 1.95 .2 1.95;box #6f4426 .85 .9 .92 .2 1.8 .1;box #6f4426 -.85 .9 .92 .2 1.8 .1',
  barrel:'cylinder #9a5a2e 0 1.1 0 .85 2.1 .85;cylinder #333c4c 0 1.7 0 .9 .18 .9;cylinder #333c4c 0 .5 0 .9 .18 .9;cylinder T 0 2.17 0 .7 .1 .7',
@@ -137,6 +138,52 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    const r=new T.Mesh(new T.RingGeometry(3.2,4,30),glow(o.tint||'#ffe08a',.8));r.rotation.x=-PI/2;r.position.y=.35;
    const g=new T.Group();g.add(m,r);return {group:g,beam:m,ring:r}
   }
+  if(o.kind==='emberbody'){
+   // A full fiery silhouette: visible limbs and face in an animated body
+   // of incandescent gas, with an outer crown of red-orange tongues.
+   const g=new T.Group(),upper=new T.Group(),lower=new T.Group();g.add(upper,lower);
+   const solid=(color)=>new T.MeshBasicMaterial({color});
+   const burnt=solid('#e84619'),orange=solid('#ff8f2c'),gold=solid('#ffdc77'),cream=solid('#fff0b4'),eye=solid('#482224');
+   const part=(parent,geo,mat,p,scale=[1,1,1])=>{const m=new T.Mesh(geo,mat);m.position.set(...p);m.scale.set(...scale);parent.add(m);return m};
+   const orb=()=>new T.SphereGeometry(1,16,11);
+   part(upper,orb(),burnt,[0,3.45,0],[1.01,1.52,.7]);
+   part(upper,orb(),orange,[0,3.60,.03],[.91,1.43,.77]);
+   // A golden core can be read from the usual rear chase camera as well as in front.
+   for(const z of [-1,1]){part(upper,orb(),gold,[0,3.72,z*.43],[.67,1.08,.41]);part(upper,orb(),cream,[0,3.8,z*.72],[.27,.77,.12])}
+   part(upper,orb(),orange,[0,5.12,0],[.73,.78,.62]);
+   part(upper,orb(),gold,[0,5.23,.24],[.59,.57,.43]);
+   const arms=[],legs=[];
+   for(const side of [-1,1]){
+    part(upper,orb(),eye,[side*.23,5.32,.65],[.105,.13,.065]);
+    const arm=new T.Group();arm.position.set(side*.85,3.93,0);upper.add(arm);arms.push(arm);
+    const a=part(arm,orb(),burnt,[side*.30,-.48,0],[.36,.88,.36]);a.rotation.z=side*.32;
+    part(arm,orb(),orange,[side*.52,-1.16,.10],[.34,.73,.33]);part(arm,orb(),gold,[side*.58,-1.63,.22],[.33,.38,.32]);
+    const leg=new T.Group();leg.position.set(side*.41,2.25,0);lower.add(leg);legs.push(leg);
+    part(leg,orb(),burnt,[0,-.75,0],[.43,1.04,.43]);part(leg,orb(),orange,[0,-1.16,.10],[.35,.88,.36]);
+    part(leg,orb(),gold,[0,-1.8,.17],[.28,.35,.42]);
+   }
+   // Curved flame ribbons, not solid spikes. Each is an animated tapered
+   // mesh with a warm opaque base and increasingly bright translucent core.
+   // Crossed strips are readable from all camera angles; no per-frame allocation.
+   const wisps=[],ribbonMat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.83,depthWrite:false,side:T.DoubleSide,fog:false,blending:T.AdditiveBlending});
+   for(let i=0;i<22;i++){
+    const a=i*2.39996,head=i>=15,r=head?.55:.80+(i%3)*.35,h=head?1.5+(i%4)*.34:1.9+(i%5)*.43,w=head?.36:.35+(i%4)*.15,y=head?5.25:.35+(i%5)*.96;
+    const geo=new T.BufferGeometry(),pos=new Float32Array(6*2*7),cols=new Float32Array(pos.length),idx=[];
+    for(let c=0;c<2;c++)for(let j=0;j<7;j++)for(const edge of [0,1]){let v=(c*14+j*2+edge)*3,u=j/6;cols[v]=1;cols[v+1]=.28+.65*(1-u);cols[v+2]=.035+.23*(1-u);if(j<6&&edge===0){let n=v/3;idx.push(n,n+2,n+1,n+1,n+2,n+3)}}
+    geo.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));geo.setAttribute('color',new T.BufferAttribute(cols,3));geo.setIndex(idx);
+    const m=new T.Mesh(geo,ribbonMat);m.position.set(sin(a)*r,y,cos(a)*r);m.frustumCulled=false;g.add(m);wisps.push({m,a,h,w,pos})
+   }
+   g.userData.tick=t=>{
+    upper.position.y=.10*sin(t*17);lower.scale.y=1+.025*sin(t*12);
+    for(let i=0;i<2;i++){let v=sin(t*16+i*PI);arms[i].rotation.x=v*.36;legs[i].rotation.x=-v*.51}
+    for(const {m,a,h,w,pos} of wisps){
+     const k=t*8.4+a*2.1;
+     for(let c=0;c<2;c++)for(let j=0;j<7;j++){let u=j/6,y=u*h*(.89+.17*sin(k)),drift=u*u*.57*sin(k+u*3.4),bend=u*u*.52*cos(k+u*3.1),width=w*(1-u)**.68*(.77+.23*sin(u*5+k));for(const edge of [0,1]){let q=(c*14+j*2+edge)*3,p=(edge?1:-1)*width;pos[q]=drift+(c?0:p);pos[q+1]=y;pos[q+2]=bend+(c?p:0)}}
+     m.geometry.attributes.position.needsUpdate=true
+    }
+   };
+   return {group:g,flame:1}
+  }
   if(o.kind==='flame'){// fire that lights itself: three tongues, dark red outside, almost white within
    const g=new T.Group();[['#e2371a',.62,1,2.9],['#ff8a24',.75,.72,2.2],['#ffe58a',.9,.4,1.3]].forEach(([c,a,r,h],i)=>{const cone=new T.ConeGeometry(r,h,7,3);cone.translate(0,h/2,0);const m=new T.Mesh(cone,glow(c,a));m.renderOrder=4+i;g.add(m)});
    g.userData.tick=t=>g.children.forEach((m,i)=>{const k=t*(7+i*2.3)+g.position.x*1.3+g.position.z;m.scale.set(1+.16*sin(k*1.3),1+.24*sin(k)+.12*sin(k*2.7),1+.16*cos(k*1.1));m.rotation.set(.13*sin(k*.7),k*.4,.13*cos(k*.6))});
@@ -172,7 +219,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   console.warn('Unknown actor',o.kind);return buildProp('crate')
  }
  // People carry a painted face each: let go of it too.
- function drop(a){group.remove(a.group);if(a.lane)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
+ function drop(a){group.remove(a.group);if(a.flame){const materials=new Set();a.group.traverse(m=>{if(m.isMesh)for(const v of [].concat(m.material))materials.add(v)});for(const m of materials)m.dispose()}if(a.lane)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
  const height=(x,z)=>groundAt(islandAt(x,z),x,z);
  let below=null;
  // A beam is for finding somebody. Close by it steps aside, so that you can see them.

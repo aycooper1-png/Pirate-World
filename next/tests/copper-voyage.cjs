@@ -8,7 +8,7 @@ function game(saved,roam=false,crown=false){
  const b={name:'Petalwind',culture:'test',x:0,y:0},g={name:'Green Cathedral',culture:'test',x:1000,y:0};
  const player={x:0,y:0},notes=[],buttons=[],listeners={},chunks=[];
  const scope={console,URLSearchParams,worlds:[b,g],player,visit:false,vista:{solid:()=>false,height:()=>4,landAt(){},stage:{burst(){}},blocked:()=>false},islandAt:(x,z)=>Math.hypot(x,z)<190?b:Math.hypot(x-1000,z)<190?g:null,landing:o=>o.y,
-  yaw:0,pitch:0,dir:0,walking:false,atlas:false,book:{open:false},jumpHeight:()=>0,clamp:(v,a,c)=>Math.max(a,Math.min(c,v)),location:{search:'',pathname:'/'},performance:{now:()=>0},CustomEvent:class{},dispatchEvent(){},addEventListener:(e,f)=>{listeners[e]=f},
+  yaw:0,pitch:0,dir:0,walking:false,atlas:false,book:{open:false},jumpHeight:()=>0,clamp:(v,a,c)=>Math.max(a,Math.min(c,v)),location:{search:'',pathname:'/'},performance:{now:()=>0},CustomEvent:class{},Event:class{},dispatchEvent(){},addEventListener:(e,f)=>{listeners[e]=f},
   localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},seen:new Set(),
   document:{body:{classList:{add(){}},append:b=>buttons.push(b)},addEventListener(){},createElement:()=>({classList:{toggle(){}},setAttribute(){},setPointerCapture(){},textContent:''})},
   $:()=>({classList:{add(){}}}),setTimeout(){},stop(){}};

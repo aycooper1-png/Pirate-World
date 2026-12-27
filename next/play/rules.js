@@ -36,7 +36,7 @@ P.parts.push({tick(dt){
  if(!r||!b||P.cave)return;
  if(r.haven)spread(b);
  // The wind holds its breath while a scene asks you to stand still.
- const quiet=['still','watch','listen','repeat','turn'].includes(P.tale.current?.def?.do)&&P.goal?.x!=null&&P.far(P.goal.x,P.goal.z)<14;
+ const quiet=P.tale.current?.step?.takesWind?.()||(['still','watch','listen','repeat','turn'].includes(P.tale.current?.def?.do)&&P.goal?.x!=null&&P.far(P.goal.x,P.goal.z)<14);
  if(r.wind&&quiet)gust=null;
  else if(r.wind){
   const w=r.wind;
