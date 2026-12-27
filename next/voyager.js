@@ -335,10 +335,10 @@ export function ship(Batch,T,own=false){
   for(let j=0;j<6;j++)B.bar(blue,[s*2.7,5.48,-8.6+j*.94],[s*2.7,6.28,-8.6+j*.94],.085);
   B.bar(gold,[s*2.7,6.3,-8.72],[s*2.7,6.3,-3.82],.105);
   // Forward staysail with a swallowtail hem.
-  const top=[0,15.8,.25],foot=[s*.24,5.3,9.8],clew=[s*2.2,5.6,2];
+  const top=[0,15.8,.25],foot=[s*.24,5.3,9.8],clew=[s*2.1,5.6,5];
   B.bar(leather,top,foot,.055);
   B.tri(top,foot,clew,s>0?'#d33939':'#b42543');
-  B.tri(foot,clew,[s*1.8,5.9,3.6],gold);
+  B.tri(foot,clew,[s*1.7,5.9,6],gold);
   for(let i=0;i<3;i++){
    const z=-2.8+i*2.45;
    B.part('box',oak,s*3.2,2.5,z,1.35,.63,1.12);
@@ -451,10 +451,10 @@ export function ship(Batch,T,own=false){
   rig.bar('#c09767',[s*5,14.41,0],[0,16.57,0],.071);
   for(let j=0;j<8;j++){
    const u=j/8,v=(j+1)/8;
-   const line=u=>[s*3.37*u,15.75-u*13.35,4.86*u];
+   const line=u=>[s*3.37*u,15.75-u*13.35,4.86*u+.45*Math.min(1,u*6)*Math.min(1,(1-u)*6)];
    const a=line(u),b=line(v);
    B.bar(ink,a,b,.061);
-   B.tri(a,b,[a[0]+s*.44,a[1]-.9,a[2]-.99],j%2?gold:silk)
+   B.tri(a,b,[a[0]+s*.44,a[1]-.9,a[2]+.12],j%2?gold:silk)
   }
  }
  const cloth=(x,y,d=0)=>[x,y,.36+2.34*sin((y-5.44)*PI/9)-d];
