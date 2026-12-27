@@ -3,9 +3,21 @@
 {
 const P=Play,delta=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const mirror=(p,q)=>({x:2*p.x-q.x,z:2*p.z-q.z});
-function banks(p,isle){
+function viewpoint(near,far,isle){
+ const toward=Math.atan2(far.x-near.x,near.z-far.z);
+ for(const angle of [toward+.28,toward-.28]){
+  let clear=true;
+  for(let d=5;d<=40;d+=5){
+   const x=near.x-Math.sin(angle)*d,z=near.z+Math.cos(angle)*d;
+   if(islandAt(x,z)!==isle||vista.solid(x,z,3)){clear=false;break}
+  }
+  if(clear)return angle;
+ }
+ return null;
+}
+function banks(p,isle,framed){
  const found=[];
- for(const radius of [22,16,11])for(let i=0;i<18&&found.length<3;i++){
+ for(const radius of framed?[16,13,11]:[22,16,11])for(let i=0;i<18&&found.length<3;i++){
   const a=i*2.39996,q={x:p.x+radius*Math.sin(a),z:p.z+radius*Math.cos(a)},r=mirror(p,q);
   if(found.some(k=>delta(k.near,q)<12||delta(k.far,q)<9))continue;
   let clear=true;
@@ -13,20 +25,24 @@ function banks(p,isle){
    const x=p.x+(q.x-p.x)*j/8,z=p.z+(q.z-p.z)*j/8;
    if(islandAt(x,z)!==isle||vista.solid(x,z,2.5)){clear=false;break}
   }
-  if(clear)found.push({near:q,far:r})
+  if(!clear)continue;
+  const angle=framed?viewpoint(q,r,isle):null;
+  if(!framed||angle!==null)found.push({near:q,far:r,angle})
  }
  return found
 }
-function clearing(p,isle){
+function clearing(p,isle,framed=true){
  let best={middle:p,gates:[]};
- for(const distance of [0,20,36,55,80])for(let k=0;k<(distance?12:1);k++){
+ for(const distance of framed?[0,20,36,55,80,110,140]:[0,20,36,55,80])for(let k=0;k<(distance?12:1);k++){
   const a=k*Math.PI/6,middle={x:p.x+Math.sin(a)*distance,z:p.z+Math.cos(a)*distance};
   if(islandAt(middle.x,middle.z)!==isle||vista.solid(middle.x,middle.z,2.6))continue;
-  const gates=banks(middle,isle);
+  const gates=banks(middle,isle,framed);
   if(gates.length===3)return {middle,gates};
   if(gates.length>best.gates.length)best={middle,gates}
  }
- return best
+ if(!framed)return best;
+ const fallback=clearing(p,isle,false);
+ return best.gates.length>=fallback.gates.length?best:fallback;
 }
 P.steps.bellreflection=(s,c)=>{
  const p=P.at(s.at,c.b),goal={text:s.text,x:p.x,z:p.z};
@@ -44,9 +60,14 @@ P.steps.bellreflection=(s,c)=>{
    if(P.far(p.x,p.z)<11&&(!P.near||P.near.d>-2))P.near={label:'Meet your reflection',fn:start,d:-2};
    return
   }
-  const {near,far}=gates[i];
+  const {near,far,angle}=gates[i];
   this.beam=null;goal.x=near.x;goal.z=near.z;goal.text='Send your reflection to the bell';goal.count=i+' of '+gates.length;
   still=P.far(near.x,near.z)<=3.6?still+dt:0;
+  if(still>0&&angle!==null&&!eyes&&!drag&&!hold&&!walking){
+   const weight=1-Math.exp(-9*dt);
+   yaw+=P.turn(yaw,angle)*weight;
+   pitch+=(.22-pitch)*weight;
+  }
   P.ui.meter(still>0?'Listening':null,still/.65);
   if(still<.65)return;
   P.sound('bell');vista.stage.burst(far.x,P.ground(far.x,far.z)+2,far.z,15,'#a2dfff',5,7,.68);
