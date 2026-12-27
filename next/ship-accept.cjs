@@ -16,7 +16,7 @@ const tools=p=>p.evaluate(()=>{
  // Run the game by hand. Watches for blinks: no single tick may move the captain further than a running stride.
  window.go=(sec,push,watch)=>{let max=0;for(let i=0;i<sec*30;i++){Play.talking=Play.panel=false;if(Play.foes)Play.foes=[];Play.safe=9;
    if(push){yaw=push.yaw??yaw;priorInput=null;dx=push.x||0;dy=push.y??-1}else dx=dy=0;const a={...player};step(1/30,T0+=33.4);if(Play.on)Play.tick(1/30,T0);max=Math.max(max,Math.hypot(player.x-a.x,player.y-a.y));if(watch?.())break}dx=dy=0;return max};
- window.to=(x,y,near=6,sec=60)=>{for(let i=0;i<sec*30;i++){if(Math.hypot(player.x-x,player.y-y)<near)return true;go(1/30,{yaw:Math.atan2(x-player.x,-(y-player.y))})}return false};
+ window.to=(x,y,near=6,sec=60)=>{for(let i=0;i<sec*30;i++){if(Math.hypot(player.x-x,player.y-y)<near)return true;go(1/30,{yaw:Math.atan2(x-player.x,-(y-player.y))+(Play.rule?.flip&&islandAt(player.x,player.y)?Math.PI:0)})}return false};
  window.press=r=>{go(.1);if(Play.near&&r.test(Play.near.label)){Play.act();return true}return false};
 });
 const fresh=o=>({v:1,name:'Rin',coins:20,hp:5,hull:6,reached:{Petalwind:1},last:'Petalwind',...o});
