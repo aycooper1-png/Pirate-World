@@ -1,3 +1,4 @@
+import {drawVisitorDeck} from './visitor-deck.js';
 import {fleetModel} from './fleet-model.js';
 import {combatBlade,combatBlades,weaponHoldPose,cutlassReaction,opponentCutlassPose} from '../combat-pose.js';
 import {weaponProfile} from '../weapon-data.js';
@@ -511,7 +512,8 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   leave();
   const [wall,wall2,floor,lampc]=looks[theme]||looks.cave,B=new Batch(),g=new T.Group();
   const solid=(i,j)=>(map[j]?.[i]??'#')==='#';
-  for(let j=-1;j<=map.length;j++)for(let i=-1;i<=map[0].length;i++){
+  if(plan?.outline)drawVisitorDeck(B,plan.outline,plan,(color,k)=>'#'+new T.Color(color).multiplyScalar(k).getHexString());
+  else for(let j=-1;j<=map.length;j++)for(let i=-1;i<=map[0].length;i++){
    const x=i*cell,z=j*cell;
    if(solid(i,j)){
     let near=false;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(!solid(i+a,j+b))near=true;

@@ -19,6 +19,7 @@ P.dig=(seed,size=3,theme)=>{
 };
 P.enterCave=(b,o)=>{
  const plan=o.plan,{map,rooms}=plan||P.dig(b.name+(o.seed||''),o.size||3),unit=plan?.cell||cell,r=plan?.radius||1.6,solid=(x,z)=>{
+  if(plan?.outline)return pirateFleetLayout.deckBlocked(plan,x,z);
   for(const [u,v] of [[r,0],[-r,0],[0,r],[0,-r]]){const c=map[Math.round((z+v)/unit)]?.[Math.round((x+u)/unit)];if(c==null||c==='#')return true}
   return !!plan?.fixtures?.some(f=>Math.abs(x-f.x)<f.w/2+r&&Math.abs(z-f.z)<f.d/2+r)
  };
