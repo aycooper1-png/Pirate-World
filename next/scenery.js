@@ -9,7 +9,7 @@ import {growPainted} from './orchard.js';
 import {painted,uvFor} from './botany.js';
 import {paintFrame,cloudStrip} from './illustration.js';
 import {REAL,photoFrame,material,surfaces,reliefs,cost} from './realism.js';
-import {realSurfaces,realSky,realSea} from './realism-world.js';
+import {realSurfaces,realSky,realSea,seaCount} from './realism-world.js';
 import {specimen} from './wild-plants.js';
 import {photoTree,photoCrown,photoGrass,foliage} from './photo-trees.js';
 import {pageant} from './pageant.js';
@@ -1428,7 +1428,12 @@ void main(){
  world=vec3(q.x+base.x,h,q.y+base.y);rel=vec3(q.x,h,q.y)-lens;
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p.xy,h,1.);
 }`;
-const oceanShader=horizon+`
+const oceanShader=horizon+seaCount+`
+// The same patches as brush, but the patch keeps its number when the buoy moves.
+float seaBrush(vec2 q,float k){
+ vec2 rest=home*k,whole=floor(rest),p=q*k+fract(rest),u=fract(p),i=floor(p)+whole;u=u*u*(3.-2.*u);
+ return mix(mix(hash21(i),hash21(i+vec2(1.,0.)),u.x),mix(hash21(i+vec2(0.,1.)),hash21(i+1.),u.x),u.y);
+}
 varying vec3 rel;
 uniform sampler2D grain;
 varying vec3 world;
@@ -1439,10 +1444,10 @@ void main(){
  float rim=pow(max(0.,1.+view.y),4.);
  float glare=max(0.,dot(view,reflect(mix(solar,luna,night),vec3(0.,1.,0.))));
  // Every wave runs with the wind, the long ones faster than the short ones, and they bend round each other instead of boiling on the spot.
- float swell=sin(dot(p,vec2(.056,.042))-t*1.02)+cos(dot(p,vec2(.034,.071))-t*1.1);
- vec2 bent=p+vec2(1.9,-2.3)*sin(dot(p,vec2(-.061,.083))-t*.42)+vec2(-1.2,1.5)*sin(dot(p,vec2(.13,-.05))+t*.31);
- float v=sin(dot(bent,vec2(.24,.13))-t*1.5)+sin(dot(bent,vec2(.31,.55))-t*2.1+.7*swell)+sin(dot(bent,vec2(.93,.42))-t*2.7);
- float band=brush(p*.016-vec2(.034,.025)*t);
+ float swell=sin(way(p,vec2(.056,.042))-t*1.02)+cos(way(p,vec2(.034,.071))-t*1.1);
+ vec2 bent=p+vec2(1.9,-2.3)*sin(way(p,vec2(-.061,.083))-t*.42)+vec2(-1.2,1.5)*sin(way(p,vec2(.13,-.05))+t*.31);
+ float v=sin(way(bent,vec2(.24,.13))-t*1.5)+sin(way(bent,vec2(.31,.55))-t*2.1+.7*swell)+sin(way(bent,vec2(.93,.42))-t*2.7);
+ float band=seaBrush(p-vec2(2.125,1.5625)*t,.016);
  vec3 col=mix(vec3(.01,.36,.67),vec3(.02,.85,.83),.17+band*.67+v*.021+.067*swell);
  col=mix(col,vec3(.18,.48,.73),rim*.59);
  col=mix(col,vec3(.38,.28,.54)+.04*v,dusk*.8);
@@ -1460,15 +1465,15 @@ void main(){
  col+=reflection*stripe*(.1+.86*chop)*(.41+.54*dusk+.18*night)*(1.-.8*storm)*(1.-.7*gloom);
  col+=vec3(.11,.25,.24)*clamp(world.y,0.,1.)*(.9-.68*night);
 
- float crest=sin(dot(bent,vec2(.17,.23))+1.25*swell-t*1.4);
+ float crest=sin(way(bent,vec2(.17,.23))+1.25*swell-t*1.4);
  float streak=smoothstep(.978,.998,crest)*smoothstep(.43,.76,band+.18*swell);
  float glitter=smoothstep(2.47-pow(glare,12.)*.95,2.87,v);
  col+=vec3(.78,.99,1.)*(glitter+.38*streak)*(.94-.28*night-.32*storm)*(1.-smoothstep(80.,360.,dist));
- vec2 shoal=vec2(p.x+.31*sin(p.y*.37+t),p.y+.37*cos(.5*p.x-t))*.36;
+ vec2 shoal=vec2(way(p,vec2(.36,0.)),way(p,vec2(0.,.36)))+.36*vec2(.31*sin(way(p,vec2(0.,.37))+t),.37*cos(way(p,vec2(.5,0.))-t));
  float lattice=sin(shoal.x+cos(shoal.y+t*.43))+sin(shoal.y+sin(shoal.x-.31*t));
  float caustic=(1.-smoothstep(.0,.095,abs(lattice)))*smoothstep(.41,.76,band)*(1.-smoothstep(24.,88.,dist));
  col+=vec3(.34,.68,.73)*caustic*.51*(1.-night);
- vec2 waveUV=p*vec2(.008,.017)-vec2(.013,.02)*t;
+ vec2 waveUV=lay(p,vec2(.008,.017))-vec2(.013,.02)*t;
  vec4 curls=texture2D(grain,waveUV+.013*swell);
  float ribbons=dot(curls,vec4(.54,.29,.13,.04));
  float ice=1.-smoothstep(.003,.021,abs(ribbons-.64));
@@ -1549,9 +1554,9 @@ window.makeVista=function(canvas){
  };
  const sky=new T.Mesh(new T.SphereGeometry(5260,42,24),new T.ShaderMaterial({side:T.BackSide,vertexShader,fragmentShader:REAL?realLook.sky:skyShader,uniforms:atmosphere,depthWrite:false}));
  const surf=`
- float froth=texture2D(grain,world.xz*.017+t*.017).r+.5*texture2D(grain,world.xz*.072).b;
- float veins=sin(world.x*.4+world.z*.14+6.*froth)+.4*sin(world.x*1.3);
- float wash=texture2D(grain,vec2(world.x*.038+world.z*.012,world.y*.02+t*.18)).r;
+ float froth=texture2D(grain,lay(world.xz,vec2(.017))+t*.017).r+.5*texture2D(grain,lay(world.xz,vec2(.072))).b;
+ float veins=sin(way(world.xz,vec2(.4,.14))+6.*froth)+.4*sin(way(world.xz,vec2(1.3,0.)));
+ float wash=texture2D(grain,vec2(dot(world.xz,vec2(.038,.012))+fract(dot(home,vec2(.038,.012))),world.y*.02+t*.18)).r;
  float flow=smoothstep(.68,.9,wash*.6+froth*.52+.08*veins);
  vec3 face=mix(vec3(.02,.16,.28),vec3(.10,.81,.69),smoothstep(.16,.94,surfLip+.065*veins));
  face+=vec3(.16,.24,.19)*flow+vec3(.12,.18,.13)*smoothstep(.5,.84,surfLip);
@@ -1569,7 +1574,8 @@ window.makeVista=function(canvas){
  const facePass='if(surfLip>.045){vec3 ordinary=col;col=vec3(.018,.17,.31);'+surf+'col=mix(ordinary,col,smoothstep(.045,.32,surfLip)*smoothstep(.4,4.,world.y));}';
  const marker='gl_FragColor=vec4(col,1.);';
  const stormSea='varying float surfLip;\n'+(REAL?realLook.sea:oceanShader).replace(marker,facePass+marker);
- const sea=new T.Mesh(new T.PlaneGeometry(2,2,96,96),new T.ShaderMaterial({vertexShader:waterVertex,fragmentShader:stormSea,uniforms:Object.assign(atmosphere,{base:{value:new T.Vector2()},lens:{value:new T.Vector3()},phase:{value:new T.Vector3()}})}));
+ const buoy=new T.Vector2(1e9,0);
+ const sea=new T.Mesh(new T.PlaneGeometry(2,2,96,96),new T.ShaderMaterial({vertexShader:waterVertex,fragmentShader:stormSea,uniforms:Object.assign(atmosphere,{home:{value:buoy},base:{value:new T.Vector2()},lens:{value:new T.Vector3()},phase:{value:new T.Vector3()}})}));
  // Sample the same function as the hull at the projected vertex positions.
  const mesh=sea.geometry,grid=mesh.attributes.position,breakers=new T.BufferAttribute(new Float32Array(grid.count*2),2);
  mesh.setAttribute('breaker',breakers);
@@ -1594,7 +1600,7 @@ window.makeVista=function(canvas){
   for(let j=0;j<=5;j++)boards.part('box','#754324',side*1.85,.82,j/5-.5,.14,1.95,.01);
   boards.part('box','#ffc957',side*1.85,1.78,0,.14,.15,1)
  }
- const plank=boards.finish(),helmPos=new T.Vector3(),pier=new T.Vector3(),deck=new T.Vector3(),plankWay=new T.Vector3(),plankSide=new T.Vector3(),plankUp=new T.Vector3(),plankTurn=new T.Matrix4(),ride0={y:0,pitch:0,roll:0},buoy=new T.Vector2(1e9,0);
+ const plank=boards.finish(),helmPos=new T.Vector3(),pier=new T.Vector3(),deck=new T.Vector3(),plankWay=new T.Vector3(),plankSide=new T.Vector3(),plankUp=new T.Vector3(),plankTurn=new T.Matrix4(),ride0={y:0,pitch:0,roll:0};
  scene.add(plank);plank.visible=false;
  // Sailcloth and planks for the ship.
  if(REAL)boat.traverse(o=>{if(o.isMesh&&o.geometry.attributes.mat){o.material=solid.clone();o.material.onBeforeCompile=real.built(true);o.material.customProgramCacheKey=()=>'real-boat'}});
@@ -1717,6 +1723,7 @@ window.makeVista=function(canvas){
  render.plankUp=()=>{const u=new T.Vector3(0,1,0).applyQuaternion(plank.quaternion),r=new T.Vector3(1,0,0).applyQuaternion(plank.quaternion);return {y:u.y,tilt:r.y}};
  render.sharpness=()=>[ratio,sharp];
  render.deckHeight=()=>hero.group.position.y;
+ render.moor=(x,z)=>buoy.set(x,z);// for the test: the same water, counted from somewhere else
  render.facing=()=>new T.Vector3(0,0,1).applyQuaternion(hero.group.quaternion);
  render.stage=theater;render.folk=population;
  let sharp=1,steady=0,fell=0,tries=0;
@@ -1951,7 +1958,7 @@ window.makeVista=function(canvas){
    }
   }
   if(play&&Play.shake>0){cam.position.x+=(Math.random()-.5)*Play.shake;cam.position.y+=(Math.random()-.5)*Play.shake}
-  if(hypot(x-buoy.x,z-buoy.y)>9000)buoy.set(x,z);// far out, once in a long while
+  if(hypot(x-buoy.x,z-buoy.y)>4096)buoy.set(Math.round(x/64)*64,Math.round(z/64)*64);// whole steps, so the shader gets exactly this number
   atmosphere.base.value.set(x-buoy.x,z-buoy.y);atmosphere.lens.value.copy(cam.position).sub(sea.position);
   atmosphere.phase.value.fromArray(SWELL.map(([u,w,s])=>(u*x+w*z-s*t)%(2*PI)));
   focus.value.set(x,y+3,z);illustrate();
