@@ -45,14 +45,48 @@ ring.rotation.x = -Math.PI / 2;
 ring.position.y = .035;
 scene.add(ring);
 
+
+// Original scale reference, not a gameplay building. A fixed-size door lintel
+// is never used to artificially resize the captain; dimensions stay fixed.
+const house = new T.Group(), houseScale=params.has('house');
+function block(x,y,z,w,h,d,color,rot=0){
+ const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color,roughness:.86}));
+ mesh.position.set(x,y,z);mesh.rotation.z=rot;house.add(mesh);return mesh
+}
+block(0,4.5,0,12,9,10,0xbba087);
+block(0,.24,0,12.5,.48,10.5,0x665e54);
+for(const k of [-1,1]){
+ block(k*5.85,4.5,0,.25,9.1,10.1,0x654e38);
+ block(k*3.25,10.25,0,7.8,.45,11.4,0x704c3b,k*-.49);
+ block(k*3.5,5.7,5.07,1.8,2.1,.22,0x7c644c);
+ block(k*3.5,5.7,5.2,1.44,1.74,.10,0x385d68);
+ block(k*3.5,5.7,5.28,.13,1.74,.10,0x967b51);
+}
+block(0,3.75,5.12,2.7,7.5,.26,0x5d4032);
+block(0,7.66,5.2,3.3,.3,.5,0x6f503a);
+house.position.set(-17,0,-10);house.visible=houseScale;scene.add(house);
+const dustGroup=new T.Group(),dustGeo=new T.IcosahedronGeometry(1,1);
+const dust=[];
+for(let i=0;i<24;i++){
+ const g=new T.Mesh(dustGeo,new T.MeshStandardMaterial({color:i%3?0xc4ae8c:0x98866d,transparent:true,depthWrite:false,roughness:1}));
+ dustGroup.add(g);dust.push(g)
+}
+scene.add(dustGroup);
+const props=[];
+for(let i=0;i<7;i++){
+ const p=new T.Mesh(new T.DodecahedronGeometry(.25+i*.035,0),new T.MeshStandardMaterial({color:0x7a7463,roughness:1}));
+ const a=i*2.4,r=8+(i%3)*2;p.position.set(Math.sin(a)*r,.35,Math.cos(a)*r);scene.add(p);props.push({p,base:p.position.clone()})
+}
+
 const renderer = new T.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
 renderer.setSize(width, height, false);
 const camera = new T.PerspectiveCamera(61, width / height, .3, 140);
 // Constant distance and target within each sheet for a fair size comparison.
 const playingDistance = params.has('playing');
-const distance = playingDistance ? 20.5 : width < height ? 42 : 28;
-camera.position.set(Math.sin(angle) * distance, playingDistance ? 9 : 14, Math.cos(angle) * distance);
-camera.lookAt(0, playingDistance ? 2.8 : 9, 0);
+const distance = playingDistance ? 20.5 : houseScale ? (width < height ? 58 : 42) : width < height ? 42 : 28;
+const cameraBase=new T.Vector3(Math.sin(angle)*distance,playingDistance?9:houseScale?18:14,Math.cos(angle)*distance);
+const target=new T.Vector3(houseScale?-5:0,playingDistance?2.8:9,houseScale?-3:0);
+camera.position.copy(cameraBase);camera.lookAt(target);
 const canvas = document.createElement('canvas');
 const rows = [
   ['Human · shoulder check', 'human'],
@@ -77,11 +111,26 @@ function render(form, phase) {
     ring.scale.setScalar(3 + 17 * (phase - roarContact));
     ring.material.opacity = .75 * (1 - phase) / (1 - roarContact);
   }
+  const shock=form==='roar'?Math.max(0,(phase-roarContact)/(1-roarContact)):0;
+  const erupt=form==='roar'&&phase>=roarContact&&phase<1;
+  dustGroup.visible=erupt;
+  for(let i=0;i<dust.length;i++){
+    const g=dust[i],a=i*2.399963,r=3+shock*(10+(i%4));
+    g.position.set(Math.sin(a)*r,.32+Math.sin(Math.PI*shock)*(.3+i%5*.29),Math.cos(a)*r+3);
+    g.scale.setScalar((.4+shock*.57)*(1+i%4*.17));g.material.opacity=.48*(1-shock)**1.35;
+  }
+  for(const [i,{p,base}] of props.entries()){
+    p.position.copy(base);p.position.y+=erupt?Math.sin(Math.PI*shock)*(.4+i%3*.23):0;
+    p.rotation.set(shock*i*.7,shock*i*.2,0)
+  }
+  camera.position.copy(cameraBase);
+  if(erupt){const k=(1-shock)*.42;camera.position.x+=Math.sin(shock*29)*k;camera.position.y+=Math.cos(shock*40)*k}
+  camera.lookAt(target);
   grid.position.z = form === 'walk' ? -12 * phase : 0;
   if (humanForm) {
     human.userData.tick(2, false, 0, 0);
     hybrid.show(form === 'hybrid');
-    sword.visible = form === 'human';
+    sword.visible = true;
     // Use the approved-for-library 040 source. Chop the clip between windup
     // and contact and layer it only over chest/arms; preserve support feet.
     const blend = Math.sin(Math.PI * phase);
@@ -112,3 +161,4 @@ for (let row = 0; row < shown.length; row++) {
 document.body.style.margin = '0';
 document.body.append(canvas);
 document.title = 'Crownback pose study · ' + (painted ? 'Painted' : 'Realistic');
+

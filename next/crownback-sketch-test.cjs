@@ -27,6 +27,13 @@ global.Path2D = class {};
     captain.userData.tick(2, false, 0, 0);
     const person = crownbackBounds(captain);
     const hybrid = addCrownbackHybrid(captain, isPainted);
+    const hybridRest=crownbackBounds(captain);
+    const gain=(hybridRest.maxY-hybridRest.minY)/(person.maxY-person.minY);
+    const width=(hybridRest.maxX-hybridRest.minX)/(person.maxX-person.minX);
+    assert(gain>=1.12,'hybrid must stand a head taller');
+    assert(width>=1.45,'hybrid must look half again as broad');
+    const height=hybridRest.maxY-hybridRest.minY;
+    console.log('Hybrid height ratio',gain.toFixed(2),'width ratio',width.toFixed(2),'height',height.toFixed(2));
     for (let i = 0; i <= 30; i++) {
       captain.userData.tick(2, false, 0, 0);
       assert(playMove(captain, 'twin', i / 30, .74,
@@ -37,7 +44,13 @@ global.Path2D = class {};
       assert(Math.abs(bounds.minY - person.minY) < .001, 'upper-body pose changed support-foot height');
     }
     hybrid.show(false);
-    assert.equal(crownbackBounds(captain).vertices, person.vertices);
+    const restored=crownbackBounds(captain);
+    assert.equal(restored.vertices,person.vertices);
+    captain.userData.tick(2,false,0,0);
+    const normal=crownbackBounds(captain);
+    for(const k of ['minX','maxX','minY','maxY','minZ','maxZ'])assert(Math.abs(normal[k]-person[k])<.002,'human shape must restore: '+k);
+    const head=poseCrownback(bear,'roar',.4);
+    assert(head.jaw.rotation.x>.6,'jaw should open down instead of folding up');
 
     let peak = 0, minGround = Infinity, triangleCount = 0, maxSlip = 0;
     const last = new Map();
@@ -81,3 +94,4 @@ global.Path2D = class {};
     );
   }
 })().catch(error => {console.error(error); process.exitCode = 1;});
+
