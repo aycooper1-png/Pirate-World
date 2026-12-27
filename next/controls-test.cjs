@@ -38,9 +38,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     const surface=[canvas,screenCanvas].find(s=>s.hasPointerCapture(id));
     surface.dispatchEvent(new PointerEvent('pointerup',{pointerId:id,pointerType:'touch'}))
    },first);
-   const offset=look==='real'?[0,36]:[36,0];
-   const move=x=>[x+offset[0],180+offset[1]];
-   await touch('touchMove',stick,first?[100,180]:move(100),first?move(290):[290,180]);
+   // Chromium can coalesce touch moves. Deliver the drag in three
+   // increments, then wait for the turn instead of sampling a stale yaw.
+   for(const delta of [12,24,36]){
+    const move=x=>look==='real'?[x,180+delta]:[x+delta,180];
+    await touch('touchMove',stick,first?[100,180]:move(100),first?move(290):[290,180]);
+    await p.waitForTimeout(60)
+   }
+   await p.waitForFunction(start=>Math.abs(yaw-start)>.15,before[2],{polling:20,timeout:2000});
    const after=await p.evaluate(()=>[zoom,Math.hypot(dx,dy),yaw]);
    assert(Math.abs(after[2]-before[2])>.15&&after[0]===before[0]&&after[1]>.1,'resume turn '+after);
    await touch('touchEnd');

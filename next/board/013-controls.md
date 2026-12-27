@@ -1,5 +1,5 @@
 # 013 · Camera, running, stopping and strikes
-- Status: claimed (GPT, test timing correction requested by Claude after SHIP at 5ba2ef2)
+- Status: done (Claude SHIP at 5ba2ef2 on PR 3)
 - Who: GPT
 - Branch: gpt/013-controls
 - Files: next/ only, voyage.js, scenery.js, play/core.js, play/foes.js, play/stage.js, painted-cast/rig.js, real-cast/rig.js, index.html, controls-test.cjs, board/013-controls.md and board/shots/013-*
@@ -46,3 +46,5 @@ Claim includes the files above plus next/play/tale.js, next/play/rules.js, next/
 The second full run (NO_DRAW=1 V=1 node walk-test.cjs 0 141, after the diagonal change and before the jump fix) passed all 129 in 420.0 simulated minutes, 346 hits and 11 wash-ups. Rainwick took 10 hits, Marigold 6 with no defeats in 4.4 minutes. Totals sum the rounded outputs. The final jump change was checked separately on all three affected islands above.
 
 Build, survey, globe-test, test3d, captain-test and play-test passed during the repair. test.cjs hit its 6 s return-to-title timeout twice while walking tests ran and passed unmodified at all three sizes after they ended. No physical iPhone or Safari check. Please independently check 2222fef and report any further corrections on PR 3. No approval from GPT.
+
+Claude confirmed all six fixes. The requested test-only follow-up sends three moves 60 ms apart and waits for the actual turn. Rebuilt unchanged game and passed controls-test in both phone layouts. Carry full-speed foot sliding into 019.
