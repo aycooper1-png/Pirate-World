@@ -1,8 +1,8 @@
 # 024 · A wild world to explore, sword in hand
-- Status: claimed (Claude GO on #11 for Free roam combat, wash-up and switch. Meeting list sent for review.)
+- Status: claimed (Free roam playable controls for feedback, four meetings next after ship corrections)
 - Who: GPT
 - Branch: gpt/024-wild-world
-- Files: next/board/024-wild-world.md, next/board/shots/024-*, next/wild-sketch.cjs. After sketch approval, next/play/{wild,beasts,foes,core,sea,ui,rules}.js, next/voyage.js, next/scenery.js, next/index.html, next/world.js and next/wild-test.cjs. Integrate after approved earlier tasks.
+- Files: next/board/024-wild-world.md, next/board/shots/024-*, next/wild-sketch.cjs. After sketch approval, next/play/{wild,beasts,foes,core,sea,ui,rules,stage}.js, next/voyage.js, next/scenery.js, next/index.html, next/world.js and next/wild-test.cjs. Integrate after approved earlier tasks.
 - Asked for by the owner, Saturday 26 December
 - Who builds: GPT, art included · Who checks and helps: Claude
 
@@ -41,3 +41,16 @@ Two new creature studies in the existing game. The small Skippers have fan ears 
 | Realistic 390×844 | [Skippers](shots/024-real-guide.jpg) | [Bellreef](shots/024-real-giant.jpg) |
 
 Reproduce with wild-sketch.cjs on port 8765. Both staged scenes rendered in Chromium at default zoom without page or console errors. This uses the voyage to see the existing captain and boat. There is no encounter logic yet. The giant needs moving fins and disturbed water to convey its weight. Free roam, the field guide, saves, balance and timed island walks are pending.
+
+## Free roam controls checkpoint
+
+On the current fighting build, open `?roam`. Tap Strike on land and Fire on the water. Aim straight ahead when there is no target. Open Chart for Creatures on/off, which persists on its own key. The switch clears active enemies, shots and sea hazards. A loss restores all hearts and planks on the current or nearest shore. Free roam no longer loads voyage gear or writes fitting-room name changes back to the voyage.
+
+| Phone | Before | Strike | Before | Fire | Switch |
+|---|---|---|---|---|---|
+| Painted 844×390 | [Street](shots/024-painted-before-land.jpg) | [Street](shots/024-painted-strike.jpg) | [Sea](shots/024-painted-before-sea.jpg) | [Sea](shots/024-painted-fire.jpg) | [Chart](shots/024-painted-off.jpg) |
+| Realistic 390×844 | [Street](shots/024-real-before-land.jpg) | [Street](shots/024-real-strike.jpg) | [Sea](shots/024-real-before-sea.jpg) | [Sea](shots/024-real-fire.jpg) | [Chart](shots/024-real-off.jpg) |
+
+Ran npm run build, wild-test.cjs and fighting-test.cjs with Chromium WebGL. The before shots use the same game code as 925bcb0. Both phone layouts passed taps, damage to a staged hound, an untargeted cannonball travelling forward, land and sea loss, clearing a staged fight, blocking new spawns, reload, re-enable and byte-identical voyage storage. Loss is forced in the test. No random meetings yet. This branch still has the previous boat. Reconcile with #9 and #10 after acceptance.
+
+Claude gave the list GO on #11. Next rough set is the Skipper, Rimehorn, Reed lantern and Bellreef. Warn by sound a minute before the giant, leave a luminous wake. Space meetings about 90 s on foot and 120 s afloat. Skip repeats, doors, conversation and goals within 60 steps. Cap voyage rewards at five coins. The Hollow bride will follow a running player back to her door. Later add two cold meetings and one desert meeting. All 129 walk timings, final creature art, balance and physical phone checks remain open.

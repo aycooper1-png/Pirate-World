@@ -10,13 +10,17 @@ const kinds={
 };
 A.canFire=()=>E.some(e=>P.far(e.x,e.z)<320)||loot.some(l=>l.mine&&P.far(l.x,l.z)<200);
 A.danger=()=>E.some(e=>P.far(e.x,e.z)<700)||!!storm||!!maw||!!patch;
-A.clear=()=>{E=[];balls=[];marks=[];loot=[];storm=maw=patch=null;A.storm=A.slack=0;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
-A.add=(kind,x,z,o={})=>{o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));const k=kinds[kind]||kinds.cutter,hp=o.hp||k.hp*(o.boss?1.7:1);const e={id:'e'+(++n),k,kind,x,z,rot:Math.random()*6,hp,max:hp,t:1.4+Math.random(),side:Math.random()<.5?1:-1,wind:0,...o};E.push(e);if(sailFast)sail(false);return e};
+A.clear=()=>{reload=0;E=[];balls=[];marks=[];loot=[];storm=maw=patch=null;A.storm=A.slack=0;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
+A.add=(kind,x,z,o={})=>{if(P.roam&&!P.wild.enabled)return null;o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));const k=kinds[kind]||kinds.cutter,hp=o.hp||k.hp*(o.boss?1.7:1);const e={id:'e'+(++n),k,kind,x,z,rot:Math.random()*6,hp,max:hp,t:1.4+Math.random(),side:Math.random()<.5?1:-1,wind:0,...o};E.push(e);if(sailFast)sail(false);return e};
 const splash=(x,z,c='#dffaff',q=16)=>vista.stage.burst(x,1,z,q,c,9,15,.9);
 A.fire=()=>{
  if(reload>0)return;
  let best,bd=300;const m=P.me();
  for(const e of [...E,...loot.filter(l=>l.mine)]){if(e.under)continue;const d=P.far(e.x,e.z);if(d<bd){bd=d;best=e}}
+ if(!best&&P.roam){
+  const a=eyes?yaw-Math.PI/2:dir;
+  best={x:m.x+Math.cos(a)*175,z:m.z+Math.sin(a)*175}
+ }
  if(!best){P.ui.note('Nothing in range.',900);return}
  reload=1.35-.14*P.save.gear.cannon;P.sound('cannon');P.shake=.5;const v=230,t=bd/v,lead=best.vx!=null?t*.9:0,tx=best.x+(best.vx||0)*lead,tz=best.z+(best.vz||0)*lead,d=Math.hypot(tx-m.x,tz-m.z)||1;
  for(let i=0;i<1+(P.save.gear.cannon>2?1:0);i++){const a=Math.atan2(tx-m.x,tz-m.z)+(i?.05:0);balls.push({id:'b'+(++n),x:m.x+Math.sin(a)*6,z:m.z+Math.cos(a)*6,vx:Math.sin(a)*v,vz:Math.cos(a)*v,t:0,l:d/v})}
@@ -73,14 +77,14 @@ function take(l){
  if(l.wreck){if(Math.random()<.3&&P.save.strands>2){P.sound('whisper');P.ui.note('It was not empty.');A.add('ghost',l.x+60,l.z+60)}const c=20+Math.floor(Math.random()*25);P.coins(c);P.ui.say({name:'The wreck'},[P.pick(['The clock in the cabin stopped. So did everything else, at the same minute.','A table laid for six. The soup is still warm, which cannot be right.','Someone cut the anchor rope from the inside of the locker.','The log ends in the middle of a word. The word is “slack”.']),'You find '+c+' coins.']);return}
  if(l.trader){const r=word(A.rumour());P.ui.say({name:P.pick(['Old Harrow','Bettine','The Two Brothers','Captain Osk']),role:'trader'},[P.pick(['Mind the white hulls. They ask politely the first time.','Water’s gone quiet east of here. I don’t like quiet water.','Two islands I used to sell to are not where I left them.']),r?'Heard about '+r:'You’ve been everywhere I know. Tell me something for once.'],null,[{say:'Mend my hull · 8 coins',off:P.save.coins<8,then:()=>{P.coins(-8);P.save.hull=P.hullMax();P.ui.stats()}},{say:'Fair winds'}])}
 }
-P.parts.push({tick(dt){
- if(P.land()){ashore=1;if(E.length||loot.length||marks.length||storm||maw||patch){const keep=E.filter(e=>e.quest);E=keep;loot=[];marks=[];balls=[];storm=maw=patch=null;A.storm=A.slack=0;if(!P.rule?.hush)P.hush=0}P.seaSpeed=1;return}
+P.parts.push({combat:true,tick(dt){
+ if(P.land()){ashore=1;if(E.length||balls.length||loot.length||marks.length||storm||maw||patch){const keep=E.filter(e=>e.quest);E=keep;loot=[];marks=[];balls=[];storm=maw=patch=null;A.storm=A.slack=0;if(!P.rule?.hush)P.hush=0}P.seaSpeed=1;return}
  const m=P.me(),off=climateAt(m.x,m.z).offshore;reload=Math.max(0,reload-dt);
- P.goal=P.goal?.sea?P.goal:P.story?.pointer?.()||null;
+ if(P.on)P.goal=P.goal?.sea?P.goal:P.story?.pointer?.()||null;
  P.sea.t=(P.sea.t||0)+dt;
  // The next thing that happens. Crossings are short: three in four of them have something in them.
  if(ashore){ashore=0;event=!P.save.shown.wakes?1.2:Math.random()<.75?1+Math.random()*4:Math.max(event,8)}
- if(off>420&&!A.danger()&&walking){event-=dt*(sailFast?1.5:1);if(event<=0){const k=choose();if(events[k]()){last=k;event=17+Math.random()*20;if(['serpent','arms','slack','ghost'].includes(k))calmFor=1}else event=4}}
+ if(P.on&&off>420&&!A.danger()&&walking){event-=dt*(sailFast?1.5:1);if(event<=0){const k=choose();if(events[k]()){last=k;event=17+Math.random()*20;if(['serpent','arms','slack','ghost'].includes(k))calmFor=1}else event=4}}
  P.seaSpeed=patch?.45:1;if(P.save.loosed.length>P.save.tied.length+6)P.seaSpeed*=1.12;
  let boss=null;
  for(const e of E.slice()){

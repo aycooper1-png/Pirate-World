@@ -59,6 +59,11 @@ svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke
 #sail[hidden],.atlas #sail{display:none}
 #local{padding:0 10px}
 @media(max-width:520px){#voyages{max-width:calc(100vw - 214px)}#local{padding:0 5px}.atlas #chartTools{gap:2px}}
+
+.roam #heart b{display:none}
+.roam #creatures{display:none;position:absolute;right:var(--edge);top:calc(var(--top) + 200px);font-size:14px;min-height:42px;padding:0 12px}
+.roam.atlas #creatures{display:flex}
+.roam #trial{top:auto;bottom:3px;left:50%;transform:translateX(-50%);opacity:.75;z-index:1}
 </style>
 <canvas id="vista" hidden aria-label="Drag to look around the 3D world"></canvas>
 <canvas id="view" aria-label="Explore the islands with the joystick, arrow keys or WASD. Press M for the chart."></canvas>
@@ -155,18 +160,19 @@ body.sideways{position:fixed;inset:0 auto auto 0;transform-origin:0 0;transform:
 </dialog>
 <script src="seas.js?v=23"></script>
 <script src="discoveries.js?v=22"></script>
-<script src="world.js?v=49"></script>
+<script src="world.js?v=52"></script>
 <script src="globe.js?v=3"></script>
-<script src="play/core.js?v=5"></script>
+<script src="play/core.js?v=7"></script>
 <script src="play/sound.js?v=3"></script>
-<script src="play/ui.js?v=3"></script>
-<script src="play/foes.js?v=5"></script>
+<script src="play/ui.js?v=5"></script>
+<script src="play/foes.js?v=6"></script>
 <script src="play/rules.js?v=6"></script>
 <script src="play/below.js?v=2"></script>
 <script src="play/tale.js?v=17"></script>
-<script src="play/sea.js?v=2"></script>
+<script src="play/sea.js?v=4"></script>
 <script src="play/harbor.js?v=4"></script>
 <script src="play/story.js?v=3"></script>
 <script src="tales.js?v=19"></script>
-<script src="voyage.js?v=28"></script>
+<script src="play/wild.js?v=1"></script>
+<script src="voyage.js?v=30"></script>
 </html>

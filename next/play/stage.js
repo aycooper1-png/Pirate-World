@@ -150,7 +150,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
  const height=(x,z)=>groundAt(islandAt(x,z),x,z);
  let below=null;
  // A beam is for finding somebody. Close by it steps aside, so that you can see them.
- const play0=()=>typeof Play!=='undefined'&&Play.on?Play.me():null;
+ const play0=()=>typeof Play!=='undefined'&&(Play.on||Play.roam)?Play.me():null;
  function sync(list,t,at){
   const used=new Set();
   for(const o of list){

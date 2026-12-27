@@ -11,13 +11,12 @@ U.start=()=>{
  m.style.cssText='display:none;position:absolute;right:var(--edge);top:calc(var(--top) + 152px);font-size:14px;min-height:38px;padding:0 12px';
  const css=el('style','','.atlas #mode{display:flex!important}');
  m.onclick=()=>P.setMode(P.on?'roam':'voyage');
- if(!P.on)return;
  el('div','heart').hidden=false;
- const aim=el('button','aim','<svg viewBox="0 0 24 24"><path id="needle" d="M12 2L18 20 12 16 6 20Z" fill="#ffd257" stroke="#5b3510"/></svg><span></span>');aim.onclick=()=>U.log('now');
+ const aim=el('button','aim','<svg viewBox="0 0 24 24"><path id="needle" d="M12 2L18 20 12 16 6 20Z" fill="#ffd257" stroke="#5b3510"/></svg><span></span>');aim.hidden=true;aim.onclick=()=>U.log('now');
  const hit=el('button','hit','<svg viewBox="0 0 24 24"><path d="M4 20L8 16M6 14L10 18M8 16L20 3Q21 8 11 17"/></svg><span>Strike</span>');hit.setAttribute('aria-label','Strike');
  hit.onpointerdown=e=>{e.preventDefault();P.strike()};hit.onclick=e=>{if(!e.detail)P.strike()};
  const act=el('button','act');act.hidden=true;act.onpointerdown=e=>{e.preventDefault();P.act()};act.onclick=e=>{if(!e.detail)P.act()};
- const b=el('button','logb','Log',document.querySelector('nav'));document.querySelector('nav').prepend(b);b.onclick=()=>U.log('now');
+ if(P.on){const b=el('button','logb','Log',document.querySelector('nav'));document.querySelector('nav').prepend(b);b.onclick=()=>U.log('now')}
  el('div','tone');el('div','dusk');el('div','wash');el('div','note');
  el('div','bar','<span></span><div><i></i></div>').hidden=true;el('div','meter','<span></span><div><i></i></div>').hidden=true;
  const s=el('div','say','<h3></h3><p></p><div id="choices"></div><em>tap ▸</em>');s.hidden=true;s.onclick=e=>{if(!e.target.closest('button'))U.next()};
@@ -27,7 +26,7 @@ U.start=()=>{
   if(e.repeat||e.target.tagName==='INPUT')return;
   if(P.talking&&(e.code==='Space'||e.key==='Enter')){e.preventDefault();U.next();return}
   if(P.busy()||atlas)return;
-  if(e.key==='x'||e.key==='j')P.strike();if(e.key==='Enter'||e.key==='c')P.act();if(e.key==='l')U.log('now')
+  if(e.key==='x'||e.key==='j')P.strike();if(e.key==='Enter'||e.key==='c')P.act();if(P.on&&e.key==='l')U.log('now')
  });
  U.stats()
 };
@@ -86,7 +85,8 @@ U.tick=()=>{
  }
  const a=$('act'),show=P.near&&!P.busy();a.hidden=!show;if(show&&a.textContent!==P.near.label)a.textContent=P.near.label;
  const atSea=!P.land();
- $('hit').hidden=P.busy()||(atSea&&!P.sea.canFire());$('hit').lastChild.textContent=atSea?'Fire':'Strike';
+ $('hit').hidden=P.busy()||(atSea&&P.on&&!P.sea.canFire());$('hit').lastChild.textContent=atSea?'Fire':'Strike';
+ $('hit').setAttribute('aria-label',atSea?'Fire':'Strike');
  $('hit').querySelector('path').setAttribute('d',atSea?'M3 14L15 7L18 12L7 18ZM19 6l2-2M20 9h3M17 4V1M6 20a2 2 0 1 0 .1 0':'M4 20L8 16M6 14L10 18M8 16L20 3Q21 8 11 17');
  if(U.was!==atSea){U.was=atSea;U.stats()}
  if(P.cave){$('place').textContent=P.cave.name||'Below';$('region').textContent=P.cave.b.name+' · Below'}

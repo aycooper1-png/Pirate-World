@@ -25,6 +25,7 @@ let n=0;
 const slamR=f=>Math.min(21,f.k.r*f.size*.85+2);
 // spawn('hound',x,z,{name,hp,size,boss,ways:['charge','slam'],tint,look})
 P.spawn=(kind,x,z,o={})=>{
+ if(P.roam&&!P.wild.enabled)return null;
  o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));
  const k=kinds[kind];if(!k){console.warn('No such foe',kind);return P.spawn('slack',x,z,o)}
  if(!P.cave){const b=P.land(),m=P.me();if(b)for(let i=0;i<6&&islandAt(x,z)!==b;i++){x+=(m.x-x)*.4;z+=(m.z-z)*.4}}else for(let i=0;i<6&&P.cave.solid(x,z);i++){const m=P.me();x+=(m.x-x)*.35;z+=(m.z-z)*.35}
@@ -50,7 +51,7 @@ function evade(){
  vista.stage.burst(m.x,P.ground(m.x,m.z)+.8,m.z,18,'#53ffdb',12,3,.42)
 }
 P.strike=()=>{
- if(P.busy()||atlas)return;
+ if(P.busy()||atlas||book.open||P.ship?.trip)return;
  if(!P.land()){P.sea.fire();return}
  if(P.wait>0)return;
  const m=P.me();let best,bd=17;
@@ -73,7 +74,7 @@ P.strike=()=>{
    if(d>3&&Math.abs(P.turn(face,Math.atan2(f.x-a.x,f.z-a.z)))>1.35)continue;
    P.wound(f,damage()*(heavy?1.6:1),heavy,first&&ready.has(f))
   }
-  for(const p of P.parts)p.struck?.(m,face)
+  for(const p of P.parts)if(P.on||p.combat)p.struck?.(m,face)
  };
  setTimeout(()=>blows(true),70);if(P.worn('echo'))setTimeout(()=>{if(P.busy())return;const a=P.me();vista.stage.slash(a.x,a.z,face,'#c9a8ff',1,3);blows()},330)
 };
@@ -109,7 +110,7 @@ function land(f,d,r,minHeight=1.2){
  if(jumpHeight()>minHeight){f.dodged=true;evade();return}
  return P.hurt(f.d||d,f.name||f.k.man?'You were struck down.':'Teeth and claws.',{from:f})
 }
-P.parts.push({slow:1,tick(dt){
+P.parts.push({combat:true,slow:1,tick(dt){
  const m=P.me(),b=P.land(),hiding=P.worn('shadow')&&!walking&&P.calm>.8;
  P.foes=P.foes.filter(f=>{if(P.far(f.x,f.z)<260)return true;if(f.stay)return true;f.lost=1;return false});
  let boss=null;

@@ -38,7 +38,7 @@ let sideways=false,jumpTime=0,peekX=0,peekY=0;
 const airtime=.72;let airFor=airtime;
 function jump(){
  if(!atlas&&!book.open&&!jumpTime&&islandAt(player.x,player.y)&&(!Play.on||Play.canJump())){
-  airFor=airtime*(Play.on?Math.sqrt(Play.jumpScale())*(Play.jumpScale()>1?1.35:1):1);if(Play.on)Play.sound('jump');jumpTime=airFor;dirty=true;$('tip').hidden=true
+  airFor=airtime*(Play.on?Math.sqrt(Play.jumpScale())*(Play.jumpScale()>1?1.35:1):1);if(Play.on||Play.roam)Play.sound('jump');jumpTime=airFor;dirty=true;$('tip').hidden=true
  }
 }
 function jumpHeight(){
@@ -374,7 +374,7 @@ function step(dt,time){
  groundSpeed=0;
  Play.wallStop=false;
  if(atlas)return;
- if(Play.on&&Play.busy()){walking=false;return}
+ if((Play.on||Play.roam)&&Play.busy()){walking=false;return}
  if(!vista&&!drag&&(peekX||peekY)){
   peekX*=Math.exp(-dt*8);peekY*=Math.exp(-dt*8);
   if(Math.hypot(peekX,peekY)<.4)peekX=peekY=0;
@@ -783,7 +783,7 @@ Play.begin();
 function frame(time){
  if(Play.bot)return requestAnimationFrame(frame);
  const dt=Math.min(.05,Math.max(0,(time-last)/1000));
- step(dt,time);last=time;if(Play.on)Play.tick(dt,time);
+ step(dt,time);last=time;if(Play.on||Play.roam)Play.tick(dt,time);
  if(!atlas&&!Play.cave)record(islandAt(player.x,player.y));
  if(vista&&!atlas){
   const land=islandAt(player.x,player.y);

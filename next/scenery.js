@@ -1617,7 +1617,7 @@ window.makeVista=function(canvas){
  }
  resize();addEventListener('resize',resize);
  function render(time,land,yaw,pitch,eyes){
-  const play=typeof Play!=='undefined'&&Play.on;
+  const play=typeof Play!=='undefined'&&(Play.on||Play.roam);
   if(play&&Play.cave&&theater.below)return under(time,yaw,pitch,eyes);
   if(resting){for(const o of resting)o.visible=true;resting=null;scene.background=null;lantern.color.set(0xffc681)}
   const x=player.x,z=player.y,t=time/1000,y=groundAt(land,x,z);
