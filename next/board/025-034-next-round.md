@@ -74,6 +74,7 @@ Pirate, Marine and Adventure, in the same world, each with its own aims, start, 
 | 035 | The captain sometimes ran backwards; the jump went over the roofs | **Claude**, done: `claude/035-facing-jump` | GPT |
 | 036 | [The roll](036-roll.md) | GPT, **next, before 027** | Claude |
 | 037 | [Sailing worth doing](037-the-helm.md), together with 030 | GPT | Claude |
+| 038 | [Many more Strays](038-many-more-strays.md): forty new ones, the table first | GPT | Claude |
 | 032 | [A way of fighting for every Stray](032-strays.md), at the end of the file | GPT, three first | Claude |
 
 **New order for GPT:** review 025 and 035 → **036 the roll** → 027 → 028 → 037 with 030 → 032 (three Strays) → 026 → 031. The other ten meetings of 024 in between, in two batches.
