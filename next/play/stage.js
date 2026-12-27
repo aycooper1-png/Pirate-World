@@ -150,7 +150,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   return {group:wrap,person:g}
  }
  function make(o){
-  if(o.kind?.startsWith('driftgrain-'))return driftgrainArt(o.kind);
+  if(o.kind?.startsWith('driftgrain-'))return driftgrainArt(o.kind,o.mode);
   if(o.kind==='highreachring'){
    const group=new T.Group();
    const metal=new T.MeshStandardMaterial({color:o.tint||'#cd985c',metalness:.52,roughness:.5});
