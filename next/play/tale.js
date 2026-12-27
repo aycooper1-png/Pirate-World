@@ -217,6 +217,10 @@ function open(b,spec,rec,own){
 function end(c,failed){c.step?.stop?.();const s=c.def;if(c.step&&s&&!failed){if(s.flag)c.rec.flags[s.flag]=1;if(s.pay)P.coins(s.pay)}c.step=null;P.goal=null;if(P.ui.meter)P.ui.meter(null)}
 function begin(c){
  const f=c.stack[c.stack.length-1],list=f?f.steps:c.spec.steps||[],i=f?f.i:c.rec.i;
+ // Keep the original step indices for captains partway through a tale.
+ if(!f&&c.own&&i===0&&c.spec.opening&&!c.rec.flags.arrived){
+  return c.push([c.spec.opening],()=>{c.rec.flags.arrived=1;P.keep();begin(c)})
+ }
  if(i>=list.length){if(f){c.stack.pop();c.step=f.out;c.def=f.def;f.then();return}if(!c.rec.done)finish(c);return}
  const s=list[i];if(s.if&&!c.rec.flags[s.if]||s.unless&&c.rec.flags[s.unless]||s.met&&!P.done(s.met)||s.unmet&&P.done(s.unmet)){f?f.i++:c.rec.i++;return begin(c)}
  const make=S[s.do];if(!make){console.warn('No such step',s.do);f?f.i++:c.rec.i++;return begin(c)}

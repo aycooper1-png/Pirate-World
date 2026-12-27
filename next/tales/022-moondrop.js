@@ -4,6 +4,7 @@ rumour:'The moon is down a well there. They lower it sandwiches.',
 people:{
  avi:{name:'Avital',role:'keeper of the well',at:'orrery+22+22',look:{coat:'#4b5f9a',hair:'#d9d4cf',style:9,seed:28},idle:['It’s waning. It’s always a bit down when it’s waning.'],tie:'She comes up on Fridays. We put out the good chairs.',loose:'I wave. I know she can’t. …The tide went out when I waved, though. So.'},
  the:{name:'The scholars',role:'both talking',at:'town+20+20',look:{coat:'#8f8a6a',hair:'#3a2f2a',style:11,seed:29},idle:['It’s a *reflection*. / It’s eaten my *sandwich*.'],after:'We were both wrong. / We were both *magnificently* wrong.'}},
+opening:{do:'watch',at:'town+30+34',of:'center',time:2,show:'gem',tint:'#ecedff',text:'Look inland. A second moon is sinking'},
 steps:[
  {do:'talk',who:'the',text:'Two scholars are arguing by a wall',lines:['The moon can’t fall down a well. It’s much too big. It’s a matter of simple…','It’s only big because it’s *far away*. It’s a matter of simple…','You! You’ve sea legs. You’ve a neutral sort of face. Go down and have a look. And take this, it’s cheese.']},
  {do:'talk',who:'avi',text:'Ask the keeper of the well',lines:['I heard the splash. I was nine. Everyone looked up, and I looked down, and there she was, very surprised.','She’s no trouble. She makes the bread rise. But the tides have gone silly all over the Dawn Sea, and I know why, and I’ve never told a soul. I didn’t want them to take her away.','You can jump down. You’ll fall slowly. Everything does, near her.']},
