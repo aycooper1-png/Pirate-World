@@ -24,6 +24,28 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await touch('touchStart',[100,180],[290,180]);await touch('touchMove',[145,180],[245,180]);await touch('touchEnd');
   assert(await p.evaluate(()=>zoom)<z,'pinch out');
   const box=await p.locator('#pad').boundingBox(),cx=box.x+box.width/2,cy=box.y+box.height/2;
+  // Hold the stick through a pinch. Lift either view contact first.
+  for(const first of [true,false]){
+   const stick=look==='real'?[cx+24,cy]:[cx,cy-24];
+   await p.evaluate(()=>zoom=1);
+   await touch('touchStart',[cx,cy],[145,180],[245,180]);
+   await touch('touchMove',stick,[100,180],[290,180]);
+   const before=await p.evaluate(()=>[zoom,Math.hypot(dx,dy),yaw]);
+   assert(before[0]>1.5&&before[1]>.1,'steering pinch '+before);
+   // CDP touchEnd releases all contacts. Send just the selected pointer-up.
+   await p.evaluate(first=>{
+    const id=(first?drag:pinch).id;
+    const surface=[canvas,screenCanvas].find(s=>s.hasPointerCapture(id));
+    surface.dispatchEvent(new PointerEvent('pointerup',{pointerId:id,pointerType:'touch'}))
+   },first);
+   const offset=look==='real'?[0,36]:[36,0];
+   const move=x=>[x+offset[0],180+offset[1]];
+   await touch('touchMove',stick,first?[100,180]:move(100),first?move(290):[290,180]);
+   const after=await p.evaluate(()=>[zoom,Math.hypot(dx,dy),yaw]);
+   assert(Math.abs(after[2]-before[2])>.15&&after[0]===before[0]&&after[1]>.1,'resume turn '+after);
+   await touch('touchEnd');
+   await p.evaluate(()=>{yaw=0;zoom=1})
+  }
   await touch('touchStart',[cx,cy]);
   await touch('touchMove',look==='real'?[cx+17,cy]:[cx,cy-17]);
   const slow=await p.evaluate(()=>{
@@ -71,6 +93,24 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    },angle);assert(front>0,'slash behind captain '+front);
    if(angle===-Math.PI/2)await shot('strike')
   }
+  const glide=await p.evaluate(()=>{
+   const start={...player},blocked=vista.blocked,free=vista.free;
+   // Controlled wall with the first clear landing 14 units ahead.
+   vista.blocked=(x,y)=>y<start.y-.1&&y>start.y-13;
+   vista.free=(x,y)=>!vista.blocked(x,y);
+   yaw=0;held.add('w');priorInput=null;
+   const tick=i=>{step(.02,18000+i*20);Play.tick(.02,18000+i*20)};
+   for(let i=0;i<100&&!Play.vault;i++)tick(i);
+   const target=Play.vault?.v;let max=0;
+   for(let i=0;i<26;i++){
+    if(i===10){held.clear();Play.keep()}
+    const prev=player.y;tick(i+100);max=Math.max(max,Math.abs(prev-player.y))
+   }
+   vista.blocked=blocked;vista.free=free;
+   return {target,max,landed:player.y,saved:Play.save.pos.y}
+  });
+  console.log('vault',glide);
+  assert(glide.max>0&&glide.max<1.2&&glide.target===glide.landed&&glide.saved===glide.target);
   assert.deepEqual(errors,[]);await p.close()
  }
  }finally{await b.close()}

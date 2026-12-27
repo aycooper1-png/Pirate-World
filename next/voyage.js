@@ -60,7 +60,7 @@ function gamePoint(e){
 let flatBearing=1,baseX=0,baseY=0,stickRadius=0,heading=0,priorInput=null,hold=0;
 const angleDelta=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function releaseStick(){pointer=null;Play.stride=Play.effort=0;dx=dy=0;pad.hidden=!touchGame;priorInput=null;$('knob').style.transform=''}
-function stop(){flatBearing=1;jumpTime=peekX=peekY=0;held.clear();releaseStick();drag=pinch=null;walking=false;chartDrag=null;save();dirty=true}
+function stop(){Play.finishVault?.();flatBearing=1;jumpTime=peekX=peekY=0;held.clear();releaseStick();drag=pinch=null;walking=false;chartDrag=null;save();dirty=true}
 addEventListener('blur',stop);addEventListener('pagehide',stop);document.addEventListener('visibilitychange',stop);
 function steer(e){
  const x=e.clientX-baseX,y=e.clientY-baseY,r=stickRadius,l=Math.hypot(x,y);
@@ -372,6 +372,7 @@ function stride(distance,dt){
 }
 function step(dt,time){
  groundSpeed=0;
+ Play.wallStop=false;
  if(atlas)return;
  if(Play.on&&Play.busy()){walking=false;return}
  if(!vista&&!drag&&(peekX||peekY)){
@@ -382,6 +383,7 @@ function step(dt,time){
  if(jumpTime){
   jumpTime=islandAt(player.x,player.y)?Math.max(0,jumpTime-dt):0;dirty=true
  }
+ if(Play.on&&Play.vault){walking=false;dirty=true;return}
  let x=dx+down('d','arrowright')-down('a','arrowleft'),y=dy+down('s','arrowdown')-down('w','arrowup');
  const length=Math.hypot(x,y),turn=Number(held.has('e'))-Number(held.has('q'));
  hold=Math.max(0,hold-dt);
@@ -428,6 +430,8 @@ function step(dt,time){
  const X=next.x,Y=next.y;
  if(!vista||!vista.blocked(X,player.y))player.x=X;
  if(!vista||!vista.blocked(player.x,Y))player.y=Y;
+ // A diagonal can jam on both axis checks even when the line ahead is clear.
+ Play.wallStop=!!(vista&&foot&&v>0&&player.x===ox&&player.y===oy);
  if(vista&&foot)stride(Math.hypot(player.x-ox,player.y-oy),dt);
  if(time>saveAt){save();saveAt=time+2000}
 }
