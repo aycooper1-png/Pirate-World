@@ -73,8 +73,20 @@ U.tone=(color,dark)=>{const t=$('tone');if(U.toneIs===color+dark)return;U.toneIs
 U.drain=k=>{k=Math.round(k*20)/20;if(U.drained===k)return;U.drained=k;canvas.style.filter=k?'saturate('+(1-.85*k)+') brightness('+(1-.2*k)+') contrast('+(1-.12*k)+')':''};
 let hudAt=0;
 U.tick=()=>{
- U.drain(P.land()?(P.rule?.drain??(P.rule?.dread?.45:P.cave?.dread?.5:0)):P.sea.slack*.95+P.sea.storm*.35);
- const g=P.goal,aim=$('aim');
+ U.drain(P.land()?(P.rule?.drain??(P.rule?.dread?.45:P.cave?.dread?.5:0)):P.sea.slack*.95+P.sea.storm*.05);
+ const ship=P.ship,step=P.tale.current?.step;
+ let g=P.goal;
+ // Change the next bearing, never the tale's actual objective.
+ if(ship&&!ship.trip&&!P.cave&&g){
+  const land=P.land(),target=g.x==null?null:P.footAt(g.x,g.z);
+  if(land&&ship.gangway&&(step?.sea||target&&target!==land)){
+   g={text:'Your ship',x:ship.gangway.x,z:ship.gangway.y}
+  }else if(ship.aboard&&!step?.sea&&target&&P.near?.label==='Drop anchor'){
+   const here=climateAt(player.x,player.y).coast;
+   if(here===target)g={text:'Drop anchor'}
+  }
+ }
+ const aim=$('aim');
  const a=$('act'),show=P.near&&!P.busy();a.hidden=!show;if(show&&a.textContent!==P.near.label)a.textContent=P.near.label;
  if(P.time<hudAt)return;hudAt=P.time+.08;
  aim.hidden=!g;

@@ -12,7 +12,7 @@ import {specimen} from './wild-plants.js';
 import {photoTree,photoCrown,photoGrass,foliage} from './photo-trees.js';
 import {pageant} from './pageant.js';
 import {bestiary,legend} from './bestiary.js';
-import {peopleName} from './waterfront.js';
+import {peopleName,resident} from './waterfront.js';
 import {berth,streetLife,population} from './waterfront.js';
 import {realm,routeNames,wild} from './realms.js';
 import {encounters} from './encounters.js';
@@ -1533,13 +1533,22 @@ window.makeVista=function(canvas){
  const surf=`
  float froth=texture2D(grain,world.xz*.017+t*.017).r+.5*texture2D(grain,world.xz*.072).b;
  float veins=sin(world.x*.4+world.z*.14+6.*froth)+.4*sin(world.x*1.3);
- vec3 face=mix(vec3(.022,.10,.18),vec3(.03,.64,.63),smoothstep(1.,17.,world.y+2.*veins));
+ float wash=texture2D(grain,vec2(world.x*.038+world.z*.012,world.y*.02+t*.18)).r;
+ float flow=smoothstep(.68,.9,wash*.6+froth*.52+.08*veins);
+ vec3 face=mix(vec3(.02,.16,.28),vec3(.10,.81,.69),smoothstep(.16,.94,surfLip+.065*veins));
+ face+=vec3(.16,.24,.19)*flow+vec3(.12,.18,.13)*smoothstep(.5,.84,surfLip);
+ float toe=(1.-smoothstep(.09,.28,abs(surfLip-.18)));
  col=mix(col,face,smoothstep(.8,5.,world.y)*.9);
  col=mix(col,vec3(.89,.98,1.),smoothstep(.80,.99,surfLip+.05*veins+.22*(froth-.85))*(.68+.3*froth));
+ col+=vec3(.5,.68,.7)*toe*flow*smoothstep(.8,4.,world.y);
  col+=vec3(.09,.16,.17)*smoothstep(1.04,1.27,froth)*smoothstep(1.,5.,world.y);
  col=mix(col,horizonTint,smoothstep(360.,730.,dist)*smoothstep(1.,5.,world.y));
  `;
- const stormSea='varying float surfLip;\n'+(REAL?realLook.sea:oceanShader).replace('gl_FragColor=vec4(col,1.);','if(world.y>.8){'+surf+'}gl_FragColor=vec4(col,1.);');
+ // Above the toe the crest replaces the calm-water reflection. Skip the
+ // normal, reflection and whitecap passes there instead of painting it twice.
+ const breakerPass='if(world.y>.8){vec3 col=vec3(.018,.17,.31);'+surf+'gl_FragColor=vec4(col,1.);return;}';
+ const marker='float dist=length(world-cameraPosition);';
+ const stormSea='varying float surfLip;\n'+(REAL?realLook.sea:oceanShader).replace(marker,marker+breakerPass);
  const sea=new T.Mesh(new T.PlaneGeometry(2,2,96,96),new T.ShaderMaterial({vertexShader:waterVertex,fragmentShader:stormSea,uniforms:atmosphere}));
  // Sample the same function as the hull at the projected vertex positions.
  const mesh=sea.geometry,grid=mesh.attributes.position,breakers=new T.BufferAttribute(new Float32Array(grid.count*2),2);
@@ -1611,6 +1620,50 @@ window.makeVista=function(canvas){
  const residents=streetLife(scene,ActorBatch,elevation);
  const roam=encounters(scene,ActorBatch,elevation);
  const fauna=regionalWildlife(ActorBatch,scene,elevation,nearby);
+ // Use each recruit's own island look, with a fixed station on the moving deck.
+ const stations=[[-1.6,5.62,-5.6,-.45],[1.42,5.62,-7.75,.7],[-1.5,2.06,-2,-1.2],
+  [1.15,2.35,4.4,.4],[-1.15,2.35,4.4,-.55],[1.5,1.95,.85,1.25],
+  [-1.6,1.95,.6,-.35],[-1.35,5.62,-7.75,-.9],[1.55,5.62,-5.46,.35],[0,2.85,6.75,0]];
+ const sailors=new Map();
+ function manDeck(t){
+  boat.userData.fit(Play.save.gear);
+  const crew=Play.save.crew;
+  for(const [key,g] of sailors)g.visible=crew.includes(key);
+  for(let i=0;i<crew.length&&i<stations.length;i++){
+   const key=crew[i],c=Play.crew[key];if(!c)continue;
+   let g=sailors.get(key);
+   if(!g){
+    const people=Play.tales[c.from]?.people||{};
+    const look=(people[key]||Object.values(people).find(o=>o.name===c.name))?.look;
+    const seed=look?.seed??i+1;
+    const actor=resident(ActorBatch,seed,Play.isle(c.from)||worlds[0],'human',look,{kind:'town',x:seed*3,z:seed},'balanced');
+    g=new T.Group();g.scale.setScalar(1/2.12);g.add(actor);boat.add(g);sailors.set(key,g)
+   }
+   const [x,y,z,face]=stations[i],u=t+i*2.3;
+   g.position.set(x,y,z);g.rotation.set(.025*sin(u*1.5),face+.18*sin(.88*u),-.28*boat.rotation.z);
+   g.children[0].userData.move?.(u,0,0)
+  }
+ }
+ // Solve each arm as two rigid links in chest coordinates. The target is
+ // just behind the rim, so fingers wrap past it even with the wheel turned.
+ const target=new T.Vector3(),bend=new T.Vector3(),boneAxis=new T.Vector3(),joint=new T.Vector3(),inverse=new T.Quaternion();
+ function holdWheel(){
+  const bones=hero.group.userData.bones;if(!bones)return;
+  const wheel=boat.userData.helm;
+  for(const side of [-1,1]){
+   const suffix=side<0?'-':'+',arm=bones['upper'+suffix],fore=bones['forearm'+suffix],hand=bones['hand'+suffix];
+   target.set(side*.866,.5,-.13);wheel.localToWorld(target);bones.chest.worldToLocal(target);target.sub(arm.position);
+   const a=fore.position.length(),b=hand.position.length(),d=clamp(target.length(),.25,a+b-.005);
+   const along=(a*a+d*d-b*b)/(2*d);
+   target.normalize();bend.set(side*.55,-1,-.2);
+   bend.addScaledVector(target,-bend.dot(target)).normalize();
+   joint.copy(target).multiplyScalar(along).addScaledVector(bend,Math.sqrt(max(0,a*a-along*along)));
+   arm.quaternion.setFromUnitVectors(boneAxis.copy(fore.position).normalize(),joint.normalize());
+   target.multiplyScalar(d).addScaledVector(joint,-a).applyQuaternion(inverse.copy(arm.quaternion).invert());
+   fore.quaternion.setFromUnitVectors(boneAxis.copy(hand.position).normalize(),target.normalize());
+   hand.rotation.set(.2,side*.3,0)
+  }
+ }
  const theater=stage(scene,ActorBatch,Batch,groundAt,islandAt,hero);
  // A cave, a hold or a crypt is drawn alone: everything of the open world rests until you're out.
  let resting=null;
@@ -1650,7 +1703,9 @@ window.makeVista=function(canvas){
   const play=typeof Play!=='undefined'&&Play.on;
   if(play&&Play.cave&&theater.below)return under(time,yaw,pitch,eyes);
   if(resting){for(const o of resting)o.visible=true;resting=null;scene.background=null;lantern.color.set(0xffc681)}
-  const x=player.x,z=player.y,t=time/1000,y=groundAt(land,x,z);
+  const x=player.x,z=player.y,t=time/1000;
+  const wading=land&&Play.wade?.(x,z);
+  const y=wading?-min(1.85,.2-coastDistance(land,x-land.x,z-land.y)*.24):groundAt(land,x,z);
 
   // Six-minute solar cycle and a coast-to-offshore blend of the nearest front.
   const {weather,strength:k,offshore,coast}=land?{weather:land.weather,strength:1}:climateAt(x,z);
@@ -1696,10 +1751,21 @@ window.makeVista=function(canvas){
    atmosphere.horizonTint.value.copy(scene.fog.color).convertLinearToSRGB();
    atmosphere.fogfall.value=scene.fog.density
   }
+  const clearing=play&&!land?Play.sea.clearing:0,swelling=squall||clearing;
+  if(clearing){
+   atmosphere.bow.value=max(atmosphere.bow.value,clearing);
+   light.color.lerp(tint(0xffcf87),clearing*.6);
+   light.intensity+=clearing*.75
+  }
   if(squall){
    atmosphere.bow.value=0;atmosphere.veil.value=max(atmosphere.veil.value,squall);
    atmosphere.horizonTint.value.lerp(tint(0x8eafc2),squall);
    atmosphere.zenith.value.lerp(tint(0x365371),squall);
+   const glint=Play.sea.flash;
+   atmosphere.horizonTint.value.lerp(tint(0xdffaff),glint);
+   atmosphere.zenith.value.lerp(tint(0xb1ceef),glint*.7)
+  }
+  if(swelling){
    for(const v of nearSea)breakers.array[2*v.i]=Play.sea.waveHeight(x+v.dx,z+v.dz,Play.time,breakers.array,2*v.i);
    breakers.needsUpdate=true;hadStorm=true
   }else if(hadStorm){breakers.array.fill(0);breakers.needsUpdate=true;hadStorm=false}
@@ -1753,14 +1819,26 @@ window.makeVista=function(canvas){
    boat.scale.setScalar(2.12);
    boat.position.set(s.x,.16+(sailing?heave*(.26+.23*wet):.19*sin(t)),s.y);
    boat.rotation.set(.025*sin(t),PI/2-s.course,.032*sin(1.5*t)+s.heel,'YXZ');
-   if(squall){
-    const w=Play.sea.wave(x,z,Play.time),dx=cos(s.course),dz=sin(s.course);
-    boat.position.y+=w.h;
-    boat.rotation.x-=atan2(w.sx*dx+w.sz*dz,1);
-    boat.rotation.z+=atan2(w.sx*dz-w.sz*dx,1)
+   if(swelling){
+    // Read the contact patch under the keel, not only the tangent at its centre.
+    const along=cos(s.course),across=sin(s.course);
+    const sample=(u,v)=>Play.sea.waveHeight(x+along*u-across*v,z+across*u+along*v,Play.time);
+    const bow=sample(16,0),stern=sample(-16,0),left=sample(0,-6),right=sample(0,6),mid=sample(0,0);
+    boat.position.y+=max((bow+stern)*.5,mid-.28);
+    boat.rotation.x-=atan2(bow-stern,32);
+    boat.rotation.z-=atan2(right-left,12);
+    if(squall){
+     lantern.position.set(x-along*17,boat.position.y+17,z-across*17);
+     lantern.intensity=110*squall;
+     if(mid>10&&t>(s.sprayAt||0)){
+      s.sprayAt=t+.11;
+      theater.burst(x+along*14,bow+4,z+across*14,9,'#dcffff',10,13,.93)
+     }
+    }
    }
-   boat.userData.helm.rotation.z=-s.heel*6;
-   boat.localToWorld(helmPos.set(0,5.62,-6.7));
+   if(boat.visible)manDeck(t);
+   boat.userData.helm.rotation.z=clamp(-s.heel*3,-.52,.52);
+   boat.localToWorld(helmPos.set(0,5.62,-6.15));
    if(!sailing&&s.gangway&&boat.visible){
     const g=s.gangway;
     pier.set(g.x,max(0,groundAt(islandAt(g.x,g.y),g.x,g.y))+.25,g.y);
@@ -1778,13 +1856,14 @@ window.makeVista=function(canvas){
      if(f<.18)hero.group.position.lerpVectors(foot,pier,f/.18);
      else if(f<.85)hero.group.position.lerpVectors(pier,deck,(f-.18)/.67);
      else hero.group.position.lerpVectors(deck,helmPos,(f-.85)/.15)
-    }else{hero.group.position.copy(helmPos);hero.group.quaternion.copy(boat.quaternion)}
+    }else{hero.group.position.copy(helmPos);hero.group.quaternion.copy(boat.quaternion);holdWheel()}
    }
   }
-  const dist=onDeck?max(18,(24+31*onDeck)/zoom):land?max(12,20.5/zoom):42/zoom,dy=land?5.5+lift*(eyes?1:.32):9;
-  wake.visible=walking&&!land;
+  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?max(12,20.5/zoom):42/zoom,dy=land?5.5+lift*(eyes?1:.32):9;
+  wake.visible=walking&&(!land||!!wading);
   if(wake.visible){
-   wake.position.set(x,squall?boat.position.y:0,z);wake.rotation.y=lastAngle;
+   wake.material.size=wading?.16:.56;wake.material.opacity=wading?.58:.82;
+   wake.scale.setScalar(wading?.22:1);wake.position.set(x,wading?.2:swelling?boat.position.y:0,z);wake.rotation.y=lastAngle;
    const p=wakeGeo.attributes.position;
    for(let i=0;i<120;i++){
     const f=(foam[i*3+2]+t*1.3)%1;
@@ -1802,13 +1881,13 @@ window.makeVista=function(canvas){
    cam.lookAt(x,y+dy+(land?min(dist*.135,dist*.42-5.1):dist*.173),z)
   }
   if(onDeck){
-   const high=pitch+.26*onDeck,side=12*onDeck/zoom;
+   const high=pitch+.26*onDeck,side=8*onDeck/zoom;
    const hx=hero.group.position.x,hz=hero.group.position.z,hy=hero.group.position.y+5.4;
    if(eyes){
     cam.position.set(hx,hy,hz);cam.lookAt(hx+sin(yaw),hy+Math.tan(.28-pitch),hz-cos(yaw))
    }else{
     cam.position.set(hx-sin(yaw)*dist*cos(high)+side*cos(yaw),hy+sin(high)*dist,hz+cos(yaw)*dist*cos(high)+side*sin(yaw));
-    if(squall)cam.position.y=max(cam.position.y,Play.sea.waveHeight(cam.position.x,cam.position.z,Play.time)+6);
+    if(swelling)cam.position.y=max(cam.position.y,Play.sea.waveHeight(cam.position.x,cam.position.z,Play.time)+6);
     cam.lookAt(hx+side*cos(yaw)+sin(yaw)*onDeck*17,hy+onDeck*1.5,hz+side*sin(yaw)-cos(yaw)*onDeck*17)
    }
   }

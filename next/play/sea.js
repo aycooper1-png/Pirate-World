@@ -1,7 +1,7 @@
 'use strict';
 // The open water between islands. Mostly it's beautiful. Then something moves.
 {
-const P=Play,A=P.sea={storm:0,slack:0};let E=[],balls=[],loot=[],marks=[],n=0,reload=0,event=26,last='',calmFor=0,storm=null,maw=null,patch=null,first=true,ashore=1;
+const P=Play,A=P.sea={storm:0,slack:0,clearing:0,flash:0};let E=[],balls=[],loot=[],marks=[],n=0,reload=0,event=26,last='',calmFor=0,storm=null,maw=null,patch=null,first=true,ashore=1;
 const kinds={
  cutter:{ship:'company',hp:5,v:158,keep:105,shot:3.1,pay:14,name:'Company cutter'},raider:{ship:'raider',hp:5,v:172,keep:85,shot:3.4,pay:18,name:'Wreckers'},
  ghost:{ship:'ghost',hp:7,v:128,keep:75,shot:3.6,pay:22,name:'A ship with nobody aboard',scary:1},crown:{ship:'crown',hp:26,v:140,keep:115,shot:2.1,volley:3,pay:90,name:'Flagship'},
@@ -10,7 +10,7 @@ const kinds={
 };
 A.canFire=()=>E.some(e=>P.far(e.x,e.z)<320)||loot.some(l=>l.mine&&P.far(l.x,l.z)<200);
 A.danger=()=>E.some(e=>P.far(e.x,e.z)<700)||!!storm||!!maw||!!patch;
-A.clear=()=>{E=[];balls=[];marks=[];loot=[];storm=maw=patch=null;A.storm=A.slack=0;P.seaSpeed=1;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
+A.clear=()=>{E=[];balls=[];marks=[];loot=[];storm=maw=patch=null;A.clearing=A.flash=A.storm=A.slack=0;P.seaSpeed=1;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
 A.add=(kind,x,z,o={})=>{o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));const k=kinds[kind]||kinds.cutter,hp=o.hp||k.hp*(o.boss?1.7:1);const e={id:'e'+(++n),k,kind,x,z,rot:Math.random()*6,hp,max:hp,t:1.4+Math.random(),side:Math.random()<.5?1:-1,wind:0,...o};E.push(e);if(sailFast)sail(false);return e};
 const splash=(x,z,c='#dffaff',q=16)=>vista.stage.burst(x,1,z,q,c,9,15,.9);
 A.fire=()=>{
@@ -38,7 +38,9 @@ const events={
  arms(){const p=ahead(430);if(!open(p,500))return;A.add('arms',p.x,p.z);P.sound('roar');P.ui.note('Arms, taller than your mast. Watch the shadows on the water.',4000);return 1},
  storm(){
   const m=P.me(),a=P.ship.course+(Math.random()-.5)*.6;
-  storm={start:P.time,x:m.x,z:m.z,nx:Math.cos(a),nz:Math.sin(a),l:32,
+  A.clearing=A.flash=0;
+  P.ship.speed=Math.min(75,P.ship.speed);
+  storm={damage:0,start:P.time,x:m.x,z:m.z,nx:Math.cos(a),nz:Math.sin(a),l:32,
    fronts:[{d:400,h:16},{d:690,h:22},{d:1130,h:54}]};
   A.storm=.001;P.sound('thunder');P.ui.note('Storm! Face the crests or aim for the dark gaps.',3600);if(sailFast)sail(false);return 1
  },
@@ -82,7 +84,10 @@ function take(l){
 // requests height alone for its vertices. The hull also needs the gradient.
 const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 function height(x,z,t,vertices,index){
- const s=storm;if(!s)return 0;
+ const s=storm;if(!s){
+  if(vertices)vertices[index+1]=0;
+  return A.clearing*1.4*Math.sin(x*.015+z*.018+t*1.15)
+ }
  const age=t-s.start,dx=x-s.x,dz=z-s.z;
  const side=dz*s.nx-dx*s.nz,along=dx*s.nx+dz*s.nz+age*48;
  let h=0,lip=0;
@@ -95,7 +100,7 @@ function height(x,z,t,vertices,index){
   lip=Math.max(lip,crest);
   h+=f.h*crest*(1+.07*Math.sin(phase*3+age*.43))
  }
- const fade=ease(age/3)*ease((s.l-age)/4);
+ const fade=ease(age/1.2)*ease((s.l-age)/4);
  if(vertices)vertices[index+1]=lip*fade;
  return h*fade
 }
@@ -103,9 +108,18 @@ A.waveHeight=height;
 A.wave=(x,z,t)=>({h:height(x,z,t),sx:height(x+.5,z,t)-height(x-.5,z,t),sz:height(x,z+.5,t)-height(x,z-.5,t)});
 function ride(m,dt){
  const s=storm,age=P.time-s.start;
- if(age>s.l){storm=null;A.storm=0;P.ui.note('It blows itself out. The sea smells new.');return}
+ if(age>s.l){storm=null;A.flash=A.storm=0;A.clearing=1;P.ui.note('It blows itself out. The sea smells new.');return}
  A.storm=Math.max(.001,Math.min(1,age/3,(s.l-age)/4));
  const w=A.wave(m.x,m.z,P.time),ship=P.ship;
+ A.flash=0;
+ for(const f of s.fronts){
+  const arrival=f.d/48-3.8;
+  A.flash=Math.max(A.flash,1-ease(Math.abs(age-arrival)/.36))
+ }
+ if(s.swing){
+  ship.course+=s.swing*dt;dir=ship.course;
+  s.swing*=Math.exp(-dt*1.65)
+ }
  const along=(m.x-s.x)*s.nx+(m.z-s.z)*s.nz+age*48;
  for(const f of s.fronts){
   const distance=f.d-along;
@@ -113,18 +127,34 @@ function ride(m,dt){
   if(f.hit||distance>105||distance< -65||w.h<Math.min(11,f.h*.64))continue;
   f.hit=true;
   const approach=ship.speed>5?Math.cos(ship.course)*s.nx+Math.sin(ship.course)*s.nz:0;
-  if(approach>.68){s.surge=1.25;P.sound('splash')}
+  if(approach>.68){s.ride=f;P.sound('splash')}
+  else if(approach<-.70){
+   // Running with the crest carries the stern round unless the helm counters.
+   s.surge=2.4;s.swing=1.45*Math.sign(Math.sin(ship.course)*s.nx-Math.cos(ship.course)*s.nz||1);
+   P.sound('splash')
+  }
   else{
    ship.heel+=Math.sign(Math.sin(ship.course)*s.nx-Math.cos(ship.course)*s.nz||1)*.43;
-   P.shove(-s.nx*9,-s.nz*9);A.hurt(f.h>30?2:1,'Caught broadside by a breaker.')
+   P.shove(-s.nx*9,-s.nz*9);
+   const limit=2+(P.save.strands>=10?1:0)+(P.save.strands>=40?1:0);
+   const loss=Math.min(limit-s.damage,f.h>30?2:1);
+   if(loss>0){s.damage+=loss;A.hurt(loss,'Caught broadside by a breaker.')}
   }
   vista.stage.burst(m.x,w.h+2,m.z,32,'#d6fbff',15,18,1.2)
+ }
+ if(s.ride&&along>s.ride.d){s.ride=null;s.surge=1.25}
+ if(w.h>8&&(!s.spray||age>s.spray)){
+  const offset=70*Math.sin(age*11);
+  const x=m.x-offset*s.nz,z=m.z+offset*s.nx,h=height(x,z,P.time);
+  if(h>11)vista.stage.burst(x,h,z,14,'#d7fbff',14,10,1);
+  s.spray=age+.09
  }
  s.surge=Math.max(0,(s.surge||0)-dt);
  P.seaSpeed*=1-Math.min(1,(s.l-age)/4)*(s.surge?.79:.875)
 }
 P.parts.push({tick(dt){
- if(P.land()){ashore=1;if(E.length||loot.length||marks.length||storm||maw||patch){const keep=E.filter(e=>e.quest);E=keep;loot=[];marks=[];balls=[];storm=maw=patch=null;A.storm=A.slack=0;if(!P.rule?.hush)P.hush=0}P.seaSpeed=1;return}
+ A.clearing=P.land()?0:Math.max(0,A.clearing-dt/10);
+ if(P.land()){ashore=1;if(E.length||loot.length||marks.length||storm||maw||patch){const keep=E.filter(e=>e.quest);E=keep;loot=[];marks=[];balls=[];storm=maw=patch=null;A.clearing=A.flash=A.storm=A.slack=0;if(!P.rule?.hush)P.hush=0}P.seaSpeed=1;return}
  const m=P.me(),off=climateAt(m.x,m.z).offshore;reload=Math.max(0,reload-dt);
  P.goal=P.goal?.sea?P.goal:P.story?.pointer?.()||null;
  P.sea.t=(P.sea.t||0)+dt;
@@ -168,7 +198,7 @@ P.parts.push({tick(dt){
  if(storm)ride(m,dt);
  if(maw){maw.t+=dt;const dx=maw.x-m.x,dz=maw.z-m.z,d=Math.hypot(dx,dz)||1;if(d<210){const f=(1-d/210)*165;const x=m.x+(dx/d*f-dz/d*f*.6)*dt,z=m.z+(dz/d*f+dx/d*f*.6)*dt;if(!islandAt(x,z)){player.x=x;player.y=z}}if(d<13){A.hurt(2,'The maelstrom.');const a=Math.random()*7;player.x+=Math.sin(a)*150;player.y+=Math.cos(a)*150}if(maw.t>40||d>620){maw=null;P.ui.note('The water closes over the hole as if it had never been.')}}
  if(patch){patch.t+=dt;A.slack=Math.min(1,patch.t/2);patch.at-=dt;P.calm=Math.min(P.calm,2);if(patch.at<=0&&patch.t<60){patch.at=8;const p=ahead(130,(Math.random()-.5)*2);E.length<2&&A.add('ghost',p.x,p.z,{hp:4});P.sound('whisper')}if(Math.hypot(m.x-patch.x,m.z-patch.z)>patch.r||patch.t>45){patch=null;A.slack=0;P.hush=0;P.ui.note('A wave. You never thought you would be glad of a wave.')}}
- P.ui.tone(A.slack?'#aeb6bb':A.storm>.2?'#6f7f95':'',A.slack?.35:0)
+ P.ui.tone(A.slack?'#aeb6bb':'',A.slack?.35:0)
 },draw(l){
  if(P.land())return;
  for(const e of E)if(P.far(e.x,e.z)<900)l.push({id:e.id,kind:e.k.ship?'ship':e.k.beast,tint:e.k.ship||undefined,x:e.x,z:e.z,y:0,lift:e.k.beast==='fin'?.2:e.under?-3:0,rot:e.rot,size:(e.k.size||1)*(e.boss?1.35:1),wind:e.wind,hurt:e.hurt,move:1});
@@ -179,5 +209,5 @@ P.parts.push({tick(dt){
  const s=P.tale?.seaStep;s?.draw?.(l)
 }});
 A.bot=()=>{for(const e of E.slice()){e.hp=0;sunk(e)}};// tale-test.cjs only
-A.look=(w,t)=>{if(A.storm){w.light.intensity*=1-.6*A.storm;w.ambient.intensity*=1-.4*A.storm;w.fog.density+=.0012*A.storm}if(A.slack){w.fog.density+=.006*A.slack;w.fog.color.set('#b9c1c6');w.light.intensity*=1-.5*A.slack}};
+A.look=(w,t)=>{if(A.storm){w.light.intensity+=1.35*A.storm+3*A.flash;w.ambient.intensity+=.62*A.storm+1.1*A.flash;w.fog.density+=.00038*A.storm}if(A.slack){w.fog.density+=.006*A.slack;w.fog.color.set('#b9c1c6');w.light.intensity*=1-.5*A.slack}};
 }

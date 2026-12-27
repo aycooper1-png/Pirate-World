@@ -5,6 +5,15 @@
  const P=Play,S=P.ship={x:0,y:0,aboard:false,course:0,speed:0,heel:0};
  const point=(p,a,r)=>({x:p.x+r*Math.cos(a),y:p.y+r*Math.sin(a)});
  const at=p=>islandAt(p.x,p.y),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ // Inside the original shoreline, tidal channels can be crossed on foot.
+ // Keep islandAt unchanged for the mesh, map and open-water checks.
+ const rivers=worlds.filter(b=>b.channels?.length);
+ function shallows(x,y){
+  return rivers.find(b=>Math.abs(x-b.x)<1.25*b.w&&Math.abs(y-b.y)<1.25*b.h&&
+   coastDistance(b,x-b.x,y-b.y,true)>=0)
+ }
+ P.footAt=(x,y)=>islandAt(x,y)||shallows(x,y);
+ P.wade=(x,y)=>!islandAt(x,y)&&!!shallows(x,y);
  const clear=(p,b)=>at(p)===b&&!vista.blocked(p.x,p.y);
  function berth(b){
   const port=b.port,base=port?{x:b.x+port.x+19,y:b.y+port.shore}:player;
@@ -16,9 +25,9 @@
    const a=bearing+Math.ceil(i/2)*(i%2?1:-1)*Math.PI/12;
    const from=i===0&&port?base:player;
    let r=from===base?-55:0;
-   for(;r<Math.min(score,2*Math.max(b.w,b.h)+150)&&at(point(from,a,r))===b;r+=10){}
+   for(;r<Math.min(score,2*Math.max(b.w,b.h)+150)&&P.footAt(from.x+Math.cos(a)*r,from.y+Math.sin(a)*r)===b;r+=10){}
    const hull=point(from,a,r+22);
-   if(at(hull))continue;
+   if(P.footAt(hull.x,hull.y))continue;
    for(let j=13;j<=72;j+=4){
     const g=point(from,a,r-j);
     if(!clear(g,b))continue;
@@ -42,7 +51,7 @@
  }
  S.sync=()=>{
   if(!vista||P.cave||S.trip)return;
-  const b=at(player);
+  const b=P.footAt(player.x,player.y);
   if(b){
    if(b!==S.island||S.aboard||!S.gangway){
     S.aboard=false;S.speed=S.heel=0;S.gangway=null;S.island=berth(b)?b:null
@@ -81,20 +90,50 @@
   P.near={label:up?'Climb aboard':'Drop anchor',d:0,fn:()=>climb(g,up)}
  };
  S.sail=(dt,x,y,time)=>{
-  const power=Math.min(1,Math.hypot(x,y)),turn=power?P.turn(S.course,Math.atan2(y,x)):0;
+  const power=Math.min(1,Math.hypot(x,y)),want=Math.atan2(y,x);
+  if(!power||Math.abs(P.turn(want,S.intent))>.42)S.scrape=0;
+  const turn=power?P.turn(S.course,S.scrape?S.escape:want):0;
   const rudder=clamp(turn,-2.5*dt,2.5*dt);
   S.course+=rudder;dir=S.course;
   S.heel+=(clamp(rudder/Math.max(.001,dt),-2,2)*.095-S.heel)*(1-Math.exp(-5*dt));
   const fast=sailFast&&!(P.on&&P.sea.danger())?clamp((climateAt(player.x,player.y).offshore-180)/680,0,1):0;
   const top=202*(1+fast*4)*(P.on?P.pace(null,power,dt):1);
-  const target=power*top*Math.max(.12,Math.cos(turn));
+  const target=power*top*(S.scrape>0?.62:1)*Math.max(S.scrape>0?.45:.12,Math.cos(turn));
   S.speed+=(target-S.speed)*(1-Math.exp(-dt*(power?2.8:2.35)));
   if(S.speed<.6&&!power)S.speed=0;
   walking=S.speed>0;
-  let left=S.speed*dt;
+  // Follow a shallow angle along the bank. Keep the chosen side while
+  // rubbing the shore so a head-on input cannot alternate left and right.
+  S.scrape=Math.max(0,(S.scrape||0)-dt);
+  let left=S.speed*dt,contact=false;
   while(left>0){
    const d=Math.min(5,left),next=point(player,dir,d),q=seaPosition(next.x,next.y);
-   if(at(q)){S.speed=0;break}
+   if(P.footAt(q.x,q.y)){
+    let escape=null,best=-Infinity;
+    // Look beyond a single step to clear jetties and the inside of bends.
+    // Keep steering around the same side unless the player changes course.
+    for(let i=1;i<=12;i++)for(const sign of [1,-1]){
+     const a=dir+sign*i*Math.PI/12,h=point(player,a,d);
+     if(P.footAt(h.x,h.y))continue;
+     let score=Math.cos(a-want)+1.8*Math.cos(a-(S.scrape?S.escape:dir));
+     for(const r of [10,25,55,96]){
+      const probe=point(player,a,r);
+      if(P.footAt(probe.x,probe.y))break;
+      score+=1.1
+     }
+     if(score>best){escape=h;best=score;escape.course=a}
+    }
+    if(escape&&!contact){
+     if(!S.scrape){
+      S.speed*=.67;S.intent=want;
+      P.sound('splash');vista.stage.burst(player.x,1,player.y,18,'#d4efee',8,8,.7)
+     }
+     S.escape=escape.course;S.scrape=.65;contact=true;
+     S.course+=clamp(P.turn(dir,S.escape),-dt*3.4,dt*3.4);dir=S.course
+    }
+    if(!escape)break;
+    player.x=escape.x;player.y=escape.y;left-=d;continue
+   }
    player.x=q.x;player.y=q.y;left-=d;
    if(q.crossed){S.course+=Math.PI;dir=S.course;heading+=Math.PI;yaw+=Math.PI}
   }

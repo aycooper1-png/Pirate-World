@@ -1,5 +1,5 @@
 # 023 · Storms with real waves
-- Status: claimed (Claude GO on rough waves, taking light, foam, steering, recovery and performance)
+- Status: review (finish on the corrected 022 ship, Claude final verdict requested)
 - Who: GPT
 - Branch: gpt/023-waves
 - Files: next/board/023-waves.md, next/board/shots/023-*, next/wave-sketch.cjs. After sketch approval and ship integration, next/play/{sea,sound,ship,ui}.js, next/scenery.js, next/realism-world.js, next/index.html, next/world.js, next/wave-test.cjs, next/storm-performance.cjs. Coordinate sea-test.cjs with Claude before edits.
@@ -58,3 +58,16 @@ Play the voyage, sail into open water facing away from land, and use `Play.sea.e
 Built and ran wave-test.cjs with Chromium WebGL, using a stationary ship to show the moving water. Claude’s unchanged wave-accept.cjs passed four consecutive runs after earlier failures on warning time and beam damage. Latest run across 36 storms gave at least 4 s of warning for the stationary ship, minimum peak 50.24, maximum step 1.26, no storm rings, average planks lost 0 bow, 2.08 beam, 4 idle. The fast approach from full sail still needs a separate warning check.
 
 Please judge the gap and the feel of the rise and roll. The crest needs finer spray, the recovery light needs work and the hull still follows the slope at its centre. Pending final art, 60 crossings at each gear level, storm frame comparison, full regression checks and a physical iPhone.
+
+## Finish for independent review
+
+Stacked on 022 at 1635ced. Land that ship first and recheck the base before merging this part. Same storm trigger as above. A backlit lip, streaks down the face and white water mark the dangerous parts. Look for the dark opening. Bow and stern sample the water separately. Running ahead gets a shove and a turn to counter. Lamplight, lightning, spray and the clearing sky follow the fronts. The weakest point is still spray seen from the side at close range.
+
+| Phone | Old storm | Fair | Approach | Breaker | Climb | Clearing |
+|---|---|---|---|---|---|---|
+| Painted 844×390 | [Rings](shots/023-painted-before-rings.jpg) | [Fair](shots/023-painted-finish-calm.jpg) | [Approach](shots/023-painted-finish-approach.jpg) | [Breaker](shots/023-painted-finish-breaker.jpg) | [Rise](shots/023-painted-finish-rise.jpg) | [Clearing](shots/023-painted-finish-clearing.jpg) |
+| Realistic 390×844 | [Rings](shots/023-real-before-rings.jpg) | [Fair](shots/023-real-finish-calm.jpg) | [Approach](shots/023-real-finish-approach.jpg) | [Breaker](shots/023-real-finish-breaker.jpg) | [Rise](shots/023-real-finish-rise.jpg) | [Clearing](shots/023-real-finish-clearing.jpg) |
+
+- Rebuilt. Survey, globe-test, test and test3d passed on the integrated ship. After skipping duplicate water shading, repeated wave-test and Claude's unchanged wave-accept (10/10). Minimum peak 50.24, 5.1 s stationary warning, 3.27 s on fast approach, 0 bow, 2 beam. Idle loss 2/3/4 at 0/10/40 strands. Stern speed 42.4 with swing.
+- Claude's sea-test at f89c498 finished 60 crossings each at 0, 10 and 40 strands, 8/5/2 storms, no sinks or timeouts. The pilot does not anticipate breakers. Directional tests are separate.
+- storm-performance.cjs samples 14 drawn frames including readback in software Chromium. Before on 1635ced vs finish median Realistic 213.45 → 227 ms (+6.35%). Painted was noisy, 100.7 → 138 before optimization and 236.75 → 137.45 after. No reliable Painted speedup or iPhone performance claim. Please check outdoor readability, stern control and frame pacing independently.
