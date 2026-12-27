@@ -30,6 +30,9 @@ const airFollow = {lean: 18, hips: 50, legs: [-63, 79, -37, 113], arms: [-56, -3
 const over = {lean: -15, hips: -12, legs: [-61, 101, -44, 83], arms: [-149, -62, -136, -64], steer: [-25, 22], height: 2.5};
 const down = {lean: 29, hips: 4, legs: [-42, 76, -46, 87], arms: [-65, -17, -61, -25], steer: [-12, 12], height: .8};
 const kneel = {lean: 46, hips: -16, legs: [-54, 94, -20, 119], arms: [-55, -28, -49, -43], steer: [-14, 13]};
+// Keep the forward boot under the captain as the rear leg steps back out of the kneel.
+const gatherRear = {...lowBlade, hips: -16, legs: [-54, 94, -43, 118]};
+const uprightDrop = {...ready, legs: [-44, 76, -30, 61]};
 const roll = (tumble, pose = rollBall) => ({...pose, tumble});
 const air = (pose, height) => ({...pose, height});
 
@@ -41,7 +44,7 @@ export const sequences = [
   {name: 'Roll → spring out', duration: .67, frames: [roll(230), roll(296), rollHands, spring, bound, roll(360, air(runReach, .9)), roll(360, catchGround), roll(360, stride)]},
   {name: 'Roll → rising cut', duration: .71, strike: true, frames: [roll(262), rollHands, roll(360, lowBlade), roll(360, riseBlade), roll(360, clearBlade), roll(360, ready), roll(360, ready), roll(360, ready)]},
   {name: 'Jump → turning cut', duration: .57, strike: true, frames: [lift, airCoil, airTurn, airFollow, air(ready, 1.7), air(reach, .65), catchGround, ready]},
-  {name: 'Fall → held drop cut', duration: .78, strike: true, frames: [air(tuck, 3), over, over, down, kneel, kneel, lowBlade, ready]},
+  {name: 'Fall → held drop cut', duration: .78, strike: true, frames: [air(tuck, 3), over, over, down, kneel, kneel, gatherRear, uprightDrop]},
   {name: 'After contact → roll', duration: .71, strike: true, frames: [riseBlade, clearBlade, ready, rollEntry, roll(131), roll(239), rollHands, roll(360, rollExit)]},
   {name: 'After contact → jump', duration: .76, strike: true, frames: [riseBlade, clearBlade, lowBlade, lift, tuck, reach, catchGround, ready]},
 ];
