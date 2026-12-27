@@ -69,7 +69,7 @@ if(process.env.SHOTS)mkdirSync(process.env.SHOTS,{recursive:true});
     const clear=(a,c)=>islandAt(c.x,c.z)===b&&!vista.solid(c.x,c.z,1.4)&&Math.abs(P.ground(a.x,a.z)-P.ground(c.x,c.z))<.65;
     let picked;
     for(let i=0;i<180&&!picked;i++){
-     const angle=i*2.39996,r=25+i*.8,x=s.x+Math.sin(angle)*r,z=s.y+Math.cos(angle)*r;
+     const angle=i*2.39996,r=225+i*1.13,x=s.x+Math.sin(angle)*r,z=s.y+Math.cos(angle)*r;
      const from={x,z};
      if(!clear(from,from))continue;
      for(let j=0;j<8;j++){

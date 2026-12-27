@@ -177,6 +177,12 @@ if(typeof Play!=='undefined'){
   me:P.me,bearing:()=>yaw,serial:()=>++rimeSerial,spend:spendRime,targets:env.targets,clear:(a,b)=>C.clear(a,b),
   pass:(a,b)=>env.pass(a,b)&&!P.wade?.(b.x,b.z)&&!(P.bodies?.()||[]).some(([x,z,r])=>Math.hypot(x-b.x,z-b.z)<r+1.05),
   put:q=>P.put(q.x,q.z),
+  flurry:(q,a)=>{
+   for(const side of [-1,1]){
+    const x=q.x+Math.cos(a)*side*1.2,z=q.z+Math.sin(a)*side*1.2;
+    vista.stage.burst(x,P.ground(x,z)+.22,z,4,'#dceef2',6,3,.48)
+   }
+  },
   skid:(f,mode,spot,x,z)=>{
    const hp=f.hp;P.wound(f,f.boss?1.2:mode==='glide'?4:2.5,mode==='glide');
    if(f.hp<hp&&!f.boss&&f.hp>0){P.move(f,x*3,z*3,false);f.state='rest';f.wind=0;f.t=Math.max(f.t||0,.63);f.open=Math.max(f.open||0,.35)}
@@ -458,7 +464,7 @@ if(typeof Play!=='undefined'){
   origin?.draw(l);
   if(rimeOwned()&&R){
    if(R.active&&!eyes){const m=P.me();l.push({id:'rimeward-body',kind:'rimebody',x:m.x,z:m.z,rot:R.active.a+Math.PI,size:1.15})}
-   if(R.wedge)l.push({id:'rimeward-wedge',kind:'rimebody',...R.wedge.at,rot:R.wedge.a+Math.PI,size:.53});
+   if(R.wedge)l.push({id:'rimeward-wedge',kind:'rimebody',...R.wedge.at,rot:R.wedge.a+Math.PI,size:.43});
    for(const frost of R.trail)l.push({id:'rime-track-'+frost.serial,kind:'rimeskid',x:frost.x,z:frost.z,rot:frost.a,fade:frost.life/frost.max});
   }
   for(const [id,k] of Object.entries(kinds)){const q=point(id);if(q){const key=id==='copperflash'?'stray-copper':id==='crownback'?'stray-crown':id==='emberwake'?'stray-ember':id==='rimeward'?'stray-rime':'stray-knock';l.push({id:key,kind:k.prop,x:q.x,z:q.z,lift:1.1+Math.sin(t*2)*.3,tint:k.tint,tint2:k.rim,size:1.1,rot:t*.5});l.push({id:key+'-beam',kind:'beam',x:q.x,z:q.z,tint:k.tint})}}

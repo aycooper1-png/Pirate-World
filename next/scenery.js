@@ -1450,6 +1450,7 @@ void main(){
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p.xy,h,1.);
 }`;
 const oceanShader=horizon+seaCount+`
+uniform vec3 seaTone;
 // The same patches as brush, but the patch keeps its number when the buoy moves.
 float seaBrush(vec2 q,float k){
  vec2 rest=home*k,whole=floor(rest),p=q*k+fract(rest),u=fract(p),i=floor(p)+whole;u=u*u*(3.-2.*u);
@@ -1500,6 +1501,7 @@ void main(){
  float ice=1.-smoothstep(.003,.021,abs(ribbons-.64));
  float lace=ice*smoothstep(.31,.75,band+.19*swell);
  float shallows=1.-smoothstep(90.,315.,dist);
+ col*=mix(seaTone,vec3(1.),.45*night);
  col=mix(col,vec3(.05,.94,.85),smoothstep(.56,.69,ribbons)*.35*shallows*(1.-night)*(1.-storm));
  col=mix(col,vec3(.84,1.,1.),lace*shallows*(.72-.42*night));
  col+=vec3(.26,.32,.38)*smoothstep(.7,.95,curls.a)*smoothstep(.54,.7,curls.g)*shallows;
@@ -1574,8 +1576,10 @@ window.makeVista=function(canvas){
  const rainFX=rainfall(scene),atmosphere={grain,surfaces,reliefs,cloudRoll:cloudStrip(rand(819)),solar:{value:vec()},luna:{value:vec()},
   gloom:{value:0},spell:{value:0},ember:{value:0},joy:{value:0},realmSky:{value:color(0xffffff)},
   t:{value:0},dusk,night,horizonTint:{value:color(0xffffff)},zenith:{value:color(0xffffff)},
-  veil:{value:0},storm:{value:0},curtain:{value:0},bow:{value:0},fogfall:{value:fronts.clear[4]}
+  veil:{value:0},storm:{value:0},curtain:{value:0},bow:{value:0},fogfall:{value:fronts.clear[4]},seaTone:{value:new T.Vector3(1,1,1)}
  };
+ // Cold water is slate and milk, under a volcano it's bottle green, by the sand jade. Near an island the sea takes its colour.
+ const seaTones={clear:[1,1,1],squall:[.8,.78,.76],rain:[.9,.84,.88],mist:[1.05,.84,.74],snow:[1.12,.76,.7],aurora:[1.1,.8,.98],dust:[1.3,1.12,.62],ember:[1.3,.8,.46],bloom:[1.2,.98,1.02]};let seaNow=0;
  const sky=new T.Mesh(new T.SphereGeometry(5260,42,24),new T.ShaderMaterial({side:T.BackSide,vertexShader,fragmentShader:REAL?realLook.sky:skyShader,uniforms:atmosphere,depthWrite:false}));
  const surf=`
  float froth=texture2D(grain,lay(world.xz,vec2(.017))+t*.017).r+.5*texture2D(grain,lay(world.xz,vec2(.072))).b;
@@ -1863,6 +1867,7 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   atmosphere.veil.value=k*veil;
   atmosphere.storm.value=wet;
   atmosphere.t.value=t;
+  {const s=seaTones[weather]||seaTones.clear,v=atmosphere.seaTone.value,q=seaNow&&abs(t-seaNow)<2?min(1,abs(t-seaNow)*.7):1;seaNow=t;v.set(v.x+(1+(s[0]-1)*k-v.x)*q,v.y+(1+(s[1]-1)*k-v.y)*q,v.z+(1+(s[2]-1)*k-v.z)*q)}
   atmosphere.curtain.value=polar*(.56+.44*n);
   atmosphere.bow.value=(1-dark)*(weather==='bloom'||weather==='rain'?k:0)*(1-n);
   other.value=zone?.alien?influence:0;
@@ -2022,7 +2027,8 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   if(bearModel)bearModel.group.visible=form===2&&!eyes;
   if(form===2){hero.group.visible=false;bearModel.group.position.set(x,y,z);bearModel.group.rotation.set(0,lastAngle,0);poseCrownback(bearModel,B.action==='roar'?'roar':B.action==='swipe'?'swipe':walking?'walk':'idle',B.action?B.phase:B.gait)}
   if(form===1)hybridMotion(hero.group,walking&&groundSpeed>25,B.action?B.phase:B.gait,B.action);
-  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?form===2?max(50,min(100,(B.action==='roar'?76:64)/zoom)):max(12,(form===1?27:play&&Play.ride?30:20.5)/zoom):42/zoom,dy=land?(form===2?(eyes?17:13):form===1?7:5.5)+lift*(eyes||play&&(Play.ride||Play.knockPerch)?1:.32):9;
+  const ice=play&&Play.rimeward?.active,rimeGlide=ice?.mode==='glide';
+  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?form===2?max(50,min(100,(B.action==='roar'?76:64)/zoom)):max(12,(form===1?27:rimeGlide?30:play&&Play.ride?30:20.5)/zoom):42/zoom,dy=land?(form===2?(eyes?17:13):form===1?7:5.5)+lift*(eyes||play&&(Play.ride||Play.knockPerch)?1:.32):9;
   wake.visible=(walking||!!(vessel?.deck&&vessel.speed>1))&&(!land||!!wading);
   if(wake.visible){
    wake.material.size=wading?.16:.56;wake.material.opacity=wading?.58:.82;
@@ -2056,10 +2062,13 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   if(eyes){
    cam.position.set(x,y+dy,z);cam.lookAt(x+sin(yaw),y+dy+Math.tan(.28-pitch),z-cos(yaw))
   }else{
-   const cx=x-sin(yaw)*dist*cos(pitch),cz=z+cos(yaw)*dist*cos(pitch);
+   const iceView=rimeGlide ? .56*min(1,ice.life*6,(ice.max-ice.life)*6) : 0;
+   const angle=yaw+iceView;
+   const cx=x-sin(angle)*dist*cos(pitch),cz=z+cos(angle)*dist*cos(pitch);
    const floor=islandAt(cx,cz);
    cam.position.set(cx,max(y+dy+sin(pitch)*dist,2+(groundAt(floor,cx,cz))),cz);
    if(form===2)cam.lookAt(x+sin(yaw)*10,y+dy*.70,z-cos(yaw)*10);
+   else if(rimeGlide)cam.lookAt(x+sin(yaw)*1.5,y+1.85,z-cos(yaw)*1.5);
    else cam.lookAt(x,y+dy+(land?min(dist*.135,dist*.42-5.1):dist*.173),z)
   }
   if(onDeck){

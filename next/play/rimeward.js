@@ -13,6 +13,7 @@ function rimewardEngine(env){
   if(R.trail.length>=32)R.trail.shift();
   const life=env.hot()?1.1:2.8;
   R.trail.push({...q,life,max:life,a:path.a,serial:env.serial()});
+  if(path.mode==='glide')env.flurry?.(q,path.a);
  }
  R.cast=(mode='wedge')=>{
   if(R.active||R.wedge||R.cooldown>0||!env.ready()||env.balance()<R.cost(mode))return false;
