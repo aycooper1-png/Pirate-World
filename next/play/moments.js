@@ -55,4 +55,34 @@ S.balance=(s,c)=>{
   if(u>=1){c.rec.moved=c.rec.moved||{};A.x=mid.x-ax*3;A.z=mid.z-az*3;B.x=mid.x+ax*3;B.z=mid.z+az*3;home=null;end();P.sound('win');c.next()}
  },draw(l){if(on){const m=P.me();l.push({id:'pot',kind:'jar',tint:'#c96a4a',x:mid.x+ax*Math.max(-R,Math.min(R,tip*R*1.4))+az*9,z:mid.z+az*Math.max(-R,Math.min(R,tip*R*1.4))-ax*9,rot:tip*9,size:.6,lift:.2})}}}
 };
+// Both ships lie still at the line until the gun, whatever the thumb does.
+let line=null;const pace0=P.pace;P.pace=(...a)=>line?0:pace0(...a);
+// {do:'regatta',ship:'raider',gates:6,…} A race under sail round the island. The other ship knows the wind; so do you, if you use it.
+S.regatta=(s,c)=>{
+ const b=c.b,n=s.gates||6,r=P.seed(b.name+'regatta'),a0=b.port?Math.atan2(b.port.x,b.port.shore):r()*6,turn=s.back?-1:1,ps=[];
+ // Gates all the way round, far enough out that no straight line between two of them touches land.
+ for(let i=0;i<=n;i++){const a=a0+turn*i/n*6.283;let k=1.5;for(;k>.2;k-=.02)if(islandAt(b.x+Math.sin(a)*b.w*k,b.y+Math.cos(a)*b.h*k)===b)break;const l=Math.hypot(Math.sin(a)*b.w,Math.cos(a)*b.h);ps.push({x:b.x+Math.sin(a)*(b.w*k+480*b.w*Math.abs(1)/l),z:b.y+Math.cos(a)*(b.h*k+480*b.h/l)})}
+ const wet=(p,q)=>{const d=Math.hypot(q.x-p.x,q.z-p.z);for(let k=0;k<=d;k+=60)if(islandAt(p.x+(q.x-p.x)*k/d,p.z+(q.z-p.z)*k/d))return false;return true};
+ for(let i=0;i<ps.length-1&&ps.length<26;i++)if(!wet(ps[i],ps[i+1])){const p=ps[i],q=ps[i+1],m={x:(p.x+q.x)/2-b.x,z:(p.z+q.z)/2-b.y},l=Math.hypot(m.x,m.z)||1,far=Math.max(Math.hypot(p.x-b.x,p.z-b.y),Math.hypot(q.x-b.x,q.z-b.y))*1.12;ps.splice(i+1,0,{x:b.x+m.x/l*far,z:b.y+m.z/l*far});i--}
+ const len=l=>l.reduce((q,p,i)=>i?q+Math.hypot(p.x-l[i-1].x,p.z-l[i-1].z):0,0),all=len(ps),way=(l,k)=>{let q=0;for(let i=1;i<=k;i++)q+=Math.hypot(l[i].x-l[i-1].x,l[i].z-l[i-1].z);return q};
+ let i=0,on=0,count=0,h=null,hi=0,ang=0,said=0,mine=0,theirs=0,bump=0;
+ return {sea:1,gates:ps,rival:()=>h,stop(){line=null},goal:{text:s.text},tick(dt){
+  const p=ps[i];this.goal.x=p.x;this.goal.z=p.z;const m=P.me();
+  if(!on){this.goal.count='Go to the start';if(!P.land()&&P.far(p.x,p.z)<120){on=1;count=3.2;line=1;if(sailFast)sail(false);if(P.ship)P.ship.speed=0;const q=ps[1],a=Math.atan2(q.x-p.x,q.z-p.z);h={x:p.x+Math.cos(a)*55,z:p.z-Math.sin(a)*55};ang=a;i=1;P.ui.note(s.shout||'Three. Two. …',3000);P.sound('bell')}return}
+  if(count>0){count-=dt;this.goal.count='Ready…';if(sailFast)sail(false);if(count<=0){line=null;P.sound('cannon');P.ui.note(s.go||'Go!',1400)}else return}
+  // She keeps to the wind as you must, and a little slower when far ahead: it should be a race to the last gate.
+  mine=way(ps,i-1)+Math.max(0,Math.hypot(ps[i].x-ps[i-1].x,ps[i].z-ps[i-1].z)-P.far(p.x,p.z));theirs=hi<ps.length-1?way(ps,hi)+Math.max(0,Math.hypot(ps[hi+1].x-ps[hi].x,ps[hi+1].z-ps[hi].z)-Math.hypot(ps[hi+1].x-h.x,ps[hi+1].z-h.z)):all;
+  const lead=theirs-mine,q=ps[Math.min(hi+1,ps.length-1)],want=Math.atan2(q.x-h.x,q.z-h.z);ang+=P.turn(ang,want)*Math.min(1,dt*1.3);
+  const course=Math.PI/2-ang,wind=P.helm?.windAt?.(h.x,h.z,P.time)||0,rel=P.turn(wind,course),drive=.84+.47*(.53+.29*Math.cos(rel)+.59*Math.sin(rel)**2);
+  const v=(s.v||176)*drive*(lead>320?.80:lead>120?.93:lead<-260?1.10:1);h.x+=Math.sin(ang)*v*dt;h.z+=Math.cos(ang)*v*dt;
+  if(Math.hypot(q.x-h.x,q.z-h.z)<70&&hi<ps.length-1)hi++;
+  bump=Math.max(0,bump-dt);if(P.far(h.x,h.z)<34&&!bump){bump=2.5;P.sound('crack');P.shake=.5;P.ui.note(s.touch||'Planks scrape. Somebody laughs.',1800)}
+  this.goal.count=(i-1)+' of '+(ps.length-1)+' · '+(Math.abs(lead)<40?'side by side':lead>0?Math.round(lead/10)+' behind':Math.round(-lead/10)+' ahead');
+  const part=mine/all,l=s.says||[];if(said<l.length&&part>(said+.6)/(l.length+.6)){P.ui.note(l[said++],4200)}
+  if(sailFast){sail(false);P.ui.note(s.fast||'Fast Sail is for travelling. Not today.',2200)}
+  if(P.far(p.x,p.z)<105){P.sound('note',i);vista.stage.burst(p.x,2,p.z,16,'#fff3b0',8,10,.8);if(++i===ps.length){P.sound('win');return c.next()}}
+  if(hi===ps.length-1)return c.fail(s.late||'She’s in, with her feet up. Back to the start, if you like.')
+ },draw(l){for(let k=i;k<Math.min(ps.length,i+2);k++){l.push({id:'rg'+k,kind:'buoy',tint:k===i?'#ffd257':'#b7c4c9',x:ps[k].x,z:ps[k].z,y:0,size:2.4});if(k===i)l.push({id:'rgb'+k,kind:'beam',x:ps[k].x,z:ps[k].z,y:0,size:3.4})}
+  if(h){l.push({id:'rivalship',kind:'ship',tint:s.ship||'raider',x:h.x,z:h.z,y:0,rot:ang,size:s.size||1.5});if(count<=0&&Math.random()<.5)vista.stage.burst(h.x-Math.sin(ang)*18,.6,h.z-Math.cos(ang)*18,2,'#e9fbff',4,4,.6)}}}
+};
 }

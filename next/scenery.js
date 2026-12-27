@@ -1605,6 +1605,7 @@ window.makeVista=function(canvas){
  const wake=new T.Points(wakeGeo,new T.PointsMaterial({size:.56,color:0xebffff,transparent:true,opacity:.82}));
  wake.frustumCulled=false;scene.add(wake);
  let copperFX=null;
+ const stillFX=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  const hero=character(ActorBatch,{Group:T.Group}),boat=ship(Batch,{Group:T.Group},true);scene.add(hero.group,boat);
  const boards=new Batch();
  for(let i=0;i<22;i++)boards.part('box',i%2?'#c98949':'#ac6436',0,0,(i+.5)/22-.5,3.8,.35,.044);
@@ -2036,6 +2037,14 @@ window.makeVista=function(canvas){
   atmosphere.phase.value.fromArray(SWELL.map(([u,w,s])=>(u*x+w*z-s*t)%(2*PI)));
   parting.value+=((play&&Play.ride?1:0)-parting.value)*min(1,Math.abs(time-prev)*.004);
   const C=play&&land?Play.copperflash:null;
+  if(C?.flashAt&&C.flash>0){
+   const p=C.flashAt,blink=stillFX?.matches?0:clamp((C.blackout-.027)/.063,0,1);
+   light.intensity*=1-.49*blink;
+   ambient.intensity*=1-.55*blink;
+   lantern.position.set(p.x,groundAt(islandAt(p.x,p.z),p.x,p.z)+4.1,p.z);
+   lantern.color.set(0xaedcff);lantern.distance=C.large?42:24;
+   lantern.intensity=(C.large?590:206)*clamp(C.flash/.15,0,1)*(1-.72*blink)*(stillFX?.matches?.64:1);
+  }
   if(C?.available&&!copperFX)copperFX=copperLight(scene);
   if(copperFX)render.copperVisual=copperFX.update(C,hero.group,cam,t,(x,z)=>groundAt(islandAt(x,z),x,z),(x,z)=>render.solid(x,z,.2));
   focus.value.set(x,y+3,z);illustrate();

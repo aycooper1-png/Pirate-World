@@ -1,7 +1,7 @@
 // Copperflash: bounded circuit engine, shared voyage Balance. The engine is independent of the renderer and can be exercised in Node.
 'use strict';
 function copperEngine(env){
- const C={energy:100,active:false,available:true,trail:[],route:[],beacons:[],marks:[],charge:0,cooldown:0,flash:0,thunder:0};
+ const C={energy:100,active:false,available:true,trail:[],route:[],beacons:[],marks:[],charge:0,cooldown:0,flash:0,blackout:0,thunder:0};
  const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
  C.protected=()=>C.active&&C.large;
  function clear(a,b,walk=false){
@@ -11,13 +11,13 @@ function copperEngine(env){
  }
  C.clear=clear;
  function pulse(at,large,seen){
-  C.flash=.12;env.pulse(at,large);
+  C.flash=.18;C.flashAt=at;env.pulse(at,large);
   for(const f of env.targets()){
    if(seen.has(f)||gap(at,f)>(large?14:9)||!clear(at,f))continue;
-   seen.add(f);env.hit(f,large?6:3.5)
+   seen.add(f);env.hit(f,large?6:3.5,at)
   }
  }
- C.cancel=()=>{C.active=false;C.route=[];C.beacons=[];C.charge=0;C.trail=[];C.flash=0;C.thunder=0};
+ C.cancel=()=>{C.active=false;C.route=[];C.beacons=[];C.charge=0;C.trail=[];C.flash=0;C.blackout=0;C.flashAt=null;C.thunder=0};
  C.lose=()=>{C.cancel();C.available=false};
  C.fire=(big=false)=>{
   if(!C.available||C.active||C.cooldown>0||!env.ready())return false;
@@ -65,7 +65,7 @@ function copperEngine(env){
   }
   C.beacons=big?route.slice():[];
   C.energy-=cost;env.spent?.();C.cooldown=big?1.3:.5;C.charge=0;C.seen=new Set();C.route=route;C.active=true;C.t=.16;C.large=big;
-  C.trail=[];C.thunder=0;pulse(at,big,C.seen);if(big)env.name('Harbour Circuit!');
+  C.trail=[];C.thunder=0;C.blackout=big?.09:0;pulse(at,big,C.seen);if(big)env.name('Harbour Circuit!');
   return true
  };
  C.evade=(ordinary,counter=false)=>{
@@ -75,7 +75,7 @@ function copperEngine(env){
  C.tick=dt=>{
   if(!env.ready()){C.cancel();return}
   if(!Number.isFinite(dt)||dt<=0)return;
-  C.cooldown=Math.max(0,C.cooldown-dt);C.flash=Math.max(0,C.flash-dt);C.trail=C.trail.filter(s=>(s.life-=dt)>0);
+  C.cooldown=Math.max(0,C.cooldown-dt);C.flash=Math.max(0,C.flash-dt);C.blackout=Math.max(0,C.blackout-dt);C.trail=C.trail.filter(s=>(s.life-=dt)>0);
   if(C.thunder>0&&(C.thunder-=dt)<=0){C.thunder=0;env.thunder?.()}
   if(!C.active){if(!env.sharedBalance)C.energy=Math.min(100,C.energy+dt*11);return}
   C.t-=dt;if(C.t>0)return;
@@ -99,6 +99,29 @@ if(typeof Play!=='undefined'){
  const state=()=>P.save.stray,owned=()=>P.on&&state()?.id==='copperflash';
  const eligible=()=>!!P.on&&!P.roam&&!P.cave&&!P.vault&&!P.ride&&!P.dodge&&!P.ship?.trip&&!P.ship?.aboard&&!!islandAt(player.x,player.y)&&!P.busy()&&!atlas&&!book.open&&!jumpHeight();
  const ready=()=>owned()&&eligible();
+ let barrelIsland=null,barrels=[],barrelSites=[];
+ const placedBarrels=new Set();
+ function localBarrels(){
+  const b=P.land();
+  if(!b?.culture||P.cave)return [];
+  if(b!==barrelIsland){
+   barrelIsland=b;barrels=[];placedBarrels.clear();
+   barrelSites=[['dock',P.shore(b)],['town',P.at?.('town',b)]]
+  }
+  // Loose dock cargo: separate from buildings, quest props and land collisions.
+  for(const [id,q] of barrelSites){
+   const z=q?.z??q?.y;
+   if(!q||P.far(q.x,z)>160||placedBarrels.has(id))continue;
+   placedBarrels.add(id);
+   const nearby=P.bodies(),rng=P.seed('cargo:'+b.name+id),offset=rng()*Math.PI*2;
+   for(let i=0,n=0;i<24&&n<3;i++){
+    const a=offset+i*2.39996,r=11+i*.53,x=q.x+r*Math.cos(a),y=z+r*Math.sin(a);
+    if(islandAt(x,y)!==b||vista.solid(x,y,2.3)||nearby.some(([u,v,w])=>Math.hypot(u-x,v-y)<w+2.5)||barrels.some(p=>Math.hypot(p.x-x,p.z-y)<5))continue;
+    barrels.push({x,z:y,angle:a});n++;
+   }
+  }
+  return barrels
+ }
  const env={
   sharedBalance:true,tapHops:()=>state()?.rank>=2?2:1,ready,me:P.me,put:q=>P.put(q.x,q.z),
   aim:()=>q=>Math.abs(P.turn(yaw,Math.atan2(q.x-player.x,player.y-q.z))),
@@ -106,13 +129,27 @@ if(typeof Play!=='undefined'){
   bearing:()=>yaw,landing:q=>!!islandAt(q.x,q.z)&&!vista.solid(q.x,q.z,1.7),
   bodies:()=>P.bodies?.()||[],
   targets:()=>P.foes.filter(f=>f.hp>0&&!f.hidden&&f.state!=='under'),
-  hit:(f,d)=>{
+  hit:(f,d,from)=>{
    const hp=f.hp;P.wound(f,f.boss?d*.45:d,true);
-   if(f.hp<hp&&d>=6){f.copperShock=P.time+.38;if(!f.boss&&f.hp>0){f.state='rest';f.t=Math.max(f.t,.72);f.wind=0}
+   if(f.hp<hp&&d>=6){f.copperShock=P.time+.38;if(!f.boss&&f.hp>0){
+    const a=Math.atan2(f.z-from.z,f.x-from.x),throwBy=f.size>2?3:6.8;
+    P.move(f,Math.cos(a)*throwBy,Math.sin(a)*throwBy,false);
+    f.state='rest';f.t=Math.max(f.t||0,.72);f.wind=0;
+    if(f.k?.man)f.recoil={at:P.time,side:Math.sign(Math.cos(a))||1,fall:true};
+   }
     vista.stage.burst(f.x,P.ground(f.x,f.z)+2.7,f.z,10,'#788994',3,5,.8);
     vista.stage.burst(f.x,P.ground(f.x,f.z)+3,f.z,8,'#f2b775',8,5,.5)}
   },
-  pulse:(p,big)=>{vista.stage.burst(p.x,P.ground(p.x,p.z)+2.6,p.z,big?22:12,'#ffc078',big?12:8,5,.48);P.sound('crack');P.shake=Math.max(P.shake,big?.45:.22)},
+  pulse:(p,big)=>{
+   vista.stage.burst(p.x,P.ground(p.x,p.z)+2.6,p.z,big?22:12,'#ffc078',big?12:8,5,.48);
+   P.sound('crack');P.shake=Math.max(P.shake,big?.62:.22);
+   if(big)for(const b of localBarrels())if(!b.broken&&Math.hypot(p.x-b.x,p.z-b.z)<13&&C.clear(p,b)){
+    b.broken=true;
+    const y=P.ground(b.x,b.z);
+    vista.stage.burst(b.x,y+1.6,b.z,24,'#c38b57',11,5,.85);
+    vista.stage.burst(b.x,y+.52,b.z,12,'#716052',5,3,.47)
+   }
+  },
   thunder:()=>P.sound('thunder'),fizzle:()=>{P.sound('crack');P.ui.note('No clear ground for the circuit.',1100)},
   spent:()=>{P.cutlassBalanceUntil=P.time+1},
   name:n=>{P.push.x=P.push.z=0;P.ui.note(n,1400)},evade:()=>P.sound('evade')
@@ -210,9 +247,10 @@ if(typeof Play!=='undefined'){
    C.cancel();const q=point();
    if(q){const d=P.far(q.x,q.z);if(d<8&&eligible()&&(!P.near||P.near.d>d))P.near={label:'Take Copperflash',d,fn:consume}}
   }
-  if(button){button.hidden=!ready();button.textContent=heldId!==null?'Release circuit':'Stray · '+Math.floor(C.energy)}
+  if(button){button.hidden=!ready();button.classList.toggle('charging',heldId!==null);button.setAttribute('aria-disabled',String(C.energy<18))}
  },draw(l,t){
   const q=point();if(q){l.push({id:'stray-copper',kind:'jar',x:q.x,z:q.z,lift:1.1+Math.sin(t*2)*.3,tint:'#d8f7ff',tint2:'#c97d42',size:1.1,rot:t*.5});l.push({id:'stray-copper-beam',kind:'beam',x:q.x,z:q.z,tint:'#9ddfff'})}
+  localBarrels().forEach((b,i)=>{if(!b.broken&&P.far(b.x,b.z)<150)l.push({id:'loose-dock-cargo-'+i,kind:'barrel',x:b.x,z:b.z,tint:'#c99665',rot:b.angle,size:1.27})});
   if(!owned())return;
   for(const f of P.foes)if(f.copperShock>P.time){const actor=l.find(o=>o.id===f.id);if(actor){actor.roll=Math.sin(t*81)*.12*(f.copperShock-P.time)/.38;actor.hurt=Math.max(actor.hurt||0,.5)}}
   for(let i=0;i<C.beacons.length;i++){const q=C.beacons[i];l.push({id:'cu-live'+i,kind:'mark',x:q.x,z:q.z,size:2.8,tint:'#b9edff',fill:.24})}
@@ -221,7 +259,9 @@ if(typeof Play!=='undefined'){
  P.begin=()=>{
   begin();
   if(!P.on)return;
-  button=document.createElement('button');button.id='copper-action';button.hidden=true;button.textContent='Stray';button.setAttribute('aria-label','Copperflash: tap arc, hold circuit');document.body.append(button);
+  button=document.createElement('button');button.id='copper-action';button.hidden=true;
+  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2L4 14h7l-1 8 10-12h-7z" fill="currentColor"/></svg><span>Stray</span>';
+  button.setAttribute('aria-label','Copperflash: tap arc, hold circuit');document.body.append(button);
   button.onpointerdown=e=>{e.preventDefault();if(heldId!==null||!ready())return;heldId=e.pointerId;downAt=performance.now();button.setPointerCapture(e.pointerId)};
   button.onpointerup=e=>{e.preventDefault();release(e.pointerId)};
   button.onpointercancel=button.onlostpointercapture=reset;

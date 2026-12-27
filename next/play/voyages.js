@@ -95,7 +95,22 @@ const pirate=[
   {say:'What do you want for it?',note:'Nobody gives a page away.',flag:'owes',reply:['I want to be asked, one day, by somebody I can’t outwait: “Hester, what did *you* never give back?” You’ll know when. Now off with you.']},
   {say:'I took something from a burning ship. A letter.',note:'From the paymaster’s chest.',need:'chest',flag:'letter',run:()=>P.coins(80),reply:['The paymaster’s seal. So the Marines have a page as well! Oh, you *have* been worth the cake.','Eighty coins, for the look on my face. Go on, take it. I shan’t offer twice.']}]},
  {do:'tell',who:'The first page',lines:['“One bell, from Bellwater. Borrowed, for a wedding.”','“The word for *home*, in the old speech of Greenhook.”','“A boy’s left shoe.”','It goes on. In the margin, in a hand that isn’t Hester’s, somebody has written: *Begin with the small ones.*']}],
- fame:250,why:'because Hester Quill blinked',after:'You hold the first page of the Unpaid Hoard. Four captains have the others.'}
+ fame:250,why:'because Hester Quill blinked',after:'You hold the first page of the Unpaid Hoard. Merrily Vane has another. She’s at Springtide, and she’s never been overtaken.'},
+{at:'Springtide',title:'Nobody passes Merrily Vane',hint:'Merrily Vane, second of the five, is at Springtide. She’s never been overtaken.',
+ people:()=>({vane:{name:'Merrily Vane',role:'one of the five great captains',at:'port+0-50',look:{coat:'#e0a020',hair:'#7a2f1d',style:19,seed:231,body:'slender'},after:['Again? *Again.* Go on. Again!']},
+  pell:{name:'Old Pell',role:'her sailmaker',at:'port+18-90',look:{coat:'#4c5a66',hair:'#d5d8da',style:5,seed:74,body:'human'},after:['She’s sleeping in, today. Eleven years, I’ve never known her sleep in.']}}),
+ steps:[
+ {do:'talk',who:'vane',text:'A woman is sitting on a bollard, timing the gulls',lines:['Eleven seconds, pier to pole. That one’s a slacker. You’re the new poster! You’re *late*. I thought you’d come yesterday.','I know what you want. It’s in my left boot. I run on it, for luck. You’ll have it if you get round the island before me. Nobody has. Isn’t that dull? I think that’s so *dull*.','No guns. No Fast Sail. Just the wind, and whoever it likes.']},
+ {do:'talk',who:'pell',text:'Her sailmaker has been trying to catch your eye',lines:['A word, before you go losing. Watch the flag, Captain. When she’s side-on to the wind, she flies, and so will you. Dead into it, let the sail down to half and wait.','And the big sail comes down by itself if you ask too much of it in a hard turn. It’s not broke. It’s got more sense than you.','I’d like her to lose, just the once. She hasn’t slept a whole night since she was nineteen. She thinks something’s behind her.'],ask:[
+  {say:'What’s behind her?',reply:['A boat, once. Her brother’s. She looked back to wave, and there was only the water.','So she doesn’t look back. You’d best be in *front*, if you want her to see you.']},
+  {say:'I don’t throw races, and I don’t fix them.',reply:['No. That’s why I’m telling you how to win it.']}]},
+ {do:'regatta',gates:6,ship:'raider',text:'Once round Springtide, against Merrily Vane',shout:'“Three. Two. Oh, who can *wait* for one—”',go:'“*GO!*”',touch:'“Mind my paint! No, *don’t* mind it!”',fast:'“That’s cheating! I’d know, I invented it!”',late:'She’s in, with her feet up, and she looks disappointed. “Again? *Please* say again.”',
+  says:['“You’re quite good! You’re quite *good*!”','A gull tries to keep up with the two of you, and thinks better of it.','She’s stopped shouting. She’s looking straight ahead, very hard.','“Don’t you dare slow down. Don’t you *dare*.”']},
+ {do:'talk',who:'vane',text:'She’s come in after you. She hasn’t said a word',lines:['I saw your stern.','I’ve never seen a stern. I didn’t know what I’d do. I thought I’d mind.','It was just somebody, in front, where I could *see* them. All the way home.','Here. It’s a bit damp. It’s been in a boot.'],ask:[
+  {say:'Sail with somebody, some time. Side by side.',run:kind,reply:['*Slowly?*','…I could try it for an afternoon.']},
+  {say:'Same time next year?',run:kind,reply:['*Tomorrow.* Next year. Tomorrow *and* next year.']}]},
+ {do:'tell',who:'The second page',lines:['“One boat, the *Second Merrily*, off Springtide. With a boy in it.” The ink’s run there. It’s run more than once.','“Eleven gulls’ eggs, for a cake.”','“The tune the lamplighters had, on Red Lantern.”','And in the margin, in the same small hand as before: *Some of these know the way back. Ask them.*']}],
+ fame:300,why:'for being in front of Merrily Vane',after:'Two pages of five. The list has places on it now, and somebody has been writing in the margins.'}
 ];
 P.arcs={pirate};
 const list=()=>P.arcs[side()]||[],here=()=>list()[A().ch];
