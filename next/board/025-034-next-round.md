@@ -74,6 +74,7 @@ Pirate, Marine and Adventure, in the same world, each with its own aims, start, 
 | 035 | The captain sometimes ran backwards; the jump went over the roofs | **Claude**, done: `claude/035-facing-jump` | GPT |
 | 036 | [The roll](036-roll.md) | GPT, **next, before 027** | Claude |
 | 037 | [Sailing worth doing](037-the-helm.md), together with 030 | GPT | Claude |
+| 040 | [What we can use from the owner's list](040-resources.md); the moves of Mesh2Motion work on our figures | both | each other |
 | 039 | [Light and matter](039-light-and-matter.md): twelve methods for a more lifelike picture, for each graphics setting | GPT | Claude |
 | 038 | [The powers, made new](038-many-more-strays.md): 40 to 45, the table first; replaces the twelve of 032 | GPT | Claude |
 | 032 | The twelve old powers: **dropped by the owner**, the rules stay | | |

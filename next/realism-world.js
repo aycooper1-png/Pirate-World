@@ -2,13 +2,16 @@
 // painted shaders when the player picks Look: Realistic in the chart.
 import * as T from 'three';
 import {photoLib,bindPhotos,surfaces,reliefs,clearing} from './realism.js';
-export function realSurfaces({watch,focus,wind,grain,blankRoad}){
+import {matterPrefix} from './matter.js';
+export function realSurfaces({watch,focus,wind,grain,blankRoad,lighting}){
+ const matter=lighting?.compiled?matterPrefix:'';
+ const bindMatter=shader=>{if(!matter)return;shader.uniforms.matterDry=lighting.roughness;shader.uniforms.matterWet=lighting.wetness;shader.uniforms.matterRain=lighting.rain;shader.uniforms.matterDetail=lighting.detail};
  // solidOnly: boats and other things that move, which never fade in front of the camera
  const built=(solidOnly=false)=>shader=>{
  shader.uniforms.guard=watch;shader.uniforms.focus=focus;shader.uniforms.brushMap=grain;
- shader.uniforms.clock=wind;bindPhotos(shader);
+ shader.uniforms.clock=wind;bindPhotos(shader);bindMatter(shader);
  shader.vertexShader='attribute float mat; varying float stuff; varying vec3 surface,own;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n surface=(modelMatrix*vec4(position,1.)).xyz;own=position;stuff=mat;');
- shader.fragmentShader='const bool SOLID='+solidOnly+';\n'+photoLib+'uniform sampler2D brushMap; uniform float clock; uniform vec3 guard,focus; varying float stuff; varying vec3 surface,own;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader=matter+'const bool SOLID='+solidOnly+';\n'+photoLib+'uniform sampler2D brushMap; uniform float clock; uniform vec3 guard,focus; varying float stuff; varying vec3 surface,own;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec3 ray=focus-cameraPosition;
  float t=dot(surface-cameraPosition,ray)/max(.001,dot(ray,ray));
@@ -36,6 +39,13 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad}){
   if(kind==4.){base=mix(natural(pigment,.7),dot(pigment,vec3(.3,.6,.1))*vec3(.5,.66,.2),.5)*.8;if(look.g<.42)discard;}
   base=min(base,vec3(.74,.72,.68));
   diffuseColor.rgb=base*look*age;
+  #ifdef PIRATE_MATTER
+  // Horizontal decks and roof faces hold more rain than vertical walls.
+  // Grain/stain are ALREADY sampled, so don't add a roughness texture.
+  float coating=matterRain*mix(.30,1.,smoothstep(.2,.85,abs(N.y)))*(.60+.40*stain.r);
+  matterSet(kind,clamp(dot(look,vec3(.3,.6,.1))-1.,-1.,1.),coating);
+  diffuseColor.rgb*=1.-.20*coating*matterWet;
+  #endif
   photoBump=(U*bump(uv,kind).x+V*bump(uv,kind).y)*(kind==1.?.5:kind==5.?.7:1.);
  }
  if(pigment.b>.64&&pigment.g>.39&&pigment.b>pigment.r*1.45){
@@ -51,9 +61,9 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad}){
  `).replace('#include <normal_fragment_maps>','normal=normalize(normal+mat3(viewMatrix)*photoBump);');
 };
  const cliffs=shader=>{
- bindPhotos(shader);shader.uniforms.grain=grain;
+ bindPhotos(shader);bindMatter(shader);shader.uniforms.grain=grain;
  shader.vertexShader='varying vec3 own;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n own=position;');
- shader.fragmentShader=photoLib+'uniform sampler2D grain; varying vec3 own;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader=matter+photoLib+'uniform sampler2D grain; varying vec3 own;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
   #include <color_fragment>
   vec3 N=normalize(cross(dFdx(own),dFdy(own)));
   vec3 w=pow(abs(N),vec3(4.));w/=w.x+w.y+w.z;
@@ -64,16 +74,21 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad}){
   vec3 base=mix(natural(diffuseColor.rgb,.5),vec3(.25,.235,.21),.35);
   base=mix(base,vec3(.10,.145,.045),moss*.7);
   diffuseColor.rgb=base*look*(.72+.55*broad.g);
+  #ifdef PIRATE_MATTER
+  float coating=matterRain*(.35+.40*abs(N.y))*(1.-moss*.5);
+  matterSet(2.,broad.g*2.-1.,coating);
+  diffuseColor.rgb*=1.-.18*coating*matterWet;
+  #endif
   photoBump=vec3(0.,bump(A,2.).y,bump(A,2.).x)*w.x+vec3(bump(B,2.).x,0.,bump(B,2.).y)*w.y+vec3(bump(C,2.),0.)*w.z;
  `).replace('#include <normal_fragment_maps>','normal=normalize(normal+mat3(viewMatrix)*photoBump*1.2);')
 };
  const land=function(shader){
- bindPhotos(shader);shader.uniforms.grain=grain;
+ bindPhotos(shader);bindMatter(shader);shader.uniforms.grain=grain;
  shader.uniforms.routes={value:this.userData.routes||blankRoad};
  shader.uniforms.cell={value:this.userData.cell||new T.Vector2()};
  shader.uniforms.clock=wind;
  shader.vertexShader='varying vec3 localPos,lie; varying vec2 shore;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n localPos=position; lie=normal; shore=uv;');
- shader.fragmentShader=photoLib+'uniform sampler2D grain,routes; uniform vec2 cell; uniform float clock; varying vec3 localPos,lie; varying vec2 shore;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader=matter+photoLib+'uniform sampler2D grain,routes; uniform vec2 cell; uniform float clock; varying vec3 localPos,lie; varying vec2 shore;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  float climate=floor(shore.y/8.+.01),pave=shore.y-8.*climate,icy=step(.5,climate)*step(climate,1.5),arid=step(1.5,climate);
  vec2 p=localPos.xz;vec3 N=normalize(lie);
@@ -105,6 +120,10 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad}){
  cragStone=mix(cragStone,vec3(.62,.68,.74)*photo(p/13.,1.),frost*(.35+.6*smoothstep(.4,.62,soilMap.g+.35*(grit.r-.5)+.5*abs(N.y))));
  c=mix(c,cragStone,cliff);
  photoBump=vec3(lift.x,0.,lift.y)*(1.-cliff)+(abs(N.x)>abs(N.z)?vec3(0.,bump(crag/34.,2.).yx):vec3(bump(crag/34.,2.),0.))*cliff;
+ #ifdef PIRATE_MATTER
+ float matterKind=mix(1.,0.,step(.55,green*(1.-beach)));
+ matterKind=mix(matterKind,2.,step(.55,cliff));
+ #endif
  if(shore.x>22.){
   float road=texture2D(routes,(p-cell)/384.).a;
   float worn=smoothstep(.25,.75,road+.55*(grit.b-.5)+.25*(soilMap.a-.5));
@@ -113,6 +132,9 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad}){
   else if(pave>.5){vec2 k=p/9.;way=(pave>1.5?vec3(.30,.285,.26):vec3(.42,.34,.235))*photo(k,3.);ridge=bump(k,3.);}
   else{way=vec3(.36,.255,.155)*photo(p/9.,1.);ridge=bump(p/9.,1.);}
   if(vColor.b>.64)way=mix(way,vec3(.52,.58,.63),.6);
+  #ifdef PIRATE_MATTER
+  if(worn>.5)matterKind=pave>2.5?5.:pave>.5?3.:1.;
+  #endif
   c=mix(c,way,worn);photoBump=mix(photoBump,vec3(ridge.x,0.,ridge.y)*.9,worn);
  }
  // the wet edge of the beach, and thin sheets of foam running up it
@@ -126,6 +148,14 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad}){
   c=mix(c,vec3(.78,.82,.83),sheet*.85);photoBump*=1.-wet*.7;
  }
  diffuseColor.rgb=max(c,0.)*(.86+.28*soilMap.g);
+ #ifdef PIRATE_MATTER
+ // Shore darkening already exists; add the specular response, not more dark shore.
+ float rainCoat=matterRain*(.46+.54*soilMap.g)*(1.-icy*.6);
+ float coastCoat=wet*step(shore.x,40.)*(1.-icy);
+ float coating=max(rainCoat,coastCoat);
+ matterSet(matterKind,grit.g*2.-1.,coating);
+ diffuseColor.rgb*=1.-.19*rainCoat*matterWet;
+ #endif
  `).replace('#include <normal_fragment_maps>','normal=normalize(normal+mat3(viewMatrix)*photoBump);');
 };
  const greens=(photo=false)=>shader=>{

@@ -30,7 +30,7 @@ const finish=`
 varying vec2 uvPaper;
 uniform sampler2D picture,zMap;
 uniform vec2 pixel;
-uniform float dusk,night,other;
+uniform float dusk,night,other,aoEnabled,bloomEnabled;
 float depthAt(vec2 p){return .34/(1.00005231-texture2D(zMap,p).r);}
 float brightness(vec3 c){return dot(c,vec3(.26,.59,.15));}
 void main(){
@@ -53,10 +53,11 @@ void main(){
  float light=brightness(c);
  vec3 pigment=mix(vec3(.06,.08,.17),vec3(.24,.10,.21),dusk);
  c=mix(c,pigment+c*.22,fade*line*.62);
- c*=1.-fade*(contact*.15+edge*.085);
- vec3 haze=.25*(texture2D(picture,p+3.5*(u+v)).rgb+texture2D(picture,p-3.5*(u+v)).rgb
+ c*=1.-fade*(contact*.15*aoEnabled+edge*.085);
+ vec3 haze=vec3(0.);
+ if(bloomEnabled>.5||other>0.)haze=.25*(texture2D(picture,p+3.5*(u+v)).rgb+texture2D(picture,p-3.5*(u+v)).rgb
                +texture2D(picture,p+3.5*(u-v)).rgb+texture2D(picture,p-3.5*(u-v)).rgb);
- c+=max(vec3(0.),haze-.68)*.31;
+ c+=max(vec3(0.),haze-.68)*.31*bloomEnabled;
  float air=smoothstep(55.,670.,z)*(1.-smoothstep(1800.,3500.,z));
  c=mix(c,vec3(.49,.73,.94),air*.25*(1.-night));
  c=mix(vec3(brightness(c)),c,1.09);
@@ -73,14 +74,14 @@ void main(){
  }
  gl_FragColor=vec4(c,1.);
 }`;
-export function paintFrame(renderer,scene,cam,dusk,night,other){
+export function paintFrame(renderer,scene,cam,dusk,night,other,controls){
  installPaint();
  renderer.info.autoReset=false;
  const zMap=new T.DepthTexture(1,1,T.UnsignedIntType);
  const layer=new T.WebGLRenderTarget(1,1,{depthTexture:zMap});
  const screen=new T.Scene(),camera=new T.Camera(),pixel=new T.Vector2();
  const mat=new T.ShaderMaterial({
-  uniforms:{picture:{value:layer.texture},zMap:{value:zMap},pixel:{value:pixel},dusk,night,other},
+  uniforms:{picture:{value:layer.texture},zMap:{value:zMap},pixel:{value:pixel},dusk,night,other,aoEnabled:controls.ao,bloomEnabled:controls.bloom},
   vertexShader:'varying vec2 uvPaper;void main(){uvPaper=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:finish,depthWrite:false,depthTest:false
  });
