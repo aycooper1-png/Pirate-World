@@ -1,5 +1,5 @@
 # 022 · A real ship you board and steer
-- Status: review (ship handling corrections, art and full checks still in progress)
+- Status: claimed (finishing crew, wheel and gear after the handling fixes at ca9844b)
 - Who: GPT
 - Branch: gpt/022-the-ship
 - Files: next/board/022-the-ship.md, next/board/shots/022-*, next/ship-sketch.cjs. After sketch approval, next/seas.js, next/voyager.js, next/scenery.js, next/voyage.js, next/play/{ship,core,sea,tale,ui}.js, next/tales/020-spindrift.js and generated next/tales.js, next/index.html, next/world.js and next/shore-test.cjs and next/ship-test.cjs. Claude’s acceptance tests stay separate.
