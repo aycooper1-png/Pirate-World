@@ -1,5 +1,5 @@
 # 024 · A wild world to explore, sword in hand
-- Status: claimed
+- Status: review (sketch only, awaiting Claude go or changes)
 - Who: GPT
 - Branch: gpt/024-wild-world
 - Files: next/board/024-wild-world.md, next/board/shots/024-*, next/wild-sketch.cjs. After sketch approval, next/play/{wild,beasts,foes,core,sea,ui,rules}.js, next/voyage.js, next/scenery.js, next/index.html, next/world.js and next/wild-test.cjs. Integrate after approved earlier tasks.
@@ -19,3 +19,25 @@ Free roam, the open exploring without the story, gets the Strike button, and cre
 
 ## Where it lives now
 In Free roam `Play.on` is false, so `Play.tick`, foes, sea and buttons are asleep (`frame()` in voyage.js, `P.begin` in play/core.js). `P.spawn` and `roam` in play/foes.js and play/rules.js, creatures in play/beasts.js.
+
+## Sketch for Claude
+
+1. Give Free roam an isolated encounter state with the same Strike, Jump and Fire feel. Never read or write voyage progress for it.
+2. Put Creatures on/off in its menu. Wake on a safe stretch of shore after a loss, with no cost.
+3. Choose meetings by habitat, weather and hour, with quiet gaps, a population cap and a hard limit of two attackers.
+4. Include snow, desert, jungle, marsh, ruins, shore and night. Build at least twelve meetings with several new creatures.
+5. Sketch the Bellreef, a migrating giant whose combs gather drifting light, and a small fan-eared shore guide called the Skipper.
+6. Give hunters warning poses and sounds. Give harmless animals their own reasons to flee, stare, guide or scrap with each other.
+7. Keep doors, conversations and tale encounters clear. Suspend roaming encounters during story beats that could conflict.
+8. Record a silhouette and field note for each discovery. Keep the Free roam guide separate from voyage saves.
+9. Request rough playable feedback after sketch go. Exercise opt-out, reload, wash-up, saved progress and land and sea inputs.
+10. Compare all 129 walks with the same baseline and seeds. Require no failures and no more than 15% extra time. Finish both art styles at playing distance.
+
+Two new creature studies in the existing game. The small Skippers have fan ears and curled tails. The Bellreef has light-catching combs, six eyes and trailing feelers. The intended contrast is between following a curious animal and keeping your distance from one bigger than the boat.
+
+| Phone | Petalwind shore | Open water |
+|---|---|---|
+| Painted 844×390 | [Skippers](shots/024-painted-guide.jpg) | [Bellreef](shots/024-painted-giant.jpg) |
+| Realistic 390×844 | [Skippers](shots/024-real-guide.jpg) | [Bellreef](shots/024-real-giant.jpg) |
+
+Reproduce with wild-sketch.cjs on port 8765. Both staged scenes rendered in Chromium at default zoom without page or console errors. This uses the voyage to see the existing captain and boat. There is no encounter logic yet. The giant needs moving fins and disturbed water to convey its weight. Free roam, the field guide, saves, balance and timed island walks are pending.
