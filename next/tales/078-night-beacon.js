@@ -2,7 +2,7 @@ tale('Night Beacon',{
 rule:{say:'The lighthouse shines dark, so that you can see the stars.',hour:'night',dark:.25,tone:'#cfd4f4'},
 rumour:'It’s a lighthouse that puts out the light. Astronomers cry when they get there.',
 people:{
- zar:{name:'Zarrin',role:'keeps the dark',at:'orrery+20+20',look:{coat:'#2a2f5a',hair:'#d9d4e4',style:3,seed:471},idle:['Mind your lantern. You’re splashing.'],tie:'Four hours every night. Then I put the kettle on, and I let the harbour have its lamps.',loose:'I’m learning to read by daylight. It’s so *loud*.'},
+ zar:{name:'Zarrin',role:'keeps the dark',at:'orrery+20+20',look:{coat:'#2a2f5a',hair:'#d9d4e4',style:3,seed:471},idle:['Mind your lantern. You’re splashing.'],tie:'Three hours every night. Then I put the kettle on, and I let the harbour have its lamps.',loose:'I’m learning to read by daylight. It’s so *loud*.'},
  tib:{name:'Tibbs',role:'smuggler, conscience-stricken',at:'town+18+14',look:{coat:'#4a4038',hair:'#a5522c',style:2,seed:472},idle:['I’m just stood here. In the pitch black. With a barrel.'],after:'I’m navigating by *Betty* now. She’s that one, there. By the handle.'}},
 steps:[
  {do:'talk',who:'zar',text:'Climb up to the lamp that isn’t one',lines:['Quietly. Your eyes have to unlearn. There.','It burns black. It eats the glow off the towns, for a hundred miles. My grandmother built it. She said, everybody’s so busy lighting up the ground.','Look up. That one’s light set out before there were people. It’s come all that way. It’d be rude not to be *in*.']},
