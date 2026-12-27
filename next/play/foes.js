@@ -121,7 +121,7 @@ P.wound=(f,d,heavy,timed=false)=>{
   P.foes.splice(P.foes.indexOf(f),1);P.sound('kill');vista.stage.burst(f.x,P.ground(f.x,f.z)+2.5,f.z,f.boss?40:16,f.spark||'#fff0c8',12,10,.8);
   if(f.ai==='split'&&!f.small)for(const s of [-1,1])P.spawn(f.kind,f.x+s*5,f.z+2,{small:1,size:f.size*.62,hp:1.5,group:f.group,tint:f.tint});
   const local=f.group==='wild'&&['archcrab','dusthound','cliffcrow'].includes(f.kind);const c=f.boss?0:local?1:Math.random()<.5?1+Math.floor(Math.random()*3):0;if(c)P.coins(c);
-  if(f.boss)P.shake=1.6;P.save.flags.kills=(P.save.flags.kills||0)+1;f.gone?.()
+  if(f.boss)P.shake=1.6;P.save.flags.kills=(P.save.flags.kills||0)+1;P.deed?.('beat',f);f.gone?.()
  }
 };
 const seesMe=f=>{const m=P.me(),a=Math.atan2(f.x-m.x,-(f.z-m.z));return Math.abs(P.turn(yaw,a))<.72&&P.far(f.x,f.z)<110};

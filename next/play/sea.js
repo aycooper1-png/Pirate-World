@@ -28,7 +28,7 @@ A.fire=()=>{
 };
 const lob=(x,z,r,wait,d=1,who)=>marks.push({id:'k'+(++n),x,z,r,t:0,w:wait,d,who});
 A.hurt=(d,why)=>{if(P.safe>0||P.busy())return;P.safe=1;P.save.hull-=d*(P.has('della')?.8:1);P.shake=1.2;P.sound('crack');P.ui.flash('#c4182b');P.ui.stats();const m=P.me();vista.stage.burst(m.x,3,m.z,16,'#c98f55',9,10,.8);if(P.save.hull<=0){P.save.hull=0;P.fall(why)}};
-const sunk=e=>{E.splice(E.indexOf(e),1);splash(e.x,e.z,'#ffd9a0',40);P.sound('crack');P.sound('splash');P.save.sunk++;const c=Math.round(e.k.pay*(e.boss?2:1)*(.8+Math.random()*.4));for(let i=0;i<3;i++)loot.push({id:'l'+(++n),kind:'crateSea',x:e.x+20*Math.sin(i*2.1),z:e.z+20*Math.cos(i*2.1),coins:Math.ceil(c/3),t:70});if(e.boss||e.k.ship)P.ui.note(e.boss?'She goes down.':'Down she goes. Pick up what floats.')};
+const sunk=e=>{E.splice(E.indexOf(e),1);splash(e.x,e.z,'#ffd9a0',40);P.sound('crack');P.sound('splash');P.save.sunk++;P.deed?.('sink',e);const c=Math.round(e.k.pay*(e.boss?2:1)*(.8+Math.random()*.4));for(let i=0;i<3;i++)loot.push({id:'l'+(++n),kind:'crateSea',x:e.x+20*Math.sin(i*2.1),z:e.z+20*Math.cos(i*2.1),coins:Math.ceil(c/3),t:70});if(e.boss||e.k.ship)P.ui.note(e.boss?'She goes down.':'Down she goes. Pick up what floats.')};
 const ahead=(d,off=0)=>{const m=P.me(),a=walking?dir:yaw-Math.PI/2;return {x:m.x+Math.cos(a+off)*d,z:m.z+Math.sin(a+off)*d}};
 const open=(p,r=140)=>!islandAt(p.x,p.z)&&climateAt(p.x,p.z).offshore>r;
 // ---- What may happen on a crossing

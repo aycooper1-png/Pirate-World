@@ -1,0 +1,168 @@
+'use strict';
+// 034 · Three voyages in one world. The Adventure has the Long Rope (story.js); a Pirate has a name and a price on it.
+// Each voyage has a save of its own. Here: the pirate's story, what counts as daring, and the doors between the voyages.
+{
+const P=Play,St=P.story,rope={...St},side=()=>P.save.side||'adventure',mine=()=>side()!=='adventure';
+const A=()=>P.save.arc=P.save.arc||{ch:0,i:0,flags:{}};
+// ---- A price on your head
+const steps=[100,250,500,1000,2000,4000,8000];
+P.fame=(n,why)=>{
+ if(side()!=='pirate'||!n)return;const s=P.save,was=s.bounty||0;s.bounty=Math.max(0,was+n);
+ const up=steps.find(k=>was<k&&s.bounty>=k);P.sound(up?'win':'coin');
+ P.ui.note((up?'New posters: ':'On your head: ')+s.bounty+' coins'+(why?' · '+why:''),up?4200:2600);
+ if(up)P.log('The poster','They print you again. '+s.bounty+' coins now'+(why?', '+why:'')+'.');
+};
+// Daring counts. Whom you hurt doesn't: ordinary people are worth nothing, and nobody pays for wild things.
+P.deed=(what,o)=>{
+ if(side()!=='pirate')return;
+ if(what==='sink')P.fame({cutter:40,raider:15,ghost:30,crown:400,leviathan:300,arms:80,serpent:60}[o.kind]||0,o.kind==='cutter'?'for a cutter that went down':'for what you did out there');
+ if(what==='beat'&&o.boss)P.fame(60,'for '+o.boss);
+ if(what==='tale'){P.save.heart=(P.save.heart||0)+1;P.fame(25,'for meddling at '+o.name)}
+};
+P.poster=esc=>{
+ if(side()!=='pirate')return '';const s=P.save;
+ return '<div class="poster" style="text-align:center;border:2px solid #7a5a2c;background:#efdcae;color:#33210f;padding:10px 14px;margin:0 auto 14px;max-width:270px"><small style="color:inherit">WANTED, AND NOT LIGHTLY</small><h2 style="margin:4px 0;color:inherit">'+esc(s.name||'Captain')+'</h2><i>'+esc(s.epithet||'no other name yet')+'</i><p style="font-size:22px;margin:6px 0"><b>'+(s.bounty||0)+'</b> coins</p>'+(s.colours?'<small style="color:inherit">Flies '+esc(s.colours)+'</small>':'')+'</div>'
+};
+P.ui.doors=()=>{
+ const has=k=>{try{return JSON.parse(localStorage.getItem(playKeys[k]))}catch{return null}};
+ const row=(k,name,text,off)=>{const v=has(k),here=side()===k;return '<div class="row"><div><b>'+name+'</b><small>'+text+(v?.name?' <i>'+v.name.replace(/[<&]/g,'')+', day '+(1+Math.floor((v.secs||0)/360))+'.</i>':'')+'</small></div><button data-door="'+k+'"'+(off||here?' disabled':'')+'>'+(here?'You are here':off?'Not yet':v?.name?'Go on':'Begin')+'</button></div>'};
+ const d=P.ui.open('<h2>Three ways to sail</h2><p class="dim">Each has a captain of its own, and each is kept.</p>'+row('adventure','A rope end','Who tied the seas together, who is cutting them loose, and were they right?')+row('pirate','A black flag','You wake in chains on a burning ship. The wheel is free.')+row('marine','A uniform coat','First day on the academy rock. The door is still locked.',true)+'<button class="wide" data-x>Stay</button>');
+ d.onclick=e=>{const b=e.target.closest('button');if(!b)return;P.sound('tap');if('x' in b.dataset)return P.ui.close();if(b.dataset.door)P.chooseVoyage(b.dataset.door)}
+};
+// ---- The pirate's first hour
+const marine={coat:'#e4e9ec',hair:'#33262c',style:4,seed:12,armed:1,body:'human'};
+const kind=()=>P.save.heart=(P.save.heart||0)+1,hard=()=>P.save.heart=(P.save.heart||0)-1;
+const call=(name)=>()=>{P.save.epithet=name},fly=what=>()=>{P.save.colours=what};
+const pirate=[
+{sea:1},
+{at:'Lark Quay',title:'What the sea left',hint:'You were washed up at Lark Quay.',
+ people:f=>({tess:{name:'Tess Wren',role:'sign painter',at:'town+24+12',look:{coat:'#c9582f',hair:'#2a1d1a',style:7,seed:64,body:'human'},after:['Hold still when they paint you. It’s only polite.']},
+  odile:{name:'Odile Crane',role:'ship’s cook, until tonight',at:'port+26+0',gone:!f.people,look:{coat:'#5a6f3c',hair:'#8c8f94',style:3,seed:91,body:'broad'},after:['Eat something. You’re wanted. You’ll need the strength.']},
+  hale:{name:'Corin Hale',role:'lieutenant of Marines',at:'port+44+8',gone:!f.officer,till:4,look:{...marine,seed:31,hair:'#b58a4a'}}}),
+ steps:[
+ {do:'tell',who:'Lark Quay',lines:['Sand. Gulls. One gull in particular, standing on your chest, thinking it over.','You’ve still got the iron on one wrist, with a yard of chain, and nobody on the other end.']},
+ {do:'talk',who:'odile',if:'people',text:'Somebody is making breakfast',lines:['There you are. I counted three of us out of the water, and you’re the one who went back. Sit.','They had me down as “accomplice”. I cooked. That was the whole of it. I cooked for the wrong table.','I don’t say thank you well. So: eggs.'],ask:[{say:'Come with me.',reply:['On what? We burned the last one.','…Find a ship, and I’ll find a pan.']},{say:'Go home, Odile.',reply:['I would. It’s on the other side of the people who arrested me.','Go on. I’ll be about. I’m hard to lose, I’m always the one with the smoke.']}]},
+ {do:'talk',who:'hale',if:'officer',text:'The lieutenant is lying where you left him',lines:['You. I’m obliged to… to arrest you. I’d want the use of my legs for it.','You turned a burning ship round for me. I had you in irons an hour before that. I’ve been lying here trying to get it to add up.'],ask:[
+  {say:'It doesn’t have to add up.',note:'Leave him your water.',flag:'spared',run:kind,reply:['No. I suppose I’ll have to put that in the report. They’ll hate it.','Captain. They’re searching the town. Lanterns, four of them. They don’t look behind them. I’ve told them and told them.']},
+  {say:'Your coat, Lieutenant.',note:'A white coat walks past anybody.',flag:'coat',run:hard,reply:['You’re robbing me.','…It’s a good coat. Mind the left cuff.']}]},
+ {do:'sneak',unless:'coat',at:'town',n:4,foe:'cutter',look:marine,text:'Get into town. Stay out of the lanterns’ light',caught:'“Chain! That one’s got a *chain* on!”'},
+ {do:'go',if:'coat',at:'town',text:'Walk into town like you own the coat'},
+ {do:'talk',who:'tess',text:'A woman with a chisel is watching your wrist',lines:['Hand on the block. Look at the sea. Don’t look at the—','*Clang.*','There. That’s for the chain, and you owe me nothing, because I’m about to be paid for you. Garrison’s ordered a poster. Forty by sixty, two colours. You’re my biggest job since the eel festival.','They gave me a face, that’s easy. And thirty coins. Thirty! I’d be ashamed to hang it. And a line for underneath, only they left that blank. What do they call you?'],ask:[
+  {say:'“Still Here.”',note:'As it’s scratched inside a certain wheel.',run:call('“Still Here”'),reply:['Oh, I like that. That’ll annoy them every single morning.']},
+  {say:'“The Match.”',note:'It was a very large fire.',run:call('“The Match”'),reply:['Was it you, the fire? …Don’t tell me. I’ll paint it so it looks like you.']},
+  {say:'“Nobody’s Prisoner.”',run:call('“Nobody’s Prisoner”'),reply:['Long. I’ll have to go small on the Nobody.']}]},
+ {do:'find',near:'town',n:5,spread:34,prop:'sign',tint:'#efdcae',tint2:'#7a5a2c',grab:'Paste it up',text:'Put your own posters up, before the thirty-coin ones dry',lines:['Between us? Whoever puts it up first decides what it says. I’ve five here. I may have made a slip of the brush with the number.'],who:'tess',each:['“A hundred? For *that*?”','“Hundred and fifty. It says so. It’s printed.”','A small girl looks at the poster, and at you, and at the poster.','“Two hundred! And I sold them a *fish*!”','Somebody has already drawn a moustache on you. It’s fame, or it’s near it.'],trap:{on:4,n:2,foe:'cutter'}},
+ {do:'fight',at:'town',foe:'duelist',boss:'Sergeant Amory Pike',epithet:'Paid by the arrest',look:{...marine,seed:77,coat:'#cfd8de',style:1},with:['cutter',2],hp:9,text:'A sergeant is reading your poster aloud',shout:'“Two hundred! Lads, that’s a *roof*.”'},
+ {do:'talk',who:'tess',text:'Go back to Tess',lines:['You bent him. He’ll keep the bend, too, it suits him.','Your ship. The one you burned. She never went down, did you know? Black to the rail, and sat there like a duck. They’ve towed her to the pound on Coconut Cay.','Take my uncle’s boat. He won’t mind. He’s got four, and he only ever sits in the one.']}],
+ fame:140,why:'on the good paper',after:'Your burnt ship is in the pound at Coconut Cay.'},
+{at:'Coconut Cay',title:'The pound',hint:'Your burnt ship is in the pound at Coconut Cay.',
+ people:()=>({oke:{name:'Ferris Oke',role:'keeper of the pound',at:'port+18+0',look:{coat:'#3f6b73',hair:'#e8e2d4',style:11,seed:45,body:'human'},after:['She’s signed for. I don’t know by whom. I looked away, it’s a thing I do.']}}),
+ steps:[
+ {do:'talk',who:'oke',text:'Find the keeper of the pound',lines:['One hull, burnt. One wheel, not burnt, which I’ve written down as peculiar. Forty coins a day, and it’s been a day.','Are you the owner? Only I have to ask, and then I have to write what you say.'],ask:[
+  {say:'I’ll pay for her.',note:'Forty coins.',flag:'pay',reply:['Will you? People mostly shout.']},
+  {say:'I’m the owner.',note:'He’ll want to hear it proved.',flag:'prove',reply:['Then you’ll know a thing about her that’s not in my book.']},
+  {say:'What ship?',note:'Come back when he’s looking elsewhere.',flag:'take',reply:['Quite right. What ship. …The guards change over at the lamp, if a person wanted to know that. I can’t think why they would.']}]},
+ {do:'give',who:'oke',coins:40,if:'pay',text:'Forty coins for one day',poor:'Wild things and floating crates pay.',kind:['No? Then tell me something about her, and we’ll say you paid.']},
+ {do:'answer',who:'oke',if:'prove',text:'Prove she’s yours',lines:['It’s an easy one. I found it when I was wiping the soot off.'],q:'What’s scratched on the inside of her wheel?',options:['A row of days, crossed out','Still here','The name of a girl'],right:1,yes:['…Yes. That’s it. I don’t know who wrote it. I’ve been saying it to myself since, going up the stairs.'],no:['No. Have a walk, and think of the night you held it.']},
+ {do:'sneak',if:'take',at:'port',n:4,foe:'cutter',look:marine,text:'Get past the guards, down to the pier',caught:'“The pound’s *closed*!”'},
+ {do:'talk',who:'oke',text:'She can’t sail under nothing',lines:['There’s one more line in the form. “Colours.” I can’t let a ship go with that empty, it’d be on my conscience.','I’ve paint. I’ve black cloth. I’m not saying why I have black cloth.'],ask:[
+  {say:'A lit match, crossed with a key.',run:fly('a lit match and a key'),reply:['That’s two sorts of trouble. Lovely.']},
+  {say:'A gull, standing on a chest.',run:fly('a gull on a chest'),reply:['…Is that a joke? It’s got a joke’s feet. I’ll do it properly.']},
+  {say:'One broken link of a chain.',run:fly('one broken link'),reply:['They’ll know that one from a long way off. I expect that’s the idea.']}]},
+ {do:'sink',at:'sea2',foe:'cutter',n:2,text:'Two cutters are waiting outside. Take her out',shout:'“That’s the burnt one. That’s the *burnt* one! How is it—”'},
+ {do:'tell',who:'The Still Here',lines:['She’s black, she smells of smoke, and she pulls a little to the left. When the wind takes her, you feel it come up through the wheel into your hands: she’s laughing.','You’ve a ship. She’s got a name already. Somebody scratched it there before you, in the dark, with a nail.']}],
+ fame:160,why:'for a ship they’d already written off',after:'You have a ship, the *Still Here*. Somebody on Halcyon Rise has sent a card. It says: “Tea?”'},
+{at:'Halcyon Rise',title:'Tea with Hester Quill',hint:'Somebody on Halcyon Rise has sent you a card. It says: “Tea?”',
+ people:()=>({quill:{name:'Hester Quill',role:'one of the five great captains',at:'manor',look:{coat:'#3b2a52',hair:'#f0ece4',style:15,seed:118,body:'reach'},after:['You’ve jam on your collar, dear. Leave it. It takes the edge off.']}}),
+ steps:[
+ {do:'talk',who:'quill',text:'Go to tea',lines:['Sit, sit. You’re the match, or the gull, or whatever it is. I’ve read you. The brushwork’s good.','I’m Hester Quill. There are five of us with our names in the big type. I’ve sunk nobody. I’ve never had to. I simply never lose a bargain, and in the end people *give* me the ship.','I have something you’d like. A page. Out of the book of everything the sea ever took and never gave back: the Unpaid Hoard. Yes, it’s real. No, I haven’t found it. I’ve one page, and so has each of the others, and we don’t speak.','Shall we bargain? One rule. Whoever moves first has lost.']},
+ {do:'still',at:'manor',time:11,text:'Don’t move. Whatever she says',shout:'“More tea? …There’s a wasp on your ear, dear.”',moved:'“Ah. There. Never mind. Again?”'},
+ {do:'tell',who:'Hester Quill',lines:['Her cup has stopped, halfway. It’s been stopped for some time. Something in the room lets go.','“Well,” she says. “*Well.* Forty-one years.”','And then, quite kindly: “Mr. Loss. They won. See how much.”']},
+ {do:'fight',at:'manor',foe:'duelist',boss:'Mr. Loss',epithet:'He settles her accounts',hp:13,look:{coat:'#20242c',hair:'#7d8288',style:1,seed:140,armed:1,body:'reach'},ways:['dash','slam'],text:'The bookkeeper has put down his pen',shout:'“Nothing personal, Captain. It’s an audit.”'},
+ {do:'talk',who:'quill',text:'Collect what you won',lines:['He’ll want a lie-down. Here. The page. I had it framed, and then I couldn’t stand it looking at me.','It’s a list. You’ll see. Every line’s a thing, and a place, and a day. And there’s a space at the end of each, where you’d write “returned”. Nobody ever has.'],ask:[
+  {say:'What do you want for it?',note:'Nobody gives a page away.',flag:'owes',reply:['I want to be asked, one day, by somebody I can’t outwait: “Hester, what did *you* never give back?” You’ll know when. Now off with you.']},
+  {say:'I took something from a burning ship. A letter.',note:'If you saved the paymaster’s chest.',flag:'letter',run:()=>{if(P.save.arc.saved?.chest)P.coins(80)},reply:['The paymaster’s seal. So the Marines have a page as well! Oh, you *have* been worth the cake.','Eighty coins, for the look on my face. Go on, take it. I shan’t offer twice.']}]},
+ {do:'tell',who:'The first page',lines:['“One bell, from Bellwater. Borrowed, for a wedding.”','“The word for *home*, in the old speech of Greenhook.”','“A boy’s left shoe.”','It goes on. In the margin, in a hand that isn’t Hester’s, somebody has written: *Begin with the small ones.*']}],
+ fame:250,why:'because Hester Quill blinked',after:'You hold the first page of the Unpaid Hoard. Four captains have the others.'}
+];
+P.arcs={pirate};
+const list=()=>P.arcs[side()]||[],here=()=>list()[A().ch];
+const titles={pirate:'The Unpaid Hoard',marine:'The White Coat'};
+St.title=()=>titles[side()]||'The Long Rope';
+St.goesFirst=b=>mine()&&here()?.at===b.name;
+St.ready=()=>mine()?!!here()?.at:rope.ready();
+Object.defineProperty(St,'chapters',{get:()=>mine()?Object.assign([],{[P.save.chapter]:here()}):rope.chapters});
+St.land=(b,start)=>{
+ if(!mine())return rope.land(b,start);
+ const c=here(),a=A();if(!c||c.at!==b.name)return;
+ for(const k of Object.keys(a.saved||{}))a.flags[k]=1;
+ start({...c,people:c.people(a.flags),end(){
+  const saved=a.saved;P.save.arc={ch:a.ch+1,i:0,flags:{},saved};P.fame(c.fame,c.why);P.log(c.title,c.after);const n=here();if(n)P.save.leads[n.at]=n.hint;delete P.save.leads[c.at];
+  P.keep();setTimeout(()=>P.ui.note(c.after,6000),2800)}},a)
+};
+St.summary=()=>{
+ if(!mine())return rope.summary();const c=here(),prev=list()[A().ch-1];
+ return c?.sea?'The ship is burning.':c?c.hint:prev?prev.after+' What comes next is still being written.':''
+};
+St.pointer=()=>{
+ if(!mine())return rope.pointer();
+ const c=here(),aim=P.save.aim&&!P.done(P.save.aim);if(aim||!c?.at)return rope.pointer();
+ const b=P.isle(c.at);return {text:c.hint,x:b.x,z:landing(b)}
+};
+St.mend=()=>mine()?[]:rope.mend();
+St.resume=()=>mine()?undefined:rope.resume();
+St.crewTalk=k=>mine()?P.crew[k].talk.slice():rope.crewTalk(k);
+St.opening=()=>mine()?burn():rope.opening();
+// ---- The burning cutter: under a minute, three things in the water, and a wheel
+const F={};P.burning=F;P.firstPlace=()=>{if(side()!=='pirate')return false;const q=open();player.x=q.x;player.y=q.z;return true};
+const dawn=()=>P.isle('Lark Quay');
+function open(){// clear water, well off the quay
+ const b=dawn();for(let r=1.35;r<3;r+=.15)for(let k=0;k<16;k++){const a=k*.393+.4,x=b.x+Math.sin(a)*b.w*r+Math.sin(a)*1500,z=b.y+Math.cos(a)*b.h*r+Math.cos(a)*1500;let ok=true;for(let i=0;i<20&&ok;i++)for(const d of [400,900,1500])if(islandAt(x+Math.sin(i*.314)*d,z+Math.cos(i*.314)*d))ok=false;if(ok&&!islandAt(x,z))return {x,z}}
+ return {x:b.x,z:b.y+b.h*3}
+}
+const finds=[
+ {id:'people',a:-.95,r:1700,kind:'boat',tint:'#8a5a34',text:'Three people on a hatch cover, waving',got:['“Told you!” somebody’s shouting. “I *told* you they’d turn round!”']},
+ {id:'chest',a:.75,r:1850,kind:'crateSea',tint:'#c99a3a',text:'The paymaster’s chest, still floating',got:['It’s heavy, it’s sealed, and it says *Paymaster* on it in very small, very careful letters.']},
+ {id:'officer',a:2.6,r:1500,kind:'person',tint:'#fff',text:'The lieutenant who locked the irons. He can’t swim',got:['He’s stopped shouting. He looks at the hand you’ve put out as if it was written in another language.']}];
+function burn(){
+ const s=P.save;s.chapter=99;s.bounty=s.bounty||30;s.strands=s.strands||0;P.save.arc={ch:0,i:0,flags:{},saved:{}};place();
+ P.ui.say({name:'The dark'},['Smoke. A deck, tilting. Somebody has run past you twice and not stopped.','You’re chained to the wheel of a Marine cutter. It’s on fire, and everybody who could swim has gone.','They chained you to the *wheel*. You turn it, a little. The ship turns.','On the inside of the rim, where only a hand would find it, somebody’s scratched two words with a nail: STILL HERE.'],()=>{F.t=52;P.keep();P.ui.note('She’ll burn for under a minute. There are three lights in the water. Steer!',4600)})
+}
+function place(){
+ const q=open();player.x=q.x;player.y=q.z;F.home=q;F.t=0;F.got=new Set();F.on=1;dir=Math.PI/2*3;yaw=0;P.ship.aboard=true;P.ship.gangway=null;P.ship.course=dir;P.ship.speed=0;P.ship.x=player.x;P.ship.y=player.y;P.hour='night';P.sea.clear();
+ F.list=finds.map(f=>({...f,x:q.x+Math.sin(f.a)*f.r,z:q.z-Math.cos(f.a)*f.r}))
+}
+function wash(){
+ F.on=0;const n=F.got.size;P.sound('crack');P.shake=1.4;
+ P.ui.say({name:'The burning ship'},[n===3?'All three. You’re not sure how. The deck’s too hot to stand on, so you’ve stopped standing on it.':n?'There’s no more time. There’s hardly any more deck.':'You steered, and she burned, and the lights went by on either side.','The mast comes down like a man sitting. The chain parts, and you’re in the sea, which is wonderfully cold.'],()=>P.fade(()=>{
+  P.hour=null;P.save.arc={ch:1,i:0,flags:{},saved:Object.fromEntries([...F.got].map(k=>[k,1]))};if(F.got.has('chest'))P.coins(60);if(F.got.has('people'))kind();if(F.got.has('officer'))kind();
+  P.ship.aboard=false;P.ashore(dawn());P.log('The burning cutter',n?'You went back for '+['','one of them','two of them','all three'][n]+'.':'You got away with a wheel and nothing else.');P.save.leads['Lark Quay']='You were washed up there.';P.keep()
+ },['The sea has you for a while.']))
+}
+const slow=P.pace;P.pace=(...a)=>F.on?slow(...a)*(F.t>0?.95-.4*(1-F.t/52):0):slow(...a);
+const away=P.mayTravel;P.mayTravel=(...a)=>{if(F.on){P.ui.note('You are chained to a wheel.');return false}return away(...a)};
+P.parts.push({tick(dt){
+ if(!F.on){// a pirate who closed the game on the burning ship wakes up on it again
+  if(P.on&&side()==='pirate'&&P.save.name&&!P.save.arc?.ch&&!P.busy()&&!P.panel)burn();return}
+ P.goal={sea:1,text:F.t>0?'She’s burning. What do you save?':'',count:F.t>0?Math.ceil(F.t)+' s · '+F.got.size+' of 3':''};P.hour='night';P.calm=0;
+ if(F.t<=0)return;F.t-=dt;F.k=(F.k||0)-dt;if(F.k<0){F.k=9;P.sea.clear();P.sound('crack')}
+ for(const f of F.list)if(!F.got.has(f.id)){const d=P.far(f.x,f.z);if(d<62){F.got.add(f.id);P.sound('win');P.shake=.3;vista.stage.burst(f.x,2,f.z,26,'#dffaff',8,12,1);P.ui.note(f.got[0],4400)}else if(d<330&&!f.said){f.said=1;P.ui.note(f.text,2600)}}
+ const heat=1-F.t/52,c=Math.cos(P.ship.course),z=Math.sin(P.ship.course),u=(Math.random()-.5)*(10+26*heat),v=(Math.random()-.5)*9;
+ if(Math.random()<dt*(14+26*heat)){vista.stage.burst(player.x+c*u*1.7-z*v,14+Math.random()*(6+26*heat),player.y+z*u+c*v,5,Math.random()<.35?'#3a3432':Math.random()<.5?'#ff8a2a':'#ffd257',9,17,1.3)}
+ if(F.t<=0||F.got.size===3)wash()
+},draw(l){
+ if(!F.on)return;const heat=1-Math.max(0,F.t)/52,c=Math.cos(P.ship.course),z=Math.sin(P.ship.course);
+ [[24,3],[13,-7],[5,7],[-3,-7],[31,-3],[17,7],[-12,7],[9,0]].forEach(([u,v],i)=>{if(i<3+6*heat)l.push({id:'blaze'+i,kind:'flame',x:player.x+c*u-z*v,z:player.y+z*u+c*v,y:8.8,size:2.1+2.2*heat+.3*Math.sin(P.time*9+i*2)})});
+ for(const f of F.list)if(!F.got.has(f.id)){l.push({id:'adrift'+f.id,kind:f.kind,tint:f.tint,look:f.kind==='person'?{...marine,seed:31}:undefined,x:f.x,z:f.z,y:f.kind==='person'?-3.4:.2+.4*Math.sin(P.time*1.6),rot:P.time*.2,size:f.kind==='person'?1.4:1.6});l.push({id:'adl'+f.id,kind:'beam',x:f.x,z:f.z,y:0,size:2.6,tint:{people:'#ffd98a',chest:'#ffb13a',officer:'#bfe4ff'}[f.id]})}
+}});
+// Firelight on everything near her.
+const sky=P.weatherLook;P.weatherLook=(w,t)=>{sky?.(w,t);if(!F.on||!w.lantern)return;const heat=1-Math.max(0,F.t)/52;w.lantern.position.set(player.x+8*Math.cos(P.ship.course),21,player.y+8*Math.sin(P.ship.course));w.lantern.color.set('#ff8a3a');w.lantern.distance=170;w.lantern.intensity=(900+1500*heat)*(1+.18*Math.sin(t*11)+.12*Math.sin(t*17.3))};
+// ---- The world reads posters
+let word=0,hunt=140,last=null;
+P.parts.push({tick(dt){
+ if(side()!=='pirate'||F.on)return;const s=P.save,b=P.land(),rich=s.bounty||0;
+ if(!b){hunt-=dt;if(hunt<0&&rich>=250&&!P.sea.danger()&&!P.busy()){hunt=170;const m=P.me(),a=P.ship.course+(Math.random()-.5);for(let i=0;i<(rich>=1000?2:1);i++)P.sea.add('cutter',m.x+Math.cos(a+i*.3)*470,m.z+Math.sin(a+i*.3)*470);P.ui.note('A white sail, and it’s turning towards you. They’ve got your poster.',4200)}}
+ if(b!==last){last=b;word=b?.culture&&rich>=100&&Math.random()<.7?5:0}
+ if(word>0&&!P.busy()&&!P.foes.length&&(word-=dt)<=0)P.ui.note(P.pick((s.heart||0)>=2?['Someone has left a loaf on the harbour wall. There’s a poster of you under it, folded small.','Three children are playing at being you. They’re arguing about who has to be the Marines.','A shutter opens. “That’s them! That’s the one who went *back*!”']:['A door closes. Then, one after another, all the way up the street, so do the others.','“'+rich+' coins,” says somebody, and somebody else says, “Not for *me*, thank you.”','The fishwife counts out your change with one hand. The other’s under the counter.']),4600)
+}});
+}

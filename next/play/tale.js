@@ -56,7 +56,7 @@ const nearer=(a,z,max,b)=>{const d=Math.hypot(a.x-z.x,a.z-z.z);if(P.cave||d<=max
 // ---- The kinds of step. Each returns {tick, draw, goal}; it calls c.next() when it is over.
 S.tell=(s,c)=>({tick(){c.say(s.lines||[s.text],c.next,s.who)}});
 S.talk=(s,c)=>{const p=c.person(s.who);let on=0;return {goal:{text:s.text||'Talk to '+p.name,x:p.x,z:p.z},tick(){if(on)return;p.raw&&P.settle(p,c.b);this.goal.x=p.x;this.goal.z=p.z;
- if(near(p,11))offer('Talk to '+P.short(p.name),()=>{on=1;c.say(s.lines,()=>{on=0;c.next()},s.who,s.ask&&s.ask.map(o=>({say:o.say,note:o.note,then:()=>{if(o.flag)c.rec.flags[o.flag]=1;if(o.pay)P.coins(o.pay);o.reply?c.say([].concat(o.reply),c.next,s.who):c.next()}})))},-1)}}};
+ if(near(p,11))offer('Talk to '+P.short(p.name),()=>{on=1;c.say(s.lines,()=>{on=0;c.next()},s.who,s.ask&&s.ask.map(o=>({say:o.say,note:o.note,then:()=>{if(o.flag)c.rec.flags[o.flag]=1;if(o.pay)P.coins(o.pay);o.run?.();o.reply?c.say([].concat(o.reply),c.next,s.who):c.next()}})))},-1)}}};
 S.go=(s,c)=>{const p=P.at(s.at,c.b);let left=s.within;return {goal:{text:s.text,x:p.x,z:p.z},beam:p,tick(dt){P.settle(p,c.b);this.goal.x=p.x;this.goal.z=p.z;if(left){if(this.off||walking)this.off=1;if(this.off)left-=dt;this.goal.count=Math.ceil(left)+' s';if(left<=0)return c.fail(s.late||'Too late.')}if(near(p,s.r||13))c.next()},draw(l){if(s.prop)l.push({id:'go',kind:s.prop,tint:s.tint,tint2:s.tint2,x:p.x,z:p.z,size:s.size||1,rot:s.rot||0})}}};
 S.use=(s,c)=>{const p=P.at(s.at,c.b);return {goal:{text:s.text,x:p.x,z:p.z},beam:p,tick(){P.settle(p,c.b);this.goal.x=p.x;this.goal.z=p.z;if(near(p,11))offer(s.label||'Use it',()=>{P.sound(s.sound||'find');c.next()},-1)},draw(l){l.push({id:'use',kind:s.prop||'chest',tint:s.tint,tint2:s.tint2,x:p.x,z:p.z,size:s.size||1})}}};
 S.find=(s,c)=>{
@@ -212,7 +212,7 @@ function open(b,spec,rec,own){
  rec.flags=rec.flags||{};rec.i=rec.i||0;
  for(const [k,p] of Object.entries(spec.people||{})){const at=rec.moved?.[k]||(rec.done&&p.home)||p.at||'town';c.people[k]={...p,key:k,...P.at(at,b),look:P.look(b,p,Object.keys(c.people).length),kind:p.kind||'person'}}
  c.person=k=>c.people[k]||cur?.people[k]||Object.values(c.people)[0]||{name:k,...P.at('town',b)};
- c.say=(lines,then,who)=>P.ui.say(typeof who==='string'&&(c.people[who]||cur?.people[who])?c.person(who):who||{name:b.name},lines.map(l=>Array.isArray(l)?[c.people[l[0]]?.name||l[0],l[1]]:l),then);
+ c.say=(lines,then,who,opts)=>P.ui.say(typeof who==='string'&&(c.people[who]||cur?.people[who])?c.person(who):who||{name:b.name},lines.map(l=>Array.isArray(l)?[c.people[l[0]]?.name||l[0],l[1]]:l),then,opts);
  c.next=()=>{const f=c.stack[c.stack.length-1];end(c);if(f){f.i++;begin(c);return}rec.i++;P.keep();begin(c)};
  c.push=(steps,then)=>{c.stack.push({steps,i:0,then,out:c.step,def:c.def});c.step=null;begin(c)};
  c.fail=why=>{P.sound('no');P.ui.note(why);end(c,1);P.foes=P.foes.filter(f=>f.group!=='step');begin(c)};
@@ -251,7 +251,7 @@ function finish(c){
   const gains=['A strand for your rope ('+P.save.strands+'), and '+pay+' coins.'];
   if(P.save.strands===12||P.save.strands===45)gains.push('Your rope is long enough for '+(P.save.strands===12?'two':'three')+' knots at once.');
   gains.push(...grant(b,spec));
-  P.log(b.name,(how==='tie'?'Tied fast. ':'Let go. ')+(spec.trace?.[how]||''));delete P.save.leads[b.name];
+  P.deed?.('tale',b);P.log(b.name,(how==='tie'?'Tied fast. ':'Let go. ')+(spec.trace?.[how]||''));delete P.save.leads[b.name];
   const more=T.after?.(b)||[];P.save.unread={gains,more};P.keep();
   c.say([].concat(k[how]||(how==='tie'?b.name+' holds.':b.name+' breathes out.')),T.resume,{name:b.name})
  }
@@ -282,7 +282,7 @@ T.mend=()=>{
  if(gains.length||more.length){const u=s.unread||{gains:[],more:[]};s.unread={gains:u.gains.concat(gains.length||u.gains.length?gains:['Something was still owed to you.']),more:u.more.concat(more)}}
 };
 P.log=(where,text)=>{P.save.log.unshift({where,text,day:1+Math.floor(P.save.secs/360)});P.save.log.length=Math.min(P.save.log.length,160);$('logb')?.classList.add('new')};
-T.restart=()=>{for(const c of [cur,T.side])if(c){c.step?.stop?.();c.step=null;c.stack=[];P.foes=[]}P.goal=null;if(cur)setTimeout(()=>{if(cur&&!cur.step&&!cur.rec.done)begin(cur);if(T.side&&!T.side.step&&!T.side.over)begin(T.side)},900)};
+T.restart=()=>{for(const c of [cur,T.side])if(c){c.step?.stop?.();c.step=null;c.stack=[];P.foes=[]}P.goal=null;if(cur)setTimeout(()=>{if(cur&&!cur.step&&!cur.rec.done&&!T.side?.first)begin(cur);if(T.side&&!T.side.step&&!T.side.over)begin(T.side)},900)};
 T.land=b=>{
  if(!b?.culture)return;
  const spec=P.tales[b.name],s=P.save,first=!s.reached[b.name];s.reached[b.name]=1;s.last=b.name;s.hull=P.hullMax();P.ui.stats();P.hour=null;
@@ -292,8 +292,10 @@ T.land=b=>{
  if(first){P.ui.title(b.tradition+' · '+b.ecology,b.name);if(spec?.come)setTimeout(()=>{if(P.land()===b)P.ui.say({name:'You come ashore'},[].concat(spec.come))},2300)}
  else if(rec?.done&&spec.trace?.[rec.choice])setTimeout(()=>{if(P.land()===b&&!P.talking)P.ui.note(spec.trace[rec.choice],5200)},2600);
  if(!first)P.ui.title(rec?.done?rec.choice==='tie'?'Tied fast':'Let go':'Again',b.name);
- if(cur&&!rec.done)begin(cur);
- T.side=null;P.story?.land(b,(sp,rc)=>{T.side=open(b,sp,rc,false);if(!cur||cur.rec.done)begin(T.side)});P.keep()
+ // On a pirate's or a marine's voyage their own story comes first, and the island's trouble after it.
+ const ours=P.story?.goesFirst?.(b);
+ if(cur&&!rec.done&&!ours)begin(cur);
+ T.side=null;P.story?.land(b,(sp,rc)=>{T.side=open(b,sp,rc,false);T.side.first=ours;if(ours||!cur||cur.rec.done)begin(T.side)});P.keep()
 };
 T.leave=()=>{for(const c of [cur,T.side])c?.step?.stop?.();cur=T.side=T.now=null;P.goal=null;P.foes=[];P.shots=[];P.setRule(null);P.hour=null;P.leaveCave()};
 let was=null,wet=0;
@@ -306,6 +308,7 @@ P.parts.push({tick(dt){
  }
  if(!here)return;
  if(wet){wet=0;const c=cur?.step?cur:T.side;if(c?.def?.do==='fight'||c?.def?.do==='defend'){c.step?.stop?.();begin(c)}}
+ if(T.side?.first&&T.side.over){T.side.first=false;if(cur&&!cur.step&&!cur.rec.done)begin(cur)}
  const active=cur?.step?cur:T.side?.step?T.side:null;P.tale.current=active;
  if(!active&&T.side&&!T.side.over&&(!cur||cur.rec.done))begin(T.side);
  if(active){active.step.tick(dt);P.goal=active.step?.goal?.text?active.step.goal:P.goal}
@@ -317,10 +320,11 @@ P.parts.push({tick(dt){
  }
 },draw(list,t){
  const c=P.tale.current;
- if(cur&&!P.cave)for(const p of Object.values(cur.people)){
-  if(p.gone||p.from&&cur.rec.i<p.from||p.till&&cur.rec.i>=p.till)continue;if(P.far(p.x,p.z)>240)continue;const m=P.me(),d=P.far(p.x,p.z);
+ for(const o of [cur,T.side?.first||T.side?.over&&P.save.side!=='adventure'?T.side:null])if(o&&!P.cave)for(const p of Object.values(o.people)){
+  if(p.gone||p.from&&o.rec.i<p.from||p.till&&o.rec.i>=p.till)continue;if(P.far(p.x,p.z)>240)continue;const m=P.me(),d=P.far(p.x,p.z);
+  if(o!==cur)P.settle(p,o.b);
   if(!p.busy)p.rot=d<30?(p.rot||0)+P.turn(p.rot||0,Math.atan2(m.x-p.x,m.z-p.z))*.08:p.rot||0;
-  list.push({id:'p'+p.key,kind:p.kind,look:p.look,tint:p.tint,tint2:p.tint2,x:p.x,z:p.z,rot:p.rot,move:p.move||0,size:p.size||1,talk:P.speaker===p.name});
+  list.push({id:(o===cur?'p':'q')+p.key,kind:p.kind,look:p.look,tint:p.tint,tint2:p.tint2,x:p.x,z:p.z,rot:p.rot,move:p.move||0,size:p.size||1,talk:P.speaker===p.name});
   if(c?.def?.do==='talk'&&c.def.who===p.key||c?.def?.do==='give'&&c.def.who===p.key||c?.def?.do==='answer'&&c.def.who===p.key)if(d>13)list.push({id:'pb',kind:'beam',x:p.x,z:p.z})
  }
  if(c?.step){c.step.draw?.(list,t);const g=P.land()?c.step.beam:null;if(g&&P.far(g.x,g.z)>(P.cave?5:15))list.push({id:'goal',kind:P.cave?'mark':'beam',x:g.x,z:g.z,size:P.cave?3.5:1,fill:.6,tint:P.cave?'#ffd257':null})}

@@ -33,10 +33,10 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const all=()=>worlds.filter(b=>b.culture);
 P.pages={
  now(){
-  const s=P.save,g=P.goal,c=P.tale.now,st=P.story;let h='';
+  const s=P.save,g=P.goal,c=P.tale.now,st=P.story;let h=P.poster?.(esc)||'';
   if(c&&!P.land()===false){h+='<h2>'+esc(c.b.name)+'</h2>'+(c.spec.rule?.say?'<p><i>'+esc(c.spec.rule.say)+'</i></p>':'')+(c.rec.done?'<p class="dim">'+(c.rec.choice==='tie'?'You tied it fast.':'You let it go.')+' '+esc(c.spec.trace?.[c.rec.choice]||'')+'</p>':g?'<p>'+esc(g.text)+(g.count?' <span class="dim">('+esc(g.count)+')</span>':'')+'</p>':'')}
   else if(g)h+='<h2>On the water</h2><p>'+esc(g.text)+'</p>';
-  if(st)h+='<h4>The Long Rope</h4><p>'+esc(st.summary())+'</p>';
+  if(st&&st.summary())h+='<h4>'+(st.title?.()||'The Long Rope')+'</h4><p>'+esc(st.summary())+'</p>';
   const leads=Object.entries(s.leads).filter(([n])=>!P.done(n)&&!s.reached[n]);
   if(leads.length)h+='<h4>Places you heard of</h4>'+leads.slice(-9).reverse().map(([n,w])=>'<div class="row"><div><b>'+esc(n)+'</b><small>'+esc(P.sea.bearing(P.isle(n)))+' of here, '+(P.far(P.isle(n).x,P.isle(n).y)/2200).toFixed(1)+' leagues. '+esc(w)+'</small></div><button data-aim="'+esc(n)+'">'+(s.aim===n?'Steering':'Steer')+'</button></div>').join('');
   h+='<h4>Lately</h4>'+(s.log.length?s.log.slice(0,14).map(l=>'<p><b>'+esc(l.where)+'</b> <span class="dim">day '+l.day+'</span><br>'+esc(l.text)+'</p>').join(''):'<p class="dim">Nothing yet. The pages smell of salt.</p>');return h
@@ -46,7 +46,7 @@ P.pages={
  rope(){const s=P.save,n=P.slots(),stray=P.strayStatus?.(),info=stray?'<h2>Stray</h2><p>'+stray+'</p>':'';if(s.stray?.id)return info+'<p>Former knots remain in your log but cannot be worn together with a Stray.</p><h2>'+s.strands+' strands</h2>';return info+'<h2>'+s.strands+' strands</h2><p>A knot binds you to a thing. What is true of it becomes true of you, and every knot pulls both ways. You can wear '+(n===1?'one knot':n===2?'two knots':'three knots')+(n<3?'; at '+(n===1?12:45)+' strands, one more.':'.')+'</p>'+(s.knots.length?'':'<p class="dim">You know no knots yet. People teach them, on the islands.</p>')+Object.entries(P.knots).map(([k,o])=>s.knots.includes(k)?'<div class="row"><div><b>'+o.name+'</b><small>'+o.gives+' '+o.takes+'</small></div><button data-knot="'+k+'">'+(P.worn(k)?'Untie':'Tie')+'</button></div>':'').join('')},
  crew(){const s=P.save;return '<h2>'+(s.crew.length?s.crew.length+' aboard':'Only you, so far')+'</h2>'+(s.crew.length?s.crew.map(k=>{const c=P.crew[k];return '<div class="row"><div><b>'+c.name+'</b><small>'+c.role+', from '+c.from+'. '+c.does+'</small></div><button data-talk="'+k+'">Talk</button></div>'}).join(''):'<p class="dim">Ten people on ten islands would come along, if you gave them a reason.</p>')},
  ship(){return '<h2>Your ship</h2><p class="dim">Any harbour can do the work.'+(atPort()?'':' You are not in one now.')+'</p>'+shop()},
- you(){const s=P.save;return '<h2>'+esc(s.name||'Captain')+'</h2><p class="dim">Day '+(1+Math.floor(s.secs/360))+' · '+s.coins+' coins · '+(s.flags.kills||0)+' beaten · '+s.sunk+' sunk · washed ashore '+s.falls+(s.falls===1?' time':' times')+'</p>'+(document.getElementById('fitHero')?'<button class="wide" data-look>Change how you look</button>':'')+'<h4>Name</h4><input id="cname" maxlength="18" value="'+esc(s.name)+'"><button class="wide" data-mute>'+(s.mute?'Turn sound on':'Turn sound off')+'</button><button class="wide" data-roam>Free roam: look around without the adventure</button><button class="wide" data-new>Start the voyage over</button>'}
+ you(){const s=P.save;return '<h2>'+esc(s.name||'Captain')+'</h2><p class="dim">Day '+(1+Math.floor(s.secs/360))+' · '+s.coins+' coins · '+(s.flags.kills||0)+' beaten · '+s.sunk+' sunk · washed ashore '+s.falls+(s.falls===1?' time':' times')+'</p>'+(document.getElementById('fitHero')?'<button class="wide" data-look>Change how you look</button>':'')+'<h4>Name</h4><input id="cname" maxlength="18" value="'+esc(s.name)+'"><button class="wide" data-mute>'+(s.mute?'Turn sound on':'Turn sound off')+'</button><button class="wide" data-doors>Another voyage: Adventure, Pirate, Marine</button><button class="wide" data-roam>Free roam: look around without the adventure</button><button class="wide" data-new>Start the voyage over</button>'}
 };
 const atPort=()=>{const b=islandAt(player.x,player.y);return b?.culture&&!P.cave&&((b.port&&Math.hypot(player.x-b.x-b.port.x,player.y-b.y-b.port.z)<190)||(!b.port&&P.far(b.x,b.y)<400))};
 const shop=()=>Object.entries(gear).map(([k,o])=>{const l=P.save.gear[k],c=o.cost[l];return '<div class="row"><div><b>'+o.name+' '+'●'.repeat(l)+'○'.repeat(o.cost.length-l)+'</b><small>'+o.of+'</small></div>'+(c==null?'<span class="dim">Finest there is</span>':'<button data-buy="'+k+'"'+(atPort()&&P.save.coins>=c?'':' disabled')+'>'+c+' ◉</button>')+'</div>'}).join('');
@@ -61,7 +61,7 @@ P.ui.log=tab=>{
   if(q.knot){const w=P.save.worn,i=w.indexOf(q.knot);if(i>=0)w.splice(i,1);else{if(w.length>=P.slots())w.shift();w.push(q.knot);P.sound('find')}P.keep();return P.ui.log('rope')}
   if(q.buy){const c=gear[q.buy].cost[P.save.gear[q.buy]];if(P.save.coins<c)return;P.coins(-c);P.save.gear[q.buy]++;if(q.buy==='hull')P.save.hull=P.hullMax();if(q.buy==='heart')P.save.hp=P.hearts();P.sound('win');P.ui.stats();P.keep();return P.ui.log('ship')}
   if(q.talk){P.ui.close();const c=P.crew[q.talk];return P.ui.say(c,[P.pick(P.story?.crewTalk?.(q.talk)||c.talk)])}
-  if('mute' in q){P.mute(!P.save.mute);return P.ui.log('you')}if('look' in q){P.ui.close();return $('fitHero').click()}if('roam' in q)return P.setMode('roam');
+  if('mute' in q){P.mute(!P.save.mute);return P.ui.log('you')}if('look' in q){P.ui.close();return $('fitHero').click()}if('roam' in q)return P.setMode('roam');if('doors' in q)return P.ui.doors();if(q.door)return P.chooseVoyage(q.door);
   if('new' in q){if(b.dataset.sure)return P.restart();b.dataset.sure=1;b.textContent='Everything is lost. Tap again to do it.'}
  };
  const i=$('cname');if(i)i.onchange=()=>{const n=i.value.trim();if(n)P.rename(n);else i.value=P.save.name}

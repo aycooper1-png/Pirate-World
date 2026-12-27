@@ -4,7 +4,9 @@
 const Play={on:false,mode:'voyage',tales:{},steps:{},rules:{},foes:[],shots:[],cave:null,shake:0,time:0,facing:false,
  parts:[],// {tick(dt),draw(list),use()} of the files below
  goal:null,near:null,face:0,swing:0,combo:0,wait:0,safe:0,calm:9,air:1,push:{x:0,z:0},slide:{x:0,z:0},hush:0};
-const playKey='pirate-next.play.v1',modeKey='pirate-next.mode';
+// Three voyages, three saves. The first key is the Adventure's, as it always was.
+const playKeys={adventure:'pirate-next.play.v1',pirate:'pirate-next.play.pirate.v1',marine:'pirate-next.play.marine.v1'},modeKey='pirate-next.mode',sideKey='pirate-next.voyage';
+let playKey=playKeys.adventure;
 function tale(name,spec){Play.tales[name]=spec}
 {
 const P=Play,fresh=()=>({v:1,name:'',coins:20,hp:5,hull:6,strands:0,tied:[],loosed:[],knots:[],worn:[],reached:{},tales:{},crew:[],
@@ -14,7 +16,10 @@ P.load=()=>{
  try{P.mode=localStorage.getItem(modeKey)==='roam'?'roam':'voyage'}catch{}
  if(new URLSearchParams(location.search).has('roam'))P.mode='roam';
  if(P.mode==='roam')return;
+ let door=new URLSearchParams(location.search).get('voyage');try{door=door||localStorage.getItem(sideKey)}catch{}
+ playKey=playKeys[door]||playKeys.adventure;
  try{const s=JSON.parse(localStorage.getItem(playKey));if(s&&s.v===1){P.save=Object.assign(fresh(),s);P.save.gear=Object.assign(fresh().gear,s.gear)}}catch{}
+ P.save.side=P.save.side||(playKeys[door]?door:'adventure');
 };
 P.keep=()=>{
  if(!P.on)return;
@@ -22,6 +27,8 @@ P.keep=()=>{
  try{localStorage.setItem(playKey,JSON.stringify(P.save))}catch{}
 };
 P.setMode=m=>{P.keep();try{localStorage.setItem(modeKey,m)}catch{}location.href=location.pathname};
+// Through another door: this voyage is kept, the other one goes on where it was.
+P.chooseVoyage=side=>{P.keep();try{localStorage.setItem(sideKey,side);localStorage.setItem(modeKey,'voyage')}catch{}P.on=false;location.href=location.pathname};
 P.restart=()=>{try{localStorage.removeItem(playKey)}catch{}P.on=false;location.href=location.pathname};
 // One name for one captain: whoever changes it, here or in the fitting room, tells the other.
 P.rename=n=>{P.save.name=n;P.keep();dispatchEvent(new CustomEvent('captain-name',{detail:n}))};
@@ -195,7 +202,7 @@ P.begin=()=>{
  P.ui.start();
  if(P.roam)return P.wild.start();
  P.onName();
- if(P.save.pos){player.x=P.save.pos.x;player.y=P.save.pos.y}else P.ashore(P.isle('Petalwind'));
+ if(P.save.pos){player.x=P.save.pos.x;player.y=P.save.pos.y}else if(!P.firstPlace?.())P.ashore(P.isle('Petalwind'));
  P.tale.mend();vista.landAt(player);
  seen.clear();for(const s of P.save.spirits)seen.add(s);
  addEventListener('pagehide',P.keep);document.addEventListener('visibilitychange',P.keep);

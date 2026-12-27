@@ -122,6 +122,11 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    const r=new T.Mesh(new T.RingGeometry(3.2,4,30),glow(o.tint||'#ffe08a',.8));r.rotation.x=-PI/2;r.position.y=.35;
    const g=new T.Group();g.add(m,r);return {group:g,beam:m,ring:r}
   }
+  if(o.kind==='flame'){// fire that lights itself: three tongues, dark red outside, almost white within
+   const g=new T.Group();[['#e2371a',.62,1,2.9],['#ff8a24',.75,.72,2.2],['#ffe58a',.9,.4,1.3]].forEach(([c,a,r,h],i)=>{const cone=new T.ConeGeometry(r,h,7,3);cone.translate(0,h/2,0);const m=new T.Mesh(cone,glow(c,a));m.renderOrder=4+i;g.add(m)});
+   g.userData.tick=t=>g.children.forEach((m,i)=>{const k=t*(7+i*2.3)+g.position.x*1.3+g.position.z;m.scale.set(1+.16*sin(k*1.3),1+.24*sin(k)+.12*sin(k*2.7),1+.16*cos(k*1.1));m.rotation.set(.13*sin(k*.7),k*.4,.13*cos(k*.6))});
+   return {group:g,flame:1}
+  }
   if(o.kind==='mark'){
    const r=new T.Mesh(new T.RingGeometry(.93,1,48),new T.MeshBasicMaterial({color:o.tint||'#ff4a30',transparent:true,opacity:.9,depthWrite:false,depthTest:false,side:T.DoubleSide,fog:false}));
    const d=new T.Mesh(new T.CircleGeometry(1,34),new T.MeshBasicMaterial({color:o.tint||'#ff4a30',transparent:true,opacity:.26,depthWrite:false,depthTest:false,side:T.DoubleSide,fog:false}));
@@ -174,7 +179,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    if(g.userData.drift)y+=.25+.2*sin(u*1.7);
    if(g.userData.hop)y+=move*abs(sin(u*6))*1.2*s;
    if(o.sink)y-=o.sink;
-   g.position.set(o.x,y,o.z);
+   g.position.set(o.x,y,o.z);if(a.flame)g.userData.tick(t);
    g.rotation.set(o.tilt||0,o.rot||0,a.ship?.05*sin(u):o.roll||0,'YXZ');
    g.scale.set(s*(1+.25*(o.hurt||0)),s*(1-.22*(o.hurt||0)+wind*.1),s*(1+.25*(o.hurt||0)));
    if(a.lane)g.scale.set(o.width,1,o.size);
