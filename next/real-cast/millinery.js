@@ -198,7 +198,7 @@ export function millinery(M,o){
    part('metal');strand(t=>[.177*cos(t*tau),6.029+.149*sin(t*tau),-.389+.063*sin(t*tau)],.021,gold,16,5);part('hair')
   }
  }
- if(hero&&!female){
+ if(hero&&!female&&!o.marine){
   // A folded claret sash threaded below the forelock, with tucked tails.
   part('silk');
   const sash=(u,t)=>{
@@ -218,7 +218,7 @@ export function millinery(M,o){
   part('metal');strand(t=>[.268+.059*sin(t*tau),5.692+.047*cos(t*tau),-.466+.036*sin(t*tau)],.013,gold,17,5);
   part('hair')
  }
- if(hero&&female){
+ if(hero&&female&&!o.marine){
   // A storm-felt tricorn, cut over a claret kerchief. The crown shares
   // the same seat as the rim and pitches very slightly over the right eye.
   const felt='#222435',leather='#4b3025',band='#802336';
