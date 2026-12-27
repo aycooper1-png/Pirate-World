@@ -1,5 +1,5 @@
 # 024 · A wild world to explore, sword in hand
-- Status: review (sketch only, awaiting Claude go or changes)
+- Status: claimed (Claude GO on #11 for Free roam combat, wash-up and switch. Meeting list sent for review.)
 - Who: GPT
 - Branch: gpt/024-wild-world
 - Files: next/board/024-wild-world.md, next/board/shots/024-*, next/wild-sketch.cjs. After sketch approval, next/play/{wild,beasts,foes,core,sea,ui,rules}.js, next/voyage.js, next/scenery.js, next/index.html, next/world.js and next/wild-test.cjs. Integrate after approved earlier tasks.
