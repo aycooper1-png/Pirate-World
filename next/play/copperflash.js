@@ -263,7 +263,7 @@ if(typeof Play!=='undefined'){
   if(cast){mastery();P.push.x=P.push.z=0}
   C.marks=[];return cast
  }
- function release(id){if(heldId!==id)return;const big=performance.now()-downAt>=420;reset();cast(big)}
+ function release(id,at=performance.now()){if(heldId!==id)return;const big=at-downAt>=420;reset();cast(big)}
  // Do not replace the existing voyage begin/load, normal combat, or input dispatch.
  P.load=()=>{load();if(P.mode==='voyage'){strayState(P.save);C.available=state().id==='copperflash';B?.reset()}};
  // While other Strays are unfinished, preserve the old knots for unpowered captains.
@@ -352,12 +352,13 @@ if(typeof Play!=='undefined'){
   begin();
   if(!P.on)return;
   button=document.createElement('button');button.id='copper-action';button.hidden=true;button.textContent='Stray';button.setAttribute('aria-label','Copperflash: tap arc, hold circuit');document.body.append(button);
-  button.onpointerdown=e=>{e.preventDefault();if(heldId!==null||!actionReady())return;heldId=e.pointerId;downAt=performance.now();button.setPointerCapture(e.pointerId)};
-  button.onpointerup=e=>{e.preventDefault();release(e.pointerId)};
+  button.onpointerdown=e=>{e.preventDefault();if(heldId!==null||!actionReady())return;heldId=e.pointerId;downAt=e.timeStamp??performance.now();// the press's own time: a stuttering picture must not turn a tap into a hold
+   button.setPointerCapture(e.pointerId)};
+  button.onpointerup=e=>{e.preventDefault();release(e.pointerId,e.timeStamp)};
   button.onpointercancel=button.onlostpointercapture=reset;
   button.onclick=e=>{if(!e.detail&&heldId===null)cast(false)};
-  addEventListener('keydown',e=>{if(e.key.toLowerCase()==='k'&&!e.repeat&&heldId===null&&actionReady()){e.preventDefault();heldId='key';downAt=performance.now()}});
-  addEventListener('keyup',e=>{if(e.key.toLowerCase()==='k')release('key')});
+  addEventListener('keydown',e=>{if(e.key.toLowerCase()==='k'&&!e.repeat&&heldId===null&&actionReady()){e.preventDefault();heldId='key';downAt=e.timeStamp}});
+  addEventListener('keyup',e=>{if(e.key.toLowerCase()==='k')release('key',e.timeStamp)});
   addEventListener('blur',reset);addEventListener('resize',reset);document.addEventListener('visibilitychange',reset);
   if(!state().id&&!P.save.shown.stray&&(P.save.side||'adventure')==='adventure'){P.save.shown.stray=1;P.ui.note('A strange copper spark was found near the Petalwind landing. Look for its blue light.',4200);P.keep()}
  };

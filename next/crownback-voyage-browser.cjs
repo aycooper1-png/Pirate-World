@@ -18,7 +18,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const owner=await p.evaluate(()=>{Play.act();F(3);return Play.save.stray?.id});assert.equal(owner,'crownback');
   const area=await p.evaluate(()=>{const P=Play,b=P.isle('Green Cathedral'),a=P.me();for(let r=0;r<250;r+=7)for(let i=0;i<32;i++){const x=a.x+Math.sin(i*Math.PI/16)*r,z=a.z+Math.cos(i*Math.PI/16)*r;if(islandAt(x,z)!==b||!vista.strayFit(x,z,13.4))continue;let safe=true;for(let j=0;j<8;j++){const u=x+13.4*Math.cos(j*Math.PI/4),v=z+13.4*Math.sin(j*Math.PI/4);if(islandAt(u,v)!==b||Math.abs(P.ground(u,v)-P.ground(x,z))>5)safe=false}if(safe&&!P.bodies().some(([u,v,q])=>Math.hypot(u-x,v-z)<13.4+q)){P.put(x,z);F(2);return {x,z,r}}}return null});
   assert(area,look+' found safe open area near landing');
-  const tap=async()=>{await p.keyboard.down('k');await p.waitForTimeout(55);await p.keyboard.up('k');await p.evaluate(()=>F(2))};
+  // Down and up in one go: on a slow machine the wait between them became a hold.
+  const tap=async()=>p.evaluate(()=>{for(const n of ['keydown','keyup'])dispatchEvent(new KeyboardEvent(n,{key:'k'}));F(2)});
   await tap();let state=await p.evaluate(()=>({form:Play.crownback.form,balance:Play.cutlassBalance}));assert.equal(state.form,1);await shot('hybrid');
   await tap();state=await p.evaluate(()=>({form:Play.crownback.form,balance:Play.cutlassBalance}));assert.equal(state.form,2);await shot('whole');
   const boxes=await p.evaluate(()=>[...document.querySelectorAll('button')].filter(e=>e.offsetParent&&e.getBoundingClientRect().width>30).map(e=>{const r=e.getBoundingClientRect();return [e.id||e.textContent.trim().slice(0,12),r.x,r.y,r.right,r.bottom]}));
