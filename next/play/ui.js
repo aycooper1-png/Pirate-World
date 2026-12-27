@@ -143,11 +143,11 @@ U.tick=()=>{
   const n=aim.querySelector('svg');n.style.opacity=g.x==null?.25:1;if(g.x!=null){const m=P.me();n.style.transform='rotate('+(Math.atan2(g.x-m.x,-(g.z-m.z))-yaw)+'rad)'}
  }
  const atSea=!P.land();
- const roll=$('roll');roll.hidden=P.busy()||atSea||P.ship?.trip||P.ship?.aboard||!!P.ride;roll.classList.toggle('resting',!P.rollReady());roll.setAttribute('aria-disabled',String(!P.rollReady()&&!P.cutlassGuard?.()));
+ const roll=$('roll');roll.hidden=!!(P.knockPerch||P.knockFlight)||P.busy()||atSea||P.ship?.trip||P.ship?.aboard||!!P.ride;roll.classList.toggle('resting',!P.rollReady());roll.setAttribute('aria-disabled',String(!P.rollReady()&&!P.cutlassGuard?.()));
  const anchor=atSea&&P.helm?.anchorable()&&(P.helm.anchor||!P.sea.canFire());
  const hit=$('hit'),charge=atSea?0:P.cutlassProgress?.()||0;
  const action=anchor?(P.helm.anchor?'Lift anchor':'Anchor'):atSea?'Fire':charge===1?'Release':'Strike';
- hit.hidden=P.busy()||(atSea&&P.on&&!anchor&&!P.sea.canFire());hit.lastChild.textContent=action;
+ hit.hidden=!!(P.knockPerch||P.knockFlight)||P.busy()||(atSea&&P.on&&!anchor&&!P.sea.canFire());hit.lastChild.textContent=action;
  hit.classList.toggle('heavy-ready',charge===1);
  hit.style.setProperty('--charge',Math.round(charge*100)+'%');
  hit.setAttribute('aria-label',atSea||charge===1?action:'Strike. Hold for a heavy cut.');

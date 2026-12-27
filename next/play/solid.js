@@ -12,7 +12,7 @@ P.bodies=()=>{
  return l
 };
 P.parts.push({combat:true,tick(dt){
- if(P.cave||!P.land()||P.vault||P.ship?.trip||P.ship?.aboard)return;
+ if(P.knockPerch||P.knockFlight||P.cave||!P.land()||P.vault||P.ship?.trip||P.ship?.aboard)return;
  const me=P.crownback?.radius()||1.15,list=P.bodies();for(let turn=0;turn<2;turn++){const m=P.me();let x=0,z=0;
  const push=(u,v,r)=>{
   let dx=m.x-u,dz=m.z-v,d=Math.hypot(dx,dz);if(d>=r)return;
