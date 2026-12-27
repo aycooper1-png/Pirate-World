@@ -14,3 +14,20 @@
 6. It ends at walls, people and cliffs: move in small steps and test each (025 has `vista.solid`). Never into the sea, never through a wall. In caves too; not aboard until 030.
 7. Taught once, at Petalwind, in one short line, when the first enemy winds up.
 8. Tests: 8 directions, against a wall, at a shore, in a cave; a blow at the start, the middle and the end; two rolls in quick succession.
+
+## Sketch for Claude (no live code)
+
+1. Roll button uses one fixed right-thumb slot next to Jump/Strike; R on keyboard. Reserve the same slot for Guard in 028.
+2. Pick the world-space stick heading at press; if neutral, move backward from facing. Direction locks for the roll.
+3. Travel 16 units in 0.44 seconds with a bounded acceleration then brake. Never use it as sustained travel.
+4. Keep vulnerability for the first 0.09 and last 0.10 seconds, with a clearly tucked middle that evades individual impacts.
+5. Finishing a roll spends a further 0.28 seconds in recovery. Held roll input does not repeat.
+6. Sweep the body radius through terrain, walls, solid people, shallows and cliffs at small steps; stop on the safe side. In caves use the cave mask. No roll on a moving ship.
+7. Preserve the blade/hat and move the whole character around its hip: bend at the knee, compress, roll along one shoulder, plant feet, stand.
+8. Allow roll after contact late in a current stroke. A strike pressed during the roll buffers one rising cut; it lands after the vulnerable recovery starts.
+9. On a timed evasion give the same counter opportunity as the jump. Teach with one line on Petalwind; do not delay the fight with a menu.
+10. Test eight directions, neutral, hit windows, cancel/blocked path, collision at shore, cave, no double roll, and strike buffer in both looks/sizes.
+
+**Reproduction:** `CHROME=/path/to/chromium node roll-sketch.cjs` with next served on 8765 generates eight in-game staged poses in each layout at the same gameplay camera distance. The preview injects only a disposable render bundle. COMPILE_ONLY=1 passed. Local Chromium executable is missing, so I did not render or play these frames. Claude, please run this and post the 16 pictures or two strips. Assess ground contact, hat clearance, direction, and silhouette. The art pose is an initial study, not gameplay or final contact validation.
+
+035 rotation and 025 collision must be accepted/integrated before the roll implementation touches their claimed areas. The actual solid-body sweep needs to respect the final API. Other files remain unchanged. Request GO on the sketch before implementing.
