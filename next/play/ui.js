@@ -4,7 +4,11 @@
 const P=Play,el=(tag,id,html='',parent=document.body)=>{const e=document.createElement(tag);if(id)e.id=id;e.innerHTML=html;parent.append(e);return e};
 const U=P.ui={};
 const em=t=>P.named(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]).replace(/\*(.+?)\*/g,'<i>$1</i>');
-P.named=t=>t.replace(/\{name\}/g,P.save.name||'Captain').replace(/Captain Captain/g,'Captain');
+P.titled=(title)=>{
+ const name=(P.save.name||'').trim().replace(/^(?:(?:recruit|cadet|mate|lieutenant|captain|commodore)(?:\s+|$))+/i,'');
+ return name?title+' '+name:title;
+};
+P.named=t=>t.replace(/(?:\b(Captain|Recruit|Cadet|Mate|Lieutenant|Commodore)\s+)?\{name\}/gi,(_,title)=>title?P.titled(title):P.save.name||'Captain');
 U.start=()=>{
  // Both ways of playing can be reached from the chart.
  const m=el('button','mode',P.on?'Free roam':'Start the voyage');m.title=P.on?'Look around the whole world without the adventure':'Play the adventure';

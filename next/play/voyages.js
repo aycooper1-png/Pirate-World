@@ -32,7 +32,10 @@ P.deed=(what,o)=>{
 };
 P.poster=esc=>{
  const s=P.save,portrait=()=>{const url=globalThis.pirateCaptainLikeness?.();return url?'<img class="likeness" alt="Portrait of your fitted captain" src="'+url+'">':'<div class="likeness missing">Portrait not available</div>'};
- if(side()==='marine')return '<div class="service"><div class="notice-heading"><small>MARINES OF THE FOUR SEAS</small></div>'+portrait()+'<div class="notice-details"><h2>'+ranks[Math.max(0,Math.min(ranks.length-1,s.rank||0))]+' '+esc(s.name||'')+'</h2><p>Honour <b>'+dots(s.honour||0)+'</b><br>Standing <b>'+dots(s.standing||0)+'</b></p><small>Honour is what the people think. Standing is what the office thinks.</small></div></div>';
+ if(side()==='marine'){
+  const rank=ranks[Math.max(0,Math.min(ranks.length-1,Math.trunc(Number(s.rank)||0)))];
+  return '<div class="service"><div class="notice-heading"><small>MARINES OF THE FOUR SEAS</small></div>'+portrait()+'<div class="notice-details"><h2>'+esc(P.titled(rank))+'</h2><p>Honour <b>'+dots(s.honour||0)+'</b><br>Standing <b>'+dots(s.standing||0)+'</b></p><small>Honour is what the people think. Standing is what the office thinks.</small></div></div>';
+ }
  if(side()!=='pirate')return '';
  const n=Math.max(0,Math.floor(Number(s.bounty)||0)),flag=s.colours?globalThis.pirateFlagLikeness?.(s.colours):'';
  return '<div class="poster"><div class="notice-heading"><small>FOUR SEAS · NOTICE OF PRICE</small><strong class="wanted">WANTED</strong></div>'+portrait()+'<div class="notice-details"><h2>'+esc(s.name||'Captain')+'</h2>'+(s.epithet?'<i>'+esc(s.epithet)+'</i>':'')+'<p class="reward">'+n.toLocaleString('en-US')+' <small>COINS</small></p>'+(s.colours?'<div class="flagline">'+(flag?'<img class="flagmark" alt="" src="'+flag+'">':'')+'<span>'+esc(s.colours)+'</span></div>':'')+'</div></div>'
