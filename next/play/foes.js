@@ -175,6 +175,8 @@ P.parts.push({combat:true,slow:1,tick(dt){
     f.round=1.1;f.stuck=(f.stuck||0)+dt;if(f.stuck>5){f.side=-f.side;f.stuck=0}
    }else if(!(f.round>0)){f.stuck=0;f.side=0}
   };
+  // Whoever has lost the wish to fight leaves, and is no longer counted.
+  if(f.fear>0){f.fear-=dt;f.wind=0;f.state='come';f.t=Math.max(f.t,.5);go(to+Math.PI,Math.max(26,v*1.25));if(d>58||f.fear<=0){f.left=1;P.foes=P.foes.filter(o=>o!==f);vista.stage.burst(f.x,P.ground(f.x,f.z)+1.5,f.z,8,'#e8dcc0',5,4,.5)}continue}
   // Everyone keeps a little room, so a crowd is still a row of single enemies.
   for(const o of P.foes)if(o!==f){const q=Math.hypot(o.x-f.x,o.z-f.z);if(q<4.2&&q>.01)P.move(f,(f.x-o.x)/q*dt*9,(f.z-o.z)/q*dt*9)}
   if(P.cave&&P.cave.solid(f.x,f.z)){const c=P.cave.rooms.slice().sort((a,b)=>Math.hypot(a.x-f.x,a.z-f.z)-Math.hypot(b.x-f.x,b.z-f.z))[0],l=Math.hypot(c.x-f.x,c.z-f.z)||1;f.x+=(c.x-f.x)/l*30*dt;f.z+=(c.z-f.z)/l*30*dt}
