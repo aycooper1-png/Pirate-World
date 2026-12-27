@@ -23,7 +23,7 @@ P.load=()=>{
 };
 P.keep=()=>{
  if(!P.on)return;
- if(!P.cave&&!P.falling)P.save.pos=P.ride?.from??P.ship?.trip?.start??(P.vault?{x:P.vault.u,y:P.vault.v}:{x:player.x,y:player.y});
+ if(!P.cave&&!P.falling)P.save.pos=P.knockPerch?{x:P.knockPerch.safe.x,y:P.knockPerch.safe.z}:P.knockFlight?{x:(P.knockFlight.safe||P.knockFlight.from).x,y:(P.knockFlight.safe||P.knockFlight.from).z}:P.ride?.from??P.ship?.trip?.start??(P.vault?{x:P.vault.u,y:P.vault.v}:{x:player.x,y:player.y});
  try{localStorage.setItem(playKey,JSON.stringify(P.save))}catch{}
 };
 P.setMode=m=>{P.keep();try{localStorage.setItem(modeKey,m)}catch{}location.href=location.pathname};
@@ -150,7 +150,7 @@ P.tick=(dt,time)=>{
   const w=P.worn('heron')&&P.foes.some(f=>f.wind>0&&P.far(f.x,f.z)<16)?.38:1;
   P.near=null;
   for(const p of P.parts)if(P.on||p.combat)p.tick?.(dt*(p.slow?w:1));
-  P.ship?.prompt()
+  P.ship?.prompt();if(P.knockPerch||P.knockFlight)P.near=null
  }
  if(!P.keepAt||time>P.keepAt){P.keepAt=time+4000;P.keep()}
  P.ui.tick(dt)
@@ -186,7 +186,7 @@ P.parts.push({tick(dt){
  leanT=blocked&&moved<dt*17?leanT+dt:Math.max(0,leanT-dt*3);
  if(leanT>1.1){leanT=.3;for(let d=5;d<62;d+=3)for(const e of [0,.35,-.35]){const x=player.x+Math.cos(dir+e)*d,y=player.y+Math.sin(dir+e)*d;if(islandAt(x,y)===b&&vista.free(x,y)&&!vista.blocked(x+Math.cos(dir+e)*2,y+Math.sin(dir+e)*2)){P.vault={x:player.x,y:player.y,u:x,v:y,t:0};airFor=jumpTime=.42;P.sound('jump');return}}}
 }});
-P.act=()=>{if(P.near&&!P.busy()){P.sound('tap');P.near.fn()}};
+P.act=()=>{if(!P.knockPerch&&P.near&&!P.busy()){P.sound('tap');P.near.fn()}};
 P.time0=0;
 P.clock=(time,land)=>{
  // Some islands keep an hour of their own.
