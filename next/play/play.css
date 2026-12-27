@@ -45,3 +45,6 @@ dialog.log::backdrop{background:#02111ea8}
 .talking #pad,.talking #jump,.talking #tools,.talking #hit,.talking #act,.talking #sail,.talking #operate,.talking #voice,.talking #trial{display:none!important}
 .voyage #spot,.voyage #guests{display:none}
 .voyage.atlas #sail{display:none}
+
+/* Wildlife names do not cover the animal above the captain. */
+#note.sighting{top:auto;bottom:calc(var(--bottom,12px) + 38px);max-width:42%;padding:5px 12px;font-size:14px}

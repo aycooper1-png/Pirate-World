@@ -1206,6 +1206,8 @@ function wildlife(scene){
  flakes.setAttribute('position',coords);
  const dust=new T.Points(flakes,new T.PointsMaterial({size:.37,transparent:true,opacity:.88,depthWrite:false}));
  dust.material.onBeforeCompile=shader=>{
+  // A mote crossing the lens must stay a speck, not bloom over the captain.
+  shader.vertexShader=shader.vertexShader.replace('#include <logdepthbuf_vertex>','gl_PointSize=min(gl_PointSize,5.);\n#include <logdepthbuf_vertex>');
   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
    vec2 spot=gl_PointCoord-.5;
@@ -1705,7 +1707,7 @@ window.makeVista=function(canvas){
  }
  resize();addEventListener('resize',resize);
  function render(time,land,yaw,pitch,eyes){
-  const play=typeof Play!=='undefined'&&Play.on;
+  const play=typeof Play!=='undefined'&&(Play.on||Play.roam);
   if(play&&Play.cave&&theater.below)return under(time,yaw,pitch,eyes);
   if(resting){for(const o of resting)o.visible=true;resting=null;scene.background=null;lantern.color.set(0xffc681)}
   const x=player.x,z=player.y,t=time/1000;
@@ -1730,6 +1732,7 @@ window.makeVista=function(canvas){
   const mood=zone?realm(zone,x-zone.x,z-zone.y):wild;
   const influence=land?1:1-smooth(offshore/650);
   const dark=mood.dark*influence,magic=mood.magic*influence,power=mood.power*influence;
+  lantern.color.set(0xffc681);lantern.distance=47;
   lantern.position.set(x,y+6,z);
   lantern.intensity=(3+41*n)*dark;
   animate(t,land,x,y,z,mood,influence);
@@ -1881,6 +1884,20 @@ window.makeVista=function(canvas){
    p.needsUpdate=true
   }
   if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat});
+  const wildLight=play&&Play.wild?.light();
+  if(wildLight){
+   const k=wildLight.strength;
+   lantern.color.set(wildLight.kind==='bellreef'?0x79ffe4:wildLight.kind==='glassmoths'?0xb1faff:0xdfff79);
+   lantern.position.set(wildLight.x,wildLight.y,wildLight.z);
+   lantern.distance=wildLight.kind==='bellreef'?540:wildLight.kind==='glassmoths'?22:16;
+   lantern.intensity=(wildLight.kind==='bellreef'?4100:wildLight.kind==='glassmoths'?35:24)*k;
+   if(wildLight.kind==='bellreef'){
+    light.color.lerp(tint(0xa1fff1),k*.8);light.intensity+=.68*k;
+    ambient.color.lerp(tint(0x74cbbc),k*.4);ambient.intensity+=.42*k;
+    boat.rotation.z+=.018*k*sin(wildLight.t*4.1)
+   }
+  }
+
   if(eyes){
    cam.position.set(x,y+dy,z);cam.lookAt(x+sin(yaw),y+dy+Math.tan(.28-pitch),z-cos(yaw))
   }else{

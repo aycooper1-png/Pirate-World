@@ -4,6 +4,19 @@ const {sin,cos,PI,max}=Math,tau=PI*2;
 // ---- Creatures. Every body is made here; a few numbers make the difference.
 // body: [width,height,length], legs: count, reach; head: size; extra parts by name.
 export const beasts={
+ bellreef:{c:['#4864ae','#164155','#ffe553']},
+ skipper:{legs:4,h:2.16,body:[.57,.63,1.45],head:.49,snout:.93,tail:3,c:['#b65a27','#253645','#ffe1a6']},
+ threadwing:{wings:2.9,fly:3.8,body:[.31,.34,1.1],head:.32,c:['#baf1f2','#285464','#fff6b5']},
+ glassmoth:{wings:2.8,fly:3.5,body:[.4,.45,.9],head:.34,stalks:1,c:['#89f9ee','#234891','#ffeab7']},
+ glassbloom:{c:['#7eece4','#245b5d','#fff7bd']},
+ dunesail:{c:['#cf9252','#72432e','#ffdd8f']},
+ tidebeetle:{legs:6,h:1.35,body:[1.23,.86,1.6],head:.57,horns:1,c:['#284c64','#182e34','#a6e5cd']},
+ driftwood:{c:['#a48660','#605139','#e9c5a1']},
+ rimehorn:{legs:4,h:2.65,body:[1.32,1.48,2.46],head:.91,snout:.52,tail:1,c:['#6b8397','#121f2f','#ffbd66']},
+ pawprint:{c:['#77533a','#5c4438','#ae825c']},
+ reedlamp:{c:['#bad795','#264046','#fff7ad']},
+ wakeglow:{c:['#70ffdf','#23457e','#fff']},
+
  hound:{legs:4,h:1.9,body:[.75,.8,1.6],head:.62,snout:1,ears:1,tail:1,c:['#4f5566','#2d3140','#e8d36b']},
  boar:{legs:4,h:1.5,body:[1.1,1.1,1.7],head:.8,snout:.7,tusks:1,c:['#6d4331','#3c2622','#ffd9a0']},
  cat:{legs:4,h:1.9,body:[.8,.75,2],head:.68,ears:1,tail:2,c:['#c9823a','#5d3520','#9df08a']},
@@ -83,7 +96,84 @@ export const beastMaker=(ActorBatch,glow)=>{
   const sub=(x,y,z,f)=>{const q=new ActorBatch();f(q);const m=q.finish(quiet);m.position.set(x,y,z);g.add(m);moving.push(m);return m};
   // An eye under a brow that has made up its mind.
   const stare=(q,s,x,y,z,r,cross=1)=>{q.part('ball',deep,s*x,y,z-r*.15,r*1.3,r*1.15,r*.9);q.part('ball',e,s*x,y,z+r*.25,r*.85,r*.75,r*.7);q.part('ball','#0b0a10',s*x*.97,y,z+r*.85,r*.2,r*.5,r*.18);if(cross)q.tri([s*(x-r*1.3),y+r*.35,z+r*1.1],[s*(x+r*1.6),y+r*1.5,z+r*.5],[s*(x-r*.6),y+r*1.7,z-r*.2],b)};
-  if(o.legs===4){
+
+  if(kind==='bellreef'){
+   const light='#60ffed',copper='#f48c64',ink='#192550';
+   skin(B,[[0,0,-12],[0,.4,-7],[0,1,0],[0,1,4],[0,.3,7],[0,-.1,8.4]],[[.1,.1],[2.9,2.6],[5,4.2],[4.8,3.8],[3,2.1],[.15,.15]],(i,u)=>cos(u)<-.3?'#ac6fc0':sin(11*u+i*.5)>.5?'#475c93':ink,24);
+   for(const s of [-1,1]){
+    for(let j=0;j<12;j++){
+     const z=-9+j*1.3,r=sin((j+1)*PI/13),x=3.4*r;
+     const h=6.2*r+1.2*sin(j*.9);
+     const A=[s*x,2*r,z],D=[s*(x+2),h+2,z-2];
+     skin(B,[A,[s*(x+1),h,z-.5],D],[.69,.45,.13],j%3?copper:'#ffce73');
+     B.part('round',light,...D,.32,.44,.32);
+     const gl=new T.Mesh(new T.SphereGeometry(.23,6,5),new T.MeshBasicMaterial({color:0xa8ffeb}));gl.position.set(...D);g.add(gl);
+     const vein=new T.Mesh(new T.CylinderGeometry(.09,.16, new T.Vector3(...D).distanceTo(new T.Vector3(...A)),6),new T.MeshBasicMaterial({color:0xb6fff0}));vein.position.copy(new T.Vector3(...A).lerp(new T.Vector3(...D),.5));vein.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(...D).sub(new T.Vector3(...A)).normalize());g.add(vein);
+     const W=[s*(4+10*r),.22+1.6*cos(j*.53),z-3.6];
+     sub(0,0,0,q=>{q.tri(A,W,[s*x,.6,z+2],j%2?'#2e92a3':'#465d94');
+     q.bar('#73cfbf',A,W,.11);q.part('round',light,...W,.19,.21,.22)})
+    }
+    for(let j=0;j<6;j++){
+     const x=s*(.8+j*.46),y=.08*j,k=j*.96;
+     const pts=Array.from({length:11},(_,i)=>[x+s*(1+j*.39)*sin(.57*i+k),y-i*.74+sin(i*.82+k)*1.3,6+i*.98-2*sin(k)]);
+     skin(B,pts,pts.map((v,i)=>.63-i*.054),(i,u)=>cos(u)>.6?light:i%3?ink:'#9162a7');
+     B.part('round',light,...pts[10],.24,.51,.24)
+    }
+    for(let j=0;j<3;j++){
+     const x=(3.38+j*.64)*s,y=1.9+j*.31,z=6.2-j*1.34,r=1.03-j*.23;
+     B.part('round',ink,x,y,z,r,r,r);
+     B.part('ball','#ffa565',x+s*r*.39,y,z+.25*r,.8*r,.82*r,.84*r);
+     B.part('ball','#1b0d29',x+s*r*.66,y,z+.71*r,.29*r,.64*r,.42*r);
+     B.part('ball',bone,x+s*r*.82,y+.34*r,z+.97*r,.14,.14,.14)
+    }
+   }
+     g.userData.fans=true;
+   // Runoff in broken threads under the luminous comb.
+   for(const side of [-1,1])for(let j=1;j<11;j++){
+    const z=-9+j*1.3,h=6.2*sin((j+1)*PI/13)+1.2*sin(j*.9),x=side*(3.4*sin((j+1)*PI/13)+2);
+    for(let k=0;k<3;k++)B.bar('#9ae3dc',[x,h*.33*k+.12,z-2],[x+.07*side,h*.33*(k+1),z-2.08],.036)
+   }
+  }else if(kind==='dunesail'){
+   B.part('round',b,0,1.15,0,2.4,1.1,3.1);
+   B.part('round',a,0,1.6,-.2,2.2,1.35,2.6);
+   for(let j=0;j<9;j++){const u=j*2.4,r=.2+.12*j;B.part('cliff',j%3?b:'#d8c38d',1.8*r*sin(u),2.5-.55*r,1.7*r*cos(u),.65,.42,.7)}
+   const sail=sub(0,2.1,-.35,q=>{
+    const edge=[];for(let i=0;i<=10;i++){const k=i/10,phi=(k-.5)*PI;edge.push([3.25*Math.sin(phi),.25+5.8*Math.cos(phi),-.7+2.2*Math.abs(Math.sin(phi))])}
+    for(let i=0;i<10;i++){
+     const root=[-.6+i*.12,.05,0],a0=edge[i],a1=edge[i+1],mid=v=>[v[0]*.62,v[1]*.58,v[2]*.62];
+     q.tri(root,mid(a0),mid(a1),i%2?'#1e8b83':'#2dafa1');
+     q.tri(mid(a0),a0,a1,i%2?'#ed7644':'#ffc568');q.tri(mid(a0),a1,mid(a1),'#dc4c3e');
+     q.bar('#f6df95',root,a0,.065);q.bar('#6d3329',a0,a1,.085)
+    }
+   });sail.userData.retract=true;
+   B.part('round','#8c8258',0,1.05,2.5,.78,.57,.9);for(const v of [-1,1])B.part('ball',e,v*.51,1.2,2.9,.13,.17,.12);
+   for(const a0 of [-1,1])for(const z0 of [-1,1])sub(a0*1.35,.65,z0*1.36,q=>q.part('round','#776148',a0*.32,-.15,0,.48,.6,.81));
+  }else if(kind==='glassbloom'){
+   B.bar(b,[0,0,0],[0,1.35,0],.15);
+   for(let j=0;j<8;j++){const u=j*PI/4,x=sin(u),z=cos(u);
+    B.tri([0,1.3,0],[x*.7-z*.45,1.65,z*.7+x*.45],[x*1.55,2.14,z*1.55],j%2?a:'#c6fff5');
+    B.tri([0,1.3,0],[x*1.55,2.14,z*1.55],[x*.7+z*.45,1.65,z*.7-x*.45],j%2?'#c6fff5':a);
+    B.bar('#d8fff6',[0,1.48,0],[x*1.52,2.15,z*1.52],.045)
+   }
+   const center=new T.Mesh(new T.IcosahedronGeometry(.48,1),new T.MeshBasicMaterial({color:0xfff5b6}));center.position.y=1.73;g.add(center);
+  }else if(kind==='driftwood'){
+   B.bar(a,[-1.9,.44,-.1],[1.85,.56,.23],.37);B.bar(b,[.1,.5,0],[1.05,.86,1.05],.19);B.part('round',e,-1.92,.44,-.1,.15,.31,.31);
+  }else if(kind==='pawprint'){
+   const m=new T.Mesh(new T.CircleGeometry(.5,9),new T.MeshBasicMaterial({color:new T.Color(a),polygonOffset:true,polygonOffsetFactor:-1}));m.rotation.x=-PI/2;m.position.y=.12;m.scale.set(.57,1,1);g.add(m);
+   for(let j=0;j<3;j++){const q=m.clone();q.geometry=m.geometry.clone();q.scale.set(.20,.28,1);q.position.set((j-1)*.25,.13,-.5+.09*Math.abs(j-1));g.add(q)}
+  }else if(kind==='wakeglow'){
+   const foam=new T.Mesh(new T.CircleGeometry(1,24),glow(a,.48));
+   foam.rotation.x=-PI/2;foam.scale.set(1,.24,1);g.add(foam)
+  }else if(kind==='reedlamp'){
+   g.userData.fly=2;
+   B.part('round',e,0,0,0,.46,.8,.46);
+   for(let j=0;j<8;j++){
+    const u=j*PI/4,at=(r,y)=>[sin(u)*r,y,cos(u)*r];
+    skin(B,[at(.12,-1),at(.67,-.24),at(.6,.4),at(.07,1.12),at(.39,1.61)],[.06,.15,.09,.08,.012],j%2?a:b);
+    skin(B,[at(.1,-.8),at(.23,-1.4),at(.42,-1.86)],[.06,.042,.015],a)
+   }
+   const aura=new T.Mesh(new T.SphereGeometry(.95,12,10),glow('#dfff79',.23));g.add(aura)
+  }else if(o.legs===4){
    const [w,h,l]=o.body,y=o.h,H=o.head,Z=l+H*.5,Y=y+h*.45,lean={hound:.5,cat:.6,rat:.85,stag:.62,boar:.95,bull:.78,lizard:.9}[kind]||.7,crest={hound:.25,boar:.45,bull:.55}[kind]||.08;
    skin(B,[[0,y+.12*h,-l*1.02],[0,y+.1*h,-l*.78],[0,y+.14*h,-l*.25],[0,y,l*.25],[0,y+.12*h,l*.66],[0,y+.32*h,l*.98],[0,Y,Z]],[[.2*w,.25*h],[.82*w,.84*h],[lean*w,lean*h],[.98*w,1.02*h],[.88*w,(.92+crest*.5)*h],[H*.78,H*.85],[H*.6,H*.6]],pelt,10);
    // Skull, muzzle, and a jaw that hangs a little open.
@@ -95,6 +185,22 @@ export const beastMaker=(ActorBatch,glow)=>{
     stare(B,s,H*.5,Y+.34*H,Z+H*.5,H*.2,!['stag','rat'].includes(kind));
     if(m>.5||kind==='cat')for(const k of [.05,.32,.6]){const z=J-H*(.1+k*m),r=k<.1?.1:.06;thorn(B,bone,[s*H*(.16+.2*k),Y-.2*H,z],[s*H*(.15+.2*k),Y-(k<.1?.62:.42)*H,z],r*H);thorn(B,bone,[s*H*(.12+.2*k),Y-.5*H,z-.12*H],[s*H*(.13+.2*k),Y-.24*H,z-.12*H],r*.8*H)}
     if(o.ears){const u=kind==='rat'?1.25:1;B.tri([s*H*.25,Y+.85*H,Z-.1*H],[s*H*.85,Y+.55*H,Z-.35*H],[s*H*.72*u,Y+1.75*H,Z-.55*H],b);B.tri([s*H*.33,Y+.85*H,Z-.04*H],[s*H*.78,Y+.6*H,Z-.26*H],[s*H*.69*u,Y+1.55*H,Z-.46*H],kind==='rat'?'#d99a94':deep)}
+    if(kind==='skipper'){
+     for(let j=0;j<7;j++){
+      const u=j*.23+.16,root=[s*.34,Y+.31,Z-.09],tip=[s*(.34+1.16*sin(u)),Y+.31+cos(u),Z-.69];
+      skin(B,[root,[s*(.4+.65*sin(u)),Y+.28+.56*cos(u),Z-.39],tip],[.055,.11,.015],j%2?'#429b96':b)
+     }
+     for(let j=0;j<14;j++){
+      const t=j/14;
+      B.part('round',j%3?'#f2cf96':'#38747a',s*(.48+.06*cos(t*5)),y+.12*sin(t*11),l*(t*1.4-.65),.047,.048,.11)
+     }
+    }
+    if(kind==='rimehorn'){
+     for(let i=0;i<8;i++)thorn(B,'#142031',[s*w*.37,y+h*.65,l*.77-i*.33],[s*w*.77,y+h*(1.36-i*.03),l*.75-i*.35],.21);
+     const root=[s*.58,Y+.51,Z],arch=[s*1.47,Y+2.16,Z-.84];
+     skin(B,[root,[s*1.35,Y+1.15,Z+.22],arch,[s*.93,Y+2.56,Z-1.31],[s*.67,Y+2.34,Z-1.88]],[.38,.32,.24,.14,.02],(i,u)=>i===1?'#7094b9':'#d8fcfa');
+     for(let k=0;k<6;k++)thorn(B,'#d0edee',[s*.8,y+.95,1.8-.53*k],[s*1.48,y-.3+.21*sin(k),1.4-.53*k],.36)
+    }
     if(kind==='hound'){
      // Pale cheek tufts frame the dark muzzle at street scale.
      const cheek=(x,y,z)=>[s*x*H,Y+y*H,Z+z*H];
@@ -149,20 +255,21 @@ export const beastMaker=(ActorBatch,glow)=>{
    if(o.claws)for(const s of [-1,1])sub(s*w*.9,y,l*.8,q=>{skin(q,[[0,0,0],[s*.55,.1,.35],[s*.75,.25,.95]],[.18,.24,.2],b,7);q.part('round',a,s*.78,.38,1.55,.56,.5,.72);skin(q,[[s*.95,.5,1.9],[s*1.05,.66,2.45],[s*.72,.55,2.95]],[.3,.22,.03],(i)=>i?bone:a,7);skin(q,[[s*.55,.2,1.95],[s*.4,.12,2.4],[s*.62,.22,2.8]],[.22,.15,.03],(i)=>i?bone:b,7);for(let i=0;i<3;i++)q.part('cone',bone,s*(.72+.03*i),.42,2.1+.24*i,.07,.2,.07)})
   }else if(o.wings){
    const [w,h,l]=o.body,H=o.head,W=o.wings;
-   skin(B,[[0,0,-l*1.05],[0,0,-l*.5],[0,.03,l*.2],[0,.12,l*.8],[0,.18,l+.1]],[[w*.15,h*.15],[w*.75,h*.7],[w,h],[w*.7,h*.75],[H*.6,H*.6]],(i,u)=>kind==='wasp'||kind==='moth'?(i%2?b:a):pelt(i,u),9);
+   skin(B,[[0,0,-l*1.05],[0,0,-l*.5],[0,.03,l*.2],[0,.12,l*.8],[0,.18,l+.1]],[[w*.15,h*.15],[w*.75,h*.7],[w,h],[w*.7,h*.75],[H*.6,H*.6]],(i,u)=>kind==='wasp'||['moth','glassmoth'].includes(kind)?(i%2?b:a):pelt(i,u),9);
    if(kind!=='ray')B.part('round',a,0,.2,l+.15,H,H*.95,H);
    if(kind==='crow'){skin(B,[[0,.16,l+.45],[0,.1,l+.85],[0,-.08,l+1.25]],[.17,.12,.02],'#e2a63a',6);for(const x of [-1,0,1])B.tri([x*.1-.08,0,-l*.8],[x*.1+.08,0,-l*.8],[x*.42,-.05,-l*1.9],x?b:a);for(let i=0;i<4;i++)thorn(B,b,[0,.45+.05*i,l+.2-.15*i],[0,.85-.03*i,l-.15-.2*i],.09)}
    if(kind==='wasp'){thorn(B,deep,[0,0,-l],[0,-.35,-l-1],.11);for(const s of [-1,1]){thorn(B,deep,[s*.2,0,l+.4],[s*.05,-.1,l+.85],.08);B.bar(deep,[s*.12,.5,l+.3],[s*.4,.95,l+.75],.035);for(const z of [.4,0,-.4])B.bar(deep,[s*.3,-.3,z],[s*.55,-1,z-.2],.04)}}
    if(kind==='bat')for(const s of [-1,1]){thorn(B,bone,[s*.12,.02,l+.5],[s*.12,-.25,l+.52],.05);B.tri([s*.08,.5,l+.15],[s*.42,.35,l+.05],[s*.5,1.35,l-.05],b);B.tri([s*.14,.52,l+.19],[s*.38,.42,l+.12],[s*.46,1.15,l+.02],'#c0707a')}
-   if(kind==='moth')for(let i=0;i<9;i++)B.part('ball',pale,.36*sin(i*.7),.2+.3*cos(i*.7),l*.75,.16,.16,.16);
+   if(['moth','glassmoth'].includes(kind))for(let i=0;i<9;i++)B.part('ball',pale,.36*sin(i*.7),.2+.3*cos(i*.7),l*.75,.16,.16,.16);
    if(kind==='ray'){skin(B,[[0,0,-l*.9],[.1,.05,-l*1.7],[-.1,0,-l*2.6]],[.13,.08,.02],b,6);for(const s of [-1,1]){thorn(B,a,[s*.4,0,l*.9],[s*.62,-.1,l*1.5],.13)}}
    for(const s of [-1,1]){
-    B.part('ball',e,s*(kind==='ray'?.6:H*.6),.3,kind==='ray'?l*.6:l+.1+H*.6,kind==='wasp'||kind==='moth'?.2:.14,kind==='wasp'?.26:.14,.13);
+    B.part('ball',e,s*(kind==='ray'?.6:H*.6),.3,kind==='ray'?l*.6:l+.1+H*.6,kind==='wasp'||['moth','glassmoth'].includes(kind)?.2:.14,kind==='wasp'?.26:.14,.13);
     if(o.stalks)for(let i=0;i<4;i++){B.bar(b,[s*(.1+.12*i),.4+.18*i,l+.2+.14*i],[s*(.22+.12*i),.58+.18*i,l+.34+.14*i],.035);B.bar(b,[s*(.2+.12*i),.55+.18*i,l+.32+.14*i],[s*(.45+.1*i),.6+.18*i,l+.3+.14*i],.02)}
     sub(s*w*.6,.1,0,q=>{
      if(kind==='crow'){const E=[s*W*.62,.18,.42];q.tri([0,0,l*.8],E,[0,0,-l*.7],a);q.tri(E,[s*W*.5,.05,-l*.9],[0,0,-l*.7],b);for(let i=0;i<6;i++){const u=.1+i*.3;q.tri([E[0]-s*.09*i,.16,E[2]-.16*i],[E[0]-s*(.09*i+.14),.14,E[2]-.16*i-.22],[s*(W*.62+cos(u)*W*.5-.08*i),.12,E[2]+.25-sin(u)*W*.62],i%2?a:b)}}
      else if(kind==='bat'){const tip=[s*W,.35,-.1],F=[tip,[s*W*.86,.05,-l*2.1],[s*W*.5,0,-l*2.2],[s*W*.16,0,-l*1.4]],K=[s*W*.42,.42,.55],dip=[[s*W*.82,.1,-l*1],[s*W*.62,.05,-l*1.55],[s*W*.3,.02,-l*1.4]];q.bar(b,[0,0,.2],K,.07);for(const f of F)q.bar(b,K,f,.035);for(let i=0;i<3;i++){q.tri(K,F[i],dip[i],a);q.tri(K,dip[i],F[i+1],mix(a,e,.12))}q.tri(K,F[3],[0,0,.2],a);thorn(q,bone,K,[K[0]+s*.05,K[1]+.35,K[2]+.2],.05)}
-     else if(kind==='moth'){q.tri([0,0,l*.7],[s*W*.9,.3,l*1.3],[0,0,-.1],a);q.tri([s*W*.9,.3,l*1.3],[s*W*.95,.2,-.15],[0,0,-.1],mix(a,b,.4));q.tri([0,0,0],[s*W*.72,.1,-.3],[s*W*.6,.02,-l*1.9],b);q.tri([0,0,0],[s*W*.6,.02,-l*1.9],[s*.2,0,-l*1.1],a);q.part('ball',deep,s*W*.62,.23,.35,.36,.05,.36);q.part('ball',e,s*W*.62,.26,.35,.22,.06,.22);q.part('ball',e,s*W*.42,.06,-.75,.16,.05,.16)}
+     else if(['moth','glassmoth'].includes(kind)){q.tri([0,0,l*.7],[s*W*.9,.3,l*1.3],[0,0,-.1],a);q.tri([s*W*.9,.3,l*1.3],[s*W*.95,.2,-.15],[0,0,-.1],mix(a,b,.4));q.tri([0,0,0],[s*W*.72,.1,-.3],[s*W*.6,.02,-l*1.9],b);q.tri([0,0,0],[s*W*.6,.02,-l*1.9],[s*.2,0,-l*1.1],a);q.part('ball',deep,s*W*.62,.23,.35,.36,.05,.36);q.part('ball',e,s*W*.62,.26,.35,.22,.06,.22);q.part('ball',e,s*W*.42,.06,-.75,.16,.05,.16)}
+     else if(kind==='threadwing'){const tip=[s*W*1.18,.3,l*.92],bend=[s*W*.64,.08,-l*.9];q.tri([0,0,l*.56],tip,bend,a);q.tri([0,0,l*.56],bend,[0,0,-l*.8],b);for(let j=0;j<4;j++){const f=(j+1)/5;q.bar('#d0ffff',[0,.035,l*.3],[tip[0]*f,.06,tip[2]*f],.04)}q.bar('#defcff',tip,bend,.04)}
      else if(kind==='wasp'){q.tri([0,.1,.25],[s*W*1.15,.35,.15],[s*W*.85,.2,-.55],'#dfeaf2');q.tri([0,.1,.25],[s*W*.85,.2,-.55],[0,.05,-.1],'#b9cbd8');q.tri([0,.05,-.1],[s*W*.75,.15,-.6],[s*W*.4,.05,-1],'#cfdde6')}
      else{const T1=[s*W,.25,-.25];q.tri([0,0,l*.95],[s*W*.5,.15,l*.65],[0,0,-l*.7],a);q.tri([s*W*.5,.15,l*.65],T1,[s*W*.42,.06,-l*.55],mix(a,b,.35));q.tri([s*W*.5,.15,l*.65],[s*W*.42,.06,-l*.55],[0,0,-l*.7],b);for(const [x,z] of [[.35,.25],[.55,0],[.3,-.3]])q.part('ball',e,s*W*x,.16,z,.12,.04,.12)}
     })

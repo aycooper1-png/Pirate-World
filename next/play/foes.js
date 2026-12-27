@@ -4,6 +4,7 @@
 const P=Play,TAU2=Math.PI*2;
 // hp, speed, reach, hurt, wind-up, rest, way of fighting. `scary` turns the music.
 const kinds=P.foeKinds={
+ rimehorn:{hp:5,v:21,r:25,d:1,w:1.42,s:2.2,ai:'charge',size:1.75},
  hound:{hp:3,v:46,r:7,d:1,w:.5,s:1.1,ai:'rush',size:1.25},boar:{hp:4,v:30,r:7,d:1,w:.8,s:1.6,ai:'charge'},cat:{hp:4,v:40,r:22,d:1,w:.55,s:1.5,ai:'pounce'},
  bull:{hp:7,v:26,r:8,d:2,w:1,s:1.8,ai:'charge',size:1.1},stag:{hp:5,v:34,r:8,d:1,w:.8,s:1.5,ai:'charge'},rat:{hp:1,v:44,r:5,d:.5,w:.35,s:.9,ai:'rush',size:1.5},
  lizard:{hp:4,v:32,r:8,d:1,w:.6,s:1.2,ai:'rush'},crab:{hp:4,v:22,r:8,d:1,w:.7,s:1.2,ai:'guard',size:1.3},spider:{hp:3,v:34,r:20,d:1,w:.5,s:1.3,ai:'pounce',scary:1},
@@ -25,6 +26,7 @@ let n=0;
 const slamR=f=>Math.min(21,f.k.r*f.size*.85+2);
 // spawn('hound',x,z,{name,hp,size,boss,ways:['charge','slam'],tint,look})
 P.spawn=(kind,x,z,o={})=>{
+ if(P.roam&&!P.wild.enabled)return null;
  o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));
  const k=kinds[kind];if(!k){console.warn('No such foe',kind);return P.spawn('slack',x,z,o)}
  if(!P.cave){const b=P.land(),m=P.me();if(b)for(let i=0;i<6&&islandAt(x,z)!==b;i++){x+=(m.x-x)*.4;z+=(m.z-z)*.4}}else for(let i=0;i<6&&P.cave.solid(x,z);i++){const m=P.me();x+=(m.x-x)*.35;z+=(m.z-z)*.35}
@@ -51,7 +53,7 @@ function evade(){
  vista.stage.burst(m.x,P.ground(m.x,m.z)+.8,m.z,18,'#53ffdb',12,3,.42)
 }
 P.strike=()=>{
- if(P.busy()||atlas)return;
+ if(P.busy()||atlas||book.open||P.ship?.trip)return;
  if(!P.land()){P.sea.fire();return}
  if(P.wait>0)return;
  const m=P.me();let best,bd=17;
@@ -74,7 +76,7 @@ P.strike=()=>{
    if(d>3&&Math.abs(P.turn(face,Math.atan2(f.x-a.x,f.z-a.z)))>1.35)continue;
    P.wound(f,damage()*(heavy?1.6:1),heavy,first&&ready.has(f))
   }
-  for(const p of P.parts)p.struck?.(m,face)
+  for(const p of P.parts)if(P.on||p.combat)p.struck?.(m,face)
  };
  setTimeout(()=>blows(true),70);if(P.worn('echo'))setTimeout(()=>{if(P.busy())return;const a=P.me();vista.stage.slash(a.x,a.z,face,'#c9a8ff',1,3);blows()},330)
 };
@@ -123,7 +125,7 @@ P.move=(f,dx,dz,along=true,r=.8)=>{
  }
  return clear
 };
-P.parts.push({slow:1,tick(dt){
+P.parts.push({combat:true,slow:1,tick(dt){
  const m=P.me(),b=P.land(),hiding=P.worn('shadow')&&!walking&&P.calm>.8;
  P.foes=P.foes.filter(f=>{if(P.far(f.x,f.z)<260)return true;if(f.stay)return true;f.lost=1;return false});
  let boss=null;
