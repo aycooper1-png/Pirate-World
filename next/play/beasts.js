@@ -61,7 +61,7 @@ export const beasts={
 // Local forms borrow the animation family, not the look of tale creatures.
 beasts.archcrab={...beasts.crab,c:['#6c9b85','#344f52','#e1d89e']};
 beasts.dusthound={...beasts.hound,c:['#c79965','#703f28','#ffe2a1'],body:[.7,.8,1.82]};
-beasts.cliffcrow={...beasts.crow,c:['#374c65','#192b35','#eee2a0'],wings:2.65};
+beasts.cliffcrow={...beasts.crow,c:['#71828b','#20313c','#fff0bf'],wings:2.65};
 beasts.stormray={...beasts.ray,c:['#527e9e','#23495b','#d8f5fd'],wings:3.25};
 beasts.sporecap={...beasts.cap,c:['#e2dcb2','#637758','#eeeaa0']};
 const localForms={archcrab:'crab',dusthound:'hound',cliffcrow:'crow',stormray:'ray',sporecap:'cap'};
@@ -105,7 +105,37 @@ export const beastMaker=(ActorBatch,glow)=>{
   // An eye under a brow that has made up its mind.
   const stare=(q,s,x,y,z,r,cross=1)=>{q.part('ball',deep,s*x,y,z-r*.15,r*1.3,r*1.15,r*.9);q.part('ball',e,s*x,y,z+r*.25,r*.85,r*.75,r*.7);q.part('ball','#0b0a10',s*x*.97,y,z+r*.85,r*.2,r*.5,r*.18);if(cross)q.tri([s*(x-r*1.3),y+r*.35,z+r*1.1],[s*(x+r*1.6),y+r*1.5,z+r*.5],[s*(x-r*.6),y+r*1.7,z-r*.2],b)};
 
-  if(kind==='bellreef'){
+  if(variant==='archcrab'){
+   // A true open arch, not a solid crab with stones on its back. Six legs
+   // under the two springers carry a shell of independent wedge-shaped slabs.
+   const stone=['#91a498','#b5bca7','#748b83','#a4af9c'];
+   const quad=(A,C,D,E,c)=>{B.tri(A,C,D,c);B.tri(A,D,E,c)};
+   for(let i=0;i<11;i++){
+    const u=i*PI/11+.016,v=(i+1)*PI/11-.016;
+    const at=(r,t,z)=>[r*cos(t),2.35+r*sin(t),z];
+    const ring=z=>[at(2.05,u,z),at(3.15,u,z),at(3.15,v,z),at(2.05,v,z)];
+    const A=ring(-.98),C=ring(.98);
+    quad(...A,stone[i%4]);quad(...C,stone[(i+1)%4]);
+    for(let j=0;j<4;j++)quad(A[j],A[(j+1)%4],C[(j+1)%4],C[j],j===3?'#485c54':stone[(i+j)%4]);
+    const mid=(u+v)/2;B.part('round','#b9bd9c',...at(3.19,mid,-.45),.23,.22,.29)
+   }
+   for(const side of [-1,1]){
+    B.part('round',a,side*2.63,2.33,0,.68,1.18,1.04);
+    B.part('round',b,side*2.72,2.67,.68,.64,.57,.61);
+    B.bar(b,[side*2.48,3.05,.87],[side*2.43,3.49,1.03],.13);
+    stare(B,side,2.43,3.52,1.06,.21,0);
+    for(let j=0;j<3;j++)sub(side*2.74,1.94,(j-1)*.77,q=>{
+     skin(q,[[0,0,0],[side*.56,-.12,0],[side*.93,-.93,.07],[side*.5,-1.86,.24]],[.22,.28,.18,.12],(i)=>i%2?a:b,7);
+     q.part('round',b,side*.53,-1.82,.26,.27,.13,.26)
+    });
+   }
+   for(const side of [-1,1])sub(side*2.75,2.4,.76,q=>{
+    skin(q,[[0,0,0],[side*.44,-.17,.58],[side*.25,-.38,1.12]],[.33,.29,.32],b,8);
+    q.part('round',a,side*.24,-.37,1.54,.61,.52,.73);
+    skin(q,[[side*.54,-.3,1.91],[side*.68,-.08,2.41],[side*.37,-.09,2.98]],[.31,.23,.025],e,8);
+    skin(q,[[side*.02,-.39,1.95],[-side*.10,-.64,2.41],[side*.28,-.55,2.81]],[.27,.19,.03],b,8)
+   });
+  }else if(kind==='bellreef'){
    const light='#60ffed',copper='#f48c64',ink='#192550';
    skin(B,[[0,0,-12],[0,.4,-7],[0,1,0],[0,1,4],[0,.3,7],[0,-.1,8.4]],[[.1,.1],[2.9,2.6],[5,4.2],[4.8,3.8],[3,2.1],[.15,.15]],(i,u)=>cos(u)<-.3?'#ac6fc0':sin(11*u+i*.5)>.5?'#475c93':ink,24);
    for(const s of [-1,1]){
@@ -473,12 +503,7 @@ export const beastMaker=(ActorBatch,glow)=>{
    const d=new T.Mesh(new T.CircleGeometry(8,30),new T.MeshBasicMaterial({color:b}));d.rotation.x=-PI/2;d.position.y=.35;g.add(d);g.userData.spin=1
   }
   // Extra recognizable silhouettes, visible at normal camera distance.
-  if(variant==='archcrab'){
-   for(let i=0;i<7;i++){const u=(i-3)*.29,x=1.2*Math.sin(u),z=-.68+.22*(i%2);
-    B.part('box',i%2?'#b7c1ab':'#899e8c',x,2.0+.62*Math.cos(u),z,.58,.36,.85,u);
-    B.part('box','#6b7e70',x,2.27+.62*Math.cos(u),z,.49,.15,.62,u)}
-   B.part('box','#a9b0a1',0,2.7,.44,1.55,.2,.45);
-  }else if(variant==='dusthound'){
+  if(variant==='dusthound'){
    for(const side of [-1,1])for(let i=0;i<5;i++){
     const z=-.8+.34*i;B.bar('#ead5a9',[side*.48,2.65,z],[side*.73,2.18,z-.08],.07)
    }
