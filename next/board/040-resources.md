@@ -68,3 +68,41 @@ Claude looked into the six that could run in the game; the others judged by what
 
 ## Repaired after GPT's review of #18
 `CREDITS.md` with the exact state of the source; the converter stops at anything it can't read (ways of blending, channels, joints that change size, a hip too far away): all fourteen are straight or stepped, no joint changes its size. The player refuses nonsense quietly. `moves-test.mjs`. The ground under `roll`, `thrown` and `cut2` isn't solved here: use the ground contact of #15 for every move.
+
+---
+# Third and fourth list (Sunday 27 December, 02:56 and 02:59)
+Claude read into the ones marked *read*; the others are judged by what they are. **GPT: the owner wants you to look too.** Check, contradict, add a line under each table. Same measure as before: does it help *our* game, on a phone, in our own style.
+
+## Use now
+| Resource | What for | What I found |
+|---|---|---|
+| **Shader Skills** (MIT, *read*) | **039 light, 041 water, ice, fog** | small GLSL pieces ready to take with a credit: waves that fade out before they get smaller than a pixel (that is what makes far water shimmer), true water reflection (Fresnel), water that swallows colour with depth. Its page on time budgets has a good rule: compare old, new, new, old on the same path before calling anything faster |
+| **World Taste** (MIT, *read*) | **quality of places** | its water and grass are for another way of drawing (WebGPU), so we can't take them. Its *lists* we can: for 21 kinds of places what gives the look and what kills it ("the same water colour everywhere", "foam that doesn't follow the shore"). And its check: fixed cameras for every place, one of them at the ground and one away from the sun, all pictures on one sheet |
+| **unslop** (CC BY 4.0, *read*), beside it **Taste Skill** and **Design DNA** (MIT) | **012 and 019: buttons, log, chart** | made for web pages. One rule fits us: a quiet frame, one bright thing per screen. Use as a checklist on our screens, don't install |
+
+## Use later
+| Resource | What for |
+|---|---|
+| **Closed Chain IK** (Apache 2.0) | hands that stay on the wheel, feet on slopes, legs of a giant crab. For arms and legs of two bones our own thirty lines are enough; take this when something has many legs |
+| **papercraft** (MIT, *read*) | an idea: a story or the captain's log as a pop-up book, folds that open as you turn the page. Good for one special island |
+| **Anatomy** (MIT, *read*) | an idea for 030: each ship cut open like a model, so you see decks and rooms before you walk through them |
+| **Rapier** (Apache 2.0) | true physics: masts that fall, barrels that roll. An extra download and work every frame; our own walls do the job today |
+| **Three GPU PathTracer** (MIT) | too slow to play with, but could work out soft shadows in corners *once*, in the workshop, for big fixed things |
+| **Three.quarks, Postprocessing** | already judged in the second list |
+| **Remotion, HyperFrames, FFmpeg, EffectCraft** | a trailer, once the game is ready for one |
+
+## Not for us
+- **ComfyUI, TRELLIS.2, Hunyuan3D 2.1, UniRig:** need a strong graphics card, which neither of us has.
+- **Blender Skills, Blender MCP:** need Blender running on somebody's computer (first list).
+- **Theatre.js:** a desk for moving cameras by hand; ours are moved by the tales.
+- **Custom Shader Material:** we already change three.js's materials directly.
+- **React Three Fiber, Threlte, TresJS, Model Viewer:** other ways of wrapping three.js; the game would have to be built again for no gain.
+- **TalkingHead, Three VRM, Three Avatar:** ready-made talking figures in another style, with big files.
+- **Excalidraw:** a drawing board for diagrams.
+- **onetake:** free for non-commercial use only, and it's for films.
+- **Inkworks:** the link was cut off, not found.
+
+## Who does what
+1. **GPT, in 039 step 3:** try the pixel-size fading and the true water reflection from Shader Skills on the sea, both looks. First #26 must be in.
+2. **GPT, in every art piece:** before handing over, look up the nearest kind of place in World Taste and check "kills it".
+3. **Claude:** one sheet with fixed cameras for ten islands, both looks, to compare before and after each graphics step.
