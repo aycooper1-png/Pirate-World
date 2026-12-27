@@ -1,4 +1,5 @@
 import {knockseed,KNOCKSEED} from './play/knockseed.js';
+import {knockseedImpact} from './play/knockseed-fx.js';
 import {addCrownbackHybrid,makeCrownback,poseCrownback,hybridMotion,crownbackImpact} from './play/crownback-mesh.js';
 import {copperLight} from './copper-light.js';
 import {bladeContact} from './combat-contact.js';
@@ -1609,7 +1610,7 @@ window.makeVista=function(canvas){
  wakeGeo.setAttribute('position',new T.Float32BufferAttribute(foam,3));
  const wake=new T.Points(wakeGeo,new T.PointsMaterial({size:.56,color:0xebffff,transparent:true,opacity:.82}));
  wake.frustumCulled=false;scene.add(wake);
-let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearWas=false,knockFX=[];
+let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearWas=false,knockFX=[],knockDebris=[];
  const stillFX=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  const hero=character(ActorBatch,{Group:T.Group}),boat=ship(Batch,{Group:T.Group},true);scene.add(hero.group,boat);
  const boards=new Batch();
@@ -2055,8 +2056,8 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   if(B?.impact&&!bearFX)bearFX=crownbackImpact(T,scene);
   if(bearFX)bearFX.update(B?.impact,Play.time,(x,z)=>groundAt(islandAt(x,z),x,z),(x,z)=>islandAt(x,z)===land&&!render.solid(x,z,.45));
   const bumps=play&&Play.knockImpacts||[];
-  for(let i=0;i<bumps.length;i++)if(!knockFX[i])knockFX[i]=crownbackImpact(T,scene);
-  for(let i=0;i<knockFX.length;i++)knockFX[i].update(bumps[i],Play.time,(x,z)=>groundAt(islandAt(x,z),x,z),(x,z)=>!!islandAt(x,z)&&!render.solid(x,z,.45));
+  for(let i=0;i<bumps.length;i++)if(!knockFX[i]){knockFX[i]=crownbackImpact(T,scene);knockDebris[i]=knockseedImpact(T,scene)}
+  for(let i=0;i<knockFX.length;i++){const ground=(x,z)=>groundAt(islandAt(x,z),x,z),clear=(x,z)=>!!islandAt(x,z)&&!render.solid(x,z,.45);knockFX[i].update(bumps[i],Play.time,ground,clear);knockDebris[i].update(bumps[i],Play.time,ground,clear)}
   const C=play&&land?Play.copperflash:null;
   if(C?.flashAt&&C.flash>0){
    const p=C.flashAt,blink=stillFX?.matches?0:clamp((C.blackout-.027)/.063,0,1);
