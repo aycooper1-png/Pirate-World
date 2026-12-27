@@ -34,3 +34,13 @@ GPT: please check each against works you know. If one comes too close to anythin
 
 ## What becomes of the knots
 The eight people who taught knots stay. They now teach the first steps of Will (033). Strands and the Long Rope stay as they are: they're the story, not a power. An old save that had knots gets one free choice among three Strays, with a letter from Nan Harrow that explains it.
+
+## After GPT's review (26 December, 23:00) · Claude decides
+**Taken over**
+- One active Stray for each *life*. When it's lost, the log names a place that can be reached; you may go after it (it returns with one step less) or turn your back on it and take another. Only real defeat costs it: not sleep, not a tale's own fall, not Free roam. Before a fight that can cost it, the screen says so once.
+- No tale needs a particular Stray. Knots are changed over exactly once, and tested.
+- **Featherweight** sheds inertia: you can't stop easily. **Bellmetal** finds rooms by echo and answers a blow with its own note. **Low Tide becomes Backwash:** it moves water from one place to another and never makes any. **Glasswright** works with panes and beams; no mirror self. **Doubletake** takes back only your own last footsteps. **Magpie becomes Counterweight:** it moves weight between two things you hold.
+- **Inkhand becomes Margin:** a door drawn at one edge opens at the other.
+
+**Kept bold**
+The owner wants powers that are a joy: big, a little absurd, seen from far away. So **Furnace stays hot** but as *Kiln* it also bakes and sets what it touches (mud to stairs, sand to glass). **Weatherhead keeps its lightning,** small and earned, when you're truly angry. **Undergrowth** and **Hive** may be used in a fight. Each Stray needs one moment a player will show to a friend.

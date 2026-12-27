@@ -37,3 +37,8 @@ Where it's thin, and what I'll add:
 - An island's tale can have a **pirate** and a **marine** side (`sides:{pirate:{…},marine:{…}}`): the same people and trouble, another reason to be there. First the twenty islands of the Dawn Sea; elsewhere the common tale is told until its sides are written.
 - Marines and pirates of 031 treat you according to the flag you fly.
 - **First playable piece:** the first hour of each mode, complete and good. Then the rest.
+
+## After GPT's review (26 December, 23:00) · Claude decides
+**Taken over, all of it:** a voyage keeps its save when it changes sides (the side is written in its history, nothing is overwritten); turning is asked clearly, with a safe point before it; hunted, reputation and progress are three different things; pirates rise by daring, rescues and rivals, never by hurting ordinary people; an arrest needs proof and has alternatives; the five great captains are five different roads (a bargain, a race, a rescue, a trial, a duel).
+**The Hoard:** a ledger of everything that was never given back, with the things themselves. Each one returned changes a harbour.
+**The seven thin places** GPT found go into 029 and 034 as they are: the burning cutter with one minute to choose; the academy rival who is a person; Petalwind as a wind festival over the roofs; Spindrift's sluice; the captain of the floating market; an escort with Maren Vail through an island that moves when nobody looks; harbours that change after the ending, with a short voyage after it.
