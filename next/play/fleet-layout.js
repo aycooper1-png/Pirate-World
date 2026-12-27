@@ -1,3 +1,4 @@
+import {visitorDeckOutline} from './visitor-deck.js';
 // 030e design pilot: shared measurements for external hull and walkable encounter decks.
 // No imports from game state. Keep the original own cutter and story-boarding plan intact.
 const profiles=Object.freeze({
@@ -32,7 +33,7 @@ export function visitPlan(id){const p=vesselProfile(id);if(!p)return null;const 
   people.push({...at(center+1,4),id:'merchant',name:'Bettine Harrow',role:'Trader',seed:45},{...at(center-1,7.1),id:'mate',name:'Milo Quirn',role:'Cargo steward',seed:93});
  }
  const hatch=id==='bluecant'?at(center,10.1):id==='patchwake'?at(center+2,8.8):at(center-.65,8.0);const hatchStand=id==='bluecant'?at(center,9.4):id==='patchwake'?at(center+2,8.05):at(center-.65,7.25);fixtures.push({...hatch,kind:'deckhatch',w:1.7,d:1.5,tint:p.band});
- return {cell,map,fixtures,rooms,people,hatch,hatchStand,lamps:[at(center-2.4,3),at(center+2.4,7.7)],cutaway:true,boarding:true,visitor:true,flag:id,deckTint:p.deck,hullTint:p.hull,bandTint:p.band,radius:1.12,exit:rooms[0]};
+ return {cell,map,outline:visitorDeckOutline(map,cell),fixtures,rooms,people,hatch,hatchStand,lamps:[at(center-2.4,3),at(center+2.4,7.7)],cutaway:true,boarding:true,visitor:true,flag:id,deckTint:p.deck,hullTint:p.hull,bandTint:p.band,radius:1.12,exit:rooms[0]};
 }
 export function visitorHold(id){const p=vesselProfile(id);if(!p)return null;const cell=4.3,map=['#######','#.....#','#.....#','###.###','#.....#','#.....#','###.###','#.....#','#.....#','#.....#','#######'],at=(x,z)=>({x:x*cell,z:z*cell}),fixtures=[],rooms=[],people=[];
  const put=(x,z,kind,w,d,tint)=>fixtures.push({...at(x,z),kind,w,d,tint,rot:0});const station=(z,name)=>rooms.push({...at(3,z),d:rooms.length,name});
@@ -47,7 +48,7 @@ export function visitorHold(id){const p=vesselProfile(id);if(!p)return null;cons
  return {cell,map,fixtures,rooms,people,lamps:[at(1.5,2.1),at(3,5.6),at(3,9.15)],cutaway:true,boarding:false,visitor:true,visitorHold:true,flag:id,deckTint:p.deck,radius:1.12,exit:rooms[0]};
 }
 // Same radius and nearest-cell computation as P.enterCave, kept separate to regression-test the plan.
-export function deckBlocked(plan,x,z){if(!Number.isFinite(x)||!Number.isFinite(z))return true;const r=plan.radius,cell=plan.cell;for(const [u,v] of [[r,0],[-r,0],[0,r],[0,-r]]){const c=plan.map[Math.round((z+v)/cell)]?.[Math.round((x+u)/cell)];if(c==null||c==='#')return true}return plan.fixtures.some(f=>Math.abs(x-f.x)<f.w/2+r&&Math.abs(z-f.z)<f.d/2+r)}
+export function deckBlocked(plan,x,z){if(!Number.isFinite(x)||!Number.isFinite(z))return true;const r=plan.radius,cell=plan.cell;if(plan.outline){if(!plan.outline.contains(x,z,r))return true}else for(const [u,v] of [[r,0],[-r,0],[0,r],[0,-r]]){const c=plan.map[Math.round((z+v)/cell)]?.[Math.round((x+u)/cell)];if(c==null||c==='#')return true}return plan.fixtures.some(f=>Math.abs(x-f.x)<f.w/2+r&&Math.abs(z-f.z)<f.d/2+r)}
 // Relative bearing and velocity: measured alongside, not contact or facing opposite.
 // Caller already knows whether the sea and the current quest allow a social boarding.
 export function alongside(ship,target){

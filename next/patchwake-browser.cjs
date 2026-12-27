@@ -19,6 +19,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  const fit=await p.evaluate(id=>match(id),id);assert(fit.ready&&fit.label==='Board the salvage hulk',JSON.stringify(fit));await shot('alongside');
  await act();await p.waitForFunction(()=>!Play.fading&&Play.cave?.plan?.visitor,{},{polling:100});await p.evaluate(()=>F(2));assert(await p.evaluate(()=>Play.cave?.plan?.flag==='patchwake'&&!!vista.stage.below.water));
  await shot('deck');
+ const rail=await p.evaluate(()=>{
+  const plan=Play.cave.plan,start=plan.exit,outline=plan.outline;
+  routeTo(start.x-7.5,start.z);
+  const before=Play.me();
+  const after=walkTo(start.x-85,start.z);
+  return {moved:before.x-after.x,gap:after.x-(outline.center-outline.width(after.z)),inside:outline.contains(after.x,after.z,plan.radius)};
+ });
+ assert(rail.moved>8&&rail.gap>=1.05&&rail.gap<2.6&&rail.inside,JSON.stringify(rail));
+
  const npc=await p.evaluate(()=>Play.cave.plan.people[0]);
  async function talk(){
   await p.evaluate(o=>routeTo(o.x-2.7,o.z),npc);
