@@ -35,19 +35,82 @@ let dx=0,dy=0,pointer=null,dir=-Math.PI/2,gait=0,walking=false,last=0,dirty=true
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),pad=$('pad');
 const touchGame=typeof navigator!=='undefined'&&navigator.maxTouchPoints>0;
 let sideways=false,jumpTime=0,peekX=0,peekY=0;
-const airtime=.72;let airFor=airtime;
+const airtime=.72;let airFor=airtime,airLift=3.4,bufferedMotion=null;
+Play.airMotion=()=>jumpTime>0?{remaining:jumpTime,phase:1-jumpTime/airFor}:null;
+Play.motionMark=kind=>{Play.motion={kind,at:Play.time}};
+const motionSpace=()=>!atlas&&!book.open&&!Play.busy()&&!Play.vault&&!Play.ride&&
+ !Play.crownback?.form&&!Play.knockFlight&&!Play.knockPerch&&!Play.cloudkeel?.flight&&
+ !Play.ship?.trip&&(!Play.ship?.aboard||!!Play.cave?.plan?.boarding)&&
+ !!(Play.cave?.plan?.boarding||islandAt(player.x,player.y));
+Play.rollCanTap=()=>motionSpace()&&
+ Play.rollReady?.(jumpTime>0,!!Play.cutlassActive?.(),jumpTime);
+Play.clearMotionRequest=()=>{bufferedMotion=null};
+function beginJump(spring=false){
+ const scale=Play.on?Play.jumpScale():1;
+ airFor=spring?.56:airtime*Math.sqrt(scale)*(scale>1?1.35:1);
+ airLift=(spring?2.05:3.4)*scale;
+ if(Play.on||Play.roam)Play.sound('jump');
+ Play.motionMark(spring?'spring':walking?'run-jump':'jump');
+ jumpTime=airFor;dirty=true;$('tip').hidden=true;
+ return true
+}
+function swingMayEnd(){return !Play.cutlassActive?.()||Play.cutlassPastContact?.()}
+function takeMotion(kind,aim){
+ if(!motionSpace()||!swingMayEnd())return false;
+ if(kind==='cut'){
+  if(!Play.dodge||Play.dodge.t<.34||Play.cutlassBalance<Play.weaponProfile().cost[0])return false;
+  Play.rollCancel();Play.wait=0;
+  return !!Play.cutlassStrike?.(true)
+ }
+ if(kind==='roll'){
+  const tumble=jumpTime>0;
+  const afterBlade=!!Play.cutlassPastContact?.();
+  if(tumble&&(jumpTime>Math.min(.14,airFor/3)))return false;
+  if(!Play.rollReady?.(tumble,afterBlade)||!Play.cutlassSpend?.(Play.rollCost()))return false;
+  return Play.rollStart(tumble?jumpTime:0,afterBlade,aim)
+ }
+ if(jumpTime||Play.cutlassGuard?.()||Play.worn('anchor')||Play.rule?.heavy)return false;
+ if(Play.dodge){
+  if(Play.dodge.t<.30||Play.dodge.blocked||!Play.cutlassSpend?.(8))return false;
+  const source=Play.dodge;
+  Play.rollCancel();
+  Play.springPath?.(source);
+  return beginJump(true)
+ }
+ if(Play.on&&!Play.canJump())return false;
+ if(Play.cutlassActive?.())Play.cutlassCancel();
+ return beginJump()
+}
+Play.requestMotion=kind=>{
+ if(!motionSpace())return false;
+ // One pending action. A later press supersedes an earlier one.
+ bufferedMotion=null;
+ const aim=kind==='roll'?Play.rollInput(jumpTime>0):null;
+ if(takeMotion(kind,aim))return true;
+ // A roll asked for anywhere in a jump waits for the ground: nobody hits a window of half a second on a phone.
+ bufferedMotion={kind,aim,expires:Play.time+(kind==='roll'&&jumpTime>0?jumpTime:.15),land:Play.land(),cave:Play.cave};
+ return true
+};
+function advanceMotion(){
+ if(!bufferedMotion)return;
+ if(!motionSpace()||Play.time>bufferedMotion.expires||Play.land()!==bufferedMotion.land||Play.cave!==bufferedMotion.cave){bufferedMotion=null;return}
+ if(takeMotion(bufferedMotion.kind,bufferedMotion.aim))bufferedMotion=null
+}
 function jump(){
  if(Play.knockLeaveRoof?.())return;
- if(!atlas&&!book.open&&!jumpTime&&(Play.cave?.plan?.boarding||islandAt(player.x,player.y))&&(!Play.on||Play.canJump())){
-  airFor=airtime*(Play.on?Math.sqrt(Play.jumpScale())*(Play.jumpScale()>1?1.35:1):1);if(Play.on||Play.roam)Play.sound('jump');jumpTime=airFor;dirty=true;$('tip').hidden=true
+ if(Play.on||Play.roam){
+  if(Play.requestMotion('jump'))return;
+  if(!atlas&&!book.open&&!jumpTime&&islandAt(player.x,player.y)&&(!Play.on||Play.canJump()))beginJump();
+  return
  }
+ if(!atlas&&!book.open&&!jumpTime&&islandAt(player.x,player.y))beginJump()
 }
 function jumpHeight(){
  if(Play.cloudkeel?.flight)return Play.cloudkeel.flight.h;
  if(Play.knockFlight)return Play.knockFlight.h||0;
  if(Play.knockPerch)return Play.knockPerch.y-Play.ground(player.x,player.y);
  const t=jumpTime/airFor;
- return (Play.ride?Play.ride.h:0)+4*3.4*(Play.on?Play.jumpScale():1)*t*(1-t)
+ return (Play.ride?Play.ride.h:0)+4*airLift*t*(1-t)
 }
 function resize(){
  sideways=touchGame&&innerHeight>innerWidth;
@@ -64,7 +127,7 @@ function gamePoint(e){
 let flatBearing=1,baseX=0,baseY=0,stickRadius=0,heading=0,priorInput=null,hold=0;
 const angleDelta=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function releaseStick(){pointer=null;Play.stride=Play.effort=0;dx=dy=0;pad.hidden=!touchGame;priorInput=null;$('knob').style.transform=''}
-function stop(){Play.knockCancelFlight?.();Play.cutlassCancel?.();Play.rollCancel?.();Play.finishVault?.();flatBearing=1;jumpTime=peekX=peekY=0;held.clear();releaseStick();drag=pinch=null;walking=false;chartDrag=null;save();dirty=true}
+function stop(){Play.knockCancelFlight?.();Play.cutlassCancel?.();Play.rollCancel?.();Play.finishVault?.();bufferedMotion=Play.motion=null;Play.springCancel?.();flatBearing=1;jumpTime=peekX=peekY=0;held.clear();releaseStick();drag=pinch=null;walking=false;chartDrag=null;save();dirty=true}
 addEventListener('blur',stop);addEventListener('pagehide',stop);document.addEventListener('visibilitychange',stop);
 function steer(e){
  const x=e.clientX-baseX,y=e.clientY-baseY,r=stickRadius,l=Math.hypot(x,y);
@@ -197,7 +260,12 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));
 const down=(a,b)=>Number(held.has(a)||held.has(b));
-Play.rollInput=()=>{let x=dx+down('d','arrowright')-down('a','arrowleft'),z=dy+down('s','arrowdown')-down('w','arrowup');if(Math.hypot(x,z)<.1)return[-Math.cos(dir),-Math.sin(dir)];const i=Math.atan2(z,x),h=priorInput===null||Math.abs(angleDelta(i-priorInput))>(pointer!==null?.24:0)?yaw:heading;const u=x*Math.cos(h)-z*Math.sin(h),v=x*Math.sin(h)+z*Math.cos(h);return Play.steer([u,v])};
+Play.rollInput=(forward=false)=>{
+ const x=dx+down('d','arrowright')-down('a','arrowleft'),z=dy+down('s','arrowdown')-down('w','arrowup');
+ if(Math.hypot(x,z)<.1){const sign=forward?1:-1;return[sign*Math.cos(dir),sign*Math.sin(dir)]}
+ const i=Math.atan2(z,x),h=priorInput===null||Math.abs(angleDelta(i-priorInput))>(pointer!==null?.24:0)?yaw:heading;
+ return Play.steer([x*Math.cos(h)-z*Math.sin(h),x*Math.sin(h)+z*Math.cos(h)])
+};
 let yaw=0,pitch=.185,eyes=false,vista=null,drag=null;
 const canvas=$('vista');
 setTimeout(()=>{$('tip').hidden=true},6500);
@@ -409,7 +477,7 @@ function step(dt,time){
  Play.wallStop=false;
  if(atlas)return;
  if(Play.knockAdvance?.(dt)||Play.cloudAdvance?.(dt))return;
- if((Play.on||Play.roam)&&Play.busy()){Play.rollCancel?.();walking=false;return}
+ if((Play.on||Play.roam)&&Play.busy()){bufferedMotion=Play.motion=null;Play.rollCancel?.();Play.springCancel?.();walking=false;return}
  if(!vista&&!drag&&(peekX||peekY)){
   peekX*=Math.exp(-dt*8);peekY*=Math.exp(-dt*8);
   if(Math.hypot(peekX,peekY)<.4)peekX=peekY=0;
@@ -417,19 +485,23 @@ function step(dt,time){
  }
  const ship=vista&&!visit&&!Play.cave?Play.ship:null;
  if(ship){
-  if(ship.trip){if(!Play.on){Play.near=null;$('act').hidden=true}ship.cross(dt);return}
+  if(ship.trip&&!ship.trip.walked){if(!Play.on){Play.near=null;$('act').hidden=true}ship.cross(dt);return}
   ship.sync();
   if(!Play.on){Play.near=null;ship.prompt();const act=$('act');act.hidden=!Play.near;if(Play.near)act.textContent=Play.near.label}
  }
+ advanceMotion();
  if(jumpTime){
-  jumpTime=(Play.cave?.plan?.boarding||islandAt(player.x,player.y))?Math.max(0,jumpTime-dt):0;dirty=true
+  jumpTime=(Play.cave?.plan?.boarding||islandAt(player.x,player.y))?Math.max(0,jumpTime-dt):0;dirty=true;
+  if(!jumpTime&&!Play.dodge&&!Play.cutlassActive?.())Play.motionMark('land')
  }
  if((Play.on||Play.roam)&&Play.rollAdvance?.(dt))return;
+ if(Play.springAdvance?.(dt))return;
  if(Play.on&&(Play.vault||Play.ride)){walking=false;dirty=true;return}
  let x=dx+down('d','arrowright')-down('a','arrowleft'),y=dy+down('s','arrowdown')-down('w','arrowup');
  const length=Math.hypot(x,y),turn=Number(held.has('e'))-Number(held.has('q'));
  hold=Math.max(0,hold-dt);
  if(vista&&turn){yaw+=dt*1.85*turn;hold=.45}
+ if(!length&&ship?.trip){priorInput=null;ship.plankWalk(dt,0,0);return}
  if(!length&&ship?.aboard){priorInput=null;if(!ship.deckWalk?.(dt,0,0,time))ship.sail(dt,0,0,time);return}
  if(!length){Play.stride=Play.effort=0;flatBearing=1;priorInput=null;if(walking){walking=false;save();dirty=true}return}
  if(vista){
@@ -451,8 +523,11 @@ function step(dt,time){
  }
  if(!vista){x*=flatBearing;y*=flatBearing}
  if(!touched){touched=true;$('tip').hidden=true}
- if(Play.on)[x,y]=Play.steer([x,y]);
+ // On the plank the way you came aboard keeps its sense, also where the water turns left and right round.
+ if(ship?.trip){if(ship.trip.flip){x=-x;y=-y}}else if(Play.on)[x,y]=Play.steer([x,y]);
+ if(ship?.trip){ship.plankWalk(dt,x,y);return}
  if(ship?.aboard){if(!ship.deckWalk?.(dt,x,y,time))ship.sail(dt,x,y,time);return}
+ if(ship?.stepOn?.(x,y))return;
  walking=true;dir=Math.atan2(y,x);dirty=true;
  const foot=ship?Play.land():islandAt(player.x,player.y),pace=Play.on?Play.pace(foot,Math.min(1,Math.hypot(x,y)),dt):1;
  const ox=player.x,oy=player.y;
@@ -535,7 +610,7 @@ function scene(){
 }
 $('operate').onclick=()=>{if(vista?.action)vista.operate()};
 function hud(x,y,land){
- sailControl.hidden=!!land||!Play.ship.aboard||!!Play.ship.trip;
+ sailControl.hidden=!!land||!Play.ship.aboard||!!Play.ship.trip||!!Play.ship.moor;
  if(!sailControl.hidden)paintSail();
  $('jump').hidden=!touchGame||!land||!!Play.cave?.ownShip;
  if(!land)jumpTime=0;
@@ -543,7 +618,7 @@ function hud(x,y,land){
  const sight=land?.sites.find(s=>Math.hypot(x-land.x-s.x,y-land.y-s.z)<(s.kind==='capital'?290:s.kind==='port'?225:158));
  const belt=!land&&beltAt(y);
  $('location').classList.toggle('still',!!belt);
- const name=Play.cave?.plan?.boarding?Play.cave.name:Play.cave?.ownShip?Play.cave.name:Play.ship?.deck?'Your ship':land?land.name:belt?belt.name:'Open water',region=Play.cave?.plan?.boarding?'Enemy ship · On deck':Play.cave?.ownShip?'Your ship · Below deck':Play.ship?.deck?.climb?'Climbing the mast':Play.ship?.deck?.level==='lookout'?'At the masthead':Play.ship?.deck?'On deck':belt?'Still waters · Sailing':(!atlas&&vista?.visitor)||(sight?sight.name:regionAt(x,y))+' · '+(land?'On foot':'Sailing');
+ const name=Play.cave?.plan?.visitor?Play.cave.name:Play.cave?.plan?.boarding?Play.cave.name:Play.cave?.ownShip?Play.cave.name:Play.ship?.deck||Play.ship?.trip?.walked?'Your ship':land?land.name:belt?belt.name:'Open water',region=Play.cave?.plan?.visitorHold?'Visiting ship · Below deck':Play.cave?.plan?.visitor?'Visiting ship · On deck':Play.cave?.plan?.boarding?'Enemy ship · On deck':Play.cave?.ownShip?'Your ship · Below deck':Play.ship?.trip?.walked?'On the plank':Play.ship?.deck?.climb?'Climbing the mast':Play.ship?.deck?.level==='lookout'?'At the masthead':Play.ship?.deck?'On deck':belt?'Still waters · Sailing':(!atlas&&vista?.visitor)||(sight?sight.name:regionAt(x,y))+' · '+(land?'On foot':'Sailing');
  if(vista&&!atlas){
   const button=$('operate');
   if(button.hidden===!!vista.action)button.hidden=!vista.action;

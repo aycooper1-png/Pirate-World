@@ -1,0 +1,67 @@
+'use strict';
+// Neutral ships: optional moving encounters, physical alongside approach, walkable deck and return.
+// Existing quest boarding and own-deck logic remain unchanged.
+{
+const P=Play,L=globalThis.pirateFleetLayout,S=P.ship;if(L&&S){
+ const F=P.fleet={target:null,active:null};let triedRestore=false,serial=0,hook=0,bump=0,prompted=false;
+ const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),valid=(id)=>L.vesselProfile(id),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+ const safeSea=()=>!P.land()&&!P.sea.danger()&&!P.tale.current?.step?.sea&&!P.ship.trip&&!P.ship.deck&&!P.knockFlight&&!P.knockPerch;
+ const atWheel=()=>P.ship.aboard&&safeSea()&&!P.helm?.anchor;
+ function clear(){F.target=null;hook=0;prompted=false}
+ F.launch=(kind,x,z,angle=Math.PI/2-S.course)=>{
+  const profile=valid(kind);if(!P.on||!profile||F.target||F.active||!atWheel()||!Number.isFinite(x)||!Number.isFinite(z)||islandAt(x,z))return false;
+  F.target={id:'visit-'+(++serial),kind,x,z,angle:wrap(angle),speed:profile.drift,life:155,ready:false};hook=0;prompted=false;
+  P.ui.note(kind==='hearthbell'?'A broad merchant sail. Draw alongside to trade on deck.':'A Blue Cant patrol. Match its speed and hail her if you want to go aboard.',4000);return true
+ };
+ function snapshot(){const a=F.active,c=P.cave;if(!a||!c?.plan?.visitor)return;P.save.pos={x:a.from.x,y:a.from.y};P.save.fleetVisit={kind:a.kind,id:a.id,from:{...a.from},course:a.course,x:c.x,z:c.z,spoken:!!a.spoken,level:c.plan.visitorHold?'hold':'deck'}}
+ function open(a,restored=false){const p=valid(a.kind),plan=a.level==='hold'?L.visitorHold(a.kind):L.visitPlan(a.kind);if(!p||!plan)return false;
+  const b={id:0,name:p.name,sites:[],x:a.from.x,y:a.from.y,w:1,h:1};
+  // Reset only neutral local navigation; the player's real vessel and voyage stay at the saved water position.
+  player.x=a.from.x;player.y=a.from.y;S.x=player.x;S.y=player.y;S.aboard=true;S.deck=null;S.course=a.course;S.speed=S.heel=0;P.helm?.release();P.save.ownDeck=null;
+  P.sea.clear();P.enterCave(b,{name:p.name+(plan.visitorHold?' · below deck':' · on deck'),theme:'hold',plan});yaw=Math.PI;dir=Math.PI/2;pitch=.44;
+  F.active=a;a.level=plan.visitorHold?'hold':'deck';if(restored&&!L.deckBlocked(plan,a.x,a.z)){P.cave.x=a.x;P.cave.z=a.z}
+  P.goal={text:a.kind==='hearthbell'?'Find the trader; return by the gangway':'Hail the officer; return by the ladder'};
+  snapshot();P.keep();return true
+ }
+ F.enter=()=>{const t=F.target;if(!t||!t.ready||!atWheel()||F.active||P.busy())return false;
+  const q=L.alongside({x:player.x,z:player.y,course:S.course,speed:S.speed},{...t});if(!q.ready||hook<.70)return false;
+  const a={id:t.id,kind:t.kind,from:{x:player.x,y:player.y},course:S.course,spoken:false};clear();P.ui.meter(null);S.speed=0;P.helm?.release();P.save.pos={...a.from};P.keep();P.sound('tap');P.fade(()=>open(a),['The two ships run side by side. The crew throw across the boarding line.']);return true
+ };
+ F.leave=()=>{const a=F.active,c=P.cave;if(!a||!c?.plan?.visitor||c.plan.visitorHold||distance(P.me(),c.plan.exit)>3.0||P.busy())return false;
+  P.fade(()=>{P.leaveCave();F.active=null;P.save.fleetVisit=null;player.x=a.from.x;player.y=a.from.y;S.x=player.x;S.y=player.y;S.aboard=true;S.deck=null;S.course=a.course;S.speed=0;P.helm?.release();P.goal=null;P.keep();P.ui.stats();P.ui.note('Back aboard your own ship.',1700)});return true
+ };
+ F.goBelow=()=>{const a=F.active,c=P.cave;if(!a||!c?.plan?.visitor||c.plan.visitorHold||distance(P.me(),c.plan.hatch)>3.5||P.busy())return false;P.fade(()=>{P.leaveCave();a.level='hold';open(a)});return true};
+ F.goDeck=()=>{const a=F.active,c=P.cave;if(!a||!c?.plan?.visitorHold||distance(P.me(),c.plan.exit)>3||P.busy())return false;P.fade(()=>{P.leaveCave();a.level='deck';open(a);const q=P.cave.plan.hatchStand;P.cave.x=q.x;P.cave.z=q.z;snapshot();P.keep()});return true};
+ function speak(o){const a=F.active;if(!a||!P.cave?.plan?.visitor)return;
+  if(o.id==='merchant'){
+   const full=P.save.hull>=P.hullMax();P.ui.say(o,[a.spoken?'The tide is still in our favor. Need anything?':'“Welcome on my deck. I sell honest rope and keep good caulking.”'],null,[{say:'Mend my hull · 8 coins',off:full||P.save.coins<8,then:()=>{if(P.save.coins<8||P.save.hull>=P.hullMax())return;P.coins(-8);P.save.hull=P.hullMax();a.spoken=true;snapshot();P.keep();P.ui.stats();P.ui.note('The hull is sound again.',2300)}},{say:'Any news?',then:()=>{const r=P.sea.rumour();a.spoken=true;snapshot();P.keep();P.ui.say(o,[r?'“I heard about '+r[0].name+', '+P.sea.bearing(r[0])+'. '+r[1]+'”':'“Keep a weather eye on the pale water. The coast has changed.”'])}},{say:'Fair winds'}]);
+  }else if(o.id==='inspector'){
+   const marine=P.save.side==='marine',wanted=!!P.save.bounty&&P.save.side==='pirate';P.ui.say(o,[marine?'“Good to see a uniform on the water. Our watch is quiet.”':wanted?'“I recognize that face. No fighting on this deck during a parley. You can depart safely.”':'“Your own flag is your business. Show your papers, and we will keep our wake out of yours.”'],null,[{say:'Show papers',then:()=>{a.spoken=true;snapshot();P.keep();P.ui.say(o,[marine?'“The seal is in order. Report what you have seen at Breakwater.”':'“These will do. We have no reason to detain a guest under the parley.”'])}},{say:'Ask about the base',then:()=>{a.spoken=true;snapshot();P.keep();P.ui.say(o,['“Breakwater Station is at Lark Quay. Commander Fenwick holds the harbor.”'])}},{say:'Return to my ship'}]);
+  }else P.ui.say(o,[o.id==='bosun'?'“The commander keeps this deck tidy. Never mind the powder barrels.”':'“Keep to the cargo aisle. The scales are moody, and I tied them down twice.”']);
+ }
+ P.parts.push({tick(dt){
+  if(!P.on)return;
+  if(!triedRestore){triedRestore=true;const a=P.save.fleetVisit;if(a&&valid(a.kind)&&a.from&&[a.from.x,a.from.y,a.course].every(Number.isFinite)&&!islandAt(a.from.x,a.from.y)&&Math.hypot(player.x-a.from.x,player.y-a.from.y)<4&&!P.falling&&!P.cave){open({...a},true);return}else if(a)P.save.fleetVisit=null}
+  if(F.active){if(!P.cave?.plan?.visitor){F.active=null;P.save.fleetVisit=null;return}const a=F.active,c=P.cave,p=L.vesselProfile(a.kind),m=P.me();snapshot();P.goal={text:a.kind==='hearthbell'?'Trade or visit the hold':'Visit the officer or armoury'};
+   if(c.plan.visitorHold){const room=c.plan.rooms[Math.min(2,m.z<3*c.plan.cell?0:m.z<6*c.plan.cell?1:2)];c.name=p.name+' · '+room.name;P.goal={text:'Explore below · return by the ladder'};if(distance(m,c.plan.exit)<3)P.near={d:-3,label:'Climb back to deck',fn:F.goDeck};return}
+   if(distance(m,c.plan.exit)<3.0)P.near={d:-3,label:'Return to your ship',fn:F.leave};
+   else if(distance(m,c.plan.hatch)<3.5)P.near={d:-3,label:'Go below deck',fn:F.goBelow};
+   else for(const o of c.plan.people)if(distance(m,o)<4.2){P.near={d:-2,label:'Talk to '+o.name,fn:()=>speak(o)};break}
+   return;
+  }
+  if(P.cave||P.land()||P.tale.current?.step?.sea){clear();return}
+  const t=F.target;if(!t)return;t.life-=dt;const m=P.me();if(t.life<0||distance(m,t)>1100){clear();return}
+  // Neutral vessel runs a meaningful, consistent course and avoids shallows; speed is the profile's real relative target.
+  let ux=Math.sin(t.angle),uz=Math.cos(t.angle);if(islandAt(t.x+ux*75,t.z+uz*75)){t.angle+=dt*.9;ux=Math.sin(t.angle);uz=Math.cos(t.angle)}
+  const x=t.x+ux*t.speed*dt,z=t.z+uz*t.speed*dt;if(!islandAt(x,z)){t.x=x;t.z=z}
+  const q=L.alongside({x:m.x,z:m.z,course:S.course,speed:S.speed},t);bump=Math.max(0,bump-dt);
+  if(q.overlap&&S.aboard){const side=q.signed<0?-1:1,k=side*(17-q.wide);P.shove(q.uz*k,-q.ux*k);S.speed*=.85;if(!bump){P.sound('crack');P.shake=.32;P.ui.note('Give the hull room. Draw alongside, not through her.',1400);bump=1.2}}
+  const ok=atWheel()&&q.ready;hook=Math.max(0,Math.min(.9,hook+dt*(ok?1:-1.6)));t.ready=ok&&hook>=.7;
+  if(t.ready){P.near={d:-3,label:t.kind==='hearthbell'?'Board the trader':'Hail the Marine cutter',fn:F.enter};if(!prompted){P.ui.note('Side by side. Tap to take the boarding line.',1500);prompted=true}}
+  else if(distance(m,t)<90&&atWheel()&&!prompted){P.ui.note(q.angle>.62?'Turn with her.':Math.abs(q.fore)>32?'Draw level with her.':q.wide<18?'A little room between hulls.':S.speed>t.speed+38?'Slow down and match her speed.':'Match speed beside her.',900);prompted=true}
+ },draw(list,t){
+  if(F.active&&P.cave?.plan?.visitor){const m=P.me();for(const o of P.cave.plan.people)list.push({id:'fleet-'+o.id,kind:'person',x:o.x,z:o.z,look:{seed:o.seed,coat:o.marine?'#e8e8df':'#ae8e63',hair:o.marine?'#343d4a':'#4c372e',marine:!!o.marine,marineRank:o.marine?2:0,home:{id:3,culture:'colonial',tradition:'',biome:''}},rot:Math.atan2(m.x-o.x,m.z-o.z),size:1,talk:P.speaker===o.name});return}
+  if(F.target&&!P.cave){const v=F.target;if(P.far(v.x,v.z)<900)list.push({id:v.id,kind:'ship',tint:v.kind,x:v.x,z:v.z,y:0,rot:v.angle,size:1.8,move:1})}
+ }});
+ // Save without needing core/lifecycle code changes. The actual local coordinates are mirrored every tick.
+}}

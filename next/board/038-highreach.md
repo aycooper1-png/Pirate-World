@@ -1,6 +1,6 @@
-# 038 — Highreach: giant form design and visual study (GO requested)
+# 038 — Highreach: giant form and Giantfoot salvage
 
-Original Stray from the owner-approved catalogue. A body expands into a heavy giant, not a free attack, not a costume change. The captain retains their chosen face/hat/coats; bronze joint seams are the tell. This isolated prototype is **not in the playable trial**.
+Original Stray from the owner-approved catalogue. The captain expands into a heavy giant and keeps their chosen face, hat and coat. Bronze joint seams are the tell. The isolated study below received GO. The playable build is on #78 for independent review.
 
 [Visual study](../highreach-sketch.html) (use ?look=real for natural colors) · [contact sheet](shots/038-highreach-study.jpg).
 
@@ -11,3 +11,12 @@ Original Stray from the owner-approved catalogue. A body expands into a heavy gi
 - Follow common Stray one-slot/life, mastery, real-defeat loss, named recovery rules. No form persisted while aboard or on invalid terrain. Deny the claim if a different Stray is owned.
 
 Visual contract: both game captain looks, threefold full-body height (2.97× Painted, 3.00× Real measured), bronze seams, exaggerated shoulder, actual touch form controls and stride, ordinary captain reference and masonry arch. Under the arch, the giant request is rejected and the visible human remains. 11 pure clearance/Balance checks, both browser orientations pass, no page errors. Preview stage is a study, not live terrain or combat; actual collision, camera, discovery, fighting, safe release and mastery require the next implementation and independent review. Build using esbuild, then serve next; run highreach-sketch.cjs with CHROME. Only new isolated files, no index/runtime changes.
+
+## Rough playable on trial base `08628d4`
+
+- On Giantfoot, speak to Ilen and work the brake and winding lever. Taking the dropped bronze ring is an explicit interaction. The salvage worksite has its own flags. The block can be cleared with the grown captain or the repaired human winch.
+- Tap **Shoulder Brace** to force a short opening. Hold to grow or shrink. Strike in giant form for a slow, wide attack; a wall stops the attack. The form costs 22 Balance to enter and 7 per second to maintain. Low clearance refuses growth before the entry cost. A full-width sweep checks normal movement and pushes. Boarding, caves, defeat and save reload return the captain to normal height.
+- Tide-high **Heel Anchor** resists knockback from a timed light hit. Incoming damage still applies. Giant strides shake the camera, throw dust and make nearby people look up. The larger chase camera frames the original captain rig.
+- Painted landscape and Real portrait exercised the hoist, touch growth and shrink, ordinary keyboard stride, a touch strike that damaged a real opponent, cramped-ground refusal, save reload, then actual defeat and reclamation. The measured giant hip-height ratio was 3.00× in both. The browser stages arrival and short approaches, with physical iPhone, long sailing and broad low-roof coverage still open. Wide-clearance, timing, Balance and Heel Anchor also have deterministic engine checks.
+- [Painted gameplay](shots/038-highreach-play-painted.jpg) · [Real gameplay](shots/038-highreach-play-real.jpg). These are from the gameplay check before the Highreach button icon polish.
+- Run `npm run build`, `node highreach-engine-test.cjs`, and serve `next/` for `CHROME=/path/to/chromium node highreach-browser.cjs`. No change to the root game.

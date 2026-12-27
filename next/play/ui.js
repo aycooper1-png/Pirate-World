@@ -54,7 +54,7 @@ U.start=()=>{
  }
  roll.onpointerup=e=>releaseGuard(e,false);
  roll.onpointercancel=roll.onlostpointercapture=e=>releaseGuard(e,true);
- roll.onclick=e=>{if(keyboardClick(e)&&e.target.closest('#roll'))P.rollStart()};
+ roll.onclick=e=>{if(keyboardClick(e)&&e.target.closest('#roll'))P.requestMotion?P.requestMotion('roll'):P.rollStart()};
  const act=el('button','act');act.hidden=true;act.onpointerdown=e=>{e.preventDefault();P.act()};act.onclick=e=>{if(keyboardClick(e))P.act()};
  if(P.on){const b=el('button','logb','Log',document.querySelector('nav'));document.querySelector('nav').prepend(b);b.onclick=()=>U.log('now')}
  el('div','tone');el('div','dusk');el('div','wash');el('div','note');
@@ -121,7 +121,7 @@ let hudAt=0;
 U.tick=()=>{
  U.drain(P.land()?(P.rule?.drain??(P.rule?.dread?.45:P.cave?.dread?.5:0)):P.sea.slack*.95+P.sea.storm*.05);
  const ship=P.ship,step=P.tale.current?.step;
- let g=P.cave?.plan?.boarding?P.goal:P.cave?.ownShip?{text:"Explore the hold · exit in the captain’s cabin"}:P.ship?.deck?.climb?{text:"Climbing the mast"}:P.ship?.deck?.level==='lookout'?{text:"Walk the lookout · the ladder is aft"}:P.ship?.deck?{text:"Walk the deck · wheel aft, hatch below, lookout above"}:P.goal;
+ let g=P.cave?.plan?.boarding?P.goal:P.cave?.ownShip?{text:"Explore the hold · exit in the captain’s cabin"}:P.ship?.deck?.climb?{text:"Climbing the mast"}:P.ship?.deck?.level==='lookout'?{text:"Walk the lookout · the ladder is aft"}:P.ship?.moor?{text:"The wheel to sail · the plank astern to go ashore"}:P.ship?.deck?{text:"Walk the deck · wheel aft, hatch below, lookout above"}:P.goal;
  // Change the next bearing, never the tale's actual objective.
  if(ship&&!ship.trip&&!P.cave&&g){
   const land=P.land(),target=g.x==null?null:P.footAt(g.x,g.z);
@@ -148,7 +148,9 @@ U.tick=()=>{
   const n=aim.querySelector('svg');n.style.opacity=g.x==null?.25:1;if(g.x!=null){const m=P.me();n.style.transform='rotate('+(Math.atan2(g.x-m.x,-(g.z-m.z))-yaw)+'rad)'}
  }
  const atSea=!P.land();
- const roll=$('roll');roll.hidden=!!(P.knockPerch||P.knockFlight)||P.busy()||atSea||P.ship?.trip||P.ship?.aboard&&!P.cave?.plan?.boarding||!!P.ride;roll.classList.toggle('resting',!P.rollReady());roll.setAttribute('aria-disabled',String(!P.rollReady()&&!P.cutlassGuard?.()));
+ const roll=$('roll'),ready=P.rollReady()||P.rollCanTap?.();
+ roll.hidden=!!(P.knockPerch||P.knockFlight)||P.busy()||atSea||P.ship?.trip||P.ship?.aboard&&!P.cave?.plan?.boarding||!!P.ride;
+ roll.classList.toggle('resting',!ready);roll.setAttribute('aria-disabled',String(!ready&&!P.cutlassGuard?.()));
  const anchor=atSea&&P.helm?.anchorable()&&(P.helm.anchor||!P.sea.canFire());
  const hit=$('hit'),charge=atSea?0:P.cutlassProgress?.()||0;
  const action=anchor?(P.helm.anchor?'Lift anchor':'Anchor'):atSea?'Fire':charge===1?'Release':'Strike';
@@ -159,7 +161,7 @@ U.tick=()=>{
  hit.title=atSea?action:'Tap to strike. Hold, then release for a heavy cut.';
  hit.querySelector('path').setAttribute('d',anchor?'M12 5v15M7 9h10M4 14c1 4 3 6 8 7 5-1 7-3 8-7M12 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4':atSea?'M3 14L15 7L18 12L7 18ZM19 6l2-2M20 9h3M17 4V1M6 20a2 2 0 1 0 .1 0':'M4 20L8 16M6 14L10 18M8 16L20 3Q21 8 11 17');
  if(U.was!==atSea){U.was=atSea;U.stats()}
- if(P.cave){$('place').textContent=P.cave.name||'Below';$('region').textContent=P.cave.plan?.boarding?'Enemy ship · On deck':P.cave.b.name+' · Below'}
+ if(P.cave){$('place').textContent=P.cave.name||'Below';$('region').textContent=P.cave.plan?.visitorHold?'Visiting ship · Below deck':P.cave.plan?.visitor?'Visiting ship · On deck':P.cave.plan?.boarding?'Enemy ship · On deck':P.cave.b.name+' · Below'}
 };
 U.open=(html,wide)=>{const d=$('log');d.innerHTML=html;P.panel=true;stop();if(!d.open)d.showModal();d.scrollTop=0;return d};
 U.close=()=>{const d=$('log');if(d?.open)d.close()};
