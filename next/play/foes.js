@@ -23,9 +23,9 @@ const kinds=P.foeKinds={
  monk:{hp:5,v:33,r:8,d:1,w:.45,s:1,ai:'rush',man:{coat:'#c9732c',hair:'#111',body:'slender'}},hunter:{hp:4,v:36,r:40,d:1,w:.8,s:1.8,ai:'shoot',shot:'#c9ff8a',man:{coat:'#3d6a45',hair:'#5a3a26'}}
 };
 // Wildlife variants have independent tuning without changing tale enemies.
-kinds.archcrab={...kinds.crab,hp:5,w:1.05,s:1.55,size:1.45};
-kinds.dusthound={...kinds.hound,hp:4,w:.85,v:37,size:1.4};
-kinds.cliffcrow={...kinds.crow,hp:3,w:.85,s:2,size:1.5};
+kinds.archcrab={...kinds.crab,hp:5,w:1.05,s:1.55,size:1.8};
+kinds.dusthound={...kinds.hound,hp:4,w:.85,v:37,size:2.22};
+kinds.cliffcrow={...kinds.crow,hp:3,w:.85,s:2,size:2.3};
 let n=0;
 const slamR=f=>Math.min(21,f.k.r*f.size*.85+2);
 // spawn('hound',x,z,{name,hp,size,boss,ways:['charge','slam'],tint,look})
