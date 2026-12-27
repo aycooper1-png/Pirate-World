@@ -37,8 +37,9 @@ function brackets(group){
  return o=>{const width=Math.max(.13,o.span*.109);draw(shade,o,width*1.65,0);draw(light,o,width,.014)};
 }
 function cracks(group){
- const dark=ribbon(group,40,material('#2c241d'),3);
- const cream=ribbon(group,40,material('#ffe3ac'),4);
+ const divisions=4,triangles=40*divisions;
+ const dark=ribbon(group,triangles,material('#2c241d'),3);
+ const cream=ribbon(group,triangles,material('#ffe3ac'),4);
  return (o,sample)=>{
   const h=(x,z)=>sample(o.x+x,o.z+z)-o.y;
   const open=min(1,.25+o.phase*2.9);
@@ -47,11 +48,25 @@ function cracks(group){
    let x=0,z=0;
    for(let j=0;j<4;j++){
     const a=i*PI*2/5+sin(i*4.1+j*7.7)*.17,r=(j+1)*o.radius*open*.18;
-    const u=cos(a)*r,v=sin(a)*r,width=.24-.047*j,dy=h(x,z)+.12,ey=h(u,v)+.12;
-    const dx=sin(a)*width,dz=-cos(a)*width,k=(i*4+j)*18;
-    quad(dark.data,k,[x-dx,dy,z-dz],[x+dx,dy,z+dz],[u+dx,ey,v+dz],[u-dx,ey,v-dz]);
-    quad(cream.data,k,[x+dx*.64,dy+.019,z+dz*.64],[x+dx,dy+.019,z+dz],
-       [u+dx,ey+.019,v+dz],[u+dx*.64,ey+.019,v+dz*.64]);
+    const u=cos(a)*r,v=sin(a)*r,width=.24-.047*j;
+    const dx=sin(a)*width,dz=-cos(a)*width;
+    for(let j2=0;j2<divisions;j2++){
+     const from=j2/divisions,to=(j2+1)/divisions,k=((i*4+j)*divisions+j2)*18;
+     const px=x+(u-x)*from,pz=z+(v-z)*from,qx=x+(u-x)*to,qz=z+(v-z)*to;
+     const hi=h(px,pz),hj=h(qx,qz);
+     if(Math.abs(hi-hj)>1.45){
+      // A fracture ends at the ledge instead of connecting the two banks.
+      dark.data.fill(0,k,k+18);cream.data.fill(0,k,k+18);continue
+     }
+     const p=[px-dx,h(px-dx,pz-dz)+.12,pz-dz],q=[px+dx,h(px+dx,pz+dz)+.12,pz+dz];
+     const r0=[qx+dx,h(qx+dx,qz+dz)+.12,qz+dz],s0=[qx-dx,h(qx-dx,qz-dz)+.12,qz-dz];
+     if(Math.abs(p[1]-q[1])>1.15||Math.abs(r0[1]-s0[1])>1.15){
+      dark.data.fill(0,k,k+18);cream.data.fill(0,k,k+18);continue
+     }
+     quad(dark.data,k,p,q,r0,s0);
+     quad(cream.data,k,[px+dx*.64,h(px+dx*.64,pz+dz*.64)+.139,pz+dz*.64],[q[0],q[1]+.019,q[2]],
+        [r0[0],r0[1]+.019,r0[2]],[qx+dx*.64,h(qx+dx*.64,qz+dz*.64)+.139,qz+dz*.64]);
+    }
     x=u;z=v;
    }
   }
