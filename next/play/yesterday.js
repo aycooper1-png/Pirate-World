@@ -26,13 +26,14 @@ function chart(b,origin){
 }
 P.steps.yesterday=(s,c)=>{
  const b=c.b,p=P.at(s.at||'ruins',b);
- let r=null,previous=null,route=null,oldHour=null;
+ let r=null,previous=null,route=null,oldHour=null,river=null;
  const wash=()=>P.ui.note(memories[r.index],2800);
  function stop(){
   if(!r)return;
   const {from}=r;
   if(P.ride===r)P.ride=null;
-  r=null;P.hour=oldHour;
+  r=null;river=null;P.hour=oldHour;
+  vista.flow?.(null);
   player.x=from.x;player.y=from.y;
   yaw=previous.yaw;pitch=previous.pitch;dir=previous.dir;
   P.ui.meter(null);
@@ -43,6 +44,14 @@ P.steps.yesterday=(s,c)=>{
   const from={x:p.x,y:p.z};
   route=chart(b,p);
   const a=Math.atan2(route.dx,route.dz);
+  vista.flow?.(null);
+  if(route.length){
+   const rows=Math.ceil(route.length/4);
+   river=Array.from({length:rows+1},(_,i)=>{
+    const u=i/rows,d=u*route.length,edge=clamp(Math.min(u,1-u)*8,.035,1);
+    return [i,from.x+route.dx*d,from.y+route.dz*d,a,(7+1.4*Math.sin(i*.53))*Math.sqrt(edge),edge]
+   });
+  }
   r={from,h:0,a,index:0,travel:0,fromPart:0,part:0,clock:0,open:false};
   P.clearFoes?.('step');P.shots=[];P.ride=r;
   P.hour=hours[0];jumpTime=0;yaw=Math.PI-a+.58;dir=Math.PI/2-a;
@@ -78,13 +87,14 @@ P.steps.yesterday=(s,c)=>{
    P.ui.meter(going?null:'Shadow',phase);
    if(r.open&&(!P.near||P.near.d>-2))P.near={label:'Ring the ferry bell',fn:catchShadow,d:-2};
   },
-  draw(list){
+  draw(list,t){
    const x=r?player.x:p.x,z=r?player.y:p.z,y=r?P.ground(x,z)+r.h-1.8:P.ground(x,z)-.1;
    const a=r?.a||0,dx=Math.sin(a),dz=Math.cos(a),tint='#b0dbb0';
    list.push({id:'yesterday-ferry',kind:'boat',x,z,y,rot:a,tint,size:1.6,lift:.01});
    const lx=x+dx*3.6+dz*1.55,lz=z+dz*3.6-dx*1.55;
    list.push({id:'yesterday-bell',kind:'bell',x:lx,z:lz,y:y+1.5,rot:a,tint:r?.open?'#f9eab3':'#ad9861',size:.56,lift:.01});
    if(!r)return;
+   if(river)vista.flow?.(river,t,'#5dbdc4',{opacity:.58,level:route.deck-1.36});
    const f=(r.clock/cycle)%1,sweep=(f-.5)*(6+r.index*6);
    const mx=x+dx*5+dz*5.5,mz=z+dz*5-dx*5.5,my=P.ground(mx,mz)+.22;
    list.push({id:'yesterday-catch',kind:'mark',x:mx,z:mz,y:my,tint:r.open?'#fbf2b7':'#91c7b0',size:2.5,fill:r.open?.9:.07});
@@ -95,12 +105,6 @@ P.steps.yesterday=(s,c)=>{
     list.push({id:'yesterday-witness',kind:'person',x:gx,z:gz,y:gy,rot:a+Math.PI,look:c.person('rafi').look});
     list.push({id:'yesterday-cup',kind:'jar',x:gx-dx*2-dz*1.4,z:gz-dz*2+dx*1.4,
      y:gy+.15+3*(1-drop*drop),rot:drop*2.4,tint:'#deca87',size:.41,lift:.01});
-   }
-   // The wake is drawn over land as the old river briefly shows through.
-   for(let i=0;i<4;i++){
-    const u=3+i*2+(P.time*1.3)%2,w=2.6+i*.81,wx=x-dx*u,wz=z-dz*u;
-    const ax=wx+dz*w,az=wz-dx*w,bx=wx-dz*w,bz=wz+dx*w;
-    list.push({id:'yesterday-wake'+i,kind:'line',x:ax,z:az,y:P.ground(ax,az)+.4,x2:bx,z2:bz,y2:P.ground(bx,bz)+.4,size:.21,tint:i%2?'#65a7a0':'#aae1ba'});
    }
   }
  }
