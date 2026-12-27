@@ -3,6 +3,7 @@ import {ATTACKS,combatPose,combatBlade,cutlassGuardPose,cutlassReaction} from '.
 import {AttackTimeline} from './combat-timeline.js';
 import {rollPose,prepareRollPose} from './roll-pose.js';
 import {createLightControls,createSpeedMeter} from './light-controls.js';
+import {shadowOffset} from './light-math.js';
 import {stage} from './play/stage.js';
 import {lightShore} from './starlight.js';
 import {alienMonument} from './alien-cities.js';
@@ -654,6 +655,7 @@ function wonder(B,b,x,y,z,r,detail){
 
 const leaves=solid.clone();
 leaves.onBeforeCompile=shader=>{
+ shader.uniforms.thinEnabled=lighting.transmission;
  shader.uniforms.breeze=wind;shader.uniforms.washMap=grain;
  shader.uniforms.clearing=parting;shader.uniforms.guard=watch;shader.uniforms.focus=focus;
  shader.vertexShader='varying vec3 foliage; uniform float breeze;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -675,7 +677,7 @@ leaves.onBeforeCompile=shader=>{
   vColor.xyz=mix(vColor.xyz,vec3(.9,.29,.47),instanceColor.b*.29*canopy);
   vColor.xyz*=vec3(1.)-instanceColor.r*vec3(.68,.82,.73);
  `);
- shader.fragmentShader='uniform sampler2D washMap; varying vec3 foliage; uniform float clearing; uniform vec3 guard,focus;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader='uniform float thinEnabled; uniform sampler2D washMap; varying vec3 foliage; uniform float clearing; uniform vec3 guard,focus;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec3 r=focus-cameraPosition,rel=foliage-cameraPosition;
  float d=dot(rel,r)/max(dot(r,r),.001);
@@ -688,6 +690,9 @@ leaves.onBeforeCompile=shader=>{
  float tilt=sin(stroke.x*1.6+stroke.y*.65+leaves.r*4.);
  float sunspot=smoothstep(.61,.69,daub+.04*tilt);
  float pool=smoothstep(.32,.47,daub);
+ // Painted foliage remains painted: only green or pale blossom daubs.
+ float leafColor=max(smoothstep(.0,.13,diffuseColor.g-diffuseColor.r),smoothstep(.035,.13,diffuseColor.b-diffuseColor.g));
+ pirateThin=.27*thinEnabled*leafColor*smoothstep(3.,12.,foliage.y-guard.y)*(1.-smoothstep(180.,440.,length(rel)));
  diffuseColor.rgb*=vec3(.73,.68,.87)+pool*vec3(.34,.39,.24)+sunspot*vec3(.34,.33,.15);
  diffuseColor.rgb+=vec3(.11,.088,.03)*sunspot;
   `).replace('#include <dithering_fragment>','gl_FragColor.a=.28;');
@@ -1888,7 +1893,12 @@ window.makeVista=function(canvas){
   light.target.position.set(x,y,z);
   light.position.copy(sun).lerp(moon,n);
   light.position.y=max(.33,light.position.y);
-  light.position.setLength(250).add(light.target.position);
+  light.position.setLength(250);
+  if(lighting.state.steady){
+   const [ox,oy,oz]=shadowOffset(x,y,z,light.position.x,light.position.y,light.position.z,188/light.shadow.mapSize.x);
+   light.target.position.set(x+ox,y+oy,z+oz);
+  }
+  light.position.add(light.target.position);
   for(let i=0;i<flock.length;i++){
    const g=flock[i],a=t*.11+i*.74;
    g.position.set(x+sin(a)*(90+12*i),38+y+sin(i*5)*12,z+cos(a)*131);
@@ -2102,3 +2112,4 @@ window.makeVista=function(canvas){
  render.realm=realm;render.routeNames=routeNames;
  return render
 }
+

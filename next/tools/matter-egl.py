@@ -31,4 +31,5 @@ for name in sorted(glob.glob(os.path.join(sys.argv[1],'matter-*.frag'))):
   n=i();get(sh,0x8b84,c.byref(n));err=c.create_string_buffer(n.value+1);log(sh,n.value,None,err);print(name,err.value.decode())
  else:print(name,'PASS')
  out.append(ok.value)
-assert all(out) and len(out)==16
+assert all(out) and len(out)==(int(sys.argv[2]) if len(sys.argv)>2 else 16)
+
