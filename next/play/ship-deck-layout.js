@@ -37,3 +37,28 @@ export function holdPlan(){
  const lamps=[at(1.5,2.2),at(2,5.8),at(2,9.25)];
  return {cell,map,rooms,fixtures,lamps,cutaway:true,radius:1.12,exit:{...at(2,1)}}
 }
+
+// A larger mail cutter: embark at the stern, fight through the open waist,
+// investigate the two cargo stations, then face the captain on the bow.
+// Coordinates belong to the deck, never the navigation map or world islands.
+export function boardingPlan(flag='company'){
+ const cell=5,map=['#########','##.....##','#.......#','#.......#','#.......#','#.......#','#.......#','#.......#','#.......#','#.......#','#.......#','#.......#','##.....##','###...###','####.####','#########'];
+ const at=(x,z)=>({x:x*cell,z:z*cell});
+ const fixtures=[
+  {...at(1.35,2.65),kind:'deckcannon',w:2,d:3.6,tint:'#b6c9d0',rot:-Math.PI/2},
+  {...at(6.65,2.65),kind:'deckcannon',w:2,d:3.6,tint:'#b6c9d0',rot:Math.PI/2},
+  {...at(1.35,6.2),kind:'deckbarrels',w:2.65,d:2.1,tint:'#9a653e'},
+  {...at(6.65,6.2),kind:'deckbarrels',w:2.65,d:2.1,tint:'#9a653e'},
+  {...at(4,6.7),kind:'deckmast',w:1.65,d:1.65,tint:'#e2e4db'},
+  {...at(1.35,9.1),kind:'deckcannon',w:2,d:3.6,tint:'#b6c9d0',rot:-Math.PI/2},
+  {...at(6.65,9.1),kind:'deckcannon',w:2,d:3.6,tint:'#b6c9d0',rot:Math.PI/2},
+  {...at(4,1.18),kind:'deckwheel',w:2.4,d:.8,tint:'#c49050'}
+ ];
+ const rooms=[
+  {...at(4,2),d:0,name:'Afterdeck'}, {...at(4,3),d:1,name:'Quarterdeck'},
+  {...at(4,4.9),d:2,name:'Main deck'}, {...at(2.1,8.0),d:3,name:'Port manifest table'},
+  {...at(5.9,8.0),d:4,name:'Starboard manifest table'}, {...at(4,11.3),d:5,name:'Foredeck'}
+ ];
+ const lamps=[at(1.1,4.2),at(6.9,7.7)];
+ return {cell,map,fixtures,rooms,lamps,cutaway:true,boarding:true,flag,radius:1.12,exit:rooms[0]};
+}

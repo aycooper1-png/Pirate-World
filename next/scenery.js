@@ -1725,9 +1725,9 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
    resting=scene.children.filter(o=>o.visible&&!o.isLight&&o!==theater.group&&o!==theater.points&&o!==b.g&&o!==hero.group&&o!==light.target);
    for(const o of resting)o.visible=false
   }
-  scene.background=b.color;scene.fog.color.copy(b.color);scene.fog.density=.0085;
+  scene.background=b.color;scene.fog.color.copy(b.color);scene.fog.density=.0085;if(b.water)b.water.material.uniforms.clock.value=t;
   light.intensity=.35;light.color.copy(moonlight);light.position.set(x+40,90,z+60);light.target.position.set(x,0,z);
-  ambient.intensity=c.ownShip?.85:c.dark?.28:.85;ambient.color.set(c.ownShip?0xffe5d1:b.lampc);
+  ambient.intensity=c.plan?.boarding?.95:c.ownShip?.85:c.dark?.28:.85;ambient.color.set(c.plan?.boarding?0xaacddd:c.ownShip?0xffe5d1:b.lampc);
   lantern.color.set(0xffd9a0);lantern.position.set(x,6.5,z);lantern.intensity=c.ownShip?45:c.dark?70:120;
   rollPrepare();hero.group.userData.tick(t,walking,gait,groundSpeed);
   if(Play.cutlassPose?.()||Play.swing&&!(walking&&Play.swing>.6))lastAngle=Play.attackAngle;else if(walking||Play.facing>Play.time)lastAngle=PI/2-dir;
@@ -1738,7 +1738,7 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   Play.pose(t,theater);
   if(Play.dodge){lastAngle=PI/2-Play.dodge.a;rollPose(hero.group,Play.dodge,x,0,z)}
   // From above and behind, over the tops of the walls: you see the room, not the stone.
-  const P=c.ownShip?max(.94,min(1.3,pitch+.61)):max(.74,min(1.3,pitch+.45)),dist=(c.ownShip?27:30)/zoom;
+  const P=c.plan?.boarding?max(.88,min(1.34,pitch+.53)):c.ownShip?max(.94,min(1.3,pitch+.61)):max(.74,min(1.3,pitch+.45)),dist=(c.plan?.boarding?35:c.ownShip?27:30)/zoom;
   if(eyes){cam.position.set(x,5.5+lift,z);cam.lookAt(x+sin(yaw),5.5+lift+Math.tan(.28-pitch),z-cos(yaw))}
   else{cam.position.set(x-sin(yaw)*dist*cos(P),3+sin(P)*dist,z+cos(yaw)*dist*cos(P));cam.lookAt(x+sin(yaw)*3,2.5,z-cos(yaw)*3)}
   watch.value.y=-10000;focus.value.set(x,3,z);dusk.value=0;night.value=.4;wind.value=t;illustrate()
