@@ -107,7 +107,7 @@ S.board=(s,c)=>{
   const l=s.says||[];if(said<l.length&&t>6+said*9){P.ui.note(l[said++],4000)}
   if(sailFast)sail(false);
   if(hold>=need){inside=1;P.ui.meter(null);P.sound('crack');P.shake=.7;P.sea.clear();const q={x:player.x,y:player.y};P.boarded={x:P.shore(c.b).x,y:P.shore(c.b).y};// closed in her hold, you wake at the quay, and she runs again
-   P.fade(()=>{P.enterCave(c.b,{theme:'hold',...s});c.push(s.steps,()=>P.fade(()=>{P.leaveCave();P.boarded=null;player.x=q.x;player.y=q.y;c.next()},s.out?[s.out]:null))},s.over?[s.over]:null)}
+   P.fade(()=>{P.enterCave(c.b,{theme:'hold',...s,plan:globalThis.pirateDeckLayout?.boardingPlan(s.ship)});yaw=Math.PI;pitch=.52;dir=Math.PI/2;c.push(s.steps,()=>P.fade(()=>{P.leaveCave();P.boarded=null;player.x=q.x;player.y=q.y;c.next()},s.out?[s.out]:null))},s.over?[s.over]:null)}
  },draw(l){if(inside)return;if(!on){l.push({id:'brd',kind:'beam',x:p.x,z:p.z,y:0,size:4,tint:'#ff8a6a'});return}
   l.push({id:'preyship',kind:'ship',tint:s.ship||'company',x:h.x,z:h.z,y:0,rot:ang,size:s.size||1.5});l.push({id:'preybeam',kind:'beam',x:h.x,z:h.z,y:0,size:2.6,tint:'#ffb070'});
   const m=P.me();if(hold>0)for(let i=0;i<3;i++){const a=ang,u=(i-1)*9;l.push({id:'hook'+i,kind:'line',x:m.x+Math.sin(a)*u,z:m.z+Math.cos(a)*u,y:8,x2:h.x+Math.sin(a)*u,z2:h.z+Math.cos(a)*u,y2:7,size:.5,tint:'#d8c08a'})}}}
