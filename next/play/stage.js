@@ -11,6 +11,7 @@ import {beasts,beastMaker} from './beasts.js';
 import {holdDetail} from './hold-detail.js';
 import {keelArt} from './keel-art.js';
 import {rimeBody} from './rime-art.js';
+import {cloudBird} from './cloudkeel-art.js';
 const {sin,cos,PI,abs,max,min,hypot}=Math,tau=PI*2;
 
 // ---- Props. One line each: shape colour x y z w h d [turn]; T is the tint, U the second.
@@ -79,6 +80,7 @@ const props={
  bones:'cylinder #efe6d0 0 .3 0 .15 2 .15 1;round #efe6d0 .9 .5 .4 .5 .45 .55;box #17131f 1 .55 .85 .15 .15 .1;cylinder #efe6d0 -.6 .2 .5 .12 1.4 .12;box #efe6d0 -.4 .2 -.5 1.3 .15 .15 .6',
  rope:'cylinder T 0 .15 0 1.1 .22 1.1;cylinder #cfae72 0 .4 0 .95 .22 .95;cylinder T 0 .62 0 .8 .2 .8',
  tomb:'box #77737f 0 .8 0 2.4 1.6 4.4;box #8f8b98 0 1.75 0 2.7 .3 4.7;box T 0 1.95 0 .4 .1 3;box T 0 1.95 .8 1.4 .1 .3',
+ cloudcase:'box #b7875e 0 .6 0 1.55 .72 1.04;box #64737a 0 1.02 0 1.6 .16 1.05;cone #dbccac -.12 1.43 .04 .3 .91 .16 .65',
  rimepin:'cylinder #203f63 0 .94 0 .21 1.7 .21;cone #b4effe 0 1.55 0 .48 .86 .48;box #cfebf1 0 .59 0 .75 .13 .22',
  rimecrate:'box #694a30 0 .53 0 2.6 .96 1.6;box #513d30 0 1.055 0 2.7 .13 1.69;box T 0 1.14 0 .2 .17 1.72;box T -.72 1.13 0 .14 .17 1.7;box #c1ad84 0 .72 .84 .72 .26 .1',
  rimeskid:'box #a2dbe4 0 .04 0 1.49 .055 2.1;box #3d7ca2 -.45 .08 -.12 .16 .035 1.63;box #e4fbff .27 .08 .24 .17 .035 1.27;box #5a9ab5 .11 .085 -.18 .13 .035 1.43 .45',
@@ -138,7 +140,11 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   return {group:wrap,person:g}
  }
  function make(o){
+<<<<<<< HEAD
   if(o.kind?.startsWith('keel-'))return keelArt(o.kind);
+=======
+  if(o.kind==='cloudbird'||o.kind==='cloudwings')return cloudBird(Batch,o.kind==='cloudwings');
+>>>>>>> origin/gpt/038-cloudkeel
   if(o.kind==='rimebody')return rimeBody();
   if(o.kind==='person')return buildPerson(o);
   if(o.kind==='looseblade'){const g=new T.Group();g.add(blade());return {group:g}};
@@ -314,7 +320,11 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    g.rotation.set(o.tilt||0,o.rot||0,a.ship?.05*sin(u):o.roll||0,'YXZ');
    g.scale.set(s*(1+.25*(o.hurt||0)),s*(1-.22*(o.hurt||0)+wind*.1),s*(1+.25*(o.hurt||0)));
    if(a.lane)g.scale.set(o.width,1,o.size);
+<<<<<<< HEAD
    if(a.keel)a.keel(o,y,below?()=>0:(at||height));
+=======
+   a.cloudBird?.(t,o);
+>>>>>>> origin/gpt/038-cloudkeel
    // Load weight on the feet, fold to spring, or flare before a dive.
    if(o.attack&&wind){
     const w=wind*wind;

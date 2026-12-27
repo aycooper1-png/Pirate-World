@@ -43,6 +43,7 @@ function jump(){
  }
 }
 function jumpHeight(){
+ if(Play.cloudkeel?.flight)return Play.cloudkeel.flight.h;
  if(Play.knockFlight)return Play.knockFlight.h||0;
  if(Play.knockPerch)return Play.knockPerch.y-Play.ground(player.x,player.y);
  const t=jumpTime/airFor;
@@ -407,7 +408,7 @@ function step(dt,time){
  groundSpeed=0;
  Play.wallStop=false;
  if(atlas)return;
- if(Play.knockAdvance?.(dt))return;
+ if(Play.knockAdvance?.(dt)||Play.cloudAdvance?.(dt))return;
  if((Play.on||Play.roam)&&Play.busy()){Play.rollCancel?.();walking=false;return}
  if(!vista&&!drag&&(peekX||peekY)){
   peekX*=Math.exp(-dt*8);peekY*=Math.exp(-dt*8);

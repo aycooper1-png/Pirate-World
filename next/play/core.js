@@ -32,7 +32,7 @@ P.keep=()=>{
  if(!P.on)return;
  if(P.cave?.ownShip&&!P.falling)P.save.pos={x:player.x,y:player.y};
  else if(P.boarded&&!P.falling)P.save.pos=P.boarded;
- else if(!P.cave&&!P.falling)P.save.pos=P.knockPerch?{x:P.knockPerch.safe.x,y:P.knockPerch.safe.z}:P.knockFlight?{x:(P.knockFlight.safe||P.knockFlight.from).x,y:(P.knockFlight.safe||P.knockFlight.from).z}:P.ride?.from??P.ship?.trip?.start??(P.vault?{x:P.vault.u,y:P.vault.v}:{x:player.x,y:player.y});
+ else if(!P.cave&&!P.falling)P.save.pos=P.cloudkeel?.flight?{x:P.cloudkeel.flight.last.x,y:P.cloudkeel.flight.last.z}:P.knockPerch?{x:P.knockPerch.safe.x,y:P.knockPerch.safe.z}:P.knockFlight?{x:(P.knockFlight.safe||P.knockFlight.from).x,y:(P.knockFlight.safe||P.knockFlight.from).z}:P.ride?.from??P.ship?.trip?.start??(P.vault?{x:P.vault.u,y:P.vault.v}:{x:player.x,y:player.y});
  if(P.ship?.aboard||P.cave?.ownShip)P.save.ownDeck=P.ship?.saveDeck?.()||null;
  try{localStorage.setItem(playKey,JSON.stringify(P.save))}catch{}
  const uniform=P.save.side+":"+(P.save.rank||0)+(P.save.assize||"");if(P.uniform!==uniform){P.uniform=uniform;dispatchEvent(new Event("pirate-regalia"))}
