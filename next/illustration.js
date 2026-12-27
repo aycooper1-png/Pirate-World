@@ -2,6 +2,7 @@
 // direct shadow masks, warm reflected edges and a cool fill in deep shade.
 // The display-referred frame also holds the hand-painted sky and sea.
 import * as T from 'three';
+import {thinDirect} from './light-math.js';
 export function installPaint(){
  const lib=T.ShaderLib.lambert;
  if(lib.fragmentShader.includes('paintBand'))return;
@@ -12,7 +13,8 @@ export function installPaint(){
  vec3 irradiance=directLight.color*paintBand;
  reflectedLight.directDiffuse+=directLight.color*vec3(.126,.098,.069)*smoothstep(.63,.94,rim)*smoothstep(.11,.46,dotNL);
  `);
- lib.fragmentShader=lib.fragmentShader.replace('#include <lights_lambert_pars_fragment>',bands)
+ const trans=bands.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );','reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );\n'+thinDirect);
+ lib.fragmentShader=lib.fragmentShader.replace('#include <common>','#include <common>\nfloat pirateThin=0.;').replace('#include <lights_lambert_pars_fragment>',trans)
  .replace('#include <opaque_fragment>',`
  vec3 fill=reflectedLight.indirectDiffuse;
  float back=1.-smoothstep(.04,.34,length(reflectedLight.directDiffuse)/(length(diffuseColor.rgb)+.001));
@@ -134,3 +136,4 @@ export function cloudStrip(random){
  tex.wrapS=T.RepeatWrapping;
  return {value:tex}
 }
+

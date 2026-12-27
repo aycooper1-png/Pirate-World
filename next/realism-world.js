@@ -159,6 +159,7 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad,lighting}){
  `).replace('#include <normal_fragment_maps>','normal=normalize(normal+mat3(viewMatrix)*photoBump);');
 };
  const greens=(photo=false)=>shader=>{
+ shader.uniforms.thinEnabled=lighting.transmission;
  bindPhotos(shader);shader.uniforms.breeze=wind;shader.uniforms.washMap=grain;
  shader.uniforms.guard=watch;shader.uniforms.focus=focus;
  shader.vertexShader='attribute float mat; varying float stuff; varying vec3 foliage,own,heart,lay,trunk; varying vec3 bend; uniform float breeze;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -193,7 +194,7 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad,lighting}){
   vColor.xyz*=vec3(1.)-instanceColor.r*vec3(.68,.82,.73)*(1.-.45*real);
  `);
  if(photo)shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','if(stuff>9.5&&stuff<12.5){vec4 shotTexel=texture2D(map,vMapUv);diffuseColor*=shotTexel;}');
- shader.fragmentShader=photoLib+'uniform sampler2D washMap; varying float stuff; varying vec3 foliage,own,heart,bend,lay,trunk; uniform vec3 guard,focus;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader=photoLib+'uniform float thinEnabled; uniform sampler2D washMap; varying float stuff; varying vec3 foliage,own,heart,bend,lay,trunk; uniform vec3 guard,focus;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec3 r=focus-cameraPosition,rel=foliage-cameraPosition;
  float d=dot(rel,r)/max(dot(r,r),.001);
@@ -215,6 +216,8 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad,lighting}){
  vec4 wash=texture2D(washMap,foliage.xz*.011);
  bool shot=stuff>9.5;bool bark=abs(stuff-9.)<.3;
  bark=bark||(abs(stuff-5.)<.5&&vColor.r<(vColor.b>vColor.g?.2:.4))||abs(stuff-2.)<.5;
+ // Transmit a little light through thin living leaves, never bark, rocks or snow.
+ pirateThin=thinEnabled*(bark||stuff>13.5||stuff>10.5&&stuff<11.5?.0:.31)*(1.-smoothstep(180.,440.,far));
  vec3 side=normalize(cross(dFdx(own),dFdy(own)));
  vec3 a=abs(side);vec2 q=a.y>max(a.x,a.z)?own.xz:a.x>a.z?own.zy:own.xy;
  if(stuff>13.5){
@@ -431,3 +434,4 @@ void main(){
  col=mix(col,mix(horizonTint,vec3(.74,.82,.88)*(1.-.9*night),.45*(1.-dusk)*(1.-gloom)),1.-exp(-pow(dist*fogfall*.8,2.)));
  gl_FragColor=vec4(col,1.);
 }`;
+
