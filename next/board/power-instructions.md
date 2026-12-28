@@ -77,7 +77,7 @@ These five belong to nobody in the story, so nothing has to wait for a decision.
 
 ## In the game: improve the look by these words
 
-Every line of every power below, one power at a time and complete: tap, hold, second tap, second hold, well-timed. Order: **Emberwake first, its references are here** (`references.md`, Fire), then **Driftgrain** (`references.md`, Sand), then Copperflash and Rimeward; then the beasts (bear, albatross, octopus, stag); then the bodies and Duskpool. For the four whose second buttons are done (Rivetheart, Knockseed, Bulwarkhand, Lowstar) the first button is still to do.
+Every line of every power below, one power at a time and complete: tap, hold, second tap, second hold, well-timed. Order: **Emberwake first, its references are here** (`references.md`, Fire), then **Driftgrain** (`references.md`, Sand), then **Rimeward** (`references.md`, Ice), then Copperflash; then the beasts (bear, albatross, octopus, stag); then the bodies and Duskpool. For the four whose second buttons are done (Rivetheart, Knockseed, Bulwarkhand, Lowstar) the first button is still to do.
 
 The first four are the owner's own text and come before everything we thought of ourselves.
 

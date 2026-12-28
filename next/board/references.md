@@ -83,3 +83,28 @@ What they have in common, against what we have now:
 - **Whirls everywhere**: at the rim of a hole, over the palm, round the feet.
 - **The ground belongs to him**: it dries out, cracks, gets a furrow, and stays that way for a while.
 - **Slow body, sudden sand**: a long quiet moment with the arm raised, then the blade is already there.
+
+## Ice, Rimeward (28 Dec, 11:15): eight short clips
+
+From the same famous comic series, described and not stored. We take the movement. No cap or sleeping mask, no named moves; the captain stays the player's own.
+
+**The owner asks to keep apart who has the power and who is only hit by it.** In all clips the one with the ice is the same tall, dark-haired, slow man. Everybody else is an opponent: the blond man in the pink feather coat (3), the big white-haired man in a white coat (5), the woman in dark clothes (6), the black-haired boy who punches (8), the grey figure with horns (2). What happens to *them* is what our **enemies** should do, never our captain.
+
+| Clip | The one with the ice (our captain) | The others (our enemies) | For which ability |
+| --- | --- | --- | --- |
+| 1 · face in the snow | Half of the face and hair is white frost, the other half skin; a long, slow band of cold breath leaves the mouth; quite calm | nobody | **Standing with the power**: frost on one side, breath |
+| 2 · dark, blue light | A hand of ice, fingers like claws, slides over the deck and leaves frost; seen from behind as a big dark shape, he walks away without looking back | One figure stands grey and stiff, a frosted statue in the middle of a movement (this clip is dark, we are least sure of it) | **Freezing by touch**; the end: he turns away, the statue stays |
+| 3 · a whole deck | He stands small in the background | The man in pink still grins, then crystals grow over him from behind and he is a block. From above: ice creeps over the planks to the edge and grows a fringe of long needles out over the water; from afar a white wall stands along the shore | **First button, hold** (frost in all directions): the way it spreads, and its edge |
+| 4 and 7 · hand in the sea | A close look, then only a hand that goes into the water, very quietly. Everything else is done by the ice: white shoots away to the horizon in a second | A huge wave freezes as it rises, with a crown of needles; tiny people on the beach look up at it | **First button, tap and hold, over water**: the sea freezes, waves included, and carries you |
+| 5 · fight in blue-green light | He tears his own arm and chest apart into glowing blue-green pieces, bends far back and throws them; half his body is missing while he does it, the coat flies through the gap | The white-haired man runs, a star of ice jumps up under him, his forearm is caught in a clear block; he strains, cracks glow red, it bursts | **Second button, tap** (icicles): thrown out of his own body. **Strong enemies**: only one limb is caught, and they break it |
+| 6 · the embrace | He comes as a white, half-shapeless figure of frost, the body puts itself together while he walks, closes both arms | The woman grows white from the place he touches, outward, the hair last | **Grabbing or being grabbed as ice**; how frost spreads on a body |
+| 8 · a punch into ice | The fist hits his chest: there he turns to ice, and does not move. Cold breath afterwards, face close | The boy's fist, then wrist, then elbow are covered in a growing lump of white crystals; he pulls and cannot get away | **The passive** and the **well-timed answer**: whoever hits you barehanded or with a blade is stuck and freezes from the point of contact |
+
+What they have in common, against what we have now:
+
+- **Frost spreads from a point.** From the hand, the foot, the place of the blow, with a ragged front of needles that runs, stops, and runs on. Never a ring that simply grows.
+- **Three stages on an enemy**: white edges on clothes and hair; one limb in a clear block; a statue in the middle of a movement. Strong ones stop at stage two and burst out with cracks and flying pieces.
+- **Two kinds of ice**: white frost with needles, and clear blue-green blocks with light inside.
+- **He hardly moves.** One hand, one breath. The bigger the ice, the smaller the gesture.
+- **Water is a present**: the sea freezes further and faster than land.
+- Afterwards it stays: white ground, mist low over it, slow flakes, cracking sounds.
