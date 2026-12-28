@@ -133,7 +133,7 @@ K.deepone={beast:'arms',hp:72,v:0,pay:150,name:'The deep one',size:2.5,rad:32,we
   else{mode(e,'maw');const a=P.ship?.course??dir;h.place(h.m.x+cos(a+.5)*92,h.m.z+sin(a+.5)*92,0);foam(e.x,e.z,80);P.sound('roar');P.sound('breaker');P.shake=2;say('No more heads. Here comes the mouth: do not let it pull you in!',2800)}}
  else{e.under=false;e.open=1;e.wind=.6+.4*sin(e.mt*2);h.face(dt);
   // it drinks the sea: the water runs towards it
-  if(e.mt>.8&&e.mt<6.4&&h.d<230){const v=(h.d>44?52:0)*dt,x=h.m.x+(e.x-h.m.x)/h.d*v,z=h.m.z+(e.z-h.m.z)/h.d*v;if(!islandAt(x,z)){player.x=x;player.y=z}if(h.d<50&&!e.bit){e.bit=1;A.hurt(2,'The great mouth closed on the hull.');P.shake=2;P.shove((h.m.x-e.x)/h.d*50,(h.m.z-e.z)/h.d*50);foam(h.m.x,h.m.z,40)}}
+  if(e.mt>.8&&e.mt<6.4&&h.d<230){const near=h.d<.01,ux=near?sin(e.rot):(e.x-h.m.x)/h.d,uz=near?cos(e.rot):(e.z-h.m.z)/h.d,v=(h.d>44?52:0)*dt,x=h.m.x+ux*v,z=h.m.z+uz*v;if(!islandAt(x,z)){player.x=x;player.y=z}if(h.d<50&&!e.bit){e.bit=1;A.hurt(2,'The great mouth closed on the hull.');P.shake=2;P.shove(-ux*50,-uz*50);foam(h.m.x,h.m.z,40)}}
   if(once(e,2.6)){const p=lead(1.3);h.lob(p.x,p.z,16,1.3,1,e)}
   if(e.mt>7.4){mode(e,'below');e.open=0;e.bit=0;e.wind=0;e.round++;foam(e.x,e.z,60)}}
 },draw(e,l){if(e.mode==='heads'||e.mode==='below'){const m=P.me();for(let i=0;i<7;i++){const a=i*2.4+P.time*.12,r=9+i*4.5;l.push({id:e.id+'y'+i,kind:'sp-glow',x:m.x+sin(a)*r,z:m.z+cos(a)*r,y:.4+M.top(m.x+sin(a)*r,m.z+cos(a)*r),size:1.5*Math.min(1,e.mt)*(sin(P.time*.9+i*2)>-.8?1:.1),shade:7,tint:'#ffb14a'})}}
