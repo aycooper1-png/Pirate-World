@@ -61,3 +61,25 @@ What they have in common, against what we have now:
 - **The body turns into fire** at the hands, shoulders and wounds, and back. The fire is not around him: it *is* him.
 - **He is calm.** Big fire, small face. Holding still is part of it.
 - Fire is drawn new about ten times a second: quick changes of shape, held for a moment, not a smooth blur.
+
+## Sand, Driftgrain (28 Dec, 11:12): seven short clips
+
+Again from a famous comic series, described and not stored. We take the movement. No coat, no hook, no named moves; the captain stays the player's own.
+
+| Clip | What happens, frame by frame | For which ability |
+| --- | --- | --- |
+| 1 · standing in ribbons | Eight to ten flat, soft-edged bands of sand wind round the body in slow curls, some in front, some behind; parts of him are missing between them. He stands quite still | **Coming back together** after a hit or the dune; also the calm stance |
+| 2 · a punch goes through | The fist meets no resistance. Where it enters, the body opens into a round hole whose rim turns like a whirl, three or four rings of sand deep; the arm sticks out at the back. The rest of the body does not move | **The passive**: a blow without Spirit goes through, with the hole on the line of the blow |
+| 3 · the ground turns to sand | He is small in the middle, bending down. The sand-coloured area runs outward from him and swallows everything; then long bands race past the picture, until only stripes are left | **Second button, hold** (sinking sand): begins at his hand, runs outward, colours the ground |
+| 4 · a storm out of the hand | Over the open palm turn five or six bright flat rings, one above the other, wider at the top: a tiny whirlwind. It grows while he holds it; he winds up from the hip and throws it sideways. Then the whole sky is full of slanting bands, and the opponent gets smaller and smaller, carried away | **First button, hold** (tornado): the start in the palm, the throw, and enemies carried off |
+| 5 · holes | Several shots leave ragged round holes, the background shows through. Thick lips of sand turn along the rims, wisps trail from them, and they close one after the other | **The passive against shots** |
+| 6 · the blade | One arm straight up over the head, held for a moment. Then the whole body throws itself down and round, and a tall, narrow, pointed blade of sand rushes forward through the dunes, higher than a house, leaving a dark cut in the ground. The enemy flies up beside it | **First button, tap** (sand blade): pose, height, the furrow |
+| 7 · hand on the ground | A wide jump, one hand slams flat on the ground, cracks run out, everything green turns brown and dry in a ring, enemies lose their footing | **Second button, hold**: the slam and the ring; the well-timed answer can use the small version |
+
+What they have in common, against what we have now:
+
+- **Bands, not dust.** Sand moves in long flat ribbons with a soft edge and a visible grain, a light and a dark tone side by side. Loose grains only along the edges.
+- **He is hollow.** Holes, missing pieces, a torso that opens: you see through him, and nothing hurts him.
+- **Whirls everywhere**: at the rim of a hole, over the palm, round the feet.
+- **The ground belongs to him**: it dries out, cracks, gets a furrow, and stays that way for a while.
+- **Slow body, sudden sand**: a long quiet moment with the arm raised, then the blade is already there.
