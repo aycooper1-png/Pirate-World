@@ -255,7 +255,7 @@ P.parts.push({combat:true,slow:1,tick(dt){
   for(let i=0;i<n&&s.t>0;i++){s.x+=s.vx*dt/n;s.z+=s.vz*dt/n;const wall=!P.cave&&P.bulwark?.block(s.x,s.z,.3,s.y);if(wall)P.bulwark.absorb(wall);if(wall||(P.cave?P.cave.solid(s.x,s.z):vista.solid?.(s.x,s.z,.3,at))){s.t=0;P.sound('tap');vista.stage.burst(s.x,P.ground(s.x,s.z)+s.y,s.z,5,s.tint,5,4,.3)}}
   if(P.far(s.x,s.z)<s.r&&s.t>0){
    if(!s.evaded&&P.rollEvade?.()){s.evaded=true;s.t=0}
-   else if(!s.evaded&&jumpHeight()<s.y-.4){s.t=0;P.hurt(s.d,'Shot down.',{air:1})}
+   else if(!s.evaded&&jumpHeight()<s.y-.4){s.t=0;P.hurt(s.d,'Shot down.',{air:1,projectile:s})}
    else if(!s.evaded){s.evaded=true;evade()}
   }
   if(!s.evaded&&P.swing>0&&P.far(s.x,s.z)<7&&s.t>0&&!s.big){s.t=0;P.sound('tap');vista.stage.burst(s.x,P.ground(s.x,s.z)+3,s.z,5,s.tint,5,4,.3)}}
