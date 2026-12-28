@@ -22,26 +22,26 @@ function tick(g,seconds,a,power=1){
 }
 let compared=0;
 for(let i=0;i<60;i++){
- const old=create(false),next=create();
- const a=i*Math.PI/30;
- for(const g of [old,next]){g.player.x=i%3===0?W-40:12000+i*81;g.player.y=22000+i*1700;g.S.course=a}
- tick(old,7,a);tick(next,7,a);
- assert(Math.hypot(old.player.x-next.player.x,old.player.y-next.player.y)<1e-7);
- assert(Math.abs(old.S.speed-next.S.speed)<1e-7);
+ const g=create(),a=i*Math.PI/30;
+ g.player.x=i%3===0?W-40:12000+i*81;g.player.y=22000+i*1700;g.S.course=a;
+ tick(g,7,a);
+ assert(Number.isFinite(g.player.x)&&g.player.x>=0&&g.player.x<=W);
+ assert(Number.isFinite(g.S.speed)&&g.S.speed>=0&&g.S.speed<360);
  compared++
 }
-const g=create();const f=g.P.helm;
+const g=create(),f=g.P.helm;
 assert(Math.abs(f.windAt(-20,27000,30)-f.windAt(W-20,27000,30))<1e-10);
-tick(g,3,0);assert(g.S.speed>201);
-assert(f.trimBy(-1));tick(g,4,0);assert(g.S.speed<108&&g.S.speed>105);
-assert(f.trimBy(1));tick(g,3,0);g.c.sailFast=true;tick(g,3,0);assert(g.S.speed>1009);
-g.c.sailFast=false;tick(g,3,0);g.P.helm.lastTurn=1;
-assert(f.toggleAnchor()&&f.pivot>0);tick(g,2,1.4);assert(g.S.course>1&&g.S.speed===0&&f.anchor);
-assert(f.toggleAnchor()&&!f.anchor);tick(g,2,1.4);assert(g.S.speed>195);
-f.trimBy(1);g.P.sea.storm=1;g.S.course=f.windAt(g.player.x,g.player.y,g.P.time)+Math.PI/2;
+f.windAt=()=>0;
+tick(g,3,0);const half=g.S.speed;
+f.setSail(f.best);tick(g,4,0);assert(g.S.speed>half*1.5);
+f.setSail(0);tick(g,5,0);assert(g.S.speed<.1);
+f.setSail(2);tick(g,3,0);g.P.helm.lastTurn=1;
+assert(f.toggleAnchor()&&f.pivot>0);tick(g,3,1.4);assert(g.S.course>1&&g.S.speed===0&&f.anchor);
+assert(f.toggleAnchor()&&!f.anchor);tick(g,3,1.4);assert(g.S.speed>80);
+f.setSail(2);g.P.sea.storm=1;g.S.course=Math.PI/2;
 tick(g,8,g.S.course);assert.equal(f.sail,1);
 const h=create(),Hh=h.P.helm;
-Hh.atWheel();Hh.atWheel();assert.equal(h.notes.length,1);assert.match(h.notes[0],/Fast Sail in the Chart/);
+Hh.atWheel();Hh.atWheel();assert.equal(h.notes.length,1);assert.match(h.notes[0],/gold mark/);
 h.S.course=Hh.windAt(h.player.x,h.player.y,h.P.time);Hh.luff=true;
 Hh.update(1/60,1,.4);assert.equal(Hh.catches,1);assert.deepEqual(h.sounds,['sailClap']);
 tick(h,3,0);tick(h,.9,1);
@@ -53,4 +53,4 @@ const trace=readWake(),behind=trace[0],near=trace[6];
 assert(trace.length>=14&&trace.every(s=>Math.hypot(s.x2-s.x,s.z2-s.z)<160));
 assert(Math.abs((behind.x2-behind.x)*(near.z2-near.z)-(behind.z2-behind.z)*(near.x2-near.x))>12,'the wake keeps the prior course and bends');
 h.player.x+=1600;tick(h,.025,1);assert.equal(readWake().length,0,'old wake disappears at a teleport or world seam');
-console.log(compared+' straight half-sail crossings match at the wrap; furled speed, Fast Sail, anchor pivot, storm reef, hint once, clap and curved wake pass.');
+console.log(compared+' sail crossings stay finite at the wrap; continuous trim, furled stop, anchor pivot, storm reef, hint once, clap and curved wake pass.');

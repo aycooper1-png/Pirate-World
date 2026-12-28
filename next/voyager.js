@@ -556,7 +556,7 @@ export function ship(Batch,T,own=false,fit={},preview=false){
    const {helm,ship}=Play;
    const bearing=helm.windAt(ship.x,ship.y,Play.time);
    const relative=ship.course-bearing;
-   const target=helm.sail===2?1:helm.sail===1?.68:.14;
+   const target=.14+.86*Math.pow(helm.sail/2,.73);
    reef+=(target-reef)*.17;
    yard.scale.y=reef;yard.position.y=14.41*(1-reef);
    yard.rotation.y=sin(relative)*.66;

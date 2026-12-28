@@ -3,24 +3,25 @@
 // wrap and grounding. Only transient sail/anchor state is stored here.
 {
 const P=Play,S=P.ship;
-const Hm=P.helm={sail:1,anchor:false,angle:0,trim:1,load:0,catchFor:0,turnFor:0,luff:false,catches:0,pivot:0,lastTurn:0};
+const Hm=P.helm={sail:1,anchor:false,angle:0,trim:1,load:0,catchFor:0,turnFor:0,luff:false,best:1.4,catches:0,pivot:0,lastTurn:0};
 const settings=['Furled sail','Half sail','Full sail'];
 const clamp01=n=>Math.min(1,Math.max(0,n));
 const approach=(from,to,dt)=>from+(to-from)*(1-Math.exp(-dt*5));
 let cool=0,sprayAt=0,wakeAt=0;
 const wake=[];
-Hm.label=()=>settings[Hm.sail];
-Hm.trimBy=amount=>{
- const order=Math.max(0,Math.min(2,Hm.sail+amount));
- if(order===Hm.sail)return false;
- Hm.sail=order;P.sound('tap');
+Hm.label=()=>Math.round(Hm.sail*50)+'% sail';
+Hm.setSail=amount=>{
+ const next=Math.max(0,Math.min(2,Number(amount)));
+ if(!Number.isFinite(next)||next===Hm.sail)return false;
+ Hm.sail=next;
  return true
 };
+Hm.trimBy=amount=>Hm.setSail(Hm.sail+amount);
 Hm.release=()=>{Hm.anchor=false;Hm.pivot=0;Hm.lastTurn=0};
 Hm.atWheel=()=>{
  if(!P.on||P.save.shown.helm)return;
  P.save.shown.helm=1;
- P.ui.note('Tap Sail for more canvas, hold for less, or use Fast Sail in the Chart.',4800)
+ P.ui.note('Raise sail on the right. The gold mark shows the best trim. Steer with the stick, or A/D; trim with W/S.',4800)
 };
 Hm.anchorable=()=>!!(S.aboard&&!S.trip&&!S.moor&&!P.busy()&&!atlas&&!book.open&&!P.land());
 Hm.toggleAnchor=()=>{
@@ -35,33 +36,40 @@ Hm.windAt=(x,y,t)=>{
  const lon=2*Math.PI*x/W,lat=Math.PI*y/H;
  return .56+.67*Math.sin(lon+.4)+.43*Math.cos(lat*2.0-1.4)+.17*Math.sin(t*.035+lon)
 };
+Hm.polar=(course,wind,wet=0)=>{
+ const relative=P.turn(wind,course),side=Math.sin(relative),head=Math.cos(relative);
+ return {side,driving:Math.max(.17,.32+.37*head+.60*side*side),
+  best:Math.max(.70,Math.min(2,1.24+.66*Math.max(0,head)+.40*Math.abs(side)-wet*.76))}
+};
 Hm.update=(dt,power,turn)=>{
  const wet=clamp01(P.sea?.storm||0);
  Hm.angle=Hm.windAt(player.x,player.y,P.time||0);
- const relative=P.turn(Hm.angle,S.course),side=Math.sin(relative),head=Math.cos(relative);
- const working=power>.15&&!Hm.anchor&&!sailFast;
- const driving=.53+.29*head+.59*side*side;
+ const {side,driving,best}=Hm.polar(S.course,Hm.angle,wet);
+ const working=power>.15&&!Hm.anchor;
+ Hm.best=best;
+ const opening=Hm.sail/Hm.best;
+ const caught=clamp01(opening)*Math.max(.58,1-.47*Math.max(0,opening-1));
  Hm.lastTurn=approach(Hm.lastTurn,turn,dt);
  cool=Math.max(0,cool-dt);
  Hm.catchFor=Math.max(0,Hm.catchFor-dt);
  Hm.turnFor=Math.max(0,Hm.turnFor-dt);
  Hm.pivot=Math.max(0,Hm.pivot-dt);
- if(working&&Hm.sail===2)Hm.load=clamp01(Hm.load+dt*(wet*(.25+.75*Math.abs(side))-.28)*.62);
+ if(working&&Hm.sail>1.65)Hm.load=clamp01(Hm.load+dt*(wet*(.25+.75*Math.abs(side))-.28)*.62);
  else Hm.load=Math.max(0,Hm.load-dt*.72);
  if(Hm.load>=1){
-  Hm.sail=1;Hm.load=.48;
+  Hm.setSail(1);Hm.load=.48;
   P.sound('crack');
   P.ui?.note?.('The main sail dropped to Half.',1400)
  }
- const luff=working&&Hm.sail>0&&(driving<.44||Hm.luff&&driving<=.53);
- if(Hm.luff&&!luff&&working&&Hm.sail&&Math.abs(turn)>.14&&cool===0){
+ const luff=working&&Hm.sail>.08&&(driving<.28||opening>1.20||Hm.luff&&(driving<.39||opening>1.12));
+ if(Hm.luff&&!luff&&working&&Hm.sail>.08&&cool===0){
   cool=1.7;Hm.catchFor=.65;Hm.catches++;
   P.sound('sailClap');
   vista?.stage.burst(player.x+16*Math.cos(S.course),1.4,player.y+16*Math.sin(S.course),17,'#d5f5ef',8,9,.65);
   if(Hm.catches%3===0)P.ui?.note?.('Three clean catches.',900)
  }
  Hm.luff=luff;
- Hm.trim=!working?1:Hm.sail===0?.53:Hm.sail===1?1:.84+.47*driving;
+ Hm.trim=Hm.sail<=.001?0:caught*driving;
  const hard=working&&S.speed>105&&Math.abs(turn)>.77;
  if(hard){
   Hm.turnFor=.22;
