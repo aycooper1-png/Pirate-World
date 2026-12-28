@@ -78,6 +78,18 @@ function duskpoolEngine(env){
   if(!a)return 0;
   return Math.max(0,1-Math.abs(a.elapsed-.21)/.19);
  };
+ // Keep the rendered body underground through the teleport frame.
+ engine.visualDepth=()=>{
+  const a=engine.action;
+  if(!a)return 0;
+  if(a.elapsed<.19)return Math.min(1,a.elapsed/.19);
+  if(a.elapsed<.245)return 1;
+  return Math.max(0,(.42-a.elapsed)/.175)
+ };
+ engine.lightFade=()=>{
+  const a=engine.action;
+  return a?Math.min(1,(a.elapsed+a.hops*.42)/.15,((a.count-a.hops)*.42-a.elapsed)/.22):0
+ };
  return engine;
 }
 if(typeof module!=='undefined')module.exports=duskpoolEngine;

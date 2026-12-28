@@ -28,6 +28,7 @@ const {chromium}=require('playwright');
      let t=30000;
      window.advance=n=>{for(let i=0;i<n;i++){step(1/30,t+=1000/30);P.tick(1/30,t)}};
      window.render=()=>frame(t+=34);
+     window.view=()=>vista(P.clock(t,P.land()),P.land(),yaw,pitch,eyes);
     })
    };
    async function tap(selector){
@@ -85,11 +86,29 @@ const {chromium}=require('playwright');
    await cd.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
    const started=await page.evaluate(()=>({hops:Play.duskpool.action?.count,balance:Play.cutlassBalance}));
    assert.deepEqual(started,{hops:3,balance:58});
-   if(process.env.SHOTS){
+   const checkPhase=async(name,n)=>{
+    const frame=await page.evaluate(n=>{
+     advance(n);view();
+     const a=Play.duskpool;
+     return {depth:a.visualDepth(),fade:a.lightFade(),moved:a.action?.moved,active:a.action?.hops===0}
+    },n);
+    assert(frame.active&&frame.fade>.65,name+' is inside the dimmed first step');
+    if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/duskpool-'+look+'-'+width+'-'+name+'.jpg',quality:84,timeout:90000});
+    return frame
+   };
+   if(process.env.SHADOW_CHECK){
+    const shoulders=await checkPhase('sink',4);
+    assert(!shoulders.moved&&shoulders.depth>.55&&shoulders.depth<1);
+    const vanish=await checkPhase('hidden',2);
+    assert.equal(vanish.depth,1);
+    const rise=await checkPhase('rise',3);
+    assert(rise.moved&&rise.depth>0&&rise.depth<.9)
+   }else if(process.env.SHOTS){
     await page.evaluate(()=>{advance(5);render()});
     await page.screenshot({path:process.env.SHOTS+'/duskpool-'+look+'-'+width+'.jpg',quality:87,timeout:90000});
    }
    await page.evaluate(()=>{advance(42);render();Play.keep()});
+   if(process.env.SHADOW_CHECK)assert.equal(await page.evaluate(()=>Play.duskpool.lightFade()),0);
    const landed=await page.evaluate(()=>({steps:stepsDone,hp:target.hp,uses:Play.save.stray.uses,action:Play.duskpool.action}));
    assert.equal(landed.steps,3,'three actual landings');assert(landed.hp<31);assert.equal(landed.uses,2);assert.equal(landed.action,null);
    await first(true);
