@@ -108,3 +108,27 @@ What they have in common, against what we have now:
 - **He hardly moves.** One hand, one breath. The bigger the ice, the smaller the gesture.
 - **Water is a present**: the sea freezes further and faster than land.
 - Afterwards it stays: white ground, mist low over it, slow flakes, cracking sounds.
+
+## Lightning, Copperflash (28 Dec, 11:18): six clips
+
+From the same famous comic series, described and not stored. We take the movement. No ring of drums, no staff, no dragon, no named moves; the captain stays the player's own.
+
+As with ice: **who has the power?** The tall pale man with the white cap. The others are opponents: the bandaged man in the brown jacket (3), the black-haired boy in red (5), the man with green hair (6). What happens to them is for our enemies.
+
+| Clip | The one with the lightning (our captain) | The others (our enemies) | For which ability |
+| --- | --- | --- | --- |
+| 1 · the big discharge | Two balls of pale blue light with short thorns grow beside him, touch, and the picture is white for half a second. Then he crouches low and wide, and a thick living river of lightning leaves his back, climbs, bends over in a big arc and comes down in front | not to be seen; where it lands everything drowns in light, the floor lights up from below | **First button, hold**: the charge and the first white moment. **Second button, tap**: a thick bolt with a body, that bends and hunts, not a thin line |
+| 2 · all light | The whole body is white, only the eyes and a few lines are left. Slow, broad ribbons of light drift round him, thin quick veins run between them; dark blue all around | nobody | **Charging**; the last stage of the hold |
+| 3 · suddenly behind him | He rises behind the other man out of a jagged pillar of light. Chest and arms are already there, from the hips down he is still lightning. He lifts his arm, quite unhurried | The bandaged man stands with his arms spread, has not noticed, then is hurled away head over heels | **First button, tap**: arriving. The upper body first, the legs last. Also when flying by chaining |
+| 4 · night over a city | A tiny light far off. Then a hair-thin straight bolt from one edge of the picture to the other, the walls light up and go black again. One pillar comes straight down from the sky into the middle of the houses, a ring of rubble flies up, a huge round moon of light stands over everything and he is a black figure in front of it | only shadows in front of the light | **Second button, hold** (the massive bolt): a thin line first, silence, then the pillar, the rubble, the dome of light; his outline |
+| 5 · from very close | He hangs over the other and takes hold with both hands; sparks creep between the fingers, then everything is light blue with streaks running outward; he is gone and stands somewhere else | The boy in red **feels nothing**: he is a kind of person lightning cannot hurt. He looks bored | **Well-timed answer**: straight through the attacker. **Weakness**: grounded and stone enemies stand in the middle of it unmoved, and it should look like that |
+| 6 · into the ground | He comes down as a small spot of light; blue runs out along the joints between the stones, dark blue first, then white, then long rays over the whole floor | The green-haired man glows from inside, his bones and eyes shine white; afterwards he lies on the ground | **The three points of the hold**: each strike runs along the floor. **An enemy who is hit**: lit from inside for two frames, then smoke |
+
+What they have in common, against what we have now:
+
+- **White heart, pale blue body, dark blue edge**, and the world around goes dark for a moment. The owner's own look for this power stays: a white shape **with copper sparks**. So: white heart, a thin copper-gold edge and copper sparks, blue in the wide glow and on everything it lights up.
+- **Two thicknesses at once**: one broad, bending ribbon and many hair-thin veins that jump to a new shape every other frame.
+- **The order**: quiet, thin line, one white frame, the thing itself, then an afterglow that crawls along the ground. The pause before the bang is what makes it big.
+- **He is lightning while he moves** and puts himself together from the top down. When he stands he is relaxed, almost lazy.
+- **It lights the world**: walls, floor joints, faces from below, long hard shadows.
+- Please no strobe: at most three bright flashes in a second, and a softer version when the phone asks for reduced motion.
