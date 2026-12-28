@@ -8,8 +8,8 @@ const foes=[
  ['Animals',[['hound','Hound'],['boar','Boar'],['cat','Big cat'],['bull','Bull'],['stag','Stag'],['rat','Rat'],['lizard','Lizard'],['snake','Snake'],['crab','Crab'],['rimehorn','Rimehorn']]],
  ['Flying, water and small',[['crow','Crow'],['bat','Bat'],['moth','Moth'],['wasp','Wasp'],['ray','Sky ray'],['jelly','Jelly'],['eel','Eel'],['beetle','Beetle'],['spider','Spider'],['urchin','Urchin']]],
  ['Monsters',[['slime','Slime'],['golem','Golem'],['brass','Brass giant'],['ice','Ice giant'],['mossman','Moss man'],['worm','Worm'],['cap','Spore cap'],['shade','Shade'],['drowned','Drowned'],['bride','Hollow bride']]],
- ['The Stooped',[['stooplong','The long one'],['stoopheavy','The heavy one'],['stoopback','Walks backwards']]],
- ['People',[['cutter','Cutter'],['gunner','Gunner'],['wrecker','Wrecker'],['brute','Brute'],['duelist','Duelist'],['guard','Guard'],['monk','Monk'],['hunter','Hunter'],['puppet','Puppet'],['scarecrow','Scarecrow']]]
+ ['People',[['cutter','Cutter'],['gunner','Gunner'],['wrecker','Wrecker'],['brute','Brute'],['duelist','Duelist'],['guard','Guard'],['monk','Monk'],['hunter','Hunter'],['puppet','Puppet'],['scarecrow','Scarecrow']]],
+ ['The Stooped',[['stooplong','The long one'],['stoopheavy','The heavy one'],['stoopback','Walks backwards']]]
 ];
 let pads=null,night=false,boss=false,back=null;
 const pad=(id,x,z,label,sub,tint,fn,on,up=0)=>pads.push({id:'test-'+id,x,z,label,sub,tint,fn,up,on:on||(()=>false)});
@@ -42,7 +42,7 @@ function lay(){
  pad('sneak',f.x+16,f.z+88,'Break in','guards, doors, strongbox','#ffb45e',()=>{T.sneak=!T.sneak;P.watch?.close();P.sound('tap');P.ui.note(T.sneak?'You are a pirate here now. The gate is shut: over the wall, through the west yard, or straight on. The orders are in the box by the bell.':'The fortress is quiet.',5600)},()=>!!T.sneak);
  pad('back1',s.x+44,s.z+34,'The castle','try it on enemies','#8ff0e4',places[1][3]);pad('back2',c.x+22,c.z+44,'The stage','another power','#8ff0e4',places[0][3]);pad('back3',c.x-22,c.z+44,'The dock','go there','#8ff0e4',go(dock.x,dock.z));
  // Enemies: four rows of ten along the front of the hall; the middle stays free as a fighting ground.
- foes.forEach(([,list],j)=>list.forEach(([kind,name],i)=>{const side=j<2?-1:1,row=j%2;pad('e-'+kind,c.x+side*(53-row*13),c.z-42+i*8.6,name,['animal','small','monster','person'][j],['#8fc46a','#7fc8d8','#c08ae0','#ff9a6a'][j],()=>T.spawn(kind),null,(1-row)*3.2)}));
+ foes.forEach(([,list],j)=>list.forEach(([kind,name],i)=>{const side=j<2?-1:1,row=j%2,own=j===4;/* the Stooped have a row of their own across the back */pad('e-'+kind,own?c.x+[-29,-16,16][i]:c.x+side*(53-row*13),own?c.z-38:c.z-42+i*8.6,name,['animal','small','monster','person','at night'][j],['#8fc46a','#7fc8d8','#c08ae0','#ff9a6a','#b9c4c0'][j],()=>T.spawn(kind),null,(1-row)*3.2)}));
  pad('clear',c.x-7,c.z+38,'Clear','all enemies gone','#f3ead4',()=>{P.foes=[];P.shots=[];P.sound('tap')});
  pad('boss',c.x+7,c.z+38,'Captains','make the next ones great','#ffd257',()=>{boss=!boss;P.sound('tap');P.ui.note(boss?'The next enemies come as captains: bigger and tougher.':'Ordinary enemies again.')},()=>boss)
 }
