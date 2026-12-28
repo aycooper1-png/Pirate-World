@@ -6,6 +6,7 @@ import {knockseed,KNOCKSEED} from './play/knockseed.js';
 import {knockseedImpact} from './play/knockseed-fx.js';
 import {addCrownbackHybrid,makeCrownback,poseCrownback,hybridMotion,crownbackImpact} from './play/crownback-mesh.js';
 import {driftgrainCostume} from './play/driftgrain-body.js';
+import {lanternTines,makeLanternstag,poseLanternstag} from './play/lanternstag-art.js';
 import {highreachCostume} from './play/highreach-pose.js';
 import {copperLight} from './copper-light.js';
 import {bladeContact} from './combat-contact.js';
@@ -1626,7 +1627,8 @@ window.makeVista=function(canvas){
  wakeGeo.setAttribute('position',new T.Float32BufferAttribute(foam,3));
  const wake=new T.Points(wakeGeo,new T.PointsMaterial({size:.56,color:0xebffff,transparent:true,opacity:.82}));
  wake.frustumCulled=false;scene.add(wake);
-let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearWas=false,knockFX=[],knockDebris=[];
+let stagModel=null,stagTines=null;
+ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearWas=false,knockFX=[],knockDebris=[];
  const stillFX=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  const hero=character(ActorBatch,{Group:T.Group}),boat=ship(Batch,{Group:T.Group},true);scene.add(hero.group,boat);
  const boards=new Batch();
@@ -2064,10 +2066,26 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   if(bearModel)bearModel.group.visible=form===2&&!eyes;
   if(form===2){hero.group.visible=false;bearModel.group.position.set(x,y,z);bearModel.group.rotation.set(0,lastAngle,0);poseCrownback(bearModel,B.action==='roar'?'roar':B.action==='swipe'?'swipe':walking?'walk':'idle',B.action?B.phase:B.gait)}
   if(form===1)hybridMotion(hero.group,walking&&groundSpeed>25,B.action?B.phase:B.gait,B.action);
+  const stag=play&&land&&!sailing&&!trip?Play.lanternstag:null;
+  if(stag?.form&&!stagModel){stagModel=makeLanternstag();scene.add(stagModel.root)}
+  if(stagModel)stagModel.root.visible=!!stag?.form&&!eyes;
+  if(stag?.form){
+   hero.group.visible=false;
+   stagModel.root.position.set(x,y,z);
+   stagModel.root.rotation.y=stag.action?stag.action.bearing+PI:lastAngle;
+   poseLanternstag(stagModel,t,walking,stag.action);
+  }
+  const head=hero.group.userData.bones?.head;
+  if(stag?.spark&&head&&!stag?.form&&!eyes){
+   if(!stagTines)stagTines=lanternTines();
+   if(stagTines.parent!==head)head.add(stagTines);
+   stagTines.position.set(0,1.13,-.07);
+   stagTines.visible=true;
+  }else if(stagTines)stagTines.visible=false;
   const bird=play&&Play.cloudkeel?.form===2,flight=play&&Play.cloudkeel?.flight;
   const ice=play&&Play.rimeward?.active,rimeGlide=ice?.mode==='glide';
-  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?giant?max(39,min(75,51/zoom)):form===2?max(50,min(100,(B.action==='roar'?76:64)/zoom)):bird?max(41,min(88,53/zoom)):max(12,(form===1?27:rimeGlide?30:play&&Play.ride?30:20.5)/zoom):42/zoom;
-  const dy=land?(giant?(eyes?17:12):form===2?(eyes?17:13):form===1?7:5.5)+lift*(eyes||flight||play&&(Play.ride||Play.knockPerch||Play.vault?.wall)?1:.32):9;
+  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?giant?max(39,min(75,51/zoom)):form===2?max(50,min(100,(B.action==='roar'?76:64)/zoom)):stag?.form?max(cam.aspect<1?38:31,min(68,36/zoom)):bird?max(41,min(88,53/zoom)):max(12,(form===1?27:rimeGlide?30:play&&Play.ride?30:20.5)/zoom):42/zoom;
+  const dy=land?(giant?(eyes?17:12):form===2?(eyes?17:13):stag?.form?(eyes?11:8.6):form===1?7:5.5)+lift*(eyes||flight||play&&(Play.ride||Play.knockPerch||Play.vault?.wall||high?.action?.mode==='leap')?1:.32):9;
   wake.visible=(walking||!!(vessel?.deck&&vessel.speed>1))&&(!land||!!wading);
   if(wake.visible){
    wake.material.size=wading?.16:.56;wake.material.opacity=wading?.58:.82;
@@ -2084,7 +2102,7 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   }
   dressHighreach(hero.group,high);
   if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat});
-  if(giant)theater.sword(false);
+  if(giant||stag?.form)theater.sword(false);
   if(play&&land&&(Play.cloudkeel?.form===2||Play.rimeward?.active))hero.group.visible=false;
   const sand=play&&land?Play.driftgrain?.form:null;
   if(sand)sandCostume.apply(hero.group,sand.distance/sand.reach);

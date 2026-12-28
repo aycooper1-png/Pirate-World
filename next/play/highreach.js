@@ -1,7 +1,7 @@
 'use strict';
 
 function highreachEngine(env) {
- const radius=5.2, entry=22, drain=7, minimumStand=entry+1;
+ const radius=5.2, entry=22, drain=7, minimumStand=entry+1, leapCost=26;
  const H={giant:false,action:null,anchor:0,rest:0};
  let last=null, stride=0, fraction=0;
  function refuse(line){env.note(line);return false}
@@ -28,6 +28,40 @@ function highreachEngine(env) {
   H.giant=true;last=p;env.enter?.();env.note('Highreach · watch your footing.');
   return true;
  };
+ H.leapHeight=()=>H.action?.mode==='leap'?H.action.height:0;
+ H.leap=angle=>{
+  if(!H.giant||!env.ready()||H.action||H.rest>0||!env.put)return false;
+  const start=env.me(),dx=Math.sin(angle),dz=-Math.cos(angle),reach=env.rank()>1?23:18;
+  let prev=start,clear=0;
+  for(let d=.45;d<=reach;d+=.45){
+   const q={x:start.x+dx*d,z:start.z+dz*d};
+   if(!env.fit(q,radius)||!env.leapGround(prev,q))break;
+   prev=q;clear=d;
+  }
+  // Leave breathing space beyond the checked landing and do not leap off ledges.
+  const distance=clear-.9;
+  if(distance<6)return refuse('The giant needs an open lane to leap.');
+  if(!env.spend(leapCost))return refuse('A giant leap needs 26 Balance.');
+  H.action={mode:'leap',angle,start,dx,dz,distance,covered:0,elapsed:0,duration:1.16,height:0};
+  env.leapStart?.();return true;
+ };
+ function advanceLeap(a,dt){
+  a.elapsed=Math.min(a.duration,a.elapsed+dt);
+  const t=a.elapsed/a.duration;
+  const covered=a.distance*t;
+  let p=env.me();
+  while(a.covered<covered){
+   const d=Math.min(covered,a.covered+.45),q={x:a.start.x+a.dx*d,z:a.start.z+a.dz*d};
+   if(!env.fit(q,radius)||!env.leapGround(p,q)){
+    // An obstruction added midair shortens the horizontal leap. The giant
+    // still lands on the last safe footing, over the remainder of the arc.
+    a.distance=a.covered;break;
+   }
+   env.put(q);p=q;a.covered=d;
+  }
+  a.height=8.8*4*t*(1-t);
+  if(t===1){H.action=null;H.rest=.28;last=p;stride=0;env.step?.(p)}
+ }
  H.attack=()=>{
   if(!env.ready()||H.action||H.rest>0)return false;
   const mode=H.giant?'sweep':'shoulder';
@@ -47,6 +81,7 @@ function highreachEngine(env) {
   if(H.giant){
    const p=env.me();
    if(!env.fit(p,radius)){shrink('You return to your own height.');return}
+   if(H.action?.mode==='leap'){advanceLeap(H.action,dt);return}
    fraction+=dt*drain;
    const due=Math.floor(fraction+1e-8);
    if(due>0){if(!env.spend(due)){shrink('Your Balance gives way.');return}fraction-=due}

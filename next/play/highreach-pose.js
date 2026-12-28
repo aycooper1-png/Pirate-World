@@ -33,9 +33,19 @@ export function highreachCostume(){
   if(state.giant){group.scale.multiplyScalar(3);group.scale.x*=1.10;b['upper-'].rotation.z-=.14;b['upper+'].rotation.z+=.14}
   if(state.action){
    const {mode,elapsed,duration}=state.action,u=Math.min(1,elapsed/duration),pulse=Math.sin(Math.PI*u);
-   b.chest.rotation.y+=(mode==='sweep'?-.68:-.34)*pulse;
-   b['upper+'].rotation.x-=.84*pulse;b['forearm+'].rotation.x-=.63*pulse;
-   if(mode==='shoulder')b['upper+'].scale.set(1+.48*pulse,1+.1*pulse,1+.42*pulse);
+   if(mode==='leap'){
+    b.chest.rotation.x+=.28*pulse;
+    for(const side of ['-','+']){
+     b['upper'+side].rotation.x-=.63*pulse;
+     b['forearm'+side].rotation.x-=.38*pulse;
+     b['thigh'+side].rotation.x-=.62*pulse;
+     b['shin'+side].rotation.x+=1.18*pulse;
+    }
+   }else{
+    b.chest.rotation.y+=(mode==='sweep'?-.68:-.34)*pulse;
+    b['upper+'].rotation.x-=.84*pulse;b['forearm+'].rotation.x-=.63*pulse;
+    if(mode==='shoulder')b['upper+'].scale.set(1+.48*pulse,1+.1*pulse,1+.42*pulse);
+   }
   }
   if(state.anchor)b['shin-'].scale.set(1.32,1,1.32);
   for(const {name,mesh} of kit.seams)mesh.visible=state.giant||state.action?.mode==='shoulder'&&['upper+','forearm+'].includes(name)||!!state.anchor&&name==='shin-';

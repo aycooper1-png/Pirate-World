@@ -77,6 +77,55 @@ async function run(){
     const photo=await cdp.send('Page.captureScreenshot',{format:'jpeg',quality:83,fromSurface:true});
     fs.writeFileSync(process.env.SHOTS+'/highreach-'+look+'.jpg',Buffer.from(photo.data,'base64'));await cdp.detach();
    }
+   const leapSites=await p.evaluate(()=>{
+    const P=Play,H=P.highreach,b=P.land(),home=P.me();
+    const reach=(q,a)=>{
+     let prev=q,dist=0;
+     for(let d=.45;d<=18;d+=.45){
+      const r={x:q.x+Math.sin(a)*d,z:q.z-Math.cos(a)*d};
+      if(islandAt(r.x,r.z)!==b||!H.growthClear(r)||Math.abs(P.ground(r.x,r.z)-P.ground(prev.x,prev.z))>=.55)break;
+      dist=d;prev=r;
+     }
+     return dist;
+    };
+    let open,denied;
+    for(let r=0;r<=72&&(!open||!denied);r+=4)for(let i=0;i<16;i++){
+     const a=i*Math.PI/8,q={x:home.x+Math.sin(a)*r,z:home.z-Math.cos(a)*r};
+     if(islandAt(q.x,q.z)!==b||!H.growthClear(q))continue;
+     for(let j=0;j<16;j++){
+      const bearing=j*Math.PI/8,d=reach(q,bearing);
+      if(d>=17.4)open??={q,bearing};
+      if(d<5.7)denied??={q,bearing};
+     }
+    }
+    return {open,denied};
+   });
+   assert(leapSites.open&&leapSites.denied,'Giantfoot has a clear leap and a narrow refusal');
+   const stageLeap=site=>p.evaluate(({q,bearing})=>{
+    approachHigh(q);yaw=bearing;dir=bearing-Math.PI/2;Play.cutlassBalance=100;priorInput=null;
+   },site);
+   await stageLeap(leapSites.denied);
+   await tap(p.locator('#jump'));
+   assert.deepEqual(await p.evaluate(()=>[Play.highreach.action,jumpHeight()]),[null,0]);
+   assert(await p.evaluate(()=>Play.cutlassBalance>=99));
+   await stageLeap(leapSites.open);await tap(p.locator('#jump'));
+   const sky=await p.evaluate(({q})=>{F(16);return {
+    fell:Play.falling,mode:Play.highreach.action?.mode,h:jumpHeight(),
+    moved:Play.far(q.x,q.z),balance:Play.cutlassBalance,
+    rendered:vista.motionSample().hips[1]-Play.ground(player.x,player.y)
+   }},leapSites.open);
+   assert(sky.mode==='leap'&&sky.h>8&&sky.moved>7&&sky.balance===74&&!sky.fell,JSON.stringify(sky));
+   assert(sky.rendered>grown.h+6,JSON.stringify({sky,grown}));
+   if(process.env.SHOTS){
+    await p.evaluate(()=>{$('note').hidden=true;yaw+=.65;F()});
+    await p.screenshot({path:process.env.SHOTS+'/leap-'+look+'.jpg',quality:84});
+   }
+   const landed=await p.evaluate(({q})=>{F(38);return {
+    giant:Play.highreach.giant,action:Play.highreach.action,h:jumpHeight(),
+    moved:Play.far(q.x,q.z),balance:Play.cutlassBalance
+   }},leapSites.open);
+   assert(landed.giant&&landed.action===null&&landed.h===0&&landed.moved>15&&landed.moved<18,JSON.stringify(landed));
+   await p.evaluate(q=>{approachHigh(q);Play.cutlassBalance=100},site.clear);
    const walkStart=await p.evaluate(()=>{
     const m=Play.me();
     for(let i=0;i<16;i++){
@@ -106,6 +155,9 @@ async function run(){
    await p.evaluate(()=>{F(23);Play.foes=[]});
    await hold();await p.evaluate(()=>F(18));
    assert.equal(await p.evaluate(()=>Play.highreach.giant),false);
+   await tap(p.locator('#jump'));await p.evaluate(()=>F(9));
+   assert(await p.evaluate(()=>jumpHeight()>1&&jumpHeight()<4),'the ordinary captain still jumps');
+   await p.evaluate(()=>F(23));
    await p.evaluate(q=>{approachHigh(q);Play.cutlassBalance=100},site.bad);await hold();
    assert.deepEqual(await p.evaluate(()=>[Play.highreach.giant,Play.cutlassBalance]),[false,100]);
    await p.evaluate(q=>{approachHigh(q);Play.cutlassBalance=100},site.clear);await hold();
@@ -117,7 +169,7 @@ async function run(){
    await p.evaluate(place=>arriveHigh(place),lost.state.site);
    await prompt('stray-highreach','Take Highreach');
    assert.equal(await p.evaluate(()=>Play.save.stray.id),'highreach');assert.deepEqual(errors,[]);
-   console.log('PASS',look,width,height,'hoist, touch growth and shrink, ordinary input stride, touch strike, cramped refusal, reload, real defeat and reclamation; height ratio',grown.h/site.h);
+   console.log('PASS',look,width,height,'hoist, touch growth and shrink, ordinary stride and jump, touch strike, bounded giant leap, cramped refusal, reload, real defeat and reclamation; height ratio',grown.h/site.h);
    await p.close();
   }
  }finally{await browser.close()}
