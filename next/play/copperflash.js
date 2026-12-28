@@ -423,7 +423,7 @@ if(typeof Play!=='undefined'){
   ahead:(range,arc=1)=>{const m=P.me();return env.targets().filter(q=>{const d=Math.hypot(q.x-m.x,q.z-m.z);return d<range&&Math.abs(P.turn(yaw,Math.atan2(q.x-m.x,m.z-q.z)))<arc&&C.clear(m,q)}).sort((u,v)=>P.far(u.x,u.z)-P.far(v.x,v.z))}})}
  catch(e){console.error('[Strays] '+f.id,e);if(!f.more&&!strayEngines[f.id])delete kinds[f.id]}
  P.strayOrigin=origin;
- P.strayPlug=plug;P.strayMore=more;P.strayBusy=()=>!!extra()?.busy?.();P.strayPose=()=>extra()?.pose?.()||null;
+ P.strayPlug=plug;P.strayMore=more;P.strayBusy=()=>!!extra()?.busy?.();P.strayPose=()=>extra()?.pose?.(heldId!==null&&which===1?Math.max(.001,(performance.now()-downHandledAt)/1000):0)||null;
  // What a power always does, without any button. Elements let blows through; beasts are quicker, stronger, and heal.
  const beasts=new Set(['crownback','cloudkeel','eightwake','lanternstag']),beast=()=>P.on&&beasts.has(state()?.id);
  P.strayMight=()=>(beast()?1.15:1)*(extra()?.might?.()||1);

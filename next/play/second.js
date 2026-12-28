@@ -25,37 +25,84 @@ const I={fist:'<path d="M6 10h9a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3H9l-3-4ZM3 6h4m3 0h
  whip:'<path d="M3 20C5 8 9 16 12 10S18 3 21 5M3 20c8-1 12-1 18-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',flame:'<path d="M12 3c1 4 6 5 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 3-5Z" fill="currentColor"/>',foot:'<path d="M7 3h6v9l6 4v4H7ZM3 21h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'};
 
 add('rivetheart',{label:'Fist',icon:I.fist,cost:14,how:'tap: your fist flies off on a chain; hold: turn wholly into iron, nothing hurts you but you only walk'},(k,q)=>{
- const {P}=k;let fist=null,iron=0,armoredAt=0;
+ const {P}=k;let fist=null,iron=0,armoredAt=0,dent=null;
  return {
   cast(big){if(big){if(iron>0){iron=0;return true}if(!q.pay(34))return false;iron=5+k.rank();armoredAt=P.time;P.sound('stomp');P.sound('counter');P.ui.note('Iron, all of you',1200);const m=P.me();vista.stage.burst(m.x,q.g(m.x,m.z)+3,m.z,30,'#ffb46a',9,6,.6);return true}
    if(fist)return false;const f=q.one(38);if(!f||!q.pay(14))return false;fist={f,t:0};q.face(f);P.sound('swing');return true},
   blow:()=>{if(iron>0){P.sound('tap');P.safe=Math.max(P.safe,.2);return false}},pace:()=>iron>0?.5:1,might:()=>iron>0?1.4:1,walkOnly:()=>iron>0,
-  tick(dt){iron=Math.max(0,iron-dt);if(fist){const s=fist;s.t+=dt;if(!s.hit&&s.t>.24){s.hit=1;const m=P.me();if(s.f.hp>0){q.hit(s.f,6.5,m.x,m.z,9);q.daze(s.f,.8)}P.sound('cannon');P.shake=.9;vista.stage.burst(s.f.x,q.g(s.f.x,s.f.z)+3,s.f.z,24,'#ffb46a',12,7,.6)}if(s.t>.5)fist=null}},
-  pose:()=>fist?{arms:[null,[-1.55,0,0]],tilt:.15}:null,
+  tick(dt){iron=Math.max(0,iron-dt);if(dent&&(dent.t+=dt)>1.14)dent=null;if(fist){const s=fist;s.t+=dt;if(!s.hit&&s.t>.24){s.hit=1;const m=P.me();dent={x:s.f.x,z:s.f.z,t:0};if(s.f.hp>0){q.hit(s.f,6.5,m.x,m.z,9);q.daze(s.f,.8)}q.dust(dent.x,dent.z,26,'#ad9174',13,5);P.sound('cannon');P.shake=.9;vista.stage.burst(s.f.x,q.g(s.f.x,s.f.z)+3,s.f.z,24,'#ffb46a',12,7,.6)}if(s.t>.5)fist=null}},
+  armor:()=>iron>0?{age:P.time-armoredAt,left:iron}:null,
+  pose(held=0){
+   if(held>0)return {arms:[[-.75,0,-.61,.76],[-.62,.27,.65,.83]],legs:[-.22,.28],lift:-.19,stow:true};
+   if(fist){
+    const u=fist.t<.24?fist.t/.24:Math.max(0,1-(fist.t-.24)/.26);
+    return {arms:[[-.52-u*.31,0,-.64,.64],[-.85-u*.89,-.23+u*.18,.48-u*.25,.78*(1-u)]],
+     legs:[-.32-.18*u,.46],tilt:.29*u-.10,roll:-.14*u,stow:true};
+   }
+   if(iron>0&&P.time-armoredAt<.8)return {arms:[[-.76,0,-.64,.48],[-.76,0,.64,.48]],legs:[-.31,.26],lift:-.2,stow:true};
+   return null;
+  },
   draw(l){const m=P.me(),y=q.g(m.x,m.z)+3.6;
    if(fist){
     const s=fist,u=s.t<.24?s.t/.24:Math.max(0,1-(s.t-.24)/.26);
     const dx=s.f.x-m.x,dz=s.f.z-m.z,a=Math.atan2(dz,dx);
     const x=m.x+dx*u,z=m.z+dz*u,endY=y+(q.g(s.f.x,s.f.z)-q.g(m.x,m.z)-.15)*u;
     l.push({id:'rv-chain',kind:'sp-rivet-links',x:m.x,z:m.z,y,x2:x,z2:z,y2:endY},
-     {id:'rv-fist',kind:'sp-rivet-hand',x,z,y:endY,rot:PI/2-a,size:1.32,phase:s.t/.5})
+     {id:'rv-fist',kind:'sp-rivet-hand',x,z,y:endY,rot:PI/2-a,size:.95+.77*u,phase:s.t/.5})
    }
    const age=P.time-armoredAt;
    if(iron>0&&age<.66)l.push({id:'rv-locking',kind:'sp-rivet-bands',x:m.x,z:m.z,phase:age/.66});
-   if(iron>0&&!eyes){const rot=PI/2-dir;for(const k of ['rivetarms','rivetcoat','rivetshoulders'])l.push({id:'rv-'+k,kind:k,x:m.x,z:m.z,rot})}},
-  cancel(){},reset(){fist=null;iron=0;armoredAt=0}}
+   if(dent)l.push({id:'rv-dent',kind:'sp-rivet-dent',x:dent.x,z:dent.z,y:q.g(dent.x,dent.z)+.04,size:1.74,phase:dent.t/1.14});},
+  cancel(){},reset(){fist=dent=null;iron=0;armoredAt=0}}
 });
 
 add('knockseed',{label:'Blast',icon:I.blast,cost:11,how:'tap: a quick blast from your hand; hold: a blast under your feet throws you over the roofs, and again in the air'},(k,q)=>{
- const {P}=k;let pops=[],n=0;const pop=(x,z,y,r,mode,rot)=>pops.push({id:++n,x,z,y,r,mode,rot,t:0});
+ const {P}=k;let pops=[],n=0;
+ const pop=(x,z,y,r,mode,rot,scorch)=>pops.push({id:++n,x,z,y,r,mode,rot,scorch,t:0});
+ const staged=(t,impact,recover)=>t<.11?impact:impact+(recover-impact)*Math.min(1,(t-.11)/.24);
  return {
-  cast(big){const m=P.me();if(big){if(!q.pay(18))return false;pop(m.x,m.z,q.g(m.x,m.z)+q.h()+.5,4.5,'launch',0);const [x,z]=P.rollInput?.()||[sin(yaw),-cos(yaw)];for(const f of q.near(m.x,m.z,6))if(!P.air.on)q.hit(f,4,m.x,m.z,9);P.air.go({a:Math.atan2(x,-z),speed:34,lift:27,time:.24,hold:26});P.sound('cannon');P.shake=1.3;q.dust(m.x,m.z,30,'#ffb46a',14,5);return true}
-   if(!q.pay(11))return false;const a=yaw,x=m.x+sin(a)*5,z=m.z-cos(a)*5;pop(x,z,q.g(x,z)+q.h()+2.4,3.6,'hand',PI-a);dir=a-PI/2;P.facing=P.time+.35;P.sound('cannon');P.shake=.6;for(const f of q.near(x,z,5.2))q.hit(f,4.4,m.x,m.z,8);return true},
-  tick(dt){for(const p of pops)p.t+=dt;pops=pops.filter(p=>p.t<.42)},
-  pose:()=>P.air.on?{tilt:.35,arms:[[-2.4,0,-.4],[-2.4,0,.4]]}:pops.length&&pops[0].t<.2?{arms:[null,[-1.5,0,0]]}:null,
-  draw(l){for(const p of pops)l.push({id:'kn-'+p.id,kind:'sp-seed-compression',x:p.x,z:p.z,y:p.y,rot:p.rot,
-   size:p.r*.71,mode:p.mode,phase:p.t/.42})},
+  cast(big){const m=P.me(),floor=q.g(m.x,m.z),h=q.h();
+   if(big){if(!q.pay(18))return false;pop(m.x,m.z,floor+h+.5,4.5,'launch',0,h<1.4);
+    const [x,z]=P.rollInput?.()||[sin(yaw),-cos(yaw)];for(const f of q.near(m.x,m.z,6))if(!P.air.on)q.hit(f,4,m.x,m.z,9);P.air.go({a:Math.atan2(x,-z),speed:34,lift:27,time:.24,hold:26});P.sound('cannon');P.shake=1.3;q.dust(m.x,m.z,30,'#ffb46a',14,5);return true}
+   if(!q.pay(11))return false;
+   const a=yaw,x=m.x+sin(a)*5,z=m.z-cos(a)*5;
+   pop(m.x+sin(a)*1.48+cos(a)*.64,m.z-cos(a)*1.48+sin(a)*.64,floor+h+3.7,3.6,'hand',PI-a,h<1.4);
+   dir=a-PI/2;P.facing=P.time+.35;P.sound('cannon');P.shake=.6;
+   for(const f of q.near(x,z,5.2))q.hit(f,4.4,m.x,m.z,8);
+   return true
+  },
+  tick(dt){for(const p of pops)p.t+=dt;pops=pops.filter(p=>p.t<(p.scorch?2.35:.82))},
+  pose(held=0){
+   if(held>0){
+    const u=Math.min(1,held/.29);
+    return {tilt:.12*u,lift:-.32*u,roll:-.105*u,arms:[[-.66,0,-.55,.6],[-.86,-.28,.53,1.04]],
+     legs:[-.39*u,.51*u],stow:true};
+   }
+   const p=pops.at(-1);
+   if(!p||p.t>.37)return null;
+   const t=p.t,launch=p.mode==='launch';
+   return launch?{tilt:staged(t,.24,-.20),arms:[[-.36,0,-.63,.19],[-.36,0,.63,.19]],
+     legs:[staged(t,-.75,-.38),staged(t,.37,.13)],stow:true}:
+    {tilt:staged(t,.24,-.05),lift:staged(t,-.27,0),roll:staged(t,-.10,0),
+     arms:[[-.56,0,-.48,.69],[staged(t,-1.63,-.76),-.16,.19,staged(t,.12,.76)]],
+     legs:[staged(t,-.48,0),staged(t,.57,0)],stow:true};
+  },
+  light(){
+   const p=pops.at(-1);
+   return p&&p.t<.15?{x:p.x,y:p.y+.15,z:p.z,intensity:510*(1-p.t/.15)**2}:null;
+  },
+  draw(l){for(const p of pops){
+   if(p.t<.82)l.push({id:'kn-'+p.id,kind:'sp-seed-compression',x:p.x,z:p.z,y:p.y,rot:p.rot,
+    size:p.r*.72,mode:p.mode,age:p.t});
+   if(p.scorch&&p.t>.025){
+    const hand=p.mode==='hand',distance=hand?1.35:0;
+    const x=p.x+sin(p.rot)*distance,z=p.z+cos(p.rot)*distance;
+    l.push({id:'kn-char-'+p.id,kind:'sp-seed-scorch',x,z,y:q.g(x,z)+.04,rot:p.rot,size:hand?1.7:2.85,
+     mode:p.mode,age:p.t});
+   }
+  }},
   cancel(){},reset(){pops=[]}}
+
 },true);
 
 add('bulwarkhand',{label:'Step',icon:I.step,cost:9,how:'tap: a step shoots up under you and throws you on, again and again up to a roof; hold: four walls close round one enemy'},(k,q)=>{
@@ -64,8 +111,17 @@ add('bulwarkhand',{label:'Step',icon:I.step,cost:9,how:'tap: a step shoots up un
   cast(big){const m=P.me();if(big){if(cage)return false;const f=q.one(36);if(!f||!q.pay(30))return false;cage={f,x:f.x,z:f.z,t:0,life:f.boss?1.6:4,r:2.6+(f.size||1)*1.1};q.hold(f,cage.life);q.face(f);P.sound('stomp');P.shake=.9;q.dust(f.x,f.z,30,'#8fcabb',10,6);return true}
    if(!q.pay(9))return false;const [x,z]=P.rollInput?.()||[sin(yaw),-cos(yaw)],h=q.h();steps.push({id:++n,x:m.x,z:m.z,t:0,h:h+.5,rot:Math.atan2(x,z)});P.air.go({a:Math.atan2(x,-z),speed:30,lift:17,time:.18,hold:22});P.sound('stomp');q.dust(m.x,m.z,12,'#8fcabb',6,5);return true},
   tick(dt){for(const s of steps)s.t+=dt;steps=steps.filter(s=>s.t<1.6);if(cage){cage.t+=dt;if(cage.t>cage.life||!(cage.f.hp>0)){if(cage.f.hp>0){q.hit(cage.f,5,cage.x+1,cage.z,0);P.sound('cannon')}q.dust(cage.x,cage.z,34,'#8fcabb',12,7);cage=null}}},
-  pose:()=>P.air.on?{tilt:.15,arms:[[-.6,0,-.9],[-.6,0,.9]]}:null,
-  draw(l){for(const s of steps)l.push({id:'bw-s'+s.id,kind:'sp-cleft-slab',mode:'step',x:s.x,z:s.z,rot:s.rot,high:Math.max(.6,s.h),grown:Math.min(1,s.t*9,(1.6-s.t)*3)});
+  pose(held=0){
+   if(held>0)return {tilt:.21,lift:-.31,arms:[[-.6,0,-.42,.81],[-.6,0,.42,.81]],legs:[-.36,.47],stow:true};
+   if(cage&&cage.t<.38){const rise=Math.min(1,cage.t/.25);return {tilt:.12-.22*rise,
+    arms:[[-.57-1.13*rise,0,-.56,.78],[-.57-1.13*rise,0,.56,.78]],legs:[-.29,.33],stow:true}}
+   const step=steps.at(-1);
+   if(step&&step.t<.37){const push=Math.min(1,step.t/.19);
+    return {tilt:.35-.48*push,arms:[[-.58,0,-.79,.44],[-1.38+push,0,.68,.49]],
+     legs:[-.92+.67*push,.46-.54*push],stow:true}}
+   return null;
+  },
+  draw(l){for(const s of steps)l.push({id:'bw-s'+s.id,kind:'sp-cleft-slab',mode:'step',x:s.x,z:s.z,rot:s.rot,high:Math.max(1.65,s.h),grown:Math.min(1,s.t*9,(1.6-s.t)*3),age:s.t,offset:s.h});
    if(cage)for(let i=0;i<4;i++){const a=i*PI/2;l.push({id:'bw-c'+i,kind:'sp-cleft-slab',mode:'cage',x:cage.x+sin(a)*cage.r,z:cage.z+cos(a)*cage.r,rot:a,size:cage.r*.44,high:6.5/(cage.r*.44),grown:Math.min(1,cage.t*8,(cage.life-cage.t)*5)})}},
   cancel(){},reset(){steps=[];cage=null}}
 },true);

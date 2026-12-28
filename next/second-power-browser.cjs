@@ -99,31 +99,64 @@ async function effects(page,client,look) {
  assert((await draw('Rivetheart flying gauntlet',6))?.meshes);
  assert((await draw('Rivetheart articulated chain'))?.links>=5);
  await shot('rivet-fist');
+ assert((await draw('Rivetheart impact dent',2))?.meshes===2);
+ await shot('rivet-impact');
  assert.equal(await draw('Rivetheart flying gauntlet',18),null);
+ assert.equal(await draw('Rivetheart impact dent',34),null);
  assert(await page.evaluate(()=>visualFoe.hp<40&&Play.save.stray.uses===25));
 
  await prepare('rivetheart',false);
  await touch(page,client,'#copper-action-2',520);
  assert((await draw('Rivetheart locking bands',5))?.meshes===4);
- await shot('rivet-iron');
+ const early=await page.evaluate(()=>vista.rivetArmorPieces);
+ assert(early>0&&early<20,JSON.stringify({early}));
+ await shot('rivet-iron-closing');
  assert.equal(await draw('Rivetheart locking bands',22),null);
+ assert(await page.evaluate(()=>vista.rivetArmorPieces>=28));
+ await shot('rivet-iron-full');
 
- await prepare('knockseed',false);
- await touch(page,client,'#copper-action-2',65);
- assert((await draw('Knockseed palm blast',3))?.meshes===5);
- assert.equal(await page.evaluate(()=>!!Play.air.on),false);
- await shot('knock-palm');
- assert.equal(await draw('Knockseed palm blast',14),null);
-
- await prepare('knockseed',false);
- await touch(page,client,'#copper-action-2',520);
- assert((await draw('Knockseed recoil burst',5))?.meshes===5);
- assert(await page.evaluate(()=>Play.air.on&&Play.air.h>0));
- await shot('knock-recoil');
-
+ for(const [gesture,name,cast] of [[65,'Knockseed palm blast','palm'],[520,'Knockseed recoil burst','recoil']]){
+  await prepare('knockseed',false);
+  const box=await page.locator('#copper-action-2').boundingBox();
+  assert(box);
+  const x=box.x+box.width/2,y=box.y+box.height/2,timestamp=Date.now()/1000;
+  await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}],timestamp});
+  assert(await page.evaluate(()=>{
+   reviewFrames(0);
+   const pose=Play.strayPose();
+   return pose?.stow&&pose.legs?.length===2&&pose.arms?.every(Boolean);
+  }),'held pose prepares shoulders, hands and legs');
+  await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[],timestamp:timestamp+gesture/1000});
+  const peak=await page.evaluate(name=>{
+   reviewFrames(0);
+   const group=vista.stage.group.getObjectByName(name);
+   const pose=Play.strayPose(),light=Play.strayMore().light();
+   const visible=group?.children.map(m=>m.visible);
+   return {visible,cast:!!pose?.stow,light:light?.intensity||0,air:Play.air.on};
+  },name);
+  assert(peak.visible?.length===5&&peak.visible[3]&&peak.visible[4]&&peak.cast&&peak.light>80,JSON.stringify(peak));
+  assert.equal(peak.air,cast==='recoil');
+  await shot('knock-'+cast+'-flash');
+  await draw(name,3);
+  await shot('knock-'+cast+'-flame');
+  const aftermath=await page.evaluate(name=>{
+   reviewFrames(9);
+   const group=vista.stage.group.getObjectByName(name);
+   const scorch=vista.stage.group.getObjectByName('Knockseed cooling scorch');
+   return {smoke:group?.children[1]?.visible,flame:group?.children[2]?.visible,
+    core:group?.children[3]?.visible,scorch:scorch?.visible,
+    light:Play.strayMore().light(),air:Play.air.on};
+  },name);
+  assert(aftermath.smoke&&!aftermath.flame&&!aftermath.core&&aftermath.scorch&&!aftermath.light,JSON.stringify(aftermath));
+  await shot('knock-'+cast+'-aftermath');
+  assert.equal(await draw(name,18),null,'the burst mesh has expired');
+  assert.equal(await draw('Knockseed cooling scorch',48),null,'the ground stain has expired');
+ }
  await prepare('bulwarkhand',false);
  await touch(page,client,'#copper-action-2',65);
- assert((await draw('Bulwarkhand rising step',11))?.meshes>8);
+ assert((await draw('Bulwarkhand rising step',3))?.meshes>13);
+ assert(await page.evaluate(()=>Play.strayPose().legs.length===2));
+ await shot('bulwark-step-rising');
  assert(await page.evaluate(()=>Play.air.on&&Play.air.h>0));
  await touch(page,client,'#copper-action-2',65);
  assert((await draw('Bulwarkhand rising step',8))?.meshes>8);
@@ -147,9 +180,9 @@ async function controls(browser, look, width, height) {
   await touch(page, client, '#copper-action-2', 520);
   const iron = await page.evaluate(() => {
    reviewFrames(2);
-   return {clad:reviewDraw().filter(o => o.id.startsWith('rv-rivet')).length, uses:Play.save.stray.uses};
+   return {clad:vista.rivetArmorPieces, uses:Play.save.stray.uses};
   });
-  assert.deepEqual(iron, {clad:3, uses:25});
+  assert(iron.clad>=2&&iron.uses===25,JSON.stringify(iron));
   await touch(page, client, '#jump', 45);
   assert.equal(await page.evaluate(() => { reviewFrames(8); return jumpHeight(); }), 0);
   await touch(page, client, '#roll', 54);
