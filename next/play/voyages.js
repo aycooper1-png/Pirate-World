@@ -15,14 +15,14 @@ P.fame=(n,why)=>{
 };
 // Daring counts. Whom you hurt doesn't: ordinary people are worth nothing, and nobody pays for wild things.
 // A Marine has two names that count: what the people think, and what the office thinks. They seldom rise together.
-const ranks=['Recruit','Mate','Lieutenant','Captain','Commodore'],dots=n=>(n<0?'▽'.repeat(Math.min(6,-n)):'●'.repeat(Math.min(6,n)))||'○';
+const ranks=['Recruit','Mate','Sergeant','Lieutenant','Captain','Commodore','Rear Admiral','Vice Admiral','Admiral','Fleet Admiral'],dots=n=>(n<0?'▽'.repeat(Math.min(6,-n)):'●'.repeat(Math.min(6,n))+(n>6?' '+n:''))||'○';
 P.regard=(honour,standing,why)=>{
  if(side()!=='marine')return;const s=P.save;s.honour=(s.honour||0)+honour;s.standing=(s.standing||0)+standing;
  const say=(n,k)=>k?n+(k>0?' ▲':' ▽'):'';P.sound(honour+standing>=0?'find':'no');
  P.ui.note([say('Honour',honour),say('Standing',standing)].filter(Boolean).join('  ·  ')+(why?' · '+why:''),3600)
 };
 P.remember=k=>{const a=A();a.saved={...a.saved,[k]:1};a.flags[k]=1};
-P.promote=n=>{P.save.rank=Math.max(P.save.rank||0,n);dispatchEvent(new Event('pirate-regalia'));P.sound('win');P.log('The coat','You are a '+ranks[P.save.rank].toLowerCase()+' now.')};
+P.promote=n=>{P.orders?.migrate();P.save.rank=Math.max(P.save.rank||0,n);dispatchEvent(new Event('pirate-regalia'));P.sound('win');P.log('The coat','You are a '+ranks[P.save.rank].toLowerCase()+' now.')};
 P.deed=(what,o)=>{
  if(side()==='marine'){if(what==='sink'&&['raider','ghost','crown'].includes(o.kind))P.regard(1,1,'for the sea lane you cleared');if(what==='tale')P.regard(1,0,'they’ll remember it at '+o.name);return}
  if(side()!=='pirate')return;
@@ -34,7 +34,7 @@ P.poster=esc=>{
  const s=P.save,portrait=()=>{const url=globalThis.pirateCaptainLikeness?.();return url?'<img class="likeness" alt="Portrait of your fitted captain" src="'+url+'">':'<div class="likeness missing">Portrait not available</div>'};
  if(side()==='marine'){
   const off=s.assize==='break',rank=ranks[Math.max(0,Math.min(ranks.length-1,Math.trunc(Number(s.rank)||0)))];
-  return '<div class="service"><div class="notice-heading"><small>'+(off?'HARBOUR WATCH OF THE FOUR SEAS':'MARINES OF THE FOUR SEAS')+'</small></div>'+portrait()+'<div class="notice-details"><h2>'+esc(off?s.name||'Captain':P.titled(rank))+'</h2><p>Honour <b>'+dots(s.honour||0)+'</b><br>Standing <b>'+dots(s.standing||0)+'</b></p><small>Honour is what the people think. '+(off?'There’s no office any more. There’s a drawer.':'Standing is what the office thinks.')+'</small></div></div>';
+  return '<div class="service"><div class="notice-heading"><small>'+(off?'HARBOUR WATCH OF THE FOUR SEAS':'MARINES OF THE FOUR SEAS')+'</small></div>'+portrait()+'<div class="notice-details"><h2>'+esc(off?s.name||'Captain':P.titled(rank))+'</h2><p>Honour <b>'+dots(s.honour||0)+'</b><br>Standing <b>'+dots(s.standing||0)+'</b><br>Might <b>'+(s.might||0)+'</b></p><small>'+(off?'':esc(P.orders?.missing?.()||'')+'<br>')+'Honour is what the people think. '+(off?'There’s no office any more. There’s a drawer.':'Standing is what the office thinks.')+'</small></div></div>';
  }
  if(side()!=='pirate')return '';
  const n=Math.max(0,Math.floor(Number(s.bounty)||0)),flag=s.colours?globalThis.pirateFlagLikeness?.(s.colours):'';

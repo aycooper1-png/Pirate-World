@@ -24,7 +24,7 @@ export function marineCap(M,o){
  for(let j=0;j<18;j++){const a=(j/18-.5)*2.1,b=((j+1)/18-.5)*2.1;M.quad(brim(a,0),brim(b,0),brim(b,1),brim(a,1),col(dark,.95+.2*Math.cos(a)));M.quad(brim(b,0),brim(a,0),brim(a,1),brim(b,1),dark)}
  M.part('metal','head');crest(M,0,6.25,.58,.84)
 }
-export function marineCoat(M,o){
+export function marineCoat(M,o,hasCapeRig=false){
  const rank=clampRank(o.marineRank),W=o.female?.63:.78;
  M.part('cloth','chest');
  // Crisp shoulder yoke, navy collar, two tapered lapels over the white wool.
@@ -52,5 +52,48 @@ export function marineCoat(M,o){
  // Visible chest rank tab repeats shoulder bars so rank can be read from the service portrait.
  plate(M,.38,4.26,.66,.27,.22,navy);
  for(let j=0;j<rank+1;j++)plate(M,.38,4.175+j*.034,.669,.224,.021,brass);
- crest(M,-.43,4.48,.58,.72)
+ crest(M,-.43,4.48,.58,.72);
+ const admiral=Math.min(4,Math.max(0,Math.trunc(Number(o.marineRank)||0)-5));
+ if(admiral)admiralCape(M,o,admiral,hasCapeRig)
+}
+
+// Admirals wear a shoulder mantle over the white uniform. Tier determines
+// the hem length, lining dye, and count of brass diamonds on the collar tab.
+const admiralDyes=['#456a77','#2e596d','#324477','#222941'];
+const cords=['#c1c9b8','#dfb675','#a4b8d5','#e5bf74'];
+function admiralCape(M,o,tier,hasCapeRig){
+ const W=o.female?.69:.81,lower=3.17-.30*tier;
+ const lining=admiralDyes[tier-1],edge=cords[tier-1];
+ const cloth=(t,u,inner=0)=>{
+  const span=W+.20+(.21+.055*tier)*Math.sin(t*.5*Math.PI),y=4.91+(lower-4.91)*t+.085*u*u;
+  const z=-.29-.83*t-.21*(1-u*u)-(.035+.02*tier)*Math.cos(3*Math.PI*u)*Math.sin(t*Math.PI/2);
+  return [u*span,y,z+inner]
+ };
+ M.part('cloth',hasCapeRig?'cape':'torso');
+ const across=12,down=12;
+ for(let row=0;row<down;row++)for(let panel=0;panel<across;panel++){
+  const t=row/down,next=(row+1)/down,u=2*panel/across-1,v=2*(panel+1)/across-1;
+  const border=row===down-1||panel===0||panel===across-1;
+  const fabric=row>=down-1-tier?lining:white;
+  const tint=border?edge:col(fabric,.87+.11*Math.cos(panel*1.56));
+  const a=cloth(t,u),b=cloth(next,u),c=cloth(next,v),d=cloth(t,v);
+  M.quad(a,d,c,b,tint);
+  M.quad(cloth(t,u,.05),cloth(next,u,.05),cloth(next,v,.05),cloth(t,v,.05),border?edge:lining);
+ }
+ // The continuous shoulder yoke is short by the arms. It stays at collar
+ // height so an officer can raise the sword without catching a loose sleeve.
+ M.part('cloth','chest');
+ for(const sign of [-1,1]){
+  M.quad([sign*.15,4.94,.22],[sign*(W+.14),4.98,.06],[sign*(W+.12),4.95,-.42],[sign*.13,5.01,-.37],white);
+  M.quad([sign*.22,4.99,.23],[sign*(W+.16),5.01,.071],[sign*(W+.16),4.934,.079],[sign*.22,4.927,.27],edge);
+  M.quad([sign*.21,4.79,.41],[sign*.54,4.82,.43],[sign*.50,4.70,.48],[sign*.25,4.69,.49],lining);
+ }
+ M.part('metal','chest');
+ // Diamonds are high on the lapel where they stay visible at playing scale.
+ plate(M,-.34,4.58,.66,.46,.20,navy);
+ for(let j=0;j<tier;j++){
+  const x=-.34+(j-(tier-1)/2)*.102,y=4.58,z=.675;
+  M.quad([x,y+.044,z],[x-.036,y,z],[x,y-.044,z],[x+.036,y,z],brass)
+ }
+ for(const sign of [-1,1])plate(M,sign*.55,4.72,.55,.15,.15,brass);
 }

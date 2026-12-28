@@ -94,15 +94,16 @@ S.board=(s,c)=>{
   if(!on){this.goal.x=p.x;this.goal.z=p.z;this.goal.count='';if(!P.land()&&P.far(p.x,p.z)<330){on=1;h={x:p.x,z:p.z};ang=want=Math.atan2(p.x-c.b.x,p.z-c.b.y);if(s.shout)P.ui.note(s.shout,3600);P.sound('bell')}return}
   t+=dt;turn-=dt;const d=P.far(h.x,h.z);
   // She runs out to sea, and jinks when you come close. Round the island rather than into it.
-  if(turn<0){turn=2.6+1.8*Math.abs(Math.sin(t*3.1));want=Math.atan2(h.x-m.x,h.z-m.z)+(Math.sin(t*7.7)>0?1:-1)*(d<160?.75:.25);const out=Math.atan2(h.x-c.b.x,h.z-c.b.y),far=Math.hypot(h.x-c.b.x,h.z-c.b.y);if(far>Math.max(c.b.w,c.b.h)*1.3+1300)want=out+Math.PI*.72}
-  ang+=P.turn(ang,want)*Math.min(1,dt*.95);const v=(s.v||128)*(d>420?.45:d>230?.75:hold>0?.86:1),x=h.x+Math.sin(ang)*v*dt,z=h.z+Math.cos(ang)*v*dt;
+  if(turn<0){turn=2.6+1.8*Math.abs(Math.sin(t*3.1));want=Math.atan2(h.x-m.x,h.z-m.z)+(Math.sin(t*7.7)>0?1:-1)*(hold>.5?.18:d<160?.6:.25);const out=Math.atan2(h.x-c.b.x,h.z-c.b.y),far=Math.abs(h.x-c.b.x)>c.b.w*1.1+700||Math.abs(h.z-c.b.y)>c.b.h*1.1+700;if(far)want=out+Math.PI*.72}
+  ang+=P.turn(ang,want)*Math.min(1,dt*.95);// The wind that slows you slows her too, a little more: whoever steers well catches her on any course.
+  const wind=P.helm?.polar(Math.PI/2-ang,P.helm.windAt(h.x,h.z,P.time||0)).driving??.9,v=(s.v||128)*(.16+1.12*wind)*(d>420?.45:d>230?.75:hold>0?.86:1),x=h.x+Math.sin(ang)*v*dt,z=h.z+Math.cos(ang)*v*dt;
   if(!islandAt(x+Math.sin(ang)*60,z+Math.cos(ang)*60)){h.x=x;h.z=z}else{want=ang+1.4;ang+=dt*2.4}
   this.goal.x=h.x;this.goal.z=h.z;
   // Alongside: water between the two hulls, neither ahead nor astern, going the same way, and really going. Ramming her doesn't count.
   const along=Math.abs(P.turn(Math.PI/2-P.ship.course,ang)),ux=Math.sin(ang),uz=Math.cos(ang),fore=(m.x-h.x)*ux+(m.z-h.z)*uz,wide=Math.abs((m.x-h.x)*uz-(m.z-h.z)*ux);
-  const beside=wide>17&&wide<64&&Math.abs(fore)<38,ok=beside&&along<.7&&P.ship.speed>30;
+  const beside=wide>17&&wide<64&&Math.abs(fore)<38,ok=beside&&along<.7&&P.ship.speed>20;
   // The hulls are solid: whoever steers into her is pushed off, with a crunch.
-  if(wide<15&&Math.abs(fore)<44){const side=((m.x-h.x)*uz-(m.z-h.z)*ux)<0?-1:1,k=side*(16-wide);P.shove(uz*k,-ux*k);P.ship.speed*=.9;if((bump-=dt)<0){bump=1.4;P.sound('crack');P.shake=.5;P.ui.note(s.ram||'Too close. *Beside* her, not through her.',1800)}}hold=Math.max(0,Math.min(need,hold+dt*(ok?1:-.55)));
+  if(wide<15&&Math.abs(fore)<44){const side=((m.x-h.x)*uz-(m.z-h.z)*ux)<0?-1:1,k=side*(16-wide);P.shove(uz*k,-ux*k);P.ship.speed*=.9;if((bump-=dt)<0){bump=1.4;P.sound('crack');P.shake=.5;P.ui.note(s.ram||'Too close. *Beside* her, not through her.',1800)}}hold=Math.max(0,Math.min(need,hold+dt*(ok?1:-.35)));
   this.goal.count=ok?'Hold her there':d<66?wide<=17?'Give her some room':Math.abs(fore)>=38?(fore<0?'Draw level with her':'Let her come up'):along>=.7?'Turn along with her':wide>=64?'A little closer':'Keep moving':Math.round(d/10)+' lengths';P.ui.meter(hold>0?'Hooks':null,hold/need);
   if(ok&&Math.random()<dt*7)vista.stage.burst((h.x+m.x)/2,5,(h.z+m.z)/2,3,'#e9d6a4',5,6,.5);
   const l=s.says||[];if(said<l.length&&t>6+said*9){P.ui.note(l[said++],4000)}

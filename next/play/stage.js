@@ -21,6 +21,7 @@ import {bulwarkArt} from './bulwark-art.js';
 import {lanternTrailArt} from './lanternstag-art.js';
 import {driftgrainArt} from './driftgrain-art.js';
 import {watchPose,watchProp} from './watch-art.js';
+import {orderProp} from './order-art.js';
 const {sin,cos,PI,abs,max,min,hypot}=Math,tau=PI*2;
 
 // ---- Props. One line each: shape colour x y z w h d [turn]; T is the tint, U the second.
@@ -167,6 +168,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   return {group:wrap,person:g}
  }
  function make(o){
+  if(o.kind==='marine-order-board'||o.kind==='marine-order-parcel')return orderProp(o.kind,Batch);
   if(o.kind==='watch-strongbox'||o.kind==='watch-lantern')return watchProp(o.kind,Batch);
   if(o.kind==='bulwark-slab'||o.kind==='bulwark-token')return bulwarkArt(o);
   if(o.kind==='stag-tine'||o.kind==='stag-lamp')return lanternTrailArt(o.kind);
@@ -455,6 +457,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
     else m.forEach((c,i)=>{c.rotation.x=move*.75*sin(u*9+i*PI*(i%2?1:.5)+(i>=m.length/2?PI:0))-(a.o.claws&&i>=m.length-2?wind*.9:0)})
    }
    if(o.fade!=null&&o.fade<1)g.visible=g.visible&&(o.fade>.05);
+   a.orderPaper?.(t);
    if(a.watchLantern){
     const flicker=.91+.07*sin(t*9+o.x)+.025*sin(t*21+o.z);
     a.watchLantern.ember.scale.set(flicker,1.28*flicker,flicker);
