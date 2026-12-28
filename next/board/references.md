@@ -37,3 +37,27 @@ Seven pictures: some from One Piece (drawn and filmed), one painted harbour town
 | **Old harbour town** | road along the cliff with the whole bay below; castle on one headland, second fort on the other, long mole with a battery, square-rigger coming in | the view you get when you walk over the hill: first sight of a base on foot |
 
 They must be places to walk in: gate, yard, barracks, armoury, cells, commander's room, wall walk, gun deck.
+
+## Fire, Emberwake (28 Dec, 11:09): nine short clips
+
+Described here, not stored: they are from a famous comic series. We take how the fire **moves**. No hat, beads, tattoos, named moves or a giant flying fist of flame; the captain stays the player's own.
+
+| Clip | What happens, frame by frame | For which ability |
+| --- | --- | --- |
+| 1 · crouching on a roof | A shot takes a piece out of head and shoulder. The piece bursts backwards as torn flame, hangs a moment, then small tongues lick back together and close the body. He goes on with what he was doing, quite calm | **The passive**: a blow without Spirit goes through. The hole is where the blow landed, 0.2 s out, 0.8 s back; no stagger |
+| 2 · palm towards us | Very wide low stance, one arm thrust straight at the viewer, the fingers turn into flame. Broad flat ribbons, red outside and orange inside with sharp tips, curl round the whole body in a big S | **Fireball, letting go** and **the barrier**: the pose, and ribbons that swirl round him before they leave |
+| 3 · clenched fist | The hand itself glows like coal: orange with dark cracks. Around it pale yellow, soft-edged flame that streams back over both arms and shoulders | **Blaze, tap**: hands and blade as glowing coal, pale fire streaming behind every blow |
+| 4 · turning round | Large pale tongues pass between him and us, the background is all red and orange, slow and rolling | **Rolling as fire**: for a moment only fire, his shape comes out of it |
+| 5 · standing still | Small separate flames rise from the shoulders, pinch off, float up and go out; two or three on each side, never at the same time | **Blaze, standing still**: a calm version, not a bonfire |
+| 6 · running through fire | A low sea of pale yellow fire over the ground up to the hips, tips waving, both run through it | **The barrier, afterwards**: the burning ground |
+| 7 · a raised hand | First only the fingertips catch, then the hand comes apart into fire, then the forearm is one tall flame with a dark red heart | **Fireball, beginning**: the first half second of every fire move |
+| 8 · from behind, at night | One ribbon of fire from each hand, winding round the body down to the feet; sparks, thin grey smoke, a burning pool under the boots | **Fireball, hold**: while it grows, ribbons run up the arm into the ball |
+| 9 · fast cut | A dark red ball with a rolling glowing crust in front of a pale sky; a white flash in which only his outline is left; everything goes orange and settles | **The fully grown ball** and **its burst**: two or three white frames with a silhouette, then colour |
+
+What they have in common, against what we have now:
+
+- **Shapes, not dots**: long tongues and ribbons with a pointed end that curl, pinch off and vanish. Few and big, not many round sparks.
+- **Three flat colours with clear edges**: red outside, orange, pale yellow inside (in some clips nearly white, with a soft glow). Dark red or black only in the heart and the smoke.
+- **The body turns into fire** at the hands, shoulders and wounds, and back. The fire is not around him: it *is* him.
+- **He is calm.** Big fire, small face. Holding still is part of it.
+- Fire is drawn new about ten times a second: quick changes of shape, held for a moment, not a smooth blur.
