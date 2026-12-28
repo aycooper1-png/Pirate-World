@@ -1,6 +1,14 @@
 # 068 — Twelve original beast silhouettes
 Claim: GPT, dedicated branch `gpt/068-animal-lineup`. Isolated visual review, no game runtime changed.
 
+## Claude review and GPT fix — 28 December, 14:54–15:00 New York
+
+Claude GO: all four whole forms read clearly at phone size. FIX: every half form needed stronger animal anatomy instead of “captain with parts added,” and every whole form needed the cutlass laid flat in a side strap rather than upright from the back.
+
+GPT response: half Crownback now has a bear muzzle, round ears, hump, short heavy legs and paws; half Cloudkeel has a hooked beak, feathered head, thighs and webbed feet; half Lanternstag has an enlarged muzzle, tall ears, mane, long lower legs, hooves and larger antlers; half Eightwake has a mantle/eyes and visible sucker rings in the existing eight-arm fighting pose. All forms now use a visible diagonal side strap and side-laid cutlass. This remains an isolated art study; no runtime, save or production file is changed.
+
+Validation after the fix: the reproducible browser suite passed all four combinations (Painted/Realistic × 844×390/390×844), all 12 models, outline ink bounds, finite geometry and zero page errors. Generated evidence was refreshed in the four screenshots below. The weakness still to be judged independently is whether the half-stag silhouette is sufficiently distinct at normal voyage distance; it is not being called playable yet.
+
 The owner's 28 December animal direction: a human, a recognizably different half animal and a bigger whole animal for each of our four powers. Half is the fighter, whole the traveller. This is the first outline gate, not a playable form claim.
 
 | Power | Human | Half | Whole |

@@ -24,6 +24,7 @@ class Batch{
 }
 const coral='#bb5d52',swordMetal='#d9d8c7',brass='#b19459';
 const cloth=new T.MeshStandardMaterial({color:coral,roughness:.9,side:T.DoubleSide});
+const clay=color=>new T.MeshStandardMaterial({color,roughness:.84,side:T.DoubleSide});
 function mesh(parent,geo,color,position,scale=[1,1,1]){
  const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.67}));m.position.set(...position);m.scale.set(...scale);parent.add(m);return m;
 }
@@ -44,7 +45,15 @@ function rest(real){const g=(real?realCaptain():paintedCaptain()).group,b=g.user
  sash(b.chest,0,1.56,.01,.43,.98,.83);
  return g;
 }
-function weapon(g){sword(g.userData.bones.hips,.69,-.23,-.36,.72,2.65)}
+function sideWeapon(g,scale=.72){
+ const b=g.userData.bones,root=b.hips||b.chest;
+ // The blade belongs in a side strap on every animal form, never sticking
+ // straight up out of a back or hand.
+ const strap=new T.Mesh(new T.BoxGeometry(.13,2.18,.08),cloth);
+ strap.position.set(.63,.02,.38);strap.rotation.z=-.38;root.add(strap);
+ sword(root,.86,-.13,.48,scale,.16);
+}
+function weapon(g){sideWeapon(g,.72)}
 function crouch(g,f=.28){const b=g.userData.bones;
  b.chest.rotation.x=f;b.head.rotation.x=-.50*f;b.hips.position.y-=.24;
  for(const k of ['-','+']){b['thigh'+k].rotation.x=-.32;b['shin'+k].rotation.x=.55;b['foot'+k].rotation.x=-.23;
@@ -60,6 +69,46 @@ function talons(g){const b=g.userData.bones;
  // arms across the back, wings carry the visible gesture.
  b['upper-'].rotation.set(.58,-.14,-.61);b['upper+'].rotation.set(.58,.14,.61);
  b['forearm-'].rotation.x=-1.45;b['forearm+'].rotation.x=-1.45;
+}
+function halfBear(g){
+ const b=g.userData.bones;
+ const fur=clay('#8b503a'),dark=clay('#4b3330'),ivory=clay('#e7c9a6');
+ // Upright bear anatomy: muzzle, round ears, short heavy legs and a clear
+ // dorsal hump over the captain's coat.
+ mesh(b.head,new T.SphereGeometry(1,18,14),fur,[0,.14,.54],[.42,.34,.52]);
+ mesh(b.head,new T.SphereGeometry(1,14,10),dark,[0,.02,.91],[.25,.18,.17]);
+ for(const s of [-1,1])mesh(b.head,new T.SphereGeometry(1,14,10),fur,[s*.38,.62,.22],[.19,.22,.16]);
+ mesh(b.chest,new T.SphereGeometry(1,18,12),fur,[0,.48,-.25],[1.35,.82,.69]);
+ for(const s of [-1,1]){
+  mesh(b['thigh'+(s<0?'-':'+')],new T.SphereGeometry(1,14,10),fur,[0,-.24,-.03],[.44,.82,.48]);
+  mesh(b['shin'+(s<0?'-':'+')],new T.SphereGeometry(1,14,10),dark,[0,-.57,.01],[.31,.72,.34]);
+  mesh(b['foot'+(s<0?'-':'+')],new T.SphereGeometry(1,14,10),dark,[0,-.15,.16],[.42,.20,.52]);
+ }
+ for(const s of [-1,1])mesh(b.chest,new T.SphereGeometry(1,12,8),ivory,[s*.30,.28,.42],[.22,.28,.10]);
+}
+function halfAlbatross(g){
+ const b=g.userData.bones,feather=clay('#eae8cb'),dark=clay('#243b50'),beak=clay('#bb8458');
+ mesh(b.head,new T.SphereGeometry(1,18,14),feather,[0,.20,.50],[.43,.39,.50]);
+ mesh(b.head,new T.ConeGeometry(.18,.82,8),beak,[0,.12,1.02],[1,1,.85]).rotation.x=Math.PI/2;
+ mesh(b.head,new T.SphereGeometry(1,12,8),dark,[0,.38,.48],[.21,.15,.08]);
+ for(const s of [-1,1]){mesh(b['thigh'+(s<0?'-':'+')],new T.SphereGeometry(1,14,10),feather,[0,-.22,.02],[.38,.70,.44]);mesh(b['foot'+(s<0?'-':'+')],new T.BoxGeometry(.48,.12,.82),beak,[0,-.18,.28],[1,1,1])}
+}
+function halfStag(g){
+ const b=g.userData.bones,fur=clay('#283d55'),light=clay('#7388a0'),horn=clay('#dce9ea');
+ // Make the half form read at normal distance: long muzzle, high ears,
+ // mane and deer-like lower legs instead of a human with small antlers.
+ mesh(b.head,new T.SphereGeometry(1,18,12),fur,[0,.03,.86],[.43,.30,.62]);
+ mesh(b.head,new T.SphereGeometry(1,14,10),light,[0,-.05,1.32],[.29,.18,.24]);
+ for(const s of [-1,1]){mesh(b.head,new T.SphereGeometry(1,12,8),light,[s*.42,.55,.30],[.13,.42,.17]);mesh(b['shin'+(s<0?'-':'+')],new T.SphereGeometry(1,14,10),fur,[0,-.64,-.02],[.20,.82,.22]);mesh(b['foot'+(s<0?'-':'+')],new T.CylinderGeometry(.12,.20,.52,8),horn,[0,-.18,.16],[1,1,1])}
+ for(let i=0;i<6;i++)mesh(b.chest,new T.ConeGeometry(.18,.58,7),i%2?fur:light,[(i-2.5)*.18,.72,-.48],[1,1,1]).rotation.z=(i-2.5)*.10;
+}
+function halfOctopus(g){
+ const b=g.userData.bones,skin=clay('#293653'),rim=clay('#f0a65a');
+ mesh(b.head,new T.SphereGeometry(1,18,14),skin,[0,.20,.48],[.48,.54,.50]);
+ mesh(b.head,new T.SphereGeometry(1,12,8),rim,[-.19,.32,.88],[.08,.08,.05]);
+ mesh(b.head,new T.SphereGeometry(1,12,8),rim,[.19,.32,.88],[.08,.08,.05]);
+ const root=b.chest.children.find(x=>x.name==='eightwake-half-arms')||b.chest;
+ for(const side of [-1,1])for(let i=0;i<3;i++)mesh(root,new T.TorusGeometry(.08,.028,5,10),rim,[side*(.24+i*.14),.42-.12*i,.70+i*.10]).rotation.x=Math.PI/2;
 }
 function halfArms(g){
  const rig=makeEightwakeArms(),b=g.userData.bones;
@@ -86,14 +135,14 @@ export function buildForm(row,form,real){
  if(form===0){g=rest(real);weapon(g)}
  else if(form===1){
   g=rest(real);
-  if(row===0){addCrownbackHybrid(g,!real);crouch(g,.65);sword(g.userData.bones['hand+'],0,-.15,.1,1,-1.6)}
-  if(row===1){const wings=cloudBird(Batch,true);g.add(wings.group);wings.cloudBird(.35,{airborne:true},{kind:'idle',phase:0},0);crouch(g,.38);talons(g);weapon(g)}
-  if(row===2){halfStagLineup(g,coral);g.userData.bones.chest.scale.set(1.21,1.1,1.16);g.userData.bones.head.scale.multiplyScalar(1.13);crouch(g,.44);sword(g.userData.bones['hand+'],0,.02,.09,1.18,-.75)}
-  if(row===3){halfArms(g);sword(g.userData.bones['hand+'],.1,0,.1,1,-1.5)}
- }else if(row===0){const bear=makeCrownback(!real);poseCrownback(bear,'idle',.2);g=bear.group;sash(bear.head,0,-.75,-1.93,2.55,1.12,.83);mesh(bear.head,new T.SphereGeometry(1,16,12),coral,[2.48,-1.08,-1.63],[.28,1.47,.53]);sword(bear.back,2.1,5.2,-1.7,2.3,-.45)}
- else if(row===1){const bird=cloudBird(Batch,false);g=bird.group;bird.cloudBird(.60,{airborne:true},{kind:'idle',phase:0},0);sash(g,0,2.17,1.10,.66,.93,.94);sword(g,.5,2.45,-.25,.81,-.75)}
- else if(row===2){const stag=makeLanternstag();g=stag.root;poseLanternstag(stag,.2,false,null,{kind:'idle',phase:0});sash(stag.body,0,3.84,.95,.81,1,.96);sword(stag.body,.81,3.59,-.57,1,-.75)}
- else {g=wholeOctopusLineup(coral);sword(g,1.4,5.12,-.28,1.48,-.8)}
+  if(row===0){addCrownbackHybrid(g,!real);halfBear(g);crouch(g,.46);sideWeapon(g,.76)}
+  if(row===1){const wings=cloudBird(Batch,true);g.add(wings.group);wings.cloudBird(.35,{airborne:true},{kind:'idle',phase:0},0);halfAlbatross(g);crouch(g,.28);talons(g);sideWeapon(g,.70)}
+  if(row===2){halfStagLineup(g,coral);halfStag(g);g.userData.bones.chest.scale.set(1.32,1.22,1.25);g.userData.bones.head.scale.multiplyScalar(1.18);crouch(g,.34);sideWeapon(g,.78)}
+  if(row===3){halfArms(g);halfOctopus(g);crouch(g,.24);sideWeapon(g,.70)}
+ }else if(row===0){const bear=makeCrownback(!real);poseCrownback(bear,'idle',.2);g=bear.group;sash(bear.head,0,-.75,-1.93,2.55,1.12,.83);mesh(bear.head,new T.SphereGeometry(1,16,12),coral,[2.48,-1.08,-1.63],[.28,1.47,.53]);sideWeapon({userData:{bones:{hips:bear.back}}},2.3)}
+ else if(row===1){const bird=cloudBird(Batch,false);g=bird.group;bird.cloudBird(.60,{airborne:true},{kind:'idle',phase:0},0);sash(g,0,2.17,1.10,.66,.93,.94);sideWeapon({userData:{bones:{hips:g}}},.81)}
+ else if(row===2){const stag=makeLanternstag();g=stag.root;poseLanternstag(stag,.2,false,null,{kind:'idle',phase:0});sash(stag.body,0,3.84,.95,.81,1,.96);sideWeapon({userData:{bones:{hips:stag.body}}},1)}
+ else {g=wholeOctopusLineup(coral);sideWeapon({userData:{bones:{hips:g}}},1.48)}
  // Only comparison sizing, not actual play scales: head/shoulder height
  // for upright forms, longest axis for swimming and flight.
  if(form===0)normalise(g,'height',6.6);
