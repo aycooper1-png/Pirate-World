@@ -8,7 +8,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',e=>{if(e.type()==='error')errors.push(e.text())});
   await p.addInitScript(()=>{
    window.requestAnimationFrame=()=>0;
-   localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',reached:{Petalwind:1},tales:{Petalwind:{i:3,flags:{}}}}))
+   localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',strands:8,reached:{Petalwind:1},tales:{Petalwind:{i:3,flags:{}}}}))
   });
   await p.goto('http://localhost:8765/?look='+look);
   const shot=async scene=>{

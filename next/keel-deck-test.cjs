@@ -20,4 +20,4 @@ if(process.env.SHOTS){await p.evaluate(()=>{ct+=33;frame(ct)});await p.screensho
 say(t.boarding&&t.guard&&t.hit===false&&t.hp===5,look+': the guard holds, on her deck',JSON.stringify(t));say(t.slow<.7&&t.wind>.4,look+': Listening hears the next blow there');say(t.fear[0]&&!t.fear[1],look+': Pressing sends one off, not the captain');
 const w=await p.evaluate(()=>{const P=Play;P.foes.length=0;P.leaveCave();P.tale.leave();P.save.keel.press=6;P.save.hp=5;P.cutlassBalance=0;P.time+=60;P.safe=0;P.hurt(1,'x',{from:{x:player.x+5,z:player.y}});return {aboard:P.ship.aboard,cave:!!P.cave,hp:P.save.hp}});say(w.aboard&&!w.cave&&w.hp<5,look+': at your own wheel it stays quiet',JSON.stringify(w));
 await p.close()}
-await b.close();console.log(bad?bad+' to do':'She has got keel at sea');process.exit(bad?1:0)})().catch(e=>{console.log('FAIL',e.message.split('\n')[0]);process.exit(1)});
+await b.close();console.log(bad?bad+' to do':'Spirit holds at sea');process.exit(bad?1:0)})().catch(e=>{console.log('FAIL',e.message.split('\n')[0]);process.exit(1)});

@@ -459,6 +459,14 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   (bones?.['hand+']||held).add(heroBlade);if(bones?.['hand+'])heroBlade.position.set(.03,-.2,.1);
   if(id==='twins'){(bones?.['hand-']||held).add(twinLeft);twinLeft.position.set(-.03,-.2,.1)}
  }
+ // Spirit Iron: warm copper light round forearms and blade. k: 0 to 1.
+ const ironMat=new T.MeshBasicMaterial({color:'#ff9a3c',transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,fog:false});
+ const sleeves=['+','-'].map(k=>{const m=new T.Mesh(new T.CylinderGeometry(.34,.29,1.35,9),ironMat);m.visible=false;m.userData.side=k;return m});
+ const edge=new T.Mesh(new T.BoxGeometry(.2,.34,4.2),ironMat);edge.visible=false;edge.position.set(0,0,2.1);
+ function iron(k){
+  const on=k>.02;for(const m of sleeves){if(on&&m.parent!==hero.group.userData.bones?.['forearm'+m.userData.side]){hero.group.userData.bones?.['forearm'+m.userData.side]?.add(m);m.position.set(0,-.55,0)}m.visible=on}
+  if(on&&edge.parent!==heroBlade)heroBlade.add(edge);edge.visible=on;ironMat.opacity=min(.8,k*.8)
+ }
  function newTrail(color){
   const entries=[],pos=new Float32Array(5*18),geo=new T.BufferGeometry(),attr=new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage),mat=glow(color,.35);
   geo.setAttribute('position',attr);mat.depthTest=true;const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;mesh.visible=false;group.add(mesh);return {entries,pos,geo,attr,mat,mesh}
@@ -596,5 +604,5 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   below={g,lamps,theme,water,detail,color:new T.Color(plan?.boarding?'#18384b':looks[theme]?.[2]||'#22222c').multiplyScalar(plan?.boarding?1:.35),lampc}
  }
  function leave(){if(!below)return;below.detail?.dispose();scene.remove(below.g);below.g.traverse(m=>{if(m.isMesh)m.geometry.dispose();if(m===below?.water)m.material.dispose()});below=null}
- return {sync,tick,burst,slash,sword,bladeEcho,enter,leave,height,get below(){return below},group,points:pm,kinds}
+ return {sync,tick,burst,slash,sword,iron,bladeEcho,enter,leave,height,get below(){return below},group,points:pm,kinds}
 }
