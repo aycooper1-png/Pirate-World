@@ -20,6 +20,7 @@ import {cloudBird} from './cloudkeel-art.js';
 import {bulwarkArt} from './bulwark-art.js';
 import {lanternTrailArt} from './lanternstag-art.js';
 import {driftgrainArt} from './driftgrain-art.js';
+import {watchPose,watchProp} from './watch-art.js';
 const {sin,cos,PI,abs,max,min,hypot}=Math,tau=PI*2;
 
 // ---- Props. One line each: shape colour x y z w h d [turn]; T is the tint, U the second.
@@ -166,6 +167,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   return {group:wrap,person:g}
  }
  function make(o){
+  if(o.kind==='watch-strongbox'||o.kind==='watch-lantern')return watchProp(o.kind,Batch);
   if(o.kind==='bulwark-slab'||o.kind==='bulwark-token')return bulwarkArt(o);
   if(o.kind==='stag-tine'||o.kind==='stag-lamp')return lanternTrailArt(o.kind);
   if(o.kind?.startsWith('driftgrain-'))return driftgrainArt(o.kind,o.mode);
@@ -347,7 +349,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   console.warn('Unknown actor',o.kind);return buildProp('crate')
  }
  // People carry a painted face each: let go of it too.
- function drop(a){group.remove(a.group);a.pad?.();a.water?.dispose();if(a.driftArt)a.group.traverse(m=>{m.material?.dispose();if(m.isPoints)m.geometry.dispose()});if(a.flame){const materials=new Set();a.group.traverse(m=>{if(m.isMesh)for(const v of [].concat(m.material))materials.add(v)});for(const m of materials)m.dispose()}if(a.rime)for(const m of a.group.children){m.material.dispose();if(m.isLineSegments)m.geometry.dispose()}if(a.lane||a.keel)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
+ function drop(a){group.remove(a.group);a.pad?.();a.water?.dispose();if(a.watchLantern)for(const m of Object.values(a.watchLantern))m.material.dispose();if(a.driftArt)a.group.traverse(m=>{m.material?.dispose();if(m.isPoints)m.geometry.dispose()});if(a.flame){const materials=new Set();a.group.traverse(m=>{if(m.isMesh)for(const v of [].concat(m.material))materials.add(v)});for(const m of materials)m.dispose()}if(a.rime)for(const m of a.group.children){m.material.dispose();if(m.isLineSegments)m.geometry.dispose()}if(a.lane||a.keel)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
  const height=(x,z)=>groundAt(islandAt(x,z),x,z);
  let below=null;
  // A beam is for finding somebody. Close by it steps aside, so that you can see them.
@@ -453,7 +455,13 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
     else m.forEach((c,i)=>{c.rotation.x=move*.75*sin(u*9+i*PI*(i%2?1:.5)+(i>=m.length/2?PI:0))-(a.o.claws&&i>=m.length-2?wind*.9:0)})
    }
    if(o.fade!=null&&o.fade<1)g.visible=g.visible&&(o.fade>.05);
-   if(o.dead)g.rotation.z=min(1.5,o.dead*3)
+   if(a.watchLantern){
+    const flicker=.91+.07*sin(t*9+o.x)+.025*sin(t*21+o.z);
+    a.watchLantern.ember.scale.set(flicker,1.28*flicker,flicker);
+    a.watchLantern.halo.material.opacity=.14*flicker;
+   }
+   if(a.person&&(o.watchPose||a.whistle))watchPose(a,o.watchPose,t);
+   if(o.dead&&!o.watchPose)g.rotation.z=min(1.5,o.dead*3)
   }
   for(const [id,a] of live)if(!used.has(id)){drop(a);live.delete(id)}
   if(streetLampMaterial){
