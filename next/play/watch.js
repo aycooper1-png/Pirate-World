@@ -38,7 +38,7 @@ function notice(f,dt){
 }
 function alert(f,quiet){
  if(!f.asleep)return;f.asleep=0;f.find=null;f.see=1;f.state='come';f.t=.7;if(quiet)return;
- P.sound('warn');if(!w.alarm&&!w.whistle){w.whistle=5.5;P.ui.note('“Halt!” He reaches for his whistle. Be quicker!',2400)}
+ P.sound('warn');if(!w.alarm&&!w.whistle){w.whistle=5.5;w.piper=f;P.ui.note('“Halt!” He reaches for his whistle. Be quicker!',2400)}
 }
 function patrol(f,dt){
  const p=f.post.path,m=f.see>.3;f.move=0;
@@ -109,8 +109,9 @@ P.parts.push({combat:true,tick(dt){
  if(!w||P.cave)return;
  for(const f of w.guards)if(f.asleep&&P.foes.includes(f)&&P.far(f.x,f.z)<95&&!welcome(me().x-w.o.x,me().z-w.o.z)){const s=f.see;l.push({id:f.id+'eye'+(s>.6?2:s>.3?1:0),kind:'cone',x:f.x,z:f.z,rot:f.rot,size:W.range(f),arc:f.post.arc||.62,tint:s>.6?'#ff5a3a':s>.3?'#ffb03a':'#fff0b0'});
   if(s>.05)l.push({id:f.id+'see',kind:'mark',x:f.x,z:f.z,lift:7.6,size:1.1,tint:s>.6?'#ff5a3a':'#ffb03a',fill:s})}
- for(const [i,q] of w.down.entries())if(!q.hidden)l.push({id:'watch-down'+i,kind:'person',x:q.x,z:q.z,rot:q.rot,look:q.look,dead:1,lift:.35});
+ for(const [i,q] of w.down.entries())if(!q.hidden)l.push({id:'watch-down'+i,kind:'person',x:q.x,z:q.z,rot:q.rot,look:q.look,watchPose:'watch-down'});
  for(const d of w.s.doors||[])if(d.kind)l.push({id:'watch-door-'+d.id,kind:d.kind,...spot(d.u,d.v),size:d.size||1,rot:d.rot||0,lift:shut(d)?0:d.lift??7.3});
- const b=w.s.box;if(b&&!w.took&&!b.had?.())l.push({id:'watch-box',kind:b.kind||'chest',...spot(b.u,b.v),size:b.size||1.3,rot:b.rot||0})
+ for(const [i,q] of (w.s.lamps||[]).entries())l.push({id:'watch-lamp'+i,kind:'watch-lantern',...spot(...q)});
+ const b=w.s.box;if(b&&!w.took&&!b.had?.())l.push({id:'watch-box',kind:b.kind||'watch-strongbox',...spot(b.u,b.v),size:b.size||1.3,rot:b.rot||0})
 }})
 }

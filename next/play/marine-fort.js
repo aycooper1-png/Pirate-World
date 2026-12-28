@@ -118,8 +118,8 @@ const guarded=()=>P.watch?.cur?.s.id==='breakwater';
 (P.watches=P.watches||[]).push({id:'breakwater',waves:2,reach:190,on:()=>F.active&&pirate()&&!F.escort&&flag()!==1&&flag()!==2,at:()=>({x:F.x,z:F.z}),
  inside:(u,v)=>Math.abs(u)<71&&v>-65&&v<66,
  posts:[{path:watchPath},{path:[[40,48],[40,14],[14,30],[14,48]],speed:7},{path:[[-22,-14],[16,-15]],speed:7},{path:[[-63,-26],[-63,40]],speed:7,stop:2.4},{path:[[47,-17]],rank:1,name:'The officer of the watch',key:1,range:22}],
- gates:[[62,-15],[-62,-55],[0,52]],
- box:{u:-33,v:-20,label:'the strongbox',kind:'chest',pins:4,got:'The patrol orders of this whole coast. Now out, the way you like.',had:()=>!!P.save.flags.breakwaterBox},
+ gates:[[62,-15],[-62,-55],[0,52]],lamps:[[-29,-23],[52,-21],[-17,-18]],
+ box:{u:-33,v:-20,label:'the strongbox',pins:4,got:'The patrol orders of this whole coast. Now out, the way you like.',had:()=>!!P.save.flags.breakwaterBox},
  doors:[
   {id:'stores',u:-43,v:-21.2,rank:0,label:'the armoury',enter:()=>room('stores'),things:[{id:'powder',x:30.1,z:29.5,label:'Pour water on the powder',do(w){w.wet=1},note:'No pistols tonight, and fewer of them ready to come.'}]},
   {id:'command',u:47,v:-21.2,rank:2,label:'the command house',enter:()=>room('command'),things:[{id:'hook',x:6.5,z:25,label:'Take the spare key',not:w=>!!w.key,do(w){w.key=1},note:'The spare key. It opens everything here.'}]}],

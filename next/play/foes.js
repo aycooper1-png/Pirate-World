@@ -275,7 +275,7 @@ P.parts.push({combat:true,slow:1,tick(dt){
  for(const f of P.foes){
   // A ring under everybody who means you harm, as full as the life left in them. Gold: your next cut goes there.
   if(!f.hidden&&!f.asleep&&!f.boss||f===mine)list.push({id:f.id+(f===mine?'gold':'ring'),kind:'mark',x:f.x,z:f.z,size:1.9+f.size*.9,tint:f===mine?'#ffd257':'#ff5a3c',fill:Math.max(.05,f.hp/f.max)});
-  const g=Math.min(1,f.born*3),o={id:f.id,kind:f.k.man?'person':f.kind,x:f.x,z:f.z,rot:f.rot,size:f.size*g,tint:f.tint,tint2:f.tint2,eye:f.eye,look:f.look,move:f.move,attack:f.attack,open:f.open,wind:f.wind,hurt:f.hurt,swing:f.swing,hidden:f.hidden,disarmed:f.crownDrop>P.time};
+  const g=Math.min(1,f.born*3),o={id:f.id,kind:f.k.man?'person':f.kind,x:f.x,z:f.z,rot:f.rot,size:f.size*g,tint:f.tint,tint2:f.tint2,eye:f.eye,look:f.look,move:f.move,attack:f.attack,open:f.open,wind:f.wind,hurt:f.hurt,swing:f.swing,hidden:f.hidden,disarmed:f.crownDrop>P.time,watchPose:P.watch?.cur?.whistle>0&&P.watch.cur.piper===f&&!(f.wind>0)&&!(f.swing>0)?'watch-whistle':undefined};
   if(f.lowstarLift>0)o.lift=f.lowstarLift;
   if(f.bulwarkLift>P.time){const u=(f.bulwarkLift-P.time)/.64;o.lift=4.8*Math.sin(Math.PI*u)}
   if(f.kind==='cutter'||f.kind==='duelist'||f.fighting){o.cutlass=f.kind;o.fighting=f.fighting;o.bladeTime=P.time-(f.bladeAt??-Infinity)}

@@ -15,3 +15,5 @@ Check: `watch-test.cjs`, both looks. Not tried on a real phone.
 ## Breakwater Station on Lark Quay
 
 The second entry, in `play/marine-fort.js`. For pirates only: five guards in place of the two painted patrols, two groups after an alarm, the officer with the key by the command house, the strongbox south of the arsenal (once per game, 40 coins). Off while you are under Fenwick's word (statement asked for or in hand) and while Ivo is walking out, so both of the old ways through the story stay as they were. Check: `breakwater-watch-test.cjs`.
+
+Since then: the armoury (wet the powder: one group fewer, no pistols) and the command house (the spare key) can be entered, by rank for Marines, by key or force for pirates. A shut door also stops shoves, dashes and lightning. A guard who finds a comrade goes to him and then whistles. The box counts once you are out; a defeat or a reload before that puts it back. Looks (strongbox, lantern, whistle, the man on the ground), rooms and town: GPT, 031h, 031i, 060-watch-art.

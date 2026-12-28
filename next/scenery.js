@@ -2253,7 +2253,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   // Inside a guarded base the walls would hide the watch: the camera climbs and looks down over them.
   const over=play&&land&&!onDeck&&!eyes&&!sailing&&!trip?Play.watch?.view||0:0;
   if(over>.01){
-   const e=over*over*(3-2*over),high=pitch+(max(pitch,1)-pitch)*e,r=dist*(1+.75*e);
+   const e=over*over*(3-2*over),high=pitch+(max(pitch,1)-pitch)*e,r=dist*(1+.45*e);
    cam.position.set(x-sin(yaw)*r*cos(high),y+dy+sin(high)*r,z+cos(yaw)*r*cos(high));
    cam.lookAt(x+sin(yaw)*5*e,y+dy+dist*.12*(1-e),z-cos(yaw)*5*e)
   }

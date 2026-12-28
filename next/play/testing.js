@@ -76,7 +76,7 @@ P.parts.push({combat:true,tick(){
  inside:(u,v)=>Math.abs(u)<71&&v>-65&&v<66,
  posts:[{path:[[-48,48],[-48,17],[-34,17],[-34,48]]},{path:[[40,48],[40,14],[12,14],[12,48]]},{path:[[-20,-14],[18,-14]],speed:7},{path:[[-63,-26],[-63,40]],speed:7,stop:2.4},{path:[[30,-6]],rot:-.6,rank:2,kind:'duelist',name:'The duty officer',key:1,range:22}],
  doors:[{id:'gate',u:0,v:66,w:14,rank:0,label:'the gate',kind:'fortgate',lift:15.4,key:false}],
- gates:[[0,58],[-62,-55],[62,-15]],box:{u:27,v:-16,label:'the strongbox',kind:'chest',pins:4,got:'Sealed orders. Now out, the way you like.'},
+ gates:[[0,58],[-62,-55],[62,-15]],lamps:[[31,-19],[-17,-18]],box:{u:27,v:-16,label:'the strongbox',pins:4,got:'Sealed orders. Now out, the way you like.'},
  done(){P.coins(40);P.ui.note('Out, with the orders under your arm. Nobody will believe you.',4200)}});
 T.start=()=>{
  const a=document.createElement('a');a.id='leaveTest';a.href='title.html';a.textContent='Main menu';a.style.cssText='position:fixed;left:50%;bottom:max(6px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;padding:7px 14px;border-radius:9px;background:#0a2335d9;color:#ffe6af;border:1px solid #cfac70;font:600 13px Georgia;text-decoration:none';
