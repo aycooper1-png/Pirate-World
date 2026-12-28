@@ -23,13 +23,13 @@ function errand(k,{id,site,who,look,ask,hint,done,move}){
  return (name,x,z)=>{if(at()!==1||name!==move||P.test)return;const s=places();if(!s||Math.hypot(x-s.mark.x,z-s.mark.z)>9)return;P.save.flags[flag]=2;P.save.stray.rank=Math.max(2,P.save.stray.rank);P.save.stray.uses=Math.max(P.save.stray.uses,24);P.keep();P.sound('win');P.ui.note(done,3800)}
 }
 // ------------------------------------------------------------------ Smoke
-S.push({id:'chokewisp',about:{name:'Chokewisp',site:'Torch Hollow',tint:'#b9b4c4',rim:'#e3a24d',prop:'jar',word:'smoke',air:true,label:'Smoke',cost:15,icon:icons.cloud,ranks:'Tide-high — Double Cloud',
- how:'Smoke: tap to throw a dark cloud nobody sees through; hold to become a moving smoke screen. Choke: tap to throw a choking ball at one enemy; hold to rise as a column of smoke and drift over walls.',
- buttons:[{label:'Smoke',icon:icons.cloud,cost:15,how:'tap to throw a dark cloud, hold to become smoke yourself'},{label:'Choke',icon:icons.choke,cost:13,how:'tap to choke one enemy, hold to rise and drift over walls'}]},
+S.push({id:'chokewisp',about:{name:'Chokewisp',site:'Torch Hollow',tint:'#dce8ef',rim:'#e3a24d',prop:'jar',word:'smoke',air:true,label:'Smoke',cost:15,icon:icons.cloud,ranks:'Tide-high — Double Cloud',
+ how:'Smoke: tap to throw a thick white cloud nobody sees through; hold and your legs turn to smoke: you ride on it, and blows go through you. Choke: tap and your arm shoots out as smoke and wraps one enemy up; hold to rise on a column of smoke and drift over walls.',
+ buttons:[{label:'Smoke',icon:icons.cloud,cost:15,how:'tap to throw a thick cloud, hold to ride on your own smoke'},{label:'Choke',icon:icons.choke,cost:13,how:'tap to wrap one enemy in smoke, hold to rise and drift over walls'}]},
  make(k){
-  const {P}=k,q=globalThis.strayElement(k,{tint:'#a9a3b8',name:'Smoke',weak:/wind|storm|gust|squall|whirl/i});q.all=k.targets;q.solid=()=>P.land()?.weather==='squall';q.why='The wind here holds you together: they can hit you.';
+  const {P}=k,q=globalThis.strayElement(k,{tint:'#dfeaf2',name:'Smoke',weak:/wind|storm|gust|squall|whirl/i});q.all=k.targets;q.solid=()=>P.land()?.weather==='squall';q.why='The wind here holds you together: they can hit you.';
   const done=errand(k,{id:'chokewisp',site:'Torch Hollow',who:'Chimney sweep Ebb Marl',look:{seed:641,coat:'#3d3a44',hair:'#8a8f98',style:6,body:'human'},ask:['You’ve got it, then. The cough. I kept it in a jar for a year, it did nothing but fog my windows.','There’s a draught in the old flue over there. Nobody finds the way through it. Go and stand in the light, and fill the place with your own smoke.'],hint:'Stand near the light and throw your smoke.',done:'The flue draws again. Chokewisp knows you now.',move:'cloud'});
-  let clouds=[],screen=0,balls=[],drift=null,twin=0,n=0,cast=0;
+  let clouds=[],screen=0,balls=[],drift=null,twin=0,n=0,cast=0,trail=[],laid=0;
   const cough=(f,sec)=>{if(f.boss)sec*=.4;f.wind=0;f.leap=null;f.state='rest';f.t=Math.max(f.t||0,sec);f.open=Math.max(f.open||0,sec+.3);f.coughTill=P.time+sec};
   return {
    busy:()=>false,
@@ -37,10 +37,10 @@ S.push({id:'chokewisp',about:{name:'Chokewisp',site:'Torch Hollow',tint:'#b9b4c4
     const m=q.me();
     if(w){
      if(drift){P.air.up=false;P.air.dive=true;drift.t=99;return true}
-     if(big){if(!q.pay(30))return false;P.air.fly({speed:33,climb:15,sink:2.6,top:34});P.air.up=true;drift={t:0};P.sound('evade');q.puff(m.x,q.g(m.x,m.z)+2,m.z,40,'#5d5868',7,12,.9);return true}
-     const f=q.target(34,.7),a=f?Math.atan2(f.x-m.x,m.z-f.z):yaw;if(!q.pay(13))return false;face(P,a);cast=.35;balls.push({id:++n,x:m.x,z:m.z,y:q.g(m.x,m.z)+3.4,a,t:0,f});P.sound('swing');return true}
-    if(big){if(screen>0||!q.pay(28))return false;screen=3.6+.3*k.rank();P.sound('evade');P.cutlassCancel?.();q.puff(m.x,q.g(m.x,m.z)+3,m.z,46,'#5d5868',8,6,.9);return true}
-    if(!q.pay(15))return false;const f=q.target(34),a=f?Math.atan2(f.x-m.x,m.z-f.z):yaw,h=heading(a),aim=P.focus?.point(),d=f?Math.min(30,P.far(f.x,f.z)):aim?P.far(aim.x,aim.z):11;face(P,a);cast=.4;const c={id:++n,x:m.x+h.x*d,z:m.z+h.z*d,t:0,life:5.5+k.rank(),r:8.5};clouds.push(c);if(clouds.length>2)clouds.shift();P.sound('stomp');done('cloud',c.x,c.z);done('cloud',m.x,m.z);return true
+     if(big){if(!q.pay(30))return false;P.air.fly({speed:33,climb:15,sink:2.6,top:34});P.air.up=true;drift={t:0};P.sound('evade');q.puff(m.x,q.g(m.x,m.z)+2,m.z,40,'#dfeaf2',7,12,.9);return true}
+     const f=q.target(34,.7),a=f?Math.atan2(f.x-m.x,m.z-f.z):yaw;if(!q.pay(13))return false;face(P,a);cast=.35;balls.push({from:{x:m.x,z:m.z,y:(P.air.on?P.air.y:q.g(m.x,m.z))+3.4},id:++n,x:m.x,z:m.z,y:q.g(m.x,m.z)+3.4,a,t:0,f});P.sound('swing');return true}
+    if(big){if(screen>0||!q.pay(28))return false;screen=3.6+.3*k.rank();P.sound('evade');P.cutlassCancel?.();q.puff(m.x,q.g(m.x,m.z)+3,m.z,46,'#dfeaf2',8,6,.9);return true}
+    if(!q.pay(15))return false;const f=q.target(34),a=f?Math.atan2(f.x-m.x,m.z-f.z):yaw,h=heading(a),aim=P.focus?.point(),d=f?Math.min(30,P.far(f.x,f.z)):aim?P.far(aim.x,aim.z):11;face(P,a);cast=.4;const c={from:{x:m.x,z:m.z},a,id:++n,x:m.x+h.x*d,z:m.z+h.z*d,t:0,life:5.5+k.rank(),r:8.5};clouds.push(c);if(clouds.length>2)clouds.shift();P.sound('stomp');done('cloud',c.x,c.z);done('cloud',m.x,m.z);return true
    },
    strike(){if(screen>0){screen=0;return}},
    meet(f){if(!f||!q.pay(8))return false;const m=q.me();twin=.7;q.hit(f,4,m.x,m.z,6);cough(f,1.3);P.safe=Math.max(P.safe,.7);P.sound('counter');P.ui.note('Meeting · two clouds, and nobody in them',1200);return true},
@@ -49,20 +49,30 @@ S.push({id:'chokewisp',about:{name:'Chokewisp',site:'Torch Hollow',tint:'#b9b4c4
    tick(dt){
     q.tick(dt);cast=Math.max(0,cast-dt);twin=Math.max(0,twin-dt);const m=q.me();
     for(const c of clouds){c.t+=dt;for(const f of q.near(c.x,c.z,c.r)){f.slowTill=P.time+.25;f.slowBy=.45;f.wind=0;if(!f.boss&&(f.coughTill||0)<P.time)cough(f,.9)}}clouds=clouds.filter(c=>c.t<c.life);
-    if(screen>0){screen-=dt;P.calm=Math.min(P.calm,3);for(const f of q.near(m.x,m.z,5))if((f.coughTill||0)<P.time){q.hit(f,1.6,m.x,m.z,2);cough(f,1.1)}if(screen<=0)q.puff(m.x,q.g(m.x,m.z)+3,m.z,26,'#5d5868',5,5,.7)}
-    for(const b of balls){b.t+=dt;if(b.f?.hp>0){const w=Math.atan2(b.f.x-b.x,b.z-b.f.z);b.a+=P.turn(b.a,w)*Math.min(1,dt*6)}const h=heading(b.a);b.x+=h.x*30*dt;b.z+=h.z*30*dt;const hit=q.near(b.x,b.z,1.7)[0];if(hit){q.hit(hit,3.4,b.x,b.z,1);cough(hit,2.4);hit.crownDrop=hit.k?.man&&!hit.boss?P.time+2.4:hit.crownDrop;P.sound('hit');q.puff(b.x,b.y,b.z,30,'#4a4656',5,5,.9);b.done=1}else if(b.t>1.5||vista.solid(b.x,b.z,.4)){q.puff(b.x,b.y,b.z,18,'#4a4656',5,5,.7);b.done=1}}balls=balls.filter(b=>!b.done);
+    if(screen>0){screen-=dt;P.calm=Math.min(P.calm,3);for(const f of q.near(m.x,m.z,5))if((f.coughTill||0)<P.time){q.hit(f,1.6,m.x,m.z,2);cough(f,1.1)}if(screen<=0)q.puff(m.x,q.g(m.x,m.z)+3,m.z,26,'#dfeaf2',5,5,.7)}
+    for(const b of balls){if(b.done)continue;b.t+=dt;if(b.f?.hp>0){const w=Math.atan2(b.f.x-b.x,b.z-b.f.z);b.a+=P.turn(b.a,w)*Math.min(1,dt*6)}const h=heading(b.a);b.x+=h.x*30*dt;b.z+=h.z*30*dt;const hit=q.near(b.x,b.z,1.7)[0];if(hit){q.hit(hit,3.4,b.x,b.z,1);cough(hit,2.4);hit.crownDrop=hit.k?.man&&!hit.boss?P.time+2.4:hit.crownDrop;P.sound('hit');q.puff(b.x,b.y,b.z,30,'#c3d6e2',5,5,.9);b.done=1;b.gone=0}else if(b.t>1.5||vista.solid(b.x,b.z,.4)){q.puff(b.x,b.y,b.z,18,'#c3d6e2',5,5,.7);b.done=1;b.gone=0}}for(const b of balls)if(b.done)b.gone+=dt;balls=balls.filter(b=>!b.done||b.gone<.45);
+    if(screen>0||drift||trail.length){for(const p of trail)p.t+=dt;while(trail.length&&trail[0].t>1.5)trail.shift();if(screen>0||drift){const Y=P.air.on?P.air.y:q.g(m.x,m.z),e=trail.at(-1),L=e?Math.hypot(m.x-e.x,Y-e.y,m.z-e.z):9;laid-=dt;const N=e&&e.t<.3&&L<14?Math.floor(L/1.05):1;if(N>0&&(L>1.05||laid<=0)){laid=.12;for(let i=1;i<=N;i++){const u=i/N;trail.push(e&&N>1?{x:e.x+(m.x-e.x)*u,z:e.z+(m.z-e.z)*u,y:e.y+(Y-e.y)*u,t:e.t*(1-u),k:++n,up:!!drift}:{x:m.x,z:m.z,y:Y,t:0,k:++n,up:!!drift})}}}}
     if(drift){drift.t+=dt;if(!P.air.on)drift=null;else{if(drift.t>1.05)P.air.up=false;if(drift.t>4.2+.4*k.rank())P.air.dive=true}}
    },
-   pose(){if(screen>0||drift)return {hide:true};if(twin>0)return {roll:.5*sin(twin/.7*PI)};if(cast>0)return {tilt:.2,arms:[[-1.6+cast*3,0,-.3],[-1.6+cast*3,0,.3]]};return q.poseBlow()},
-   draw(l,t){const cols=['#2a2732','#4c4858','#7b7688','#c0a27a'];
-    for(const c of clouds){const g=Math.min(1,c.t*3,(c.life-c.t)*1.2);for(let i=0;i<6;i++){const a=i*1.047+c.id;l.push({id:'cw-c'+c.id+'-'+i,kind:'sp-cloud',x:c.x+sin(a)*c.r*.55,z:c.z+cos(a)*c.r*.55,y:q.g(c.x,c.z)+2.4+(i%2)*1.6,size:3.9*g,cols,fade:.92})}}
+   pose(){if(screen>0||drift){const go=walking||P.air.on&&Math.hypot(P.air.vx,P.air.vz)>4;return {lift:drift?.9:1.5+.16*sin(P.time*3),tilt:go?.42:.08,roll:.05*sin(P.time*2.3),arms:go?[[.75,0,-.55,-.3],[.75,0,.55,-.3]]:[[.1,0,-.75,-.9],[.1,0,.75,-.9]],legs:[.7,.95]}}if(twin>0)return {roll:.5*sin(twin/.7*PI)};if(cast>0)return {tilt:.2,arms:[[-1.6+cast*3,0,-.3],[-1.6+cast*3,0,.3]]};return q.poseBlow()},
+   // The look (smoke-art.mjs): heaps that roll out from the ground, a body on a plume, an arm of smoke, balls of smoke round whoever is caught.
+   draw(l,t){const S1=v=>Math.max(0,Math.min(1,v)),pop=v=>{v=S1(v);return 1-(1-v)**3+.22*sin(v*PI)*(1-v)},r1=(i,k)=>{const v=sin(i*127.1+k*311.7)*43758.5453;return v-Math.floor(v)},add=(id,puffs)=>puffs.length&&l.push({id,kind:'smoke',x:0,z:0,y:0,size:1,puffs});
+    const arm=(id,A,B,grown,worn,w=1)=>{const p=[],N=Math.max(5,Math.min(20,Math.round(Math.hypot(B.x-A.x,B.z-A.z)/1.25))),dx=B.x-A.x,dz=B.z-A.z,L=Math.hypot(dx,dz)||1;for(let i=0;i<=N;i++){const u=i/N;if(u>grown)break;const s=sin(u*PI)*.9*sin(t*5+u*7+w),e=S1(worn*1.7-.7*(1-u));p.push([A.x+dx*u-dz/L*s,A.y+(B.y-A.y)*u+sin(u*PI)*.7,A.z+dz*u+dx/L*s,w*(.72+.5*u+.16*r1(i,3)),i*1.3,e])}add(id,p)};
     const m=q.me(),y=P.air.on?P.air.y:q.g(m.x,m.z);
-    if(screen>0)for(let i=0;i<5;i++)l.push({id:'cw-s'+i,kind:'sp-cloud',x:m.x+sin(t*1.7+i*1.26)*1.9,z:m.z+cos(t*1.7+i*1.26)*1.9,y:y+1.6+(i%3)*1.4,size:2.5,cols});
-    if(drift)for(let i=0;i<5;i++)l.push({id:'cw-d'+i,kind:'sp-cloud',x:m.x+sin(t*3+i)*.7,z:m.z+cos(t*3+i)*.7,y:y-1.4+i*1.35,size:1.9-.18*i,cols});
-    if(twin>0)for(const s of [-1,1])l.push({id:'cw-t'+s,kind:'sp-cloud',x:m.x+s*(1-twin)*4,z:m.z,y:y+3,size:2,cols,fade:twin*1.4});
-    for(const b of balls)l.push({id:'cw-b'+b.id,kind:'sp-cloud',x:b.x,z:b.z,y:b.y,size:1.1,cols});
-    for(const f of k.targets())if(f.coughTill>P.time)l.push({id:'cw-f'+f.id,kind:'sp-cloud',x:f.x,z:f.z,y:P.ground(f.x,f.z)+4.4*(f.size||1),size:1.05,cols,fade:.7})},
-   cancel(){},reset(){clouds=[];balls=[];screen=twin=cast=0;if(drift&&P.air.on)P.air.stop();drift=null;for(const f of P.foes)f.coughTill=0}
+    for(const c of clouds){const left=c.life-c.t,p=[],G=q.g(c.x,c.z);
+     if(c.from&&c.t<.62)arm('cw-j'+c.id,{...c.from,y:q.g(c.from.x,c.from.z)+3.2},{x:c.x,z:c.z,y:G+1.4},c.t/.16,S1((c.t-.24)/.36),1.25);
+     for(let i=0;i<44;i++){const f=Math.sqrt((i+.4)/44),a=i*2.4+c.id+t*.045,R=c.r*f*1.02,u=pop((c.t-.1-f*.3)/.42);if(u<=0)continue;const high=Math.pow(1-f,.75)*5.6*(.55+.6*r1(i,1)),out=1+.10*S1(1-left),die=S1((1.15-left-.25*r1(i,5))/.9);
+      p.push([c.x+sin(a)*R*out,G+.5+high*u+.22*sin(t*.9+i)+die*1.4,c.z+cos(a)*R*out,(1.75+1.15*r1(i,2)-.35*f)*u,i*2.7+c.id,die])}
+     add('cw-c'+c.id,p)}
+    // legs of smoke, and what they leave behind
+    if(screen>0||drift){const p=[],o=m.x-(trail.at(-6)?.x??m.x),v=m.z-(trail.at(-6)?.z??m.z),L=Math.hypot(o,v)||1,g=Math.min(1,L/2),bx=-o/L*g,bz=-v/L*g;for(let i=0;i<13;i++){const u=i/12,a=i*2.4+t*2.2,R=.35+.75*(1-u);p.push([m.x+sin(a)*R+bx*(1-u)*1.5,y+.45+u*2.55+(drift?-.4:0),m.z+cos(a)*R+bz*(1-u)*1.5,1.25-.5*u+.12*r1(i,4),i*1.9,0])}
+     for(const s of [-1,1])for(let i=0;i<2;i++)p.push([m.x+cos(yaw)*s*(1+.5*i)+bx*(1+i),y+2.9-.7*i+.15*sin(t*4+i+s),m.z+sin(yaw)*s*(1+.5*i)+bz*(1+i),.6-.1*i,i*5+s,.12]);add('cw-body',p)}
+    if(trail.length){const p=[];for(let i=Math.max(0,trail.length-2);i>=0;i-=1){const e=trail[i],u=e.t/1.5,a=e.k*2.4;p.push([e.x+sin(a)*(.35+1.1*u),e.y+(e.up?-.3:.75)+(e.k%3)*.55+u*1.1,e.z+cos(a)*(.35+1.1*u),(1.05+1.0*Math.min(1,e.t*3))*(1-.25*u),e.k*1.7,S1(u*1.5-.5)])}add('cw-trail',p)}
+    if(twin>0){const p=[];for(const s of [-1,1])for(let i=0;i<9;i++)p.push([m.x+cos(yaw)*s*(1-twin)*4.6+sin(i*2.4)*.8,y+.7+i*.42,m.z+sin(yaw)*s*(1-twin)*4.6+cos(i*2.4)*.8,1.0+.25*r1(i,2),i*2+s,S1(1-twin*1.6)]);add('cw-twin',p)}
+    for(const b of balls){const w=b.done?S1(b.gone/.45):0;arm('cw-b'+b.id,b.from,b,1,w);if(!b.done)add('cw-f'+b.id,[[b.x,b.y,b.z,1.55,b.id,0],[b.x+sin(t*9)*.8,b.y+.5,b.z+cos(t*9)*.8,.9,b.id+3,0],[b.x-sin(t*9)*.8,b.y-.4,b.z-cos(t*9)*.8,.95,b.id+5,0]])}
+    // caught: a ball of smoke round the body, the head looks out
+    for(const f of k.targets())if(f.coughTill>P.time){const z=f.size||1,e=S1(1-(f.coughTill-P.time)/.45),G=P.ground(f.x,f.z)+(f.lift||0),p=[],N=f.boss?5:11;for(let i=0;i<N;i++){const a=i*2.4+t*1.3,h=i/(N-1);p.push([f.x+sin(a)*z*(.95-.35*h),G+z*(.7+2.3*h)+.1*sin(t*5+i),f.z+cos(a)*z*(.95-.35*h),z*(f.boss?.75:1.12-.3*h),i*3.1+f.x%7,e])}add('cw-g'+f.id,p)}},
+   cancel(){},reset(){clouds=[];balls=[];trail=[];screen=twin=cast=0;if(drift&&P.air.on)P.air.stop();drift=null;for(const f of P.foes)f.coughTill=0}
   }
  }});
 // ------------------------------------------------------------------ Clay

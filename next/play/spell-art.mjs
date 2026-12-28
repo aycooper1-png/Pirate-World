@@ -4,6 +4,7 @@ import {REAL} from '../realism.js';
 import {secondaryModels} from './second-art.mjs';
 import {rimewardPerformanceModels} from './rimeward-performance-art.mjs';
 import {fourModels} from './four-art.mjs';
+import {smokeArt} from './smoke-art.mjs';
 import {focusModels} from './focus-art.mjs';
 import {daylaceModels} from './daylace-art.mjs';
 import {emberPerformanceModels} from './ember-performance-art.mjs';
@@ -32,7 +33,7 @@ const makers={
  ...secondaryModels,
  ...daylaceModels,
  ...rimewardPerformanceModels,
- ...fourModels,
+ ...fourModels,smoke:smokeArt,
  ...focusModels,
  ...emberPerformanceModels,
  ...driftgrainPerformanceModels,
