@@ -185,7 +185,11 @@ P.parts.push({tick(dt){
  const v=P.vault;
  if(v){
   v.t=Math.min(1,v.t+dt/(v.T||.42));
-  const f=v.t*v.t*(3-2*v.t);
+  let f=v.t*v.t*(3-2*v.t);
+  if(v.wall){const {from,to,top}=v.wall,ease=q=>q*q*(3-2*q),t=v.t,up=.45,down=.74;
+   if(t<up){const q=t/up;f=from*Math.min(1,q*4);v.h=(top+.5)*ease(Math.max(0,(q-.12)/.88))}
+   else if(t<down){f=from+(to-from)*(t-up)/(down-up);v.h=top+.5}
+   else{const q=(t-down)/(1-down);f=to+(1-to)*q;v.h=(top+.5)*(1-q*q)}}
   player.x=v.x+(v.u-v.x)*f;player.y=v.y+(v.v-v.y)*f;
   if(v.t===1)P.finishVault();
   return
@@ -195,9 +199,18 @@ P.parts.push({tick(dt){
  // A small thumb deflection is a walk, not an attempt to climb.
  const blocked=P.effort>.65&&(P.wallStop||vista.blocked(player.x+Math.cos(dir)*2,player.y+Math.sin(dir)*2));
  leanT=blocked&&moved<dt*17?leanT+dt:Math.max(0,leanT-dt*3);
- if(leanT>1.1){leanT=.3;if(vista.fortHit?.(player.x+Math.cos(dir)*3,player.y+Math.sin(dir)*3,1.2))return;// A fence, a cart or a heap is climbed; a house is walked round, unless there is no other way out.
+ if(leanT>1.1){leanT=.3;if(vista.fortHit?.(player.x+Math.cos(dir)*3,player.y+Math.sin(dir)*3,1.2))return;
+  // A fence, a heap, a wall or a small house is climbed, over the top, as high as it really is. A tower, a tree or a rock is walked round,
+  // unless there is no other way out.
   let shut=0;for(let a=0;a<8;a++)if(vista.blocked(player.x+Math.cos(a*.785)*3,player.y+Math.sin(a*.785)*3))shut++;
-  for(let d=5;d<(shut>6?62:21);d+=3)for(const e of [0,.35,-.35]){const x=player.x+Math.cos(dir+e)*d,y=player.y+Math.sin(dir+e)*d;if(islandAt(x,y)===b&&vista.free(x,y)&&!vista.blocked(x+Math.cos(dir+e)*2,y+Math.sin(dir+e)*2)){const long=Math.max(0,d-8)/12;P.vault={x:player.x,y:player.y,u:x,v:y,t:0,T:.42+.3*Math.min(1,long)};airFor=jumpTime=P.vault.T;airLift=3.4+4.6*Math.min(1,long);P.sound('jump');return}}}
+  const trapped=shut>6;
+  for(let d=5;d<(trapped?62:21);d+=3)for(const e of [0,.35,-.35,.7,-.7]){const x=player.x+Math.cos(dir+e)*d,y=player.y+Math.sin(dir+e)*d;if(islandAt(x,y)===b&&vista.free(x,y)&&!vista.blocked(x+Math.cos(dir+e)*2,y+Math.sin(dir+e)*2)){
+   const c=vista.climb(player.x,player.y,x,y);if(!c&&!trapped)continue;
+   P.vault={x:player.x,y:player.y,u:x,v:y,t:0};
+   // Low things take a hop. A wall takes hands and feet: up its face, across the top, down behind it.
+   if(!c||c.lift<=8.5){airLift=Math.max(3.4,(c?.lift||0)+.3);P.vault.T=.42+(airLift-3.4)*.06}
+   else {Object.assign(P.vault,{wall:c,h:0,T:.6+c.top*.042});P.motionMark?.('climb')}
+   airFor=jumpTime=P.vault.T;P.sound('jump');return}}}
 }});
 P.act=()=>{if(!P.knockPerch&&P.near&&!P.busy()){P.sound('tap');P.near.fn()}};
 P.time0=0;

@@ -2,11 +2,11 @@
 // sliced at shin, waist and shoulder height, so a wall stops you where you see it. Each district is read once.
 import {Matrix4,Vector3} from 'three';
 const C=1.2,K=(i,j)=>(i+4096)*8192+j+4096,slices=[1.5,2.9,4.3];
-// Walk along a, b and mark the cells under the line.
-const mark=(set,k,bit)=>set.set(k,(set.get(k)||0)|bit);
-function line(set,ax,az,bx,bz,bit){
+// Walk along a, b and mark the cells under the line, with the height of what stands there.
+const mark=(set,k,bit,top)=>{set.set(k,(set.get(k)||0)|bit);if(top>(set.tops.get(k)||0))set.tops.set(k,top)};
+function line(set,ax,az,bx,bz,bit,top){
  const n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/(C*.7)));
- for(let i=0;i<=n;i++)mark(set,K(Math.round((ax+(bx-ax)*i/n)/C),Math.round((az+(bz-az)*i/n)/C)),bit)
+ for(let i=0;i<=n;i++)mark(set,K(Math.round((ax+(bx-ax)*i/n)/C),Math.round((az+(bz-az)*i/n)/C)),bit,top)
 }
 const v=new Vector3(),M=new Matrix4();
 function* parts(root){// every drawn mesh of a district, however deeply nested, in the island's own coordinates
@@ -30,15 +30,17 @@ function* readDistrict(root,ground,set){
    const lo=Math.min(p[1],p[4],p[7]),hi=Math.max(p[1],p[4],p[7]);
    if(hi-lo<.25)continue;// floors, steps, paving
    const h=ground((p[0]+p[3]+p[6])/3,(p[2]+p[5]+p[8])/3);
+   // What hangs above a wall, a roof or a cornice, makes it higher but doesn't stop anybody walking below.
+   if(lo>h+slices[2])for(let k=0;k<3;k++){const i=k*3,j=(k+1)%3*3;line(set,p[i],p[i+2],p[j],p[j+2],0,hi-h)}
    for(let q=0;q<3;q++){
     const y=h+slices[q];if(y<lo||y>hi)continue;
     let u=null;
-    for(let k=0;k<3;k++){const i=k*3,j=(k+1)%3*3,A=p[i+1]-y,B=p[j+1]-y;if(A*B>0||A===B)continue;const f=A/(A-B),x=p[i]+(p[j]-p[i])*f,z=p[i+2]+(p[j+2]-p[i+2])*f;if(u){line(set,u[0],u[1],x,z,1<<q);break}u=[x,z]}
+    for(let k=0;k<3;k++){const i=k*3,j=(k+1)%3*3,A=p[i+1]-y,B=p[j+1]-y;if(A*B>0||A===B)continue;const f=A/(A-B),x=p[i]+(p[j]-p[i])*f,z=p[i+2]+(p[j+2]-p[i+2])*f;if(u){line(set,u[0],u[1],x,z,1<<q,hi-h);break}u=[x,z]}
    }
   }
  }
 }
-function disc(set,x,z,r){for(let i=Math.floor((x-r)/C);i<=Math.ceil((x+r)/C);i++)for(let j=Math.floor((z-r)/C);j<=Math.ceil((z+r)/C);j++)if(Math.hypot(i*C-x,j*C-z)<=r)mark(set,K(i,j),7)}
+function disc(set,x,z,r){for(let i=Math.floor((x-r)/C);i<=Math.ceil((x+r)/C);i++)for(let j=Math.floor((z-r)/C);j<=Math.ceil((z+r)/C);j++)if(Math.hypot(i*C-x,j*C-z)<=r)mark(set,K(i,j),7,99)}
 // How thick a plant is where you would walk into it: its wood, not its leaves.
 const thick=new WeakMap();
 function trunk(g){
@@ -57,7 +59,7 @@ export function readGrove(m){
 }
 export function solidWorld(nearby,ground){
  const body=1;
- const open=(b,m)=>{if(!m.userData.solid){m.userData.solid=new Map();m.userData.reading=readDistrict(m,(x,z)=>ground(b,x,z),m.userData.solid)}return m.userData.solid};
+ const open=(b,m)=>{if(!m.userData.solid){m.userData.solid=new Map();m.userData.solid.tops=new Map();m.userData.reading=readDistrict(m,(x,z)=>ground(b,x,z),m.userData.solid)}return m.userData.solid};
  // Read on for some milliseconds; without a limit, to the end.
  function work(b,ms=Infinity){
   const e=nearby.get(b),t=performance.now();if(!e)return;
@@ -77,5 +79,12 @@ export function solidWorld(nearby,ground){
   for(const m of e.groves){const t=trees(m);if(t.size)for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){const l=t.get(K(p+a,q+c));if(l)for(const [u,w,k] of l)if((u-x)**2+(w-z)**2<(k+r)**2)return true}}
   return false
  }
- return {hit,work}
+ // How high the thing is that a body would touch here. Whatever is no building counts as too high to climb.
+ function top(b,x,z,r=body){
+  if(!hit(b,x,z,r))return 0;
+  const n=Math.ceil(r/C),i=Math.round(x/C),j=Math.round(z/C);let h=0;
+  for(const m of nearby.get(b).near){const s=open(b,m);for(let a=-n;a<=n;a++)for(let c=-n;c<=n;c++)h=Math.max(h,s.tops.get(K(i+a,j+c))||0)}
+  return h||99
+ }
+ return {hit,work,top}
 }

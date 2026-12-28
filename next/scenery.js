@@ -5,6 +5,7 @@ globalThis.pirateFleetLayout=fleetLayout;
 import {knockseed,KNOCKSEED} from './play/knockseed.js';
 import {knockseedImpact} from './play/knockseed-fx.js';
 import {addCrownbackHybrid,makeCrownback,poseCrownback,hybridMotion,crownbackImpact} from './play/crownback-mesh.js';
+import {driftgrainCostume} from './play/driftgrain-body.js';
 import {highreachCostume} from './play/highreach-pose.js';
 import {copperLight} from './copper-light.js';
 import {bladeContact} from './combat-contact.js';
@@ -1849,9 +1850,10 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   cam.aspect=(globalThis.pirateViewport?.width||innerWidth)/(globalThis.pirateViewport?.height||innerHeight);cam.fov=cam.aspect<.8?74:60;cam.updateProjectionMatrix()
  }
  resize();addEventListener('resize',resize);
- const dressHighreach=highreachCostume();
+ const dressHighreach=highreachCostume(),sandCostume=driftgrainCostume();
  function render(time,land,yaw,pitch,eyes){
   dressHighreach();
+  sandCostume.restore();
   const play=typeof Play!=='undefined'&&(Play.on||Play.roam);
   if(play&&Play.cave&&theater.below){if(bearModel)bearModel.group.visible=false;if(bearWas){bearHybrid?.show(false);bearWas=false}if(copperFX){copperFX.restore();copperFX.mesh.visible=false}under(time,yaw,pitch,eyes);speedMeter?.sample(performance.now());return}
   if(resting){for(const o of resting)o.visible=true;resting=null;scene.background=null;lantern.color.set(0xffc681)}
@@ -1986,6 +1988,9 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
    const o=hero.group.userData.bones;for(const k of ['-','+']){o['upper'+k]?.rotation.set(-2.95,0,k==='+'?-.16:.16);o['forearm'+k]?.rotation.set(-.12,0,0)}
    hero.group.rotation.set(.3,lastAngle,-(Play.ride.side||0)*.011,'YXZ')
   }else hero.group.rotation.order='XYZ';
+  if(play&&Play.vault?.wall&&hero.group.userData.bones){// up a wall hand over hand, and down behind it with the arms still high
+   const o=hero.group.userData.bones,t=Play.vault.t,up=t<.45;for(const [k,j] of [['-',0],['+',1]]){const q=sin(t*46+j*PI);o['upper'+k]?.rotation.set(up?-2.5+.6*q:t<.74?-.8*q:-2.2,0,up?0:j?-.3:.3);o['forearm'+k]?.rotation.set(up?-.5-.4*q:-.3,0,0);o['thigh'+k]?.rotation.set(up?-.95-.6*q:t<.74?.7*q:-.3+j*.6,0,0);o['shin'+k]?.rotation.set(up?1.15+.45*q:t<.74?.35:.5,0,0)}
+  }
   let onDeck=0;
   plank.visible=false;
   if(vessel&&(vessel.gangway||vessel.aboard)){
@@ -2062,7 +2067,7 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   const bird=play&&Play.cloudkeel?.form===2,flight=play&&Play.cloudkeel?.flight;
   const ice=play&&Play.rimeward?.active,rimeGlide=ice?.mode==='glide';
   const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?giant?max(39,min(75,51/zoom)):form===2?max(50,min(100,(B.action==='roar'?76:64)/zoom)):bird?max(41,min(88,53/zoom)):max(12,(form===1?27:rimeGlide?30:play&&Play.ride?30:20.5)/zoom):42/zoom;
-  const dy=land?(giant?(eyes?17:12):form===2?(eyes?17:13):form===1?7:5.5)+lift*(eyes||flight||play&&(Play.ride||Play.knockPerch)?1:.32):9;
+  const dy=land?(giant?(eyes?17:12):form===2?(eyes?17:13):form===1?7:5.5)+lift*(eyes||flight||play&&(Play.ride||Play.knockPerch||Play.vault?.wall)?1:.32):9;
   wake.visible=(walking||!!(vessel?.deck&&vessel.speed>1))&&(!land||!!wading);
   if(wake.visible){
    wake.material.size=wading?.16:.56;wake.material.opacity=wading?.58:.82;
@@ -2081,6 +2086,8 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat});
   if(giant)theater.sword(false);
   if(play&&land&&(Play.cloudkeel?.form===2||Play.rimeward?.active))hero.group.visible=false;
+  const sand=play&&land?Play.driftgrain?.form:null;
+  if(sand)sandCostume.apply(hero.group,sand.distance/sand.reach);
  if(play&&land&&Play.emberwake?.active){hero.group.visible=false;lantern.position.set(x,y+3.5,z);lantern.color.set(0xff8a39);lantern.intensity=160;lantern.distance=26}
   const wildLight=play&&Play.wild?.light();
   if(wildLight){
@@ -2200,6 +2207,22 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
   return false
  };
  render.free=(x,z)=>{const b=islandAt(x,z),e=nearby.get(b);return !!e&&!fortHit(b,x,z,1.8)&&!e.blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<(r+1.5)**2)&&!walls.hit(b,x-b.x,z-b.y,1.8)};
+ // What a captain would have to do to get from here to there: hop so high (lift), or climb a wall as high as top between the
+ // parts `from` and `to` of the way. Nothing where nobody can: towers, trees, rocks.
+ // How high the thing is that somebody stands in or on here.
+ render.standing=(x,z)=>{const b=islandAt(x,z);return b?walls.top(b,x-b.x,z-b.y,.2):0};
+ render.climb=(x,z,u,v)=>{
+  const b=islandAt(x,z),e=nearby.get(b);if(!e)return null;
+  const D=Math.hypot(u-x,v-z),n=Math.ceil(D/.6);let lift=0,top=0,from=1,to=0;
+  for(let i=1;i<n;i++){const f=i/n,X=x+(u-x)*f,Z=z+(v-z)*f;if(fortHit(b,X,Z,.8))return null;
+   // A round block stands for whatever is drawn in it: a piece of wall can be climbed, a house or a rock can't.
+   let h=walls.top(b,X-b.x,Z-b.y,.6);for(const [p,q,r,low] of e.blocks)if(!low&&(X-b.x-p)**2+(Z-b.y-q)**2<r*r)h=Math.max(h,r>9?99:walls.top(b,p,q,r*.7)||99);
+   if(h>30)return null;if(!h)continue;
+   // A hop starts and ends slowly, so its height at this place follows from the moment it passes.
+   const t=.5-Math.sin(Math.asin(1-2*f)/3);lift=Math.max(lift,h/(4*t*(1-t)));
+   top=Math.max(top,h);from=Math.min(from,f);to=Math.max(to,f)}
+  return {lift,top,from:Math.max(0,from-.9/D),to:Math.min(1,to+.9/D)}
+ };
  // Everybody who stands or walks near you, as circles. Those who fly are left out.
  render.bodies=()=>{
   const out=[],here=islandAt(player.x,player.y);if(here)walls.work(here,4);

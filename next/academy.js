@@ -84,7 +84,7 @@ export function academy(B,b,s,at,detail){
  if(detail&&after==='change'){// Every order hangs here with its reason, for whoever comes by.
   for(const s of [-1,1]){const U=s*14,V=60,g=ground(U,V);for(const j of [-1,1])post(bronze,U+j*4,g+4,V,.3,8);box('#7a5a3c',U,g+5.2,V,8.4,5.2,.35);roof(U,g+8.6,V,10,1.6,2);for(let i=0;i<8;i++)box(i%3?'#f6eed8':'#e8d9b0',U-3+(i%4)*2,g+6.4-Math.floor(i/4)*2.3,V+.26,1.5,1.9,.08);block(U,V,2.4)}}
  if(detail&&free){// All the coats in one heap, as high as somebody could throw.
-  const U=0,V=12,g=ground(U,V);for(let i=0;i<34;i++){const a=i*2.4,d=6.4*Math.sqrt(1-i/36);B.part('ball',i%7?(i%2?'#f4f3ea':'#dfe4e2'):slate,x+U+d*.8*Math.cos(a),g+.5+i*.14,z+V+d*.8*Math.sin(a),1.9,.75,1.5)}post(gold,U,g+6,V,.35,.7);block(U,V,5.6);
+  const U=0,V=12,g=ground(U,V);for(let i=0;i<34;i++){const a=i*2.4,d=6.4*Math.sqrt(1-i/36);B.part('ball',i%7?(i%2?'#f4f3ea':'#dfe4e2'):slate,x+U+d*.8*Math.cos(a),g+.5+i*.14,z+V+d*.8*Math.sin(a),1.9,.75,1.5)}post(gold,U,g+6,V,.35,.7);B.blocks.push([x+U,z+V,5.6,6.4]);
   for(const s of [-1,1]){const A=s*22,p=ground(A,20),q=ground(A,44);post(shade,A,p+4.5,20,.3,9);post(shade,A,q+4.5,44,.3,9);line(bronze,A,p+8.6,20,A,q+8.6,44,.1);for(let i=0;i<6;i++){const Z=z+22+i*3.8,h=(p+q)/2+8.4,c=i%3?'#f4f3ea':dyes[i%6];B.tri([x+A,h,Z],[x+A,h,Z+3],[x+A+.5,h-4.2,Z+2.7],c);B.tri([x+A,h,Z],[x+A+.5,h-4.2,Z+2.7],[x+A+.4,h-3.9,Z+.3],c)}}}
  if(detail&&after==='defend'){// The door under the clock stands open, with a light in it, and a broom beside it.
   const g=ground(0,-57);box('#1c2a33',0,g+4.5,-57.35,6,9,.4);box('#ffd98a',0,g+3.6,-57.1,3.6,6.4,.2);B.bar(bronze,[x+4.4,g+.2,z-56.6],[x+3.9,g+6.5,z-57.1],.16);B.part('cone','#d9b26a',x+4.4,g+.7,z-56.6,.8,1.5,.8)}
