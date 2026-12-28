@@ -2,9 +2,17 @@
 // defeat, ship transition, dodge or reset can cancel pending contact. Never
 // use real-time setTimeout for a hit.
 import {ATTACKS} from './combat-pose.js';
+// Seconds: how early the next cut can be queued and how far past blade
+// contact a committed light cut may yield to a defensive action.
+export const INPUT_TIMING=Object.freeze({
+ cutlass:Object.freeze({buffer:.30,roll:.040,guard:.055}),
+ twins:Object.freeze({buffer:.23,roll:.025,guard:.045}),
+ greatblade:Object.freeze({buffer:.38,roll:.090,guard:.115})
+});
+const timing=id=>INPUT_TIMING[id]||INPUT_TIMING.cutlass;
 export class AttackTimeline{
- constructor(attacks=ATTACKS){this.attacks=attacks;this.cancel()}
- configure(attacks){if(this.active||!Array.isArray(attacks)||attacks.length!==5)return false;this.attacks=attacks;return true}
+ constructor(attacks=ATTACKS,weapon="cutlass"){this.attacks=attacks;this.weapon=weapon;this.cancel()}
+ configure(attacks,weapon=this.weapon){if(this.active||!Array.isArray(attacks)||attacks.length!==5)return false;this.attacks=attacks;this.weapon=weapon;return true}
  cancel(){this.index=-1;this.elapsed=0;this.hit=false;this.queued=false;this.chainIn=false}
  get active(){return this.index>=0}
  get phase(){return this.active?this.elapsed/this.attacks[this.index].seconds:0}
@@ -13,8 +21,15 @@ export class AttackTimeline{
   this.index=index;this.elapsed=0;this.hit=false;this.queued=false;this.chainIn=index===4;return true
  }
  buffer(){
-  if(!this.active||this.index>1||this.queued||this.phase<.05)return false;
+  if(!this.active||this.index>1||this.queued||this.phase<.05||this.attacks[this.index].seconds-this.elapsed>timing(this.weapon).buffer+1e-9)return false;
   this.queued=true;return true
+ }
+ clearBuffer(){this.queued=false}
+ get bufferSeconds(){return timing(this.weapon).buffer}
+ canRecover(kind='roll'){
+  if(!this.active||!this.hit||this.index>2)return false;
+  const p=this.attacks[this.index];
+  return this.elapsed>=p.seconds*p.impact+timing(this.weapon)[kind]-1e-9
  }
  // Return a bounded ordered list of simulation events; zero dt does nothing.
  advance(dt){

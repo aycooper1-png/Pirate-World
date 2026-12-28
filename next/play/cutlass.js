@@ -29,7 +29,7 @@ P.cutlassSpend=spend;
 // An ordinary cut takes a little balance when there is some, and is never refused for want of it. Heavy cuts, guards, rolls and powers are.
 const cut=index=>index===4?spend(costs()[4]):(P.cutlassBalance=Math.max(0,P.cutlassBalance-costs()[index]),true);
 P.cutlassActive=()=>!!clock?.active;
-P.cutlassPastContact=()=>!!(clock?.active&&clock.hit&&clock.phase>=clock.attacks[clock.index].impact+.07);
+P.cutlassPastContact=(kind='roll')=>!!clock?.canRecover(kind);
 // Whoever cuts at somebody behind him plants his feet for it: he never slides backwards along with the run.
 const pace=P.pace;
 P.pace=(...a)=>{
@@ -38,11 +38,12 @@ P.pace=(...a)=>{
  return clock?.active&&P.time<P.facing&&Math.abs(P.turn(P.attackAngle,Math.PI/2-dir))>1.4?v*.08:v
 };
 P.cutlassBalance=100;
-let guard=null,session=null,charge=null,freeze=0;
+let guard=null,session=null,charge=null,freeze=0,wanted=null;
 const getLand=()=>P.cave||P.land();
 const allowed=()=>!!(getLand()&&!P.busy()&&!atlas&&!book.open&&!P.vault&&!P.ride&&!P.ship?.trip&&(!P.ship?.aboard||!!P.cave?.plan?.boarding));
 P.cutlassGuard=()=>guard&&!guard.tapOnly&&guard.held>=guardAt;
 P.cutlassCancel=()=>{
+ wanted=null;
  if(!clock?.active&&!session&&!guard&&!charge&&!freeze)return;
  clock?.cancel();session=null;guard=null;charge=null;freeze=0;
  P.swing=0;P.wait=0
@@ -55,7 +56,7 @@ const faceThreat=()=>{
 };
 P.cutlassGuardDown=()=>{
  if(!clock||!allowed()||P.dodge||guard)return false;
- charge=null;
+ charge=null;wanted=null;clock.clearBuffer();P.clearMotionRequest?.();
  guard={held:0,land:getLand(),angle:Math.PI/2-dir,tapOnly:!!(jumpTime||clock.active)};
  faceThreat();
  return true
@@ -127,7 +128,7 @@ if(clock){
   if(!allowed()||P.cutlassGuard())return false;
   if(clock.active){
    if(heavy||!clock.buffer())return false;
-   P.clearMotionRequest?.();
+   wanted=null;P.clearMotionRequest?.();
    return true
   }
   if(P.wait>0)return false;
@@ -141,17 +142,22 @@ if(clock){
     const landing=Math.max(.07,flight.remaining),seconds=landing+Math.max(.42,attacks[4].seconds*.63);
     attacks[4]={...attacks[4],seconds,impact:landing/seconds};
    }
-   if(!clock.configure(attacks))return false
+   if(!clock.configure(attacks,P.weaponId()))return false
   }
   if(!cut(index)||!clock.start(index))return false;
-  P.clearMotionRequest?.();
+  wanted=null;P.clearMotionRequest?.();
   charge=null;guard=null;place(mode,air);
   return true
  };
  // The cut starts with the finger, not when it lifts. Only a finger that stays down turns the beginning cut into a heavy one.
  // A tap that comes too early is remembered for a moment instead of being lost.
- let wanted=-1;
- const tap=()=>{if(P.strike()){wanted=-1;return true}wanted=P.time;return false};
+ const tap=()=>{
+  if(P.strike()){wanted=null;return true}
+  // Remember one press, not a repeating command; retries never renew expiry.
+  // An already queued cut cannot become a second, unintended cut.
+  if(!clock.queued&&!P.dodge)wanted={until:P.time+clock.bufferSeconds,land:getLand(),weapon:P.weaponId()};
+  return false
+ };
  P.cutlassPress=()=>{
   if(!allowed()||guard||charge)return false;
   P.clearMotionRequest?.();
@@ -219,12 +225,24 @@ if(clock){
   if((session||guard)&&(getLand()!==(session?.land??guard.land)||P.dodge)){P.cutlassCancel();return}
   if(guard){
    guard.held+=dt;
-   if(guard.tapOnly&&!jumpTime&&!clock.active&&guard.held>=guardAt)guard.tapOnly=false;
+   if(guard.tapOnly&&!jumpTime&&guard.held>=guardAt){
+    if(clock.canRecover('guard')){
+     // The blade has landed. End only the remaining recovery, preserving
+     // this held shield input, and never fire the buffered next contact.
+     clock.cancel();session=null;charge=null;wanted=null;freeze=0;P.swing=0;P.wait=0;
+    }
+    if(!clock.active)guard.tapOnly=false
+   }
    if(!guard.tapOnly&&guard.held>=guardAt){faceThreat();P.facing=P.time+.1}
   }
   if(!guard&&(!charge||charge.done&&!charge.begun)&&clock.index!==4)P.cutlassBalance=Math.min(100,P.cutlassBalance+dt*profile().regen*(clock.active?.6:1.25));
   if(freeze>0){freeze=Math.max(0,freeze-dt);return}
-  if(!clock.active&&wanted>=0){if(P.time-wanted>.38)wanted=-1;else if(!P.dodge&&!guard&&P.wait<=0&&(!charge||charge.done))tap()}
+  if(wanted){
+   if(P.time>wanted.until||getLand()!==wanted.land||P.weaponId()!==wanted.weapon||guard)wanted=null;
+   else if(!P.dodge&&(!charge||charge.done)&&(clock.active||P.wait<=0)){
+    if(P.strike())wanted=null
+   }
+  }
   if(!clock.active){if(session)session=null;return}
   follow(dt);
   const chainIn=clock.chainIn,chainOut=clock.queued;
