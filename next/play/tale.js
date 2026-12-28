@@ -200,7 +200,7 @@ S.sail=(s,c)=>{// Out on the water: buoys, a wreck, a drifting thing.
 };
 S.sink=(s,c)=>{// A fight at sea. foe: cutter, raider, ghost, crown, serpent, arms, leviathan
  const p=P.at(s.at||'sea',c.b);let on=0,mine=[];
- return {sea:1,goal:{text:s.text,x:p.x,z:p.z},tick(){if(!on){if(P.far(p.x,p.z)<340&&!P.land()){on=1;if(s.shout)P.ui.note(s.shout);for(let i=0;i<(s.n||1);i++)mine.push(P.sea.add(s.foe,p.x+i*90,p.z+i*40,{boss:s.boss,hp:s.hp,stay:1,quest:1}))}return}
+ return {sea:1,goal:{text:s.text,x:p.x,z:p.z},stop(){for(const f of mine)P.sea.dismiss?.(f)},tick(){if(!on){if(P.far(p.x,p.z)<340&&!P.land()){on=1;if(s.shout)P.ui.note(s.shout);for(let i=0;i<(s.n||1);i++)mine.push(P.sea.add(s.foe,p.x+i*90,p.z+i*40,{boss:s.boss,hp:s.hp,stay:1,quest:1}))}return}
   const f=mine.find(f=>f.hp>0);if(!f)return c.next();this.goal.x=f.x;this.goal.z=f.z;this.goal.count=mine.filter(f=>f.hp>0).length+' left'},draw(l){if(!on)l.push({id:'seab',kind:'beam',x:p.x,z:p.z,y:0,size:4,tint:'#ff8a6a'})}}
 };
 // ---- The runner

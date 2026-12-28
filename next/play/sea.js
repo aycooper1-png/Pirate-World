@@ -9,6 +9,12 @@ const kinds={
  arms:{beast:'arms',hp:14,v:0,slam:1,pay:38,name:'Something with arms',size:1.7,scary:1},leviathan:{beast:'leviathan',hp:34,v:150,lunge:1,slam:1,pay:120,name:'Leviathan',size:1.4,scary:1}
 };
 A.kinds=kinds;A.list=()=>E;
+A.dismiss=enemy=>{
+ if(!enemy)return;
+ const attached=e=>e===enemy||e?.owner===enemy;
+ E=E.filter(e=>!attached(e));
+ marks=marks.filter(mark=>!attached(mark.who));
+};
 A.canFire=()=>E.some(e=>!e.k.peaceful&&P.far(e.x,e.z)<320)||loot.some(l=>l.mine&&P.far(l.x,l.z)<200);
 A.danger=()=>E.some(e=>P.far(e.x,e.z)<700)||P.monsters?.s>0||!!storm||!!maw||!!patch;
 A.clear=()=>{P.monsters?.reset();reload=0;E=[];balls=[];marks=[];loot=[];storm=maw=patch=null;A.clearing=A.flash=A.storm=A.slack=0;P.seaSpeed=1;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
@@ -170,7 +176,16 @@ function ride(m,dt){
 }
 P.parts.push({combat:true,tick(dt){
  A.clearing=P.land()?0:Math.max(0,A.clearing-dt/10);
- if(P.land()){ashore=1;if(E.length||balls.length||loot.length||marks.length||storm||maw||patch){const keep=E.filter(e=>e.quest);E=keep;loot=[];marks=[];balls=[];storm=maw=patch=null;A.clearing=A.flash=A.storm=A.slack=0;P.monsters?.reset();if(!P.rule?.hush)P.hush=0}P.seaSpeed=1;return}
+ if(P.land()){
+  ashore=1;
+  if(E.length||balls.length||loot.length||marks.length||storm||maw||patch||P.monsters?.s||A.swell||P.monsters?.view>1){
+   E=E.filter(e=>e.quest||e.owner?.quest&&E.includes(e.owner));
+   loot=[];marks=[];balls=[];storm=maw=patch=null;
+   A.clearing=A.flash=A.storm=A.slack=0;P.monsters?.reset();
+   if(!P.rule?.hush)P.hush=0
+  }
+  P.seaSpeed=1;return
+ }
  const m=P.me(),off=climateAt(m.x,m.z).offshore;reload=Math.max(0,reload-dt);
  if(P.on)P.goal=P.goal?.sea?P.goal:P.story?.pointer?.()||null;
  P.sea.t=(P.sea.t||0)+dt;

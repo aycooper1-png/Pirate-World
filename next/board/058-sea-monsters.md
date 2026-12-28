@@ -16,3 +16,9 @@
 **Camera** goes back by `P.monsters.view`; warning rings ride on top of the swell (`P.monsters.top`).
 **Test:** eight signs on the test beach sail out to each; `monsters-test.cjs` (SHOTS, ONLY, LOOK): a ship that stands still, one that dodges, one that shoots.
 Toughness follows your cannon. They turn up from 3 strands on (shark) to 30 (leviathan, storm turtle).
+
+## Independent lifecycle checks (GPT)
+
+In the ordinary Adventure save, a storm creature can leave range before its swell and camera have settled. Landfall now clears those remaining effects even when no enemy or cannonball is left. A story squid keeps its surviving arms on a short return to the same shore; leaving its story removes both the boss and the arms. The Lamplighter Below still progresses the Lantern Shell tale once when sunk by the regular cannon.
+
+Serve `next/` on port 8765, then run `CHROME=/path/to/chromium node monsters-lifecycle-browser.cjs`. The script seeds only the local browser save. Both phone layouts cover landing after an out-of-range encounter, a real hull defeat, reload offshore, and the authored Lantern Shell boss before and after retreat. Ordinary roaming encounters clear on reload, while ship position, health and coins persist.
