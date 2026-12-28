@@ -42,9 +42,9 @@ function path(r,amount){
   const m=P.me(),x=m.x+dx,z=m.z+dz;
   if(r.cave? r.cave.solid(x,z) :
     (P.footAt||islandAt)(x,z)!==r.b||(!r.wet&&islandAt(x,z)!==r.b)||vista.blocked(x,z)||P.strayFootClear&&!P.strayFootClear(x,z)||
-    Math.abs(P.ground(x,z)-P.ground(m.x,m.z))>.72){r.blocked=true;return}
+    Math.abs(P.walkHeight(x,z)-P.walkHeight(m.x,m.z))>.72){r.blocked=true;return}
   if(all.some(([u,w,q])=>{const rr=q+1.15,d=(x-u)**2+(z-w)**2;return d<rr*rr&&d<(m.x-u)**2+(m.z-w)**2-1e-7})){r.blocked=true;return}
-  P.put(x,z)
+  if(r.cave)P.put(x,z);else P.moveFeet(x,z)
  }
 }
 const track=u=>u*u*(3-2*u);
@@ -79,7 +79,7 @@ P.rollAdvance=dt=>{
  r.d=target;dir=r.a;walking=false;P.facing=P.time+.3;dirty=true;
  // Two brief ground puffs, at contact, not a continuous screen-filling trail.
  if(!r.dust&&r.t>=.11){r.dust=true;const m=P.me();const wet=r.wet||P.wade?.(m.x,m.z),snow=/snow|ice|tundra/i.test(r.b?.biome||r.b?.weather||'');
-   vista.stage.burst(m.x,P.ground(m.x,m.z)+.22,m.z,8,wet?'#b9eaff':snow?'#effcff':'#cbb49a',4,4,.34)}
+   vista.stage.burst(m.x,P.walkHeight(m.x,m.z)+.22,m.z,8,wet?'#b9eaff':snow?'#effcff':'#cbb49a',4,4,.34)}
  if(r.t>=duration-1e-8){
   P.dodge=null;P.rollRest=rest;P.facing=P.time+.3;
   P.motionMark?.('unroll');

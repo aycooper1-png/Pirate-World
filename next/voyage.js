@@ -15,7 +15,7 @@ try{let s=JSON.parse(localStorage.getItem(key));
    s=b?{x:b.x+(x-b.x)*b.w/islands[b.id][3],y:b.y+(y-b.y)*b.h/islands[b.id][4]}:{x,y}
   }
  }
- if(s&&Number.isFinite(s.x)&&Number.isFinite(s.y)&&s.x>=0&&s.y>=0&&s.x<=W&&s.y<=H)Object.assign(player,{x:s.x,y:s.y})}catch{}
+ if(s&&Number.isFinite(s.x)&&Number.isFinite(s.y)&&s.x>=0&&s.y>=0&&s.x<=W&&s.y<=H)Object.assign(player,{x:s.x,y:s.y,fortressDeck:s.fortressDeck===true})}catch{}
 // Shared scenic links run separately from the browser's saved voyage.
 const viewLink=new URLSearchParams(location.search);
 const visit=worlds.find(b=>b.name===viewLink.get('island'));
@@ -544,14 +544,14 @@ function step(dt,time){
  }
  if(next.crossed){
   if(!vista||!vista.blocked(next.x,next.y)&&(!Play.strayFootClear||Play.strayFootClear(next.x,next.y))){
-   player.x=next.x;player.y=next.y;dir+=PI;
+   Play.moveFeet(next.x,next.y);dir+=PI;
    if(vista){heading+=PI;yaw+=PI}else flatBearing*=-1
   }
   save();return
  }
  const X=next.x,Y=next.y;
- if(!vista||(!ship||Play.footAt(X,player.y)===foot)&&!vista.blocked(X,player.y)&&(!Play.strayFootClear||Play.strayFootClear(X,player.y)))player.x=X;
- if(!vista||(!ship||Play.footAt(player.x,Y)===foot)&&!vista.blocked(player.x,Y)&&(!Play.strayFootClear||Play.strayFootClear(player.x,Y)))player.y=Y;
+ if(!vista||(!ship||Play.footAt(X,player.y)===foot)&&!vista.blocked(X,player.y)&&(!Play.strayFootClear||Play.strayFootClear(X,player.y)))Play.moveFeet(X,player.y);
+ if(!vista||(!ship||Play.footAt(player.x,Y)===foot)&&!vista.blocked(player.x,Y)&&(!Play.strayFootClear||Play.strayFootClear(player.x,Y)))Play.moveFeet(player.x,Y);
  // A diagonal can jam on both axis checks even when the line ahead is clear.
  Play.wallStop=!!(vista&&foot&&v>0&&player.x===ox&&player.y===oy);
  if(vista&&foot){
@@ -661,7 +661,7 @@ screenCanvas.onwheel=e=>{e.preventDefault();if(atlas)zoomMap(e.deltaY<0?1.23:1/1
 function arrive(x,y){
  if(!Play.mayTravel(x,y))return;
  if(Play.on){const b=islandAt(x,y);Play.fade(()=>{Play.ashore(b)});if(atlas)toggle();return}
- player.x=x;player.y=y;
+ player.x=x;player.y=y;player.fortressDeck=false;
  if(vista)vista.landAt(player);
  const b=islandAt(player.x,player.y);
  yaw=b?.port?.sign===-1&&Math.abs(y-b.y-b.port.z)<150?Math.PI:0;pitch=.185;hold=0;dir=-Math.PI/2;

@@ -11,7 +11,7 @@ const ranks={stores:1,road:1,court:0},doors=[
  {id:'stores',u:door('stores').u,v:-door('stores').v,rank:1,label:'the arsenal',enter:()=>P.stationRoom('stores',0),things:[{id:'powder',x:30.1,z:29.5,label:'Pour water on the powder',do(w){w.wet=1},note:'No pistols tonight, and fewer of them ready to come.'}]},
  {id:'command',u:door('command').u,v:-door('command').v,rank:3,label:'the signal office',enter:()=>P.stationRoom('command',0),things:[{id:'hook',x:6.5,z:25,label:'Take the spare key',not:w=>!!w.key,do(w){w.key=1},note:'The spare key. It opens everything here.'}]}];
 (P.watches=P.watches||[]).push({id:'greyglass',waves:3,reach:L.reach,on:()=>here()&&pirate(),at,
- inside:(u,v)=>Math.abs(u)<185&&v>-112&&v<200&&P.ground(P.me().x,P.me().z)<25,
+ inside:(u,v)=>Math.abs(u)<185&&v>-112&&v<200&&(P.air?.on?P.air.y:P.walkHeight(P.me().x,P.me().z))<25,
  posts:[...L.posts.map(p=>({path:rounds[p.id]||flip(p.path),speed:7,rank:ranks[p.id]||0})),{path:[[44,111]],rank:2,kind:'duelist',name:'The officer of the watch',key:1,range:24}],
  doors,gates:[[0,168],[-30,100],[30,100],[0,-40]],lamps:[[-23,143],[43,108]],
  box:{u:L.box.u,v:-L.box.v,label:L.box.label,pins:5,lift:1.6,got:'The dispatches of the whole fleet. Now out, the way you like.',had:()=>!!P.save.flags.greyglassBox},

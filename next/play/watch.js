@@ -25,13 +25,14 @@ W.close=close;W.restart=()=>{if(w){const s=w.s;close();open(s)}};
 // ---- What a guard sees: a cone, shorter at night, stopped by walls. What he hears: running and fighting, also behind him.
 const night=()=>P.hour==='night'||P.hour==='dusk'?.62:1;
 W.range=f=>(f.post.range||27)*night()*(w.alarm>0?1.35:1);
-const sight=(f,x,z)=>{const dx=x-f.x,dz=z-f.z,d=Math.hypot(dx,dz),R=W.range(f);if(d>R||Math.abs(P.ground(x,z)-P.ground(f.x,f.z))>18)return 0;const a=Math.abs(P.turn(f.rot,Math.atan2(dx,dz)));if(a>(f.post.arc||.62)&&d>3.2)return 0;
+const sight=(f,x,z,y=P.ground(x,z))=>{const dx=x-f.x,dz=z-f.z,d=Math.hypot(dx,dz),R=W.range(f);if(d>R||Math.abs(y-P.ground(f.x,f.z))>18)return 0;const a=Math.abs(P.turn(f.rot,Math.atan2(dx,dz)));if(a>(f.post.arc||.62)&&d>3.2)return 0;
  const n=Math.ceil(d/1.4);for(let i=1;i<n;i++)if(vista.solid(f.x+dx*i/n,f.z+dz*i/n,.2,2))return 0;return 1-.72*d/R};
 function notice(f,dt){
  const m=me(),d=P.far(f.x,f.z),u=m.x-w.o.x,v=m.z-w.o.z;
+ const height=P.air?.on?P.air.y:P.walkHeight(m.x,m.z);
  let up=0;if(w.s.inside(u,v)&&!welcome(u,v)&&!(P.air?.on&&P.air.h>16)&&P.save.hp>0){
-  up=sight(f,m.x,m.z)*(soft()?1.25:2.1);
-  const ears=loud()?19:walking&&!soft()?9.5:0;if(d<ears)up=Math.max(up,.55*(1-d/ears)+.25);}
+  up=sight(f,m.x,m.z,height)*(soft()?1.25:2.1);
+  const ears=loud()?19:walking&&!soft()?9.5:0;if(d<ears&&Math.abs(height-P.ground(f.x,f.z))<10)up=Math.max(up,.55*(1-d/ears)+.25);}
  // A comrade on the ground says as much as you do.
  for(const q of w.down)if(!q.found&&sight(f,q.x,q.z)>0){q.found=1;f.find=q;f.kneel=0;f.see=Math.max(f.see,.5);f.turnTo=Math.atan2(q.x-f.x,q.z-f.z);P.sound('warn');P.ui.note('“Man down! Who’s there?”',1800)}
  const was=f.see;f.see=Math.max(0,Math.min(1,f.see+(up?up*dt:-dt*.22)));

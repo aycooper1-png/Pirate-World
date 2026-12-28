@@ -6,6 +6,7 @@ const cave={b,x:0,z:0,solid:(x,z)=>x>4&&x<4.8};
 const P={on:true,busy:()=>false,land:()=>P.cave?b:footAt(player.x,player.y),footAt:(x,z)=>footAt(x,z),
  me:()=>P.cave?{x:P.cave.x,z:P.cave.z}:{x:player.x,z:player.y},put:(x,z)=>{if(P.cave){P.cave.x=x;P.cave.z=z}else{player.x=x;player.y=z}},
  wade:()=>false,ground:(x,z)=>mode==='cliff'&&x>5?12:0,rollInput:()=>input,evade:()=>evades++,strike:r=>{assert.equal(r,true);strikes++},
+ walkHeight:(x,z)=>P.ground(x,z),moveFeet:(x,z)=>P.put(x,z),
  time:0,foes:[],bodies:()=>body.slice(),airy:new Set(['wasp']),ship:{},wait:0,swing:0,push:{x:0,z:0},sound(){},safe:0,save:{hp:5},has:()=>false,ui:{flash(){},stats(){}},fall:()=>falls++};
 function footAt(x,z){return mode==='shore'&&x>5?null:b}
 const ctx={Play:P,player,islandAt:footAt,dir:0,walking:false,groundSpeed:0,dirty:false,atlas:false,book:{open:false},jumpTime:0,jumpHeight:()=>0,

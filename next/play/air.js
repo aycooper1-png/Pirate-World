@@ -8,14 +8,14 @@ const roof=(x,z)=>{if(!vista.solid(x,z,.8))return 0;vista.measure?.(4);return vi
 const free=(x,z)=>!vista.solid(x,z,1.2);
 const shoreAt=(x,z)=>(P.footAt||islandAt)(x,z);
 const settle=()=>{// down on the nearest free spot, never inside a wall
- const p={x:player.x,y:player.y};if(!free(p.x,p.y))vista.landAt(p);player.x=p.x;player.y=p.y
+ const p={x:player.x,y:player.y};if(!player.fortressDeck&&!free(p.x,p.y))vista.landAt(p);player.x=p.x;player.y=p.y
 };
-A.start=()=>{if(A.on)return;A.on=true;A.t=0;A.h=typeof jumpHeight==='function'?Math.max(0,jumpHeight()):0;A.y=P.ground(player.x,player.y)+A.h;A.v=A.vx=A.vz=0;A.land=P.land();jumpTime=0;P.rollCancel?.();P.cutlassCancel?.();P.push.x=P.push.z=0};
+A.start=()=>{if(A.on)return;A.on=true;A.t=0;A.h=typeof jumpHeight==='function'?Math.max(0,jumpHeight()):0;A.y=P.walkHeight(player.x,player.y)+A.h;player.fortressDeck=false;A.v=A.vx=A.vz=0;A.land=P.land();jumpTime=0;P.rollCancel?.();P.cutlassCancel?.();P.push.x=P.push.z=0};
 A.cancel=()=>{
  if(A.wing?.sea&&P.cloudkeel)P.cloudkeel.flight=null;
  A.on=A.over=A.up=A.dive=false;A.wing=A.last=A.land=null;A.h=A.wind=A.burst=0;
 };
-A.stop=(soft=true)=>{if(!A.on)return;if(A.wing?.sea&&!shoreAt(player.x,player.y)&&!P.cave){A.splash();return}const fast=A.v<-26;A.cancel();settle();const m=P.me();if(fast||!soft){P.sound('stomp');P.shake=Math.max(P.shake,.5)}else P.sound('tap');vista.stage.burst(m.x,P.ground(m.x,m.z)+.2,m.z,10,'#cbb49a',5,3,.4);P.motionMark?.('land')};
+A.stop=(soft=true)=>{if(!A.on)return;if(A.wing?.sea&&!shoreAt(player.x,player.y)&&!P.cave){A.splash();return}const fast=A.v<-26;const deck=vista.flightDeck?.(player.x,player.y);player.fortressDeck=deck!=null&&A.y>=deck-.25;A.cancel();settle();const m=P.me();if(fast||!soft){P.sound('stomp');P.shake=Math.max(P.shake,.5)}else P.sound('tap');vista.stage.burst(m.x,P.walkHeight(m.x,m.z)+.2,m.z,10,'#cbb49a',5,3,.4);P.motionMark?.('land')};
 // A burst: speed along a heading (0 = north, like yaw) and a push upwards. Again before you land, and you go higher.
 A.go=({a,speed=62,lift=17,time=.26,hold=24})=>{A.start();A.burst=time;A.lift=lift;A.hold=hold;A.vx=Math.sin(a)*speed;A.vz=-Math.cos(a)*speed;lift*=Math.max(.15,1-Math.max(0,A.h-26)/22);A.lift=lift;A.v=Math.max(Math.min(A.v,lift),lift);A.glide=.7;dir=a-Math.PI/2;P.facing=P.time+.6};
 // Wings: {speed, climb, sink, top}. The stick steers, Jump climbs, letting go of Jump glides.
@@ -58,7 +58,13 @@ A.advance=(dt,stick)=>{
   if(can(x,z)){player.x=x;player.y=z}else if(can(x,player.y)){player.x=x;A.vz*=.4}else if(can(player.x,z)){player.y=z;A.vx*=.4}else{hit=true;A.vx*=.2;A.vz*=.2;break}
  }
  if(hit&&!A.wing)A.burst=0;
- A.y+=A.v*dt;const dry=!wide||shoreAt(player.x,player.y),floor=dry?P.ground(player.x,player.y):0,top=dry?roof(player.x,player.y):0;A.h=A.y-floor;
+ const dry=!wide||shoreAt(player.x,player.y),deck=dry?vista.flightDeck?.(player.x,player.y):null;
+ const above=deck!=null&&A.y>=deck-.05;
+ const floor=above?deck:dry?P.ground(player.x,player.y):0,top=dry&&!above?roof(player.x,player.y):0;
+ A.y+=A.v*dt;
+ if(above&&A.y<deck)A.y=deck;
+ if(!above&&deck!=null&&deck>floor+12&&A.v>0&&A.y>deck-7){A.y=deck-7;A.v=0}
+ A.h=A.y-floor;
  if(len&&!(A.burst>0))dir=Math.atan2(uz,ux);walking=false;dirty=true;P.calm=Math.min(P.calm,8);
  if(!dry&&A.h<=.3&&A.v<=0){A.splash();return true}
  if(A.h<=top+.05&&A.v<=0&&A.t>.12){

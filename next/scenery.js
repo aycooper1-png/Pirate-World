@@ -2,6 +2,7 @@ import * as deckLayout from './play/ship-deck-layout.js';
 import {sailSightline} from './play/sail-sightline.js';
 globalThis.pirateDeckLayout=deckLayout;
 import * as fleetLayout from './play/fleet-layout.js';
+import {fleetModel} from './play/fleet-model.js';
 globalThis.pirateFleetLayout=fleetLayout;
 import {knockseed,KNOCKSEED} from './play/knockseed.js';
 import {knockseedImpact} from './play/knockseed-fx.js';
@@ -47,7 +48,7 @@ import {buildDistrict} from './districts.js';
 import {academy,verdict,isAcademy} from './academy.js';
 import {buildCastle,buildStage,castleLift,castleStepBlocked} from './test-castle.js';
 import {buildFort,fortSolid,fortLocal} from './marine-fort.js';
-import {buildFortressPort,fortressLift,fortressSolid} from './fortress-port.js';
+import {buildFortressPort,fortressLift,fortressSolid,greyglassFleet} from './fortress-port.js';
 import {character,ship} from './voyager.js';
 import {settlement,wardBuildings} from './settlements.js';
 import {wonderSite} from './wonders.js';
@@ -382,7 +383,7 @@ function elevation(b,x,z,slope){
 function groundAt(b,x,z){
  if(!b)return 0;
  if(quay(b,x-b.x,z-b.y))return 2.45;
- let h=elevation(b,x-b.x,z-b.y)+castleLift(b,x,z)+fortressLift(b,x,z);
+ let h=elevation(b,x-b.x,z-b.y)+castleLift(b,x,z);
  if(b.type==='ridge')for(const other of divides){
   if(other!==b&&abs(x-other.x)<1.25*other.w&&abs(z-other.y)<1.25*other.h&&coastDistance(other,x-other.x,z-other.y)>=0)
    h=max(h,elevation(other,x-other.x,z-other.y))
@@ -1078,7 +1079,8 @@ function district(b,s,i,detail){
  }else if(s.kind==='castle'){buildCastle(B,b,s,at,detail)
  }else if(s.kind==='stage'){buildStage(B,b,s,at,detail)
  }else if(s.kind==='fortress-port'){
-  buildFortressPort(B,s,at,detail);
+  B.crags=new Batch();
+  buildFortressPort(B,s,at,detail,B.crags);
   const wood='#706157',brace='#51443b';
   for(let v=125;v<185;v+=2){
    const z=s.z+s.sign*v;B.part('box',wood,s.x,2.16,z,14,.58,1.95);
@@ -1094,10 +1096,13 @@ function district(b,s,i,detail){
  if(REAL)plantPhotos(m,B,detail);
  if(s.kind==='fortress-port'){
   m.userData.fleet=[];
-  for(const [u,v,dir] of [[0,153,-1],[0,153,1],[-64,156,-1],[66,164,1]]){
-   const B=new Batch(),moor={x:s.x+u,shore:s.z+s.sign*v,sign:s.sign};
-   if(!berth(B,b,moor,dir))continue;
-   const hull=B.finish(scenery);m.add(hull);m.userData.fleet.push(hull)
+  m.add(B.crags.finish(stoneFace));
+  for(const {u,v,heading,id,size} of greyglassFleet){
+   const hull=fleetModel(Batch,T,id);
+   hull.position.set(s.x+u,0,s.z+s.sign*v);
+   hull.rotation.y=heading;
+   hull.scale.setScalar(size);
+   m.add(hull);m.userData.fleet.push(hull);
   }
  }
  if(s.kind==='port'){
@@ -1170,6 +1175,7 @@ function districtCache(scene,settings){
   if(!o)return;
   scene.remove(o);
   if(o.isInstancedMesh)o.dispose();else o.traverse(m=>{
+   if(!m.isMesh)return;
    if(m.material.userData.routes){m.material.userData.routes.dispose();m.material.dispose()}
    if(m.isInstancedMesh)m.dispose();else m.geometry.dispose()
   })
@@ -1718,7 +1724,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  let brawlAt=-99,brawlFrom=-99,brawlView=0;
  const residents=streetLife(scene,ActorBatch,elevation);
  const roam=encounters(scene,ActorBatch,elevation);
- const fauna=regionalWildlife(ActorBatch,scene,elevation,nearby),walls=solidWorld(nearby,(b,x,z)=>elevation(b,x,z)+castleLift(b,b.x+x,b.y+z)+fortressLift(b,b.x+x,b.y+z));
+ const fauna=regionalWildlife(ActorBatch,scene,elevation,nearby),walls=solidWorld(nearby,(b,x,z)=>elevation(b,x,z)+castleLift(b,b.x+x,b.y+z));
  // Use each recruit's own island look, with a fixed station on the moving deck.
  const stations=[[-1.6,5.62,-5.6,-.45],[1.42,5.62,-7.75,.7],[-1.5,2.06,-2,-1.2],
   [1.15,2.35,4.4,.4],[-1.15,2.35,4.4,-.55],[1.5,1.95,.85,1.25],
@@ -1924,7 +1930,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const x=player.x+(traverse?.x||0),z=player.y+(traverse?.z||0),t=time/1000;
   const aloft=play&&!!Play.air?.over;// on wide wings between two islands
   const wading=land&&!aloft&&Play.wade?.(x,z);
-  const y=aloft?0:traverse?groundAt(land,player.x,player.y)+traverse.lift:wading?-min(1.85,.2-coastDistance(land,x-land.x,z-land.y)*.24):groundAt(land,x,z);
+  const y=aloft?0:play&&Play.air?.on?Play.air.y-Play.air.h:traverse?render.walkHeight(player.x,player.y)+traverse.lift:wading?-min(1.85,.2-coastDistance(land,x-land.x,z-land.y)*.24):render.walkHeight(x,z);
 
   // Six-minute solar cycle and a coast-to-offshore blend of the nearest front.
   const {weather,strength:k,offshore,coast}=land&&!aloft?{weather:land.weather,strength:1}:climateAt(x,z);
@@ -2333,6 +2339,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  render.landAt=p=>{
   const b=islandAt(p.x,p.y);if(!b)return;
   stream(p.x,p.y,true);
+  if(p.fortressDeck&&fortressLift(b,p.x,p.y)>0&&!fortressSolid(b,p.x,p.y,.8))return;
   walls.work(b);
   const blocks=nearby.get(b).blocks.slice();
   if(b.type==='ridge')for(const [other,entry] of nearby){
@@ -2349,6 +2356,18 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  const fortHit=(b,x,z,r=0)=>fortressSolid(b,x,z,r)||fortSolid(b,x,z,r,pirateGate(),typeof Play!=='undefined'&&Play.fort?.cellOpen());
  render.fortLocal=(x,z)=>fortLocal(islandAt(x,z),x,z);
  render.fortHit=(x,z,r=0)=>fortHit(islandAt(x,z),x,z,r);
+ // Only the apron at the foot of the ramp connects the two levels.
+ const roadLift=(x,z)=>fortressLift(islandAt(x,z),x,z);
+ const stepLift=(x,z)=>{
+  const to=roadLift(x,z);
+  return (player.fortressDeck&&roadLift(player.x,player.y)>0)||to<=2.8?to:0;
+ };
+ render.walkHeight=(x,z)=>groundAt(islandAt(x,z),x,z)+stepLift(x,z);
+ render.moveLevel=(x,z)=>{player.fortressDeck=stepLift(x,z)>0};
+ render.flightDeck=(x,z)=>{
+  const lift=roadLift(x,z);
+  return lift>0?groundAt(islandAt(x,z),x,z)+lift:null;
+ };
  render.blocked=(x,z)=>{
   const b=islandAt(x,z),entry=nearby.get(b);
   if(!entry)return false;
@@ -2356,11 +2375,11 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const castleStep=castleStepBlocked(b,x,z,player.x,player.y);
   if(castleStep!==null)return castleStep;
   if(b.fortressPort){
-   const from=fortressLift(b,player.x,player.y),to=fortressLift(b,x,z);
+   const from=player.fortressDeck?roadLift(player.x,player.y):0,to=stepLift(x,z);
    if(abs(to-from)>2.8)return true;
    // The road deck and its rails are a separate walking surface.
    // Columns below it still collide on the apron, not on the deck above.
-   if(from>3&&to>3)return fortressSolid(b,x,z,.8);
+   if(to>0&&(from>0||to<=2.8))return fortressSolid(b,x,z,.8);
   } // The raised castle walk has its own edge and tread collision.
   if(!fortHit(b,player.x,player.y,.8)&&fortHit(b,x,z,.8))return true;
   function hitBlock(isle,data){

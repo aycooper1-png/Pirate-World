@@ -44,7 +44,7 @@ P.keep=()=>{
  if(!P.on)return;
  if(P.cave?.ownShip&&!P.falling)P.save.pos={x:player.x,y:player.y};
  else if(P.boarded&&!P.falling)P.save.pos=P.boarded;
- else if(!P.cave&&!P.falling)P.save.pos=P.cloudkeel?.flight?{x:P.cloudkeel.flight.last.x,y:P.cloudkeel.flight.last.z}:P.knockPerch?{x:P.knockPerch.safe.x,y:P.knockPerch.safe.z}:P.knockFlight?{x:(P.knockFlight.safe||P.knockFlight.from).x,y:(P.knockFlight.safe||P.knockFlight.from).z}:P.ride?.from??P.ship?.trip?.start??(P.vault?{x:P.vault.u,y:P.vault.v}:{x:player.x,y:player.y});
+ else if(!P.cave&&!P.falling)P.save.pos=P.cloudkeel?.flight?{x:P.cloudkeel.flight.last.x,y:P.cloudkeel.flight.last.z}:P.knockPerch?{x:P.knockPerch.safe.x,y:P.knockPerch.safe.z}:P.knockFlight?{x:(P.knockFlight.safe||P.knockFlight.from).x,y:(P.knockFlight.safe||P.knockFlight.from).z}:P.ride?.from??P.ship?.trip?.start??(P.vault?{x:P.vault.u,y:P.vault.v}:{x:player.x,y:player.y,...(player.fortressDeck&&!P.air?.on?{fortressDeck:true}:{})});
  if(P.ship?.aboard||P.cave?.ownShip)P.save.ownDeck=P.ship?.saveDeck?.()||null;
  try{localStorage.setItem(playKey,JSON.stringify(P.save))}catch{}
  const uniform=P.save.side+":"+(P.save.rank||0)+(P.save.assize||"");if(P.uniform!==uniform){P.uniform=uniform;dispatchEvent(new Event("pirate-regalia"))}
@@ -66,6 +66,8 @@ P.put=(x,z)=>{P.vault=null;if(P.cave){P.cave.x=x;P.cave.z=z}else{player.x=x;play
 P.far=(x,z)=>{const m=P.me();return Math.hypot(m.x-x,m.z-z)};
 P.land=()=>P.cave?P.cave.b:(P.footAt||islandAt)(player.x,player.y);
 P.ground=(x,z)=>P.cave?0:Math.max(0,vista?.height?vista.height(x,z):0);
+P.walkHeight=(x,z)=>P.cave?0:Math.max(0,vista?.walkHeight?.(x,z)??P.ground(x,z));
+P.moveFeet=(x,z)=>{vista?.moveLevel?.(x,z);player.x=x;player.y=z};
 P.turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 P.pick=(list,r=Math.random)=>list[Math.floor(r()*list.length)];
 P.isle=name=>worlds.find(b=>b.name===name);
@@ -83,9 +85,9 @@ P.shove=(dx,dz)=>{
  const b=islandAt(m.x,m.z),n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.5)),ok=(x,z)=>islandAt(x,z)===b&&!(b&&vista?.blocked(x,z));dx/=n;dz/=n;
  for(let i=0;i<n;i++){
   const x=player.x+dx,z=player.y+dz;
-  if(ok(x,z)){player.x=x;player.y=z}
-  else if(Math.abs(dx)>.004&&ok(x,player.y))player.x=x;
-  else if(Math.abs(dz)>.004&&ok(player.x,z))player.y=z;
+  if(ok(x,z))P.moveFeet(x,z);
+  else if(Math.abs(dx)>.004&&ok(x,player.y))P.moveFeet(x,player.y);
+  else if(Math.abs(dz)>.004&&ok(player.x,z))P.moveFeet(player.x,z);
   else return
  }
 };
@@ -146,7 +148,7 @@ P.shore=b=>{
 };
 P.ashore=b=>{
  if(P.ship){P.ship.trip=null;P.ship.deck=null;P.ship.moor=null;P.save.ownDeck=null;P.ship.island=null}
- const q=P.shore(b);player.x=q.x;player.y=q.y;
+ const q=P.shore(b);player.x=q.x;player.y=q.y;player.fortressDeck=false;
  vista?.landAt(player);yaw=b.port?.sign===-1?Math.PI:0;pitch=.185;dir=yaw-Math.PI/2;P.goalAge=0
 };
 P.fade=(middle,lines)=>{
@@ -241,7 +243,7 @@ P.begin=()=>{
  P.ui.start();
  if(P.roam)return P.wild.start();
  P.onName();
- if(P.save.pos){player.x=P.save.pos.x;player.y=P.save.pos.y}else if(P.test)P.ashore(P.isle('Test Island'));else if(!P.firstPlace?.())P.ashore(P.isle('Petalwind'));
+ if(P.save.pos){player.x=P.save.pos.x;player.y=P.save.pos.y;player.fortressDeck=P.save.pos.fortressDeck===true}else if(P.test)P.ashore(P.isle('Test Island'));else if(!P.firstPlace?.())P.ashore(P.isle('Petalwind'));
  P.tale.mend();vista.landAt(player);
  seen.clear();for(const s of P.save.spirits)seen.add(s);
  addEventListener('pagehide',P.keep);document.addEventListener('visibilitychange',P.keep);

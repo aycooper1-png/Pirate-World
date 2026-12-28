@@ -13,7 +13,7 @@ S.push({id:'cloudkeel',about:{word:'albatross',label:'Wings',cost:0,ranks:'Tide-
   const pay=c=>{if(balance()<c){P.ui.note('Out of breath: wait for your Balance.',900);return false}spend(c);return true};
   const might=()=>.8+.1*rank(),near=(x,z,r)=>targets().filter(f=>Math.hypot(f.x-x,f.z-z)<r+(f.size||1)*.8);
   const hit=(f,d,x,z,k)=>{P.wound(f,(f.boss?.55:1)*d*might(),true);if(f.hp>0){const a=Math.atan2(f.x-x,f.z-z),v=f.boss?k*.2:k/Math.max(1,(f.size||1)*.8);P.move(f,sin(a)*v,cos(a)*v,false);if(!f.boss){f.state='rest';f.wind=0;f.t=Math.max(f.t||0,.7)}}};
-  const feathers=(c=22)=>{const m=P.me();vista.stage.burst(m.x,P.ground(m.x,m.z)+2.5+(P.air.on?P.air.h:0),m.z,c,'#f3f0da',11,7,.7)};
+  const feathers=(c=22)=>{const m=P.me();vista.stage.burst(m.x,(P.air.on?P.air.y:P.walkHeight(m.x,m.z))+2.5,m.z,c,'#f3f0da',11,7,.7)};
   const shape=f=>{A.form=f;P.cutlassCancel?.();P.sound('jump');feathers();P.ui.note(['Human','Hybrid · arms and wings','The whole albatross'][f],1100)};
   const up=()=>{if(!P.on||P.busy())return false;if(!A.form)A.form=2;P.air.fly({speed:46+rank()*5,climb:17,sink:2.1,top:74,sea:1});P.sound('jump');P.sound('swing');feathers(34);if(!P.save.shown.wings){P.save.shown.wings=1;P.ui.note('The stick steers. Hold Jump to climb. Tap Wings to land.',4200)}return true};
   return {
@@ -52,7 +52,7 @@ S.push({id:'cloudkeel',about:{word:'albatross',label:'Wings',cost:0,ranks:'Tide-
    blow:()=>roll>0||claw?.f&&!claw.done?false:undefined,
    draw(l,t){
     if(A.form&&!eyes){const m=P.me(),fly=P.air.on,going=Math.hypot(P.air.vx,P.air.vz)>4,rot=fly&&going?Math.atan2(P.air.vx,P.air.vz):storm?P.time*16:Math.PI/2-dir,d=P.dodge;
-     l.push({id:'cloudkeel-player',kind:A.form===2?'cloudbird':'cloudwings',x:m.x,z:m.z,rot:d?Math.PI/2-d.a:rot,lift:fly?P.air.h:0,airborne:fly||beat>0||!!storm,size:A.form===2?2.08:.72,
+     l.push({id:'cloudkeel-player',kind:A.form===2?'cloudbird':'cloudwings',x:m.x,z:m.z,rot:d?Math.PI/2-d.a:rot,y:fly?P.air.y:P.walkHeight(m.x,m.z),airborne:fly||beat>0||!!storm,size:A.form===2?2.08:.72,
       roll:roll>0?(.55-roll)/.55*Math.PI*2:fly?-.5*Math.max(-1,Math.min(1,bank())):0,tilt:fly?(A.form===1&&!eyes?1:0)+Math.max(-.7,Math.min(.6,-P.air.v*.022)):claw?.ground?.4*sin(Math.min(1,claw.t/.42)*Math.PI):0})}
     for(const g of gusts)for(let i=0;i<3;i++)l.push({id:'ck-g'+g.id+i,kind:'sp-twister',x:g.x+cos(g.a)*(i-1)*4,z:g.z+sin(g.a)*(i-1)*4,lift:g.y,size:.42+g.t*.4,tint:'#eef7f4',tint2:'#b9d9d6'});
     if(storm)l.push({id:'ck-s',kind:'sp-twister',x:storm.x,z:storm.z,size:1.5*Math.min(1,storm.t*4,(2.2-storm.t)*5),tint:'#eef7f4',tint2:'#a9cfd0'})
