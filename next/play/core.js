@@ -190,7 +190,7 @@ P.parts.push({tick(dt){
   if(v.t===1)P.finishVault();
   return
  }
- const b=P.land();if(P.cave||!b||!walking){leanT=0;lean={x:player.x,y:player.y};return}
+ const b=P.land();if(P.cave||P.lanternstag?.form||!b||!walking){leanT=0;lean={x:player.x,y:player.y};return}
  const moved=Math.hypot(player.x-lean.x,player.y-lean.y);lean={x:player.x,y:player.y};
  // A small thumb deflection is a walk, not an attempt to climb.
  const blocked=P.effort>.65&&(P.wallStop||vista.blocked(player.x+Math.cos(dir)*2,player.y+Math.sin(dir)*2));

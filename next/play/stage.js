@@ -14,6 +14,7 @@ import {holdDetail} from './hold-detail.js';
 import {keelArt} from './keel-art.js';
 import {rimeBody} from './rime-art.js';
 import {cloudBird} from './cloudkeel-art.js';
+import {lanternTrailArt} from './lanternstag-art.js';
 import {driftgrainArt} from './driftgrain-art.js';
 const {sin,cos,PI,abs,max,min,hypot}=Math,tau=PI*2;
 
@@ -151,6 +152,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   return {group:wrap,person:g}
  }
  function make(o){
+  if(o.kind==='stag-tine'||o.kind==='stag-lamp')return lanternTrailArt(o.kind);
   if(o.kind?.startsWith('driftgrain-'))return driftgrainArt(o.kind,o.mode);
   if(o.kind==='highreachring'){
    const group=new T.Group();
@@ -339,6 +341,10 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    g.position.set(o.x,y,o.z);if(a.flame)g.userData.tick(t,o.heat);
    g.rotation.set(o.tilt||0,o.rot||0,a.ship?.05*sin(u):o.roll||0,'YXZ');
    g.scale.set(s*(1+.25*(o.hurt||0)),s*(1-.22*(o.hurt||0)+wind*.1),s*(1+.25*(o.hurt||0)));
+   if(a.trailFlame){
+    a.trailFlame.visible=o.lit;
+    a.trailFlame.scale.y=.34+.05*sin(t*7+u);
+   }
    if(a.lane)g.scale.set(o.width,1,o.size);
    if(a.keel)a.keel(o,y,below?()=>0:(at||height));
    a.cloudBird?.(t,o);if(a.driftArt)a.tick?.(t,o,y,below?()=>0:(at||height));
