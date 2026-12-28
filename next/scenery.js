@@ -42,7 +42,7 @@ import {regionalWildlife,skySpecies} from './fauna.js';
 import {building,colors} from './heritage.js';
 import {buildDistrict} from './districts.js';
 import {academy,verdict,isAcademy} from './academy.js';
-import {buildCastle,buildStage} from './test-castle.js';
+import {buildCastle,buildStage,castleLift,castleStepBlocked} from './test-castle.js';
 import {buildFort,fortSolid,fortLocal} from './marine-fort.js';
 import {character,ship} from './voyager.js';
 import {settlement,wardBuildings} from './settlements.js';
@@ -373,7 +373,7 @@ function elevation(b,x,z,slope){
 function groundAt(b,x,z){
  if(!b)return 0;
  if(quay(b,x-b.x,z-b.y))return 2.45;
- let h=elevation(b,x-b.x,z-b.y);
+ let h=elevation(b,x-b.x,z-b.y)+castleLift(b,x,z);
  if(b.type==='ridge')for(const other of divides){
   if(other!==b&&abs(x-other.x)<1.25*other.w&&abs(z-other.y)<1.25*other.h&&coastDistance(other,x-other.x,z-other.y)>=0)
    h=max(h,elevation(other,x-other.x,z-other.y))
@@ -1705,7 +1705,7 @@ let stagModel=null,stagTines=null;
  let brawlAt=-99,brawlFrom=-99,brawlView=0;
  const residents=streetLife(scene,ActorBatch,elevation);
  const roam=encounters(scene,ActorBatch,elevation);
- const fauna=regionalWildlife(ActorBatch,scene,elevation,nearby),walls=solidWorld(nearby,elevation);
+ const fauna=regionalWildlife(ActorBatch,scene,elevation,nearby),walls=solidWorld(nearby,(b,x,z)=>elevation(b,x,z)+castleLift(b,b.x+x,b.y+z));
  // Use each recruit's own island look, with a fixed station on the moving deck.
  const stations=[[-1.6,5.62,-5.6,-.45],[1.42,5.62,-7.75,.7],[-1.5,2.06,-2,-1.2],
   [1.15,2.35,4.4,.4],[-1.15,2.35,4.4,-.55],[1.5,1.95,.85,1.25],
@@ -2268,6 +2268,8 @@ let stagModel=null,stagTines=null;
   const b=islandAt(x,z),entry=nearby.get(b);
   if(!entry)return false;
   if(typeof Play!=='undefined'&&Play.bulwark?.walkBlock(x,z))return true;
+  const castleStep=castleStepBlocked(b,x,z,player.x,player.y);
+  if(castleStep!==null)return castleStep; // The raised castle walk has its own edge and tread collision.
   if(!fortHit(b,player.x,player.y,.8)&&fortHit(b,x,z,.8))return true;
   function hitBlock(isle,data){
    return data.blocks.some(([u,v,r])=>{
