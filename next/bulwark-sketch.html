@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bulwarkhand sketch</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#101d28;color:#ffe7c3}
+*{box-sizing:border-box}body{margin:0;padding:clamp(8px,2vw,24px);display:grid;gap:8px;max-width:980px;margin-inline:auto}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(18px,4vw,29px);margin:0}
+button{font:inherit;min-height:44px;padding:5px 12px;background:#153947;border:1px solid #aa9469;color:#ffe7c3;border-radius:7px;touch-action:manipulation}
+button[aria-pressed=true]{outline:2px solid #a9e8dc;outline-offset:-3px;background:#235152}
+nav,footer{display:flex;flex-wrap:wrap;gap:6px}canvas{display:block;width:100%;height:clamp(150px,49vh,490px);border-radius:9px;border:1px solid #62868c;background:#193c46}
+p{margin:0;min-height:1.5em;color:#efdbb6}
+</style>
+</head>
+<body>
+<header><h1>Bulwarkhand</h1><nav aria-label="Placement site"><button data-site="quay">Open quay</button><button data-site="alley">Narrow alley</button><button data-site="crew">Occupied quay</button></nav></header>
+<canvas id="quay" aria-label="Isometric quay showing the wall, captain, crew member and escape paths"></canvas>
+<footer><button data-cast="step">Raise low step</button><button data-cast="wall">Raise Slipwall</button><button data-cast="meeting">Raise counter shield</button><button id="rotate">Rotate preview</button></footer>
+<p id="status" role="status"></p>
+<script src="bulwark-placement.js"></script>
+<script src="bulwark-sketch.js"></script>
+</body>
+</html>
