@@ -56,7 +56,7 @@ const pirate=[
 {at:'Lark Quay',title:'What the sea left',hint:'You were washed up at Lark Quay.',
  people:f=>({tess:{name:'Tess Wren',role:'sign painter',at:'town+24+12',look:{coat:'#c9582f',hair:'#2a1d1a',style:7,seed:64,body:'human'},after:['Hold still when they paint you. It’s only polite.']},
   odile:{name:'Odile Crane',role:'ship’s cook, until tonight',at:'port+10+60',gone:!f.people,look:{coat:'#5a6f3c',hair:'#8c8f94',style:3,seed:91,body:'broad'},after:['Eat something. You’re wanted. You’ll need the strength.']},
-  hale:{name:'Corin Hale',role:'lieutenant of Marines',at:'port-10+50',gone:!f.officer,till:4,look:{...marine,seed:31,hair:'#b58a4a'}}}),
+  hale:{name:'Corin Hale',role:'lieutenant of Marines',at:'port-10+50',gone:!f.officer,till:4,look:{...marine,seed:31,hair:'#b58a4a',armed:0,restPose:'hale'}}}),
  steps:[
  {do:'tell',who:'Lark Quay',lines:['Sand. Gulls. One gull in particular, standing on your chest, thinking it over.','You’ve still got the iron on one wrist, with a yard of chain, and nobody on the other end.']},
  {do:'talk',who:'odile',if:'people',text:'Somebody is making breakfast',lines:['There you are. I counted three of us out of the water, and you’re the one who went back. Sit.','They had me down as “accomplice”. I cooked. That was the whole of it. I cooked for the wrong table.','I don’t say thank you well. So: eggs.'],ask:[{say:'Come with me.',reply:['On what? We burned the last one.','…Find a ship, and I’ll find a pan.']},{say:'Go home, Odile.',reply:['I would. It’s on the other side of the people who arrested me.','Go on. I’ll be about. I’m hard to lose, I’m always the one with the smoke.']}]},

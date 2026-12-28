@@ -22,6 +22,7 @@ import {bulwarkArt} from './bulwark-art.js';
 import {lanternTrailArt} from './lanternstag-art.js';
 import {driftgrainArt} from './driftgrain-art.js';
 import {watchPose,watchProp} from './watch-art.js';
+import {haleRestPose} from './hale-rest-art.js';
 import {orderProp} from './order-art.js';
 const {sin,cos,PI,abs,max,min,hypot}=Math,tau=PI*2;
 
@@ -478,6 +479,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
     a.watchLantern.halo.material.opacity=.14*flicker;
    }
    if(a.person&&(o.watchPose||a.whistle))watchPose(a,o.watchPose,t);
+   if(a.person&&o.look?.restPose==='hale')haleRestPose(a,t,o.talk);
    if(o.dead&&!o.watchPose)g.rotation.z=min(1.5,o.dead*3)
   }
   for(const [id,a] of live)if(!used.has(id)){drop(a);live.delete(id)}

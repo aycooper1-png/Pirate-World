@@ -327,7 +327,7 @@ P.parts.push({tick(dt){
   if((o===cur||o===T.past)&&twin(p,o))continue;
   if(p.gone||p.from&&o.rec.i<p.from||p.till&&o.rec.i>=p.till)continue;if(P.far(p.x,p.z)>240)continue;const m=P.me(),d=P.far(p.x,p.z);
   if(o!==cur)P.settle(p,o.b);
-  if(!p.busy)p.rot=d<30?(p.rot||0)+P.turn(p.rot||0,Math.atan2(m.x-p.x,m.z-p.z))*.08:p.rot||0;
+  if(!p.busy&&!p.look?.restPose)p.rot=d<30?(p.rot||0)+P.turn(p.rot||0,Math.atan2(m.x-p.x,m.z-p.z))*.08:p.rot||0;
   list.push({id:(o===cur?'p':o===T.past?'r':'q')+p.key,kind:p.kind,look:p.look,tint:p.tint,tint2:p.tint2,x:p.x,z:p.z,rot:p.rot,move:p.move||0,size:p.size||1,talk:P.speaker===p.name});
   if(c?.def?.do==='talk'&&c.def.who===p.key||c?.def?.do==='give'&&c.def.who===p.key||c?.def?.do==='answer'&&c.def.who===p.key)if(d>13)list.push({id:'pb',kind:'beam',x:p.x,z:p.z})
  }
