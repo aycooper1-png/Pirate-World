@@ -1,5 +1,7 @@
 import * as deckLayout from './play/ship-deck-layout.js';
 import {rivetWardrobe} from './play/second-art.mjs';
+import {emberCostume} from './play/ember-performance-art.mjs';
+import {elementCutout} from './play/element-cutout.mjs';
 import {sailSightline} from './play/sail-sightline.js';
 globalThis.pirateDeckLayout=deckLayout;
 import * as fleetLayout from './play/fleet-layout.js';
@@ -1918,7 +1920,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   cam.aspect=(globalThis.pirateViewport?.width||innerWidth)/(globalThis.pirateViewport?.height||innerHeight);cam.fov=cam.aspect<.8?74:60;cam.updateProjectionMatrix()
  }
  resize();addEventListener('resize',resize);
- const dressRivet=rivetWardrobe();
+ const dressRivet=rivetWardrobe(), dressEmber=emberCostume(), woundCutout=elementCutout();
  let eightRig=null,shadowPools=null;
  const dressHighreach=highreachCostume(),sandCostume=driftgrainCostume();
  function render(time,land,yaw,pitch,eyes){
@@ -2206,6 +2208,9 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const strayPose=play&&land&&Play.strayPose?.();
   if(strayPose){hero.group.position.y+=strayPose.lift||0;hero.group.rotation.set(strayPose.tilt||0,strayPose.turn??lastAngle,strayPose.roll||0,'YXZ');if(strayPose.hide)hero.group.visible=false;if(strayPose.arms&&hero.group.userData.bones){const o=hero.group.userData.bones;for(const [k,q] of [['-',strayPose.arms[0]],['+',strayPose.arms[1]]])if(q){o['upper'+k]?.rotation.set(q[0],q[1]||0,q[2]||0);o['forearm'+k]?.rotation.set(q[3]||0,0,0)}}}
   if(strayPose?.legs)for(const [i,angle] of strayPose.legs.entries())hero.legs[i].rotation.x=angle;
+  const emberCue=play&&land&&Play.strayPlug?.()?.emberCue?.();
+  render.elementHole=woundCutout(hero.group,emberCue?.wound);
+  render.emberFlamePieces=dressEmber(hero.group,emberCue,t);
   render.rivetArmorPieces=dressRivet(hero.group,play&&land&&Play.strayMore?.()?.armor?.());
   dressHighreach(hero.group,high,giantCue);
   if(eight&&!eightRig)eightRig=makeEightwakeArms();

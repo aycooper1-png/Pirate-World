@@ -27,7 +27,7 @@ function element(k,{tint,name,weak}){
    if(!f&&!/^Shot/.test(why))return;
    if(strong||opposite||k.balance()<4){if(opposite&&P.time>said){said=P.time+12;P.ui.note(q.why||name+' can’t come apart here.',1500)}return}
    k.spend(4);parted=.42;const m=q.me();at=f?Math.atan2(f.x-m.x,f.z-m.z):0;P.safe=Math.max(P.safe,.3);P.sound('swing');
-   for(const y of [2,3.4,4.6])q.puff(m.x-sin(at)*.6,P.ground(m.x,m.z)+(P.air.on?P.air.h:0)+y,m.z-cos(at)*.6,9,tint,7,3,.5);
+   if(q.passCue)q.passCue(f);else for(const y of [2,3.4,4.6])q.puff(m.x-sin(at)*.6,P.ground(m.x,m.z)+(P.air.on?P.air.h:0)+y,m.z-cos(at)*.6,9,tint,7,3,.5);
    if(!P.save.shown.through){P.save.shown.through=1;P.ui.note('It went straight through you. Only Spirit, or its opposite, can touch an element.',3600)}
    return false},
   tick(dt){parted=Math.max(0,parted-dt)},parted:()=>parted,
@@ -116,56 +116,55 @@ S.push({id:'emberwake',about:{word:'fire',air:true,label:'Fireball',cost:13,icon
  buttons:[{label:'Fireball',icon:icon.ball,cost:13,how:'tap to throw a fireball; hold and it grows over your hand'},{label:'Blaze',icon:icon.body,cost:20,how:'tap to burn, body and blade; hold for a barrier of flame'}]},
  make(k){
   const {P}=k,q=element(k,{tint:'#ff9a3c',name:'Fire',weak:/ice|water|frost|rain|sea|wave|snow|drown|slack/i});q.all=k.targets;q.solid=()=>k.wet();q.why='Wet through: your fire can’t part here.';
-  let balls=[],grow=0,blaze=0,ring=null,dash=null,booms=[],patches=[],throwT=0,n=0;
-  const hand=()=>{const m=q.me();return {x:m.x,z:m.z,y:P.ground(m.x,m.z)+(P.air.on?P.air.h:0)}},wetCost=c=>k.wet()?Math.round(c*1.5):c;
+  let balls=[],grow=0,blaze=0,ring=null,dash=null,booms=[],patches=[],n=0;
+  const hand=()=>{const m=q.me();return {x:m.x,z:m.z,y:P.air.on?P.air.y:P.walkHeight(m.x,m.z)}},wetCost=c=>k.wet()?Math.round(c*1.5):c;
+  const show=globalThis.emberPerformance?.({P,feet:hand});
+  q.passCue=show?.mend;
   const burn=(f,s=3)=>{f.emberTill=Math.max(f.emberTill||0,P.time+s)};
   const size=sec=>.85+Math.min(1,Math.max(0,sec-.2)/2)*4.4;
   function launch(sec){
    const big=sec>=.42,s=big?size(sec):.85;if(!q.pay(wetCost(big?Math.round(16+s*5):13)))return false;
    const h=hand(),f=q.target(big?60:48),a=f?Math.atan2(f.x-h.x,h.z-f.z):yaw,y=h.y+(big?6+s*1.35:3.4),D=f?P.far(f.x,f.z):big?34:44,v=big?46:62;
    balls.push({id:++n,x:h.x+sin(a)*2,z:h.z-cos(a)*2,y,a,v,s,t:0,fall:(y-q.g(h.x+sin(a)*D,h.z-cos(a)*D)-1.6)/(D/v),life:big?1.6:1.1,d:4+s*2.6,r:big?4+s*1.9:3.6});
-   throwT=.3;dir=a-Math.PI/2;P.facing=P.time+.5;P.sound(big?'cannon':'swing');P.sound('emberWake');P.shake=Math.max(P.shake,big?.8:.15);return true
+   show?.start(big?'release':'throw',a);dir=a-Math.PI/2;P.facing=P.time+.5;P.sound(big?'cannon':'swing');P.sound('emberWake');P.shake=Math.max(P.shake,big?.8:.15);return true
   }
-  const boom=o=>{P.scatterLoose?.(o,o.r);booms.push({x:o.x,z:o.z,y:Math.max(o.y,q.g(o.x,o.z)+1),r:o.r,t:0,id:o.id});P.sound(o.s>2?'cannon':'hit');P.shake=Math.max(P.shake,Math.min(2.6,o.s*.55));q.puff(o.x,o.y,o.z,Math.min(60,14+o.s*10),'#ff8a2c',9+o.s*3,7+o.s*2,.9);for(const f of q.near(o.x,o.z,o.r)){q.hit(f,o.d,o.x,o.z,2+o.s*2.4);burn(f)}patches.push({x:o.x,z:o.z,r:o.r*.55,t:0,life:2.4+o.s*.3,id:o.id})};
+  const boom=o=>{P.scatterLoose?.(o,o.r);booms.push({x:o.x,z:o.z,y:Math.max(o.y,q.g(o.x,o.z)+1),r:o.r,t:0,id:o.id,peak:show?.allowPeak()});P.sound(o.s>2?'cannon':'hit');P.shake=Math.max(P.shake,Math.min(2.6,o.s*.55));for(const f of q.near(o.x,o.z,o.r)){q.hit(f,o.d,o.x,o.z,2+o.s*2.4);burn(f)}patches.push({x:o.x,z:o.z,r:o.r*.55,t:0,life:2.4+o.s*.3,id:o.id})};
   function rush(){// the burning body lets go of its shape and throws itself forward
-   if(!q.pay(wetCost(11)))return false;const h=hand();P.air.go({a:q.way(20),speed:74,lift:16,time:.27,hold:26});dash={t:0,hits:new Set(),last:h,puffs:[]};P.sound('emberWake');P.sound('jump');q.puff(h.x,h.y+2,h.z,26,'#ffb04a',10,7,.7);return true
+   if(!q.pay(wetCost(11)))return false;const h=hand();P.air.go({a:q.way(20),speed:74,lift:16,time:.27,hold:26});dash={t:0,hits:new Set(),last:h};show?.start('dash');if(P.air.h<3)show?.mark('launch',h,.81);P.sound('emberWake');P.sound('jump');return true
   }
   return {
-   cast:(big,w,sec)=>{grow=0;if(!w)return launch(big?sec:0);
-    if(big){if(ring||!q.pay(wetCost(32)))return false;const h=hand();ring={x:h.x,z:h.z,t:0,hits:new Set()};P.sound('cannon');P.sound('emberWake');P.shake=1.6;P.ui.flash?.('#ff9a3c');q.puff(h.x,h.y+1,h.z,50,'#ffb04a',22,9,1);return true}
-    if(blaze>0){blaze=0;P.ui.note('Your fire goes out.',800);return true}
-    if(!q.pay(wetCost(20)))return false;blaze=11+k.rank()*2;const h=hand();P.sound('emberWake');q.puff(h.x,h.y+2,h.z,40,'#ffb04a',9,12,.9);P.ui.note('Ablaze · every blow burns, and Roll becomes a leap of flame',1700);return true},
-   hold(sec,w){if(!w)grow=sec},let(){grow=0},
+   cast:(big,w,sec)=>{grow=0;show?.release();if(!w)return launch(big?sec:0);
+    if(big){if(ring||!q.pay(wetCost(32)))return false;const h=hand();ring={x:h.x,z:h.z,t:0,hits:new Set()};P.sound('cannon');P.sound('emberWake');P.shake=1.6;show?.start('barrier');return true}
+    if(blaze>0){blaze=0;show?.mark('blaze-end',hand(),.53);P.ui.note('Your fire goes out.',800);return true}
+    if(!q.pay(wetCost(20)))return false;blaze=11+k.rank()*2;show?.start('blaze');P.sound('emberWake');P.ui.note('Ablaze · every blow burns, and Roll becomes a leap of flame',1700);return true},
+   hold(sec,w){if(!w)grow=sec;show?.hold(sec,w)},let(){grow=0;show?.release()},
    roll:()=>blaze>0&&!P.busy()&&!P.dodge&&(P.air.on||P.on&&!P.cave&&!P.ship?.aboard&&!P.ship?.trip&&!P.vault&&!P.ride&&!!P.land())&&!atlas&&!book.open?rush():false,
    might:()=>blaze>0?1.8:1,
    strike(){if(blaze>0)for(const f of q.near(q.me().x,q.me().z,8))burn(f,2)},
-   meet(f){if(!f||!q.pay(8))return false;const h=hand();q.hit(f,6,h.x,h.z,10);burn(f);P.safe=Math.max(P.safe,.6);q.puff(h.x,h.y+3,h.z,40,'#ffb04a',15,8,.7);P.sound('emberWake');P.ui.note('Meeting · they struck a fire',1200);return true},
+   meet(f){if(!f||!q.pay(8))return false;const h=hand();q.hit(f,6,h.x,h.z,10);burn(f);P.safe=Math.max(P.safe,.6);show?.start('meeting');show?.mark('meeting',h,.73);P.sound('emberWake');P.ui.note('Meeting · they struck a fire',1200);return true},
    blow:q.blow,
    tick(dt){
-    q.tick(dt);throwT=Math.max(0,throwT-dt);blaze=Math.max(0,blaze-dt*(k.wet()?2:1));
-    for(const b of balls){b.t+=dt;const m=Math.max(1,Math.ceil(b.v*dt/1));for(let i=0;i<m&&!b.done;i++){b.x+=sin(b.a)*b.v*dt/m;b.z-=cos(b.a)*b.v*dt/m;b.y-=b.fall*dt/m;const g=q.g(b.x,b.z);if(b.y<g+b.s*.6||b.t>b.life||vista.solid(b.x,b.z,b.s*.4)&&b.y<g+14||q.near(b.x,b.z,b.s*.9).length&&b.y<g+7+b.s)b.done=1}if(Math.random()<.7)q.puff(b.x,b.y,b.z,2,'#ff9a3c',2,2,.5);if(b.done)boom(b)}balls=balls.filter(b=>!b.done);
+    q.tick(dt);show?.tick(dt);const burning=blaze>0;blaze=Math.max(0,blaze-dt*(k.wet()?2:1));if(burning&&blaze===0&&!P.air.on)show?.mark('blaze-end',hand(),.52);
+    for(const b of balls){b.t+=dt;const m=Math.max(1,Math.ceil(b.v*dt/1));for(let i=0;i<m&&!b.done;i++){b.x+=sin(b.a)*b.v*dt/m;b.z-=cos(b.a)*b.v*dt/m;b.y-=b.fall*dt/m;const g=q.g(b.x,b.z);if(b.y<g+b.s*.6||b.t>b.life||vista.solid(b.x,b.z,b.s*.4)&&b.y<g+14||q.near(b.x,b.z,b.s*.9).length&&b.y<g+7+b.s)b.done=1}if(b.done)boom(b)}balls=balls.filter(b=>!b.done);
     for(const b of booms)b.t+=dt;booms=booms.filter(b=>b.t<.5);
     for(const p of patches){p.t+=dt;for(const f of q.near(p.x,p.z,p.r))burn(f,1.2)}patches=patches.filter(p=>p.t<p.life);
-    if(dash){dash.t+=dt;const h=hand();lineHits(q,dash.hits,dash.last,h,3.6,f=>{if(!P.air.on||P.air.h<8){q.hit(f,5,dash.last.x,dash.last.z,7);burn(f)}});dash.last=h;dash.puffs.push({...h,t:0});if(dash.t>.3||!P.air.on){for(const f of q.near(h.x,h.z,5))if(!dash.hits.has(f)&&(!P.air.on||P.air.h<6)){q.hit(f,4,h.x,h.z,6);burn(f)}dash=null}}
+    if(dash){dash.t+=dt;const h=hand();lineHits(q,dash.hits,dash.last,h,3.6,f=>{if(!P.air.on||P.air.h<8){q.hit(f,5,dash.last.x,dash.last.z,7);burn(f)}});dash.last=h;if(dash.t>.3||!P.air.on){for(const f of q.near(h.x,h.z,5))if(!dash.hits.has(f)&&(!P.air.on||P.air.h<6)){q.hit(f,4,h.x,h.z,6);burn(f)}dash=null}}
     if(ring){const r=ring;r.t+=dt;const R=Math.min(15,2+r.t*34);if(r.t<.5)for(const f of q.near(r.x,r.z,R))if(!r.hits.has(f)){r.hits.add(f);q.hit(f,6,r.x,r.z,13);burn(f,4)}
      if(r.t>=.5){for(const s of P.shots)if(Math.abs(Math.hypot(s.x-r.x,s.z-r.z)-9.5)<1.6)s.t=0;for(const f of k.targets()){const d=Math.hypot(f.x-r.x,f.z-r.z);if(Math.abs(d-9.5)<2.2){burn(f,2);if(!f.boss){const a=Math.atan2(f.x-r.x,f.z-r.z);P.move(f,sin(a)*dt*22,cos(a)*dt*22,false)}}}}
      if(r.t>5)ring=null}
     for(const f of k.targets())if(f.emberTill>P.time&&P.time>(f.emberAt||0)){f.emberAt=P.time+.6;P.wound(f,.7*q.might(),false)}
    },
-   pose(){
-    if(dash)return {hide:true};if(grow>.2)return {arms:[null,[-3.0,0,.05]],tilt:-.08};if(throwT>0)return {arms:[null,[-1.5,0,0]],tilt:.2};if(P.air.on)return {tilt:.7,arms:[[.6,0,-.5],[.6,0,.5]]};return q.poseBlow()},
-   draw(l,t){
-    const h=hand();
-    if(grow>.2){const s=size(grow),g=Math.min(1,(grow-.2)*6);l.push({id:'em-grow',kind:'sp-fire',x:h.x,z:h.z,y:h.y+6.4+s*1.25,size:s*g*(1+.04*sin(t*30))})}
-    for(const b of balls)l.push({id:'em-ball'+b.id,kind:'sp-fire',x:b.x,z:b.z,y:b.y,size:b.s*1.1,rot:t*6});
-    for(const b of booms)l.push({id:'em-boom'+b.id,kind:'sp-fire',x:b.x,z:b.z,y:b.y,size:Math.max(.2,b.r*.75*sin(Math.min(1,b.t/.5)*Math.PI*.8+.35))},{id:'em-wave'+b.id,kind:'sp-wave',x:b.x,z:b.z,ring:1+b.r*1.4*(b.t/.5),tint:'#ff5a17',tint2:'#ffd257',high:.8,fade:1-b.t/.5});
-    for(const p of patches)l.push({id:'em-patch'+p.id,kind:'sp-flames',n:12,x:p.x,z:p.z,ring:p.r,high:.8*Math.min(1,(p.life-p.t)*1.4),wide:1.1});
-    if(dash){l.push({id:'em-dash',kind:'sp-fire',x:h.x,z:h.z,y:h.y+2.6,size:2.1,rot:t*9});dash.puffs.slice(-7).forEach((p,i,a)=>l.push({id:'em-tail'+i,kind:'sp-fire',x:p.x,z:p.z,y:p.y+2.5,size:.5+1.2*i/a.length}))}
-    else if(blaze>0)l.push({id:'em-body',kind:'sp-flames',n:16,x:h.x,z:h.z,y:h.y+.3,ring:1.05,high:1.25*Math.min(1,blaze),climb:3.4,wide:.8,spin:1.6});
-    if(ring){const r=ring;if(r.t<.55)l.push({id:'em-surge',kind:'sp-wave',x:r.x,z:r.z,ring:Math.min(16,2+r.t*34),tint:'#ff4a12',tint2:'#ffd257',high:2.3,fade:Math.max(0,1.1-r.t*1.7)});if(r.t>.25)for(const w of [0,1])l.push({id:'em-wall'+w,kind:'sp-flames',n:40,x:r.x,z:r.z,ring:9.5-w*.9,high:2.5*Math.min(1,(r.t-.25)*4,(5-r.t)*2),wide:1.9,spin:w?-.35:.3})}
-    for(const f of k.targets())if(f.emberTill>P.time)l.push({id:'em-on'+f.id,kind:'sp-flames',n:9,x:f.x,z:f.z,ring:.9*(f.size||1),high:1.1*(f.size||1),climb:1.6*(f.size||1),wide:.8})
+   pose(){return show?.pose(P.air.on,dash)},
+   emberCue(){return show?.cue(blaze)},
+   draw(list){
+    show?.draw(list,{grow,size,blaze,dash,ring,balls,booms,patches});
+    for(const f of k.targets())if(f.emberTill>P.time)list.push({
+     id:'ember-lit-foe-'+f.id,kind:'ember-cast-ribbons',x:f.x,z:f.z,y:P.ground(f.x,f.z)+1.1,
+     mode:'wound',size:.44,reach:1.42,age:P.time%1,heading:0,fade:.65*Math.min(1,f.emberTill-P.time)
+    });
    },
-   cancel(){},reset(){balls=[];booms=[];patches=[];ring=dash=null;grow=blaze=0;for(const f of P.foes)f.emberTill=0}
+   cancel(){show?.release()},
+   reset(){balls=[];booms=[];patches=[];ring=dash=null;grow=blaze=0;show?.reset();for(const f of P.foes)f.emberTill=0}
   }
  }});
 
