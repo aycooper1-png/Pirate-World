@@ -359,6 +359,9 @@ if(typeof Play!=='undefined'){
   me:P.me,bearing:()=>yaw,rank:()=>state()?.rank||1,balance:()=>P.cutlassBalance,
   spend:n=>{if(P.cutlassBalance<n)return false;spendRime(n);return true},
   fit:(q,r)=>clearForm(q,r,!!H?.giant)&&!!islandAt(q.x,q.z)&&!P.wade?.(q.x,q.z)&&!vista.roofAt?.(q.x,q.z),
+  put:q=>P.put(q.x,q.z),
+  leapGround:(p,q)=>islandAt(p.x,p.z)===islandAt(q.x,q.z)&&Math.abs(P.ground(p.x,p.z)-P.ground(q.x,q.z))<.55,
+  leapStart:()=>{P.cutlassCancel?.();P.push.x=P.push.z=0;P.sound('jump');P.motionMark?.('giant-leap');P.ui.note('Highreach · Giant Leap',850)},
   targets:()=>P.foes.filter(f=>f.hp>0&&!P.airy?.has(f.kind)&&!f.airy),
   clear:(a,b)=>C.clear(a,b),
   strike:(f,p,big)=>{
@@ -505,6 +508,7 @@ if(typeof Play!=='undefined'){
  P.shove=(dx,dz)=>{
   if(A?.flight||C.protected()||E?.phase()||B?.action||P.knockFlight||P.knockPerch)return;
   if(rivetOwned()&&V?.plates){const m=[1,.87,.69,.53][V.plates];dx*=m;dz*=m}
+  if(H?.action?.mode==='leap')return;
   if(H?.anchor>0){dx*=.16;dz*=.16}
   if(!B?.form&&!H?.giant&&!L?.form)return shove(dx,dz);
   const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.5));for(let i=0;i<n;i++){const m=P.me(),x=m.x+dx/n,z=m.z+dz/n;if(!P.strayFootClear(x,z))break;P.put(x,z)}
@@ -514,7 +518,7 @@ if(typeof Play!=='undefined'){
  if(rollStart)P.rollStart=(...a)=>!L?.form&&!D?.form&&!H?.giant&&!H?.action&&!C.active&&!E?.active&&!R?.active&&!A?.flight&&A?.form!==2&&!B?.form&&!P.knockFlight&&!P.knockPerch&&rollStart(...a);
  const normalRollReady=P.rollReady;
  if(normalRollReady)P.rollReady=(...a)=>!L?.form&&!D?.form&&!H?.giant&&!H?.action&&normalRollReady(...a);
- if(advance)P.cutlassAdvance=dt=>{if(!L?.form&&!D?.form&&!C.active&&!E?.active&&!R?.active&&!A?.flight&&A?.form!==2&&!B?.form)advance(dt)};
+ if(advance)P.cutlassAdvance=dt=>{if(!L?.form&&H?.action?.mode!=='leap'&&!D?.form&&!C.active&&!E?.active&&!R?.active&&!A?.flight&&A?.form!==2&&!B?.form)advance(dt)};
  const actionReady=()=>stagOwned()&&L.form?!P.busy():cloudOwned()?eligible()&&!cloudRegatta():emberOwned()?eligible()&&!P.wade?.(player.x,player.y):knockOwned()?knockReady():anyOwned()&&eligible();
  P.tick=(dt,time)=>{if(L&&(L.form||L.spark)&&(!stagOwned()||P.cave||P.ship?.aboard||P.ship?.trip||P.falling||P.ride))L.reset();if(D&&(D.form||D.grit||D.survey)&&(!driftOwned()||!eligible()))D.reset();if(H?.giant&&(!highOwned()||P.ship?.aboard||P.ship?.trip||P.cave))H.reset();if(A?.flight&&(atlas||book.open||P.busy()||!cloudOwned()))A.reset();if(cloudOwned()&&!A?.flight&&(P.ship?.aboard||P.ship?.trip||P.cave||cloudRegatta()))A?.reset(false);if(rivetOwned()&&(P.cave||P.ship?.aboard||P.ship?.trip))V?.reset();if(!ready())C.cancel();if(emberOwned()&&!actionReady())E?.cancel();if(!actionReady()){B?.reset();reset();if(button)button.hidden=true}if(knockOwned()&&!P.knockFlight&&(!knockReady()||P.busy()))K?.cancel();return tick(dt,time)};
  P.hurt=(n,why,o={})=>{
@@ -648,7 +652,7 @@ if(typeof Play!=='undefined'){
  P.strayStatus=()=>{const s=state();if(!s)return null;if(s.id&&Object.hasOwn(strayEngines,s.id)&&!strayEngines[s.id])return (kinds[s.id]?.name||s.id)+' · temporarily unavailable; reload after an update. Ownership kept.';
   if(s.id==='lanternstag')return 'Lanternstag · '+(['','Borrowed','Yours — longer run','Tide-high — Between the Tines Meeting'][s.rank]||'Borrowed')+' · Tap to catch; hold for the stag or return.';
   if(s.id==='driftgrain')return 'Driftgrain · '+(['','Borrowed','Yours — longer split','Tide-high — Catch the Grit and Buried Survey'][s.rank]||'Borrowed')+' · Tap Sill Slip; hold Divide the Lee. Wet ground and crosswind stop it.';
-  if(s.id==='highreach')return 'Highreach · '+(['','Borrowed','Yours','Tide-high — Heel Anchor'][s.rank]||'Borrowed')+' · Tap Shoulder Brace; hold to grow or shrink. Defeat scatters it.';
+  if(s.id==='highreach')return 'Highreach · '+(['','Borrowed','Yours','Tide-high — Heel Anchor'][s.rank]||'Borrowed')+' · Tap Shoulder Brace; hold to grow or shrink. Jump as the giant on open ground. Defeat scatters it.';
   if(s.id==='rivetheart')return 'Rivetheart · '+(['','Borrowed','Yours — coat lasts longer','Tide-high — Throw the Rivet'][s.rank]||'Borrowed')+' · Tap Hammer Joint; hold Stove Coat. Plates slow you down.';
   if(s.id==='cloudkeel')return 'Cloudkeel · '+(['','Borrowed','Yours — longer lift','Tide-high — Crosswind Fold'][s.rank]||'Borrowed')+' · Tap for forms; hold to fly into a headwind. Defeat scatters it.';
   if(s.id==='rimeward')return 'Rimeward · '+(['','Borrowed','Yours — longer Cold Keel','Tide-high — Last Brake'][s.rank]||'Borrowed')+' · Tap for the Wedge; hold to glide. Heat weakens the ice.';
