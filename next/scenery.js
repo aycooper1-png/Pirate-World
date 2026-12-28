@@ -1976,7 +1976,8 @@ let stagModel=null,stagTines=null;
   }
   hero.group.visible=!!land&&!eyes;boat.visible=!land&&!eyes;
   const lift=land&&typeof jumpHeight==='function'?jumpHeight():0;
-  hero.group.position.set(x,y+lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.set(0,lastAngle,0);
+  const stepSupport=play&&land&&!sailing&&!trip&&!jumpTime?Play.bulwark?.top(x,z)||0:0;
+  hero.group.position.set(x,y+lift+stepSupport+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.set(0,lastAngle,0);
   for(let j=0;j<2;j++){const f=walking?sin(gait+j*PI):0;hero.legs[j].rotation.x=f*.69+lift*(j?.15:-.2);hero.arms[j].rotation.x=-f*.52-lift*.26}
   const vessel0=typeof Play!=='undefined'?Play.ship:null;
   // A hull takes the swell slowly, and the faster she runs the less of it: otherwise she'd shake, and the eye with her.
@@ -2189,7 +2190,7 @@ let stagModel=null,stagTines=null;
   if(b.type==='ridge')for(const [other,entry] of nearby){
    if(other!==b&&other.type==='ridge')for(const [u,v,r] of entry.blocks)blocks.push([u+other.x-b.x,v+other.y-b.y,r])
   }
-  const clear=(x,z)=>!fortHit(b,x,z,1.4)&&!blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<r*r)&&!walls.hit(b,x-b.x,z-b.y,1.4);
+  const clear=(x,z)=>!(typeof Play!=='undefined'&&Play.bulwark?.walkBlock(x,z,1.4))&&!fortHit(b,x,z,1.4)&&!blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<r*r)&&!walls.hit(b,x-b.x,z-b.y,1.4);
   if(clear(p.x,p.y))return;
   for(let d=3;d<max(b.w,b.h);d+=3)for(let j=0;j<36;j++){
    const x=p.x+sin(j*tau/36)*d,z=p.y+cos(j*tau/36)*d;
@@ -2203,6 +2204,7 @@ let stagModel=null,stagTines=null;
  render.blocked=(x,z)=>{
   const b=islandAt(x,z),entry=nearby.get(b);
   if(!entry)return false;
+  if(typeof Play!=='undefined'&&Play.bulwark?.walkBlock(x,z))return true;
   if(!fortHit(b,player.x,player.y,.8)&&fortHit(b,x,z,.8))return true;
   function hitBlock(isle,data){
    return data.blocks.some(([u,v,r])=>{
@@ -2233,7 +2235,7 @@ let stagModel=null,stagTines=null;
  render.strayFit=(x,z,r)=>{
   const b=islandAt(x,z),e=nearby.get(b);return !!e&&!fortHit(b,x,z,r)&&!e.blocks.some(([u,v,q])=>(x-b.x-u)**2+(z-b.y-v)**2<(r+q)**2)&&!walls.hit(b,x-b.x,z-b.y,r)
  };
- render.solid=(x,z,r,at)=>{const b=islandAt(x,z);return !!b&&(fortHit(b,x,z,r)||walls.hit(b,x-b.x,z-b.y,r,at))};
+ render.solid=(x,z,r,at)=>{const b=islandAt(x,z);return !!b&&(fortHit(b,x,z,r)||walls.hit(b,x-b.x,z-b.y,r,at)||typeof Play!=='undefined'&&at===undefined&&!!Play.bulwark?.block(x,z,r))};
  // Only a real broad, almost horizontal district surface can hold a seed leap.
  // Called on a handful of candidate positions during a cast, not in the render loop.
  const roofRay=new T.Raycaster(),roofNormal=new T.Matrix3(),roofDown=new T.Vector3(0,-1,0),roofV=new T.Vector3();

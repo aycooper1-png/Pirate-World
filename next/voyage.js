@@ -48,7 +48,7 @@ Play.clearMotionRequest=()=>{bufferedMotion=null};
 function beginJump(spring=false){
  const scale=Play.on?Play.jumpScale():1;
  airFor=spring?.56:airtime*Math.sqrt(scale)*(scale>1?1.35:1);
- airLift=(spring?2.05:3.4)*scale;
+ airLift=(spring?2.05:3.4)*scale+(Play.bulwark?.top(player.x,player.y)||0)*.8;
  if(Play.on||Play.roam)Play.sound('jump');
  Play.motionMark(spring?'spring':walking?'run-jump':'jump');
  jumpTime=airFor;dirty=true;$('tip').hidden=true;
