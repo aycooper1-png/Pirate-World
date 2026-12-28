@@ -1,0 +1,14 @@
+// Who attacks whom: pirates are recognised by their price, Marines are ambushed, an adventurer is left alone.
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+let bad=0;const say=(ok,n,i='')=>{if(!ok)bad++;console.log((ok?'ok   ':'FAIL ')+n+' · '+JSON.stringify(i))};
+const p=await b.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});p.on('pageerror',e=>say(false,'page error',e.message));
+await p.addInitScript(()=>{window.requestAnimationFrame=()=>0;localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',strands:12}))});
+await p.goto('http://localhost:8765/?look=painted',{timeout:90000});await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&vista,{},{timeout:60000});
+await p.evaluate(()=>{const P=Play;P.fade=m=>m();P.tale.leave();P.tale.land=()=>{};P.ashore(P.isle('Copperlight'));window.ct=2e4;window.F=(n,see)=>{for(let i=0;i<n;i++){ct+=33.4;if(P.talking){P.ui.next(true);continue}P.panel=false;if(see)frame(ct);else{step(1/30,ct);P.tick(1/30,ct)}}};F(5)});
+const run=o=>p.evaluate(o=>{const P=Play,s=P.save;Object.assign(s,{side:'adventure',bounty:0,heart:0,destroyed:[],rank:0,assize:null},o);P.foes=[];P.safe=1e9;s.hp=5;let t=0;while(t++<30*70&&!P.foes.some(f=>f.group==='wanted'))F(1);const l=P.foes.filter(f=>f.group==='wanted');return {n:l.length,kinds:[...new Set(l.map(f=>f.kind))],boss:l.find(f=>f.boss)?.boss,sec:Math.round(t/30),near:l.length?Math.round(Math.min(...l.map(f=>P.far(f.x,f.z)))):0,note:$('note').textContent}},o);
+const a=await run({}),q=await run({side:'pirate',bounty:40});say(!a.n&&!q.n,'nobody bothers an adventurer or an unknown pirate',[a.n,q.n]);
+await p.evaluate(()=>{Play.ashore(Play.isle('Petalwind'));F(3);Play.ashore(Play.isle('Copperlight'));F(3)});const w=await run({side:'pirate',bounty:300});say(w.n===2&&w.near>18,'some know a pirate worth 300',w);
+await p.evaluate(()=>{Play.ashore(Play.isle('Petalwind'));F(3);Play.ashore(Play.isle('Copperlight'));F(3)});const e=await run({side:'pirate',bounty:1500,heart:-3});say(e.n>=4&&e.boss,'the most feared have an officer sent for them',e);if(process.env.SHOTS){await p.evaluate(()=>{for(const f of Play.foes){f.t=9;f.state='rest'}F(3,1)});await p.screenshot({path:process.env.SHOTS+'/053.jpg',type:'jpeg',quality:86})}
+await p.evaluate(()=>{Play.ashore(Play.isle('Petalwind'));F(3);Play.ashore(Play.isle('Copperlight'));F(3)});const m=await run({side:'marine',rank:2});say(m.n===2&&m.kinds.join()==='wrecker','pirates go for a Marine alone',m);
+await b.close();console.log(bad?bad+' to do':'They know your face');process.exit(bad?1:0)})().catch(e=>{console.log('FAIL',e.message.split('\n').slice(0,3).join(' '));process.exit(1)});
