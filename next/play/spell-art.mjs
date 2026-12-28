@@ -35,7 +35,7 @@ const makers={
   const a=new T.Mesh(ballGeo,M);a.renderOrder=3;g.add(a);return {group:g,tick(o,t){M.uniforms.t.value=t;M.uniforms.fade.value=o.fade??1}}
  },
  // a light under water: a small heart and a wide soft halo
- 'sp-glow'(o){const g=new T.Group(),c=o.tint||'#46ffc4';for(const [r,op] of [[.35,1],[.75,.4],[1.5,.16]]){const m=new T.Mesh(new T.CircleGeometry(r,20),add(c,op));m.rotation.x=-PI/2;m.position.y=.02*r;m.renderOrder=3;g.add(m)}return {group:g,tick(){}}},
+ 'sp-glow'(o){const g=new T.Group(),c=o.tint||'#46ffc4';if(o.shade){const m=new T.Mesh(new T.CircleGeometry(o.shade/3,24),flat('#03141f',.42));m.material.depthWrite=false;m.rotation.x=-PI/2;m.position.y=-.02;m.renderOrder=2;g.add(m)}for(const [r,op] of [[.35,1],[.75,.4],[1.5,.16]]){const m=new T.Mesh(new T.CircleGeometry(r,20),add(c,op));m.rotation.x=-PI/2;m.position.y=.02*r;m.renderOrder=3;g.add(m)}return {group:g,tick(){}}},
  // a slab of wet turquoise stone with coral seams
  'sp-slab'(o){
   const g=new T.Group(),A=lit('#4fa79a'),B=lit('#d58b72'),m=new T.Mesh(new T.BoxGeometry(4.6,1,.9),A);m.position.y=.5;g.add(m);for(let i=0;i<3;i++){const s=new T.Mesh(new T.BoxGeometry(4.7,.045,.95),B);s.position.y=.22+.28*i;g.add(s)}

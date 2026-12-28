@@ -223,7 +223,7 @@ P.parts.push({combat:true,tick(dt){
 },draw(l){
  if(P.land())return;
  for(const e of E)if(e.k.draw&&P.far(e.x,e.z)<900)e.k.draw(e,l);
- for(const e of E)if(e.k.beast!=='squidarm'&&P.far(e.x,e.z)<900)l.push({id:e.id,kind:e.k.ship?'ship':e.k.beast,tint:e.k.ship||undefined,x:e.x,z:e.z,y:0,lift:e.k.beast==='fin'?.2:e.k.brain&&e.under?-40:e.under?-3:(e.lift||0),rot:e.rot,size:(e.k.size||1)*(e.boss?1.35:1),wind:e.wind,hurt:e.hurt,move:1});
+ for(const e of E)if(e.k.beast!=='squidarm'&&P.far(e.x,e.z)<900)l.push({id:e.id,kind:e.k.ship?'ship':e.k.beast,tint:e.k.ship||undefined,x:e.x,z:e.z,y:0,lift:e.k.beast==='fin'?.2:e.k.brain&&e.under?-36*(e.k.size||1):e.under?-3:(e.lift||0),rot:e.rot,size:(e.k.size||1)*(e.boss?1.35:1),wind:e.wind,hurt:e.hurt,move:1});
  for(const b of balls)l.push({id:b.id,kind:'ball',x:b.x,z:b.z,y:b.y,size:1.4});
  for(const k of marks){l.push({id:k.id,kind:'mark',x:k.x,z:k.z,y:1+Math.max(0,P.monsters?.top(k.x,k.z,k.r)||0),size:k.r,fill:k.t,tint:k.bolt?'#fff6a0':'#ff5a3a'});if(k.who&&k.who.k.ship)l.push({id:k.id+'b',kind:'ball',x:k.who.x+(k.x-k.who.x)*k.t,z:k.who.z+(k.z-k.who.z)*k.t,y:5+38*Math.sin(k.t*Math.PI),size:1.5})}
  for(const o of loot)l.push({id:o.id,kind:o.kind,tint:o.tint,x:o.x,z:o.z,y:0,lift:o.rock?-1:.4*Math.sin(P.time*1.6+o.x),rot:o.a!=null?Math.PI/2-o.a:o.x,size:o.size||1.3,move:1});

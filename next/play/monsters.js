@@ -12,7 +12,7 @@ const say=(t,ms=3600)=>P.ui.note(t,ms),foam=(x,z,n=20,c='#dffaff',h=1)=>vista.st
 const ring=(e,h,d,v,dt)=>{const w=h.to+PI,a=w+e.side*v/d*dt,r=h.d+(d-h.d)*Math.min(1,dt*1.6);h.place(h.m.x+sin(a)*r,h.m.z+cos(a)*r,Math.atan2(cos(a)*e.side,-sin(a)*e.side))};
 
 // ---- The coiling serpent: circles below, rises beside you, bites; then its neck lies over the water.
-K.serpent={...K.serpent,hp:20,pay:40,name:'The coiling serpent',size:2.3,rad:22,brain(e,h,dt){
+K.serpent={...K.serpent,hp:36,pay:40,name:'The coiling serpent',size:2.3,rad:22,brain(e,h,dt){
  if(!e.mode)mode(e,'circle');e.mt+=dt;
  if(e.mode==='circle'){e.under=true;ring(e,h,h.d>150?110:70,150,dt);if(Math.random()<dt*7)foam(e.x,e.z,5);
   if(e.mt>2.8&&h.d<150){mode(e,'rise');P.sound('roar');foam(e.x,e.z,44);P.shake=Math.max(P.shake,.7)}}
@@ -48,10 +48,10 @@ K.leviathan={...K.leviathan,hp:60,pay:180,name:'The lantern leviathan',size:3.1,
   if(e.mt>2.8){mode(e,'maw');if(!e.told){e.told=1;say('Its mouth hangs open. Everything you have, now!',2600)}}}
  else if(e.mode==='maw'){e.open=1;e.wind=1-.4*Math.min(1,e.mt/4);h.face(dt*.5);if(once(e,1.8)){const p=lead(1.4);h.lob(p.x,p.z,18,1.4,1,e)}
   if(e.mt>4.6){mode(e,'lights');e.open=0;e.wind=0;e.a+=1.1*e.side;foam(e.x,e.z,70);P.sound('splash')}}
-},draw(e,l){if(e.mode!=='lights'&&e.mode!=='breach')return;const f=e.mode==='lights'?Math.min(1,e.mt):Math.max(0,1-e.mt),d=e.a;for(let i=0;i<17;i++){const s=i*13,w=sin(P.time*1.3-i*.45)*9,k=.7+.3*sin(P.time*3-i);for(const o of i%2?[-1,1]:[0])l.push({id:e.id+'g'+i+o,kind:'sp-glow',x:e.x-cos(d)*s-sin(d)*(w+o*9),z:e.z-sin(d)*s+cos(d)*(w+o*9),y:.4+M.top(e.x-cos(d)*s,e.z-sin(d)*s),size:(3.4-.1*i)*f*k,tint:'#46ffc4'})}}};
+},draw(e,l){if(e.mode!=='lights'&&e.mode!=='breach')return;const f=e.mode==='lights'?Math.min(1,e.mt):Math.max(0,1-e.mt),d=e.a;for(let i=0;i<17;i++){const s=i*13,w=sin(P.time*1.3-i*.45)*9,k=.7+.3*sin(P.time*3-i);for(const o of i%2?[-1,1]:[0])l.push({id:e.id+'g'+i+o,kind:'sp-glow',x:e.x-cos(d)*s-sin(d)*(w+o*9),z:e.z-sin(d)*s+cos(d)*(w+o*9),y:.4+M.top(e.x-cos(d)*s,e.z-sin(d)*s),shade:9-.35*i,size:(3.4-.1*i)*f*k,tint:'#46ffc4'})}}};
 
 // ---- The striped shark: a fin that draws its ring tighter, then comes straight at the hull.
-K.shark={beast:'fin',hp:19,armor:e=>e.open?1:.5,v:190,pay:24,name:'The striped shark',size:2.5,rad:19,brain(e,h,dt){
+K.shark={beast:'fin',hp:24,armor:e=>e.open?1:.5,v:190,pay:24,name:'The striped shark',size:2.5,rad:19,brain(e,h,dt){
  if(!e.mode){mode(e,'ring');e.r=130}e.mt+=dt;
  if(e.mode==='ring'){e.under=false;e.r=Math.max(74,e.r-dt*13);ring(e,h,e.r,185,dt);if(e.mt>4.2&&h.d<105){mode(e,'aim');P.sound('warn');const p=lead(1.4,.7);e.go=Math.atan2(p.x-e.x,p.z-e.z)}}
  else if(e.mode==='aim'){e.rot+=P.turn(e.rot,e.go)*Math.min(1,dt*8);e.wind=e.mt;if(e.mt>1.35){mode(e,'charge');e.wind=0;P.sound('splash')}}
@@ -61,7 +61,7 @@ K.shark={beast:'fin',hp:19,armor:e=>e.open?1:.5,v:190,pay:24,name:'The striped s
  if(e.mode==='aim')for(let i=1;i<11;i++)l.push({id:e.id+'ln'+i,kind:'mark',x:e.x+sin(e.go)*i*19,z:e.z+cos(e.go)*i*19,y:.6,size:7,fill:Math.min(1,e.mt/1.35),tint:'#ff5a3a'})}};
 
 // ---- The mosasaur: a shadow that grows under the keel. Get out from above it.
-K.mosasaur={beast:'leviathan',hp:26,v:150,pay:60,name:'The mosasaur',size:1.15,rad:24,brain(e,h,dt){
+K.mosasaur={beast:'leviathan',hp:36,v:150,pay:60,name:'The mosasaur',size:1.15,rad:24,brain(e,h,dt){
  if(!e.mode)mode(e,'deep');e.mt+=dt;
  if(e.mode==='deep'){e.under=true;const s=Math.min(1,dt*1.5);h.place(e.x+(h.m.x-e.x)*s,e.z+(h.m.z-e.z)*s,e.rot);if(once(e,.8)&&!e.told){e.told=1;say('A shadow under you, and it is getting bigger. Turn away!',3000)}
   if(e.mt>3){mode(e,'lock');const p=lead(1,.8);h.place(p.x,p.z,e.rot);h.lob(e.x,e.z,25,1.15,2,e);P.sound('warn')}}
@@ -89,9 +89,9 @@ K.stormserpent={beast:'serpent',hp:48,v:150,pay:130,name:'The storm serpent',siz
  if(A.bolt>0)l.push({id:e.id+'bolt',kind:'sp-bolt',x:e.x,z:e.z,y:150,x2:e.x,z2:e.z,y2:26,size:7,forks:6,fade:A.bolt})}};
 
 // ---- The storm turtle-whale: it doesn't come out of the storm, it brings it. Only the open jaw is soft.
-K.stormturtle={beast:'leviathan',hp:44,v:80,pay:220,name:'The one that brings the hurricane',size:3.6,rad:46,weather:{storm:1,swell:1.6},armor:e=>e.open?1:.12,brain(e,h,dt){
+K.stormturtle={beast:'leviathan',hp:80,v:80,pay:220,name:'The one that brings the hurricane',size:3.6,rad:46,weather:{storm:1,swell:1.6},armor:e=>e.open?1:.12,brain(e,h,dt){
  if(!e.mode)mode(e,'come');e.mt+=dt;
- if(e.mode==='come'){e.under=false;h.go(h.to,h.d>120?95:30);if(!e.told){e.told=1;say('The storm has a shape. Nothing goes through that shell: wait for the jaw.',4600)}
+ if(e.mode==='come'){e.under=false;if(h.d>105)h.go(h.to,95);else{h.face(dt);if(h.d<80)h.place(e.x-sin(h.to)*30*dt,e.z-cos(h.to)*30*dt)};if(!e.told){e.told=1;say('The storm has a shape. Nothing goes through that shell: wait for the jaw.',4600)}
   if(e.mt>3.4&&h.d<240){mode(e,'heave');P.sound('warn')}}
  else if(e.mode==='heave'){e.wind=Math.min(1,e.mt/1.2);h.face(dt);// a wall of water with one gap in it
   if(once(e,.7)){const gap=Math.floor(Math.random()*5)-2,a=h.to,p=lead(2.1,.9);for(let i=-3;i<=3;i++)if(i!==gap)h.lob(p.x+cos(a)*i*27,p.z-sin(a)*i*27,17,2.1+.05*Math.abs(i),2,e);P.sound('breaker')}
