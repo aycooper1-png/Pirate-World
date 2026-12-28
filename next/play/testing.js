@@ -2,7 +2,7 @@
 // 051 · The test island: a button for every power on the stage, a button for every enemy in the castle court.
 // Only runs when the game was opened with the Test button (?test). A new power added to copperflash.js `kinds` gets its button by itself.
 if(Play.test??new URLSearchParams(location.search).has('test')){
-const P=Play,T=P.testing={},isle=()=>P.isle('Test Island'),site=k=>{const b=isle(),s=b.sites.find(s=>s.kind===k);return {x:b.x+s.x,z:b.y+s.z}};
+const P=Play,PI=Math.PI,T=P.testing={},isle=()=>P.isle('Test Island'),site=k=>{const b=isle(),s=b.sites.find(s=>s.kind===k);return {x:b.x+s.x,z:b.y+s.z}};
 const what={copperflash:'lightning',emberwake:'fire',rimeward:'ice',driftgrain:'sand',duskpool:'darkness',crownback:'bear',cloudkeel:'albatross',eightwake:'octopus',lanternstag:'stag',highreach:'giant',rivetheart:'iron',knockseed:'bombs',bulwarkhand:'walls',lowstar:'gravity'};
 const foes=[
  ['Animals',[['hound','Hound'],['boar','Boar'],['cat','Big cat'],['bull','Bull'],['stag','Stag'],['rat','Rat'],['lizard','Lizard'],['snake','Snake'],['crab','Crab'],['rimehorn','Rimehorn']]],
@@ -36,12 +36,18 @@ function lay(){
  const b=isle(),dock={x:b.x+b.port.x+3,z:b.y+b.port.shore-52},f=site('fort'),q=ship();
  const places=[['stage','The stage','powers',go(s.x,s.z+44)],['castle','The castle','enemies',go(c.x,c.z+44)],['fort','The fortress','explore',go(f.x,f.z+92)],['ship','The great ship','explore',go(q.at.x,q.at.z,-Math.PI/2)]];
  places.forEach(([k,n,t,fn],i)=>pad('go-'+k,dock.x-1+(i%2?6:-6),dock.z-24-(i>1?9:0),n,'go there · '+t,'#8ff0e4',fn,null,i>1?4.6:0));
+ // The creatures of the sea stand along the beach: each sign takes you out on your ship, to it.
+ (P.monsters?.list||[]).forEach(([k,n],i)=>pad('m-'+k,dock.x+(i%2?17:-19)+(i%2?1:-1)*(i>3?11:0),dock.z-20-(i>>1)%2*13,n,'sail out to it','#7fd8ff',()=>T.sea(k),null,(i>>1)%2*3.2));
  pad('back1',s.x+44,s.z+34,'The castle','try it on enemies','#8ff0e4',places[1][3]);pad('back2',c.x+22,c.z+44,'The stage','another power','#8ff0e4',places[0][3]);pad('back3',c.x-22,c.z+44,'The dock','go there','#8ff0e4',go(dock.x,dock.z));
  // Enemies: four rows of ten along the front of the hall; the middle stays free as a fighting ground.
  foes.forEach(([,list],j)=>list.forEach(([kind,name],i)=>{const side=j<2?-1:1,row=j%2;pad('e-'+kind,c.x+side*(53-row*13),c.z-42+i*8.6,name,['animal','small','monster','person'][j],['#8fc46a','#7fc8d8','#c08ae0','#ff9a6a'][j],()=>T.spawn(kind),null,(1-row)*3.2)}));
  pad('clear',c.x-7,c.z+38,'Clear','all enemies gone','#f3ead4',()=>{P.foes=[];P.shots=[];P.sound('tap')});
  pad('boss',c.x+7,c.z+38,'Captains','make the next ones great','#ffd257',()=>{boss=!boss;P.sound('tap');P.ui.note(boss?'The next enemies come as captains: bigger and tougher.':'Ordinary enemies again.')},()=>boss)
 }
+// Out to deep water, with a whole ship, and the creature of your choice on its way.
+let sea=null;
+T.sea=k=>{const b=isle();let q=null;for(let r=2200;r<9000&&!q;r+=500)for(let i=0;i<16&&!q;i++){const x=b.x+Math.sin(i*.39+PI)*r,z=b.y+Math.cos(i*.39)*r;if(climateAt(x,z).offshore>1100)q={x,z}}
+ if(!q)return false;P.fade(()=>{P.sea.clear();player.x=q.x;player.y=q.z;yaw=0;dir=-PI/2;P.ship.sync();P.ship.course=dir;P.ship.speed=60;P.save.hull=P.hullMax();P.save.hp=P.hearts();sea={k,t:0};});return true};
 const ship=()=>{const b=isle(),p=b.port;return {x:b.x+p.x-62,z:b.y+p.shore+58,at:{x:b.x+p.x-3,z:b.y+p.shore+56}}};
 // Losing costs nothing here: same power, back on the dock.
 const fall=P.fall;let again=null;P.fall=why=>{again=P.save.stray?.id||null;P.foes=[];const r=fall(why);if(again)P.save.stray.id=null;return r};
@@ -51,10 +57,13 @@ P.parts.push({combat:true,tick(){
  if(again&&!P.falling&&!P.fading){P.giveStray(again);again=null}
  // Back from the flagship you stand on the dock, not at your own wheel.
  if(back&&!P.cave&&!P.fading&&!P.fleet.active){player.x=back.x;player.y=back.z;back=null;P.ship.aboard=false;P.ship.island=null;P.goal=null;vista.landAt(player)}
+ if(sea&&P.ship?.aboard&&!P.land()){sea.t+=.03;P.save.gear.cannon=Math.max(P.save.gear.cannon||0,3);
+  if(sea.k&&sea.t>1.5){if(!P.sea.events[sea.k]())P.sea.add(sea.k,player.x+90,player.y-90);sea.k=null}
+  if(!sea.k&&!P.busy()&&!P.near&&!P.sea.canFire())P.near={label:'Back to the test island',d:-1,fn:()=>P.fade(()=>{P.sea.clear();sea=null;const p=b.port;player.x=b.x+p.x+3;player.y=b.y+p.shore-60;P.ship.aboard=false;P.ship.deck=null;P.ship.moor=null;P.ship.speed=0;P.helm?.release();vista.landAt(player);yaw=0;dir=-PI/2;P.save.hull=P.hullMax()})};return}
  if(P.cave||P.ship?.aboard||P.land()!==b)return;
  P.goal=null;if(P.busy())return;
  let best=null,d=4.6;for(const p of pads){const q=P.far(p.x,p.z);if(q<d){d=q;best=p}}
- if(best){if(!P.near||P.near.d>-1)P.near={label:best.id.startsWith('test-e-')?'Send '+best.label:/^test-(go|back)/.test(best.id)?'Go to '+best.label.toLowerCase():'Press: '+best.label,d:-1,fn:best.fn};return}
+ if(best){if(!P.near||P.near.d>-1)P.near={label:best.id.startsWith('test-e-')?'Send '+best.label:/^test-(go|back)/.test(best.id)?'Go to '+best.label.toLowerCase():best.id.startsWith('test-m-')?'Sail to: '+best.label:'Press: '+best.label,d:-1,fn:best.fn};return}
  const s=ship();if(P.far(s.at.x,s.at.z)<9)P.near={label:'Board the great ship',d:-2,fn:()=>{const from={x:player.x,y:player.y};P.fade(()=>{if(P.fleet.visit('crownhold',from))back={x:s.at.x,z:s.at.z}},['Up the long plank of the Crownhold.'])}}
 },draw(l){
  if(!pads||P.cave)return;const m=P.me();

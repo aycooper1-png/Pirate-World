@@ -8,15 +8,17 @@ const kinds={
  fin:{beast:'fin',hp:2,v:185,ram:1,pay:6,name:'A fin',size:1.2},serpent:{beast:'serpent',hp:9,v:165,lunge:1,pay:26,name:'Sea serpent',size:1.1,scary:1},
  arms:{beast:'arms',hp:14,v:0,slam:1,pay:38,name:'Something with arms',size:1.7,scary:1},leviathan:{beast:'leviathan',hp:34,v:150,lunge:1,slam:1,pay:120,name:'Leviathan',size:1.4,scary:1}
 };
-A.canFire=()=>E.some(e=>P.far(e.x,e.z)<320)||loot.some(l=>l.mine&&P.far(l.x,l.z)<200);
-A.danger=()=>E.some(e=>P.far(e.x,e.z)<700)||!!storm||!!maw||!!patch;
-A.clear=()=>{reload=0;E=[];balls=[];marks=[];loot=[];storm=maw=patch=null;A.clearing=A.flash=A.storm=A.slack=0;P.seaSpeed=1;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
-A.add=(kind,x,z,o={})=>{if(P.roam&&!P.wild.enabled)return null;o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));const k=kinds[kind]||kinds.cutter,hp=o.hp||k.hp*(o.boss?1.7:1);const e={id:'e'+(++n),k,kind,x,z,rot:Math.random()*6,hp,max:hp,t:1.4+Math.random(),side:Math.random()<.5?1:-1,wind:0,...o};E.push(e);return e};
+A.kinds=kinds;A.list=()=>E;
+A.canFire=()=>E.some(e=>!e.k.peaceful&&P.far(e.x,e.z)<320)||loot.some(l=>l.mine&&P.far(l.x,l.z)<200);
+A.danger=()=>E.some(e=>P.far(e.x,e.z)<700)||P.monsters?.s>0||!!storm||!!maw||!!patch;
+A.clear=()=>{P.monsters?.reset();reload=0;E=[];balls=[];marks=[];loot=[];storm=maw=patch=null;A.clearing=A.flash=A.storm=A.slack=0;P.seaSpeed=1;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
+A.add=(kind,x,z,o={})=>{if(P.roam&&!P.wild.enabled)return null;o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));const k=kinds[kind]||kinds.cutter,hp=o.hp||k.hp*(o.boss?1.7:1)*(k.brain?(1+.5*(P.save.gear.cannon||0))/1.75:1);// better guns, tougher beasts: a fight stays a fight
+ const e={id:'e'+(++n),k,kind,x,z,rot:Math.random()*6,hp,max:hp,t:1.4+Math.random(),side:Math.random()<.5?1:-1,wind:0,...o};E.push(e);return e};
 const splash=(x,z,c='#dffaff',q=16)=>vista.stage.burst(x,1,z,q,c,9,15,.9);
 A.fire=()=>{
  if(reload>0)return;
  let best,bd=300;const m=P.me();
- for(const e of [...E,...loot.filter(l=>l.mine)]){if(e.under)continue;const d=P.far(e.x,e.z);if(d<bd){bd=d;best=e}}
+ for(const e of [...E,...loot.filter(l=>l.mine)]){if(e.under||e.k?.peaceful)continue;const d=P.far(e.x,e.z);if(d<bd){bd=d;best=e}}
  if(!best&&P.roam){
   const a=eyes?yaw-Math.PI/2:dir;
   best={x:m.x+Math.cos(a)*175,z:m.z+Math.sin(a)*175}
@@ -26,15 +28,16 @@ A.fire=()=>{
  for(let i=0;i<1+(P.save.gear.cannon>2?1:0);i++){const a=Math.atan2(tx-m.x,tz-m.z)+(i?.05:0);balls.push({id:'b'+(++n),x:m.x+Math.sin(a)*6,z:m.z+Math.cos(a)*6,vx:Math.sin(a)*v,vz:Math.cos(a)*v,t:0,l:d/v})}
  vista.stage.burst(m.x+(tx-m.x)/d*8,4,m.z+(tz-m.z)/d*8,9,'#ffd9a0',7,4,.4)
 };
-const lob=(x,z,r,wait,d=1,who)=>marks.push({id:'k'+(++n),x,z,r,t:0,w:wait,d,who});
+const lob=(x,z,r,wait,d=1,who,bolt)=>marks.push({id:'k'+(++n),x,z,r,t:0,w:wait,d,who,bolt});
 A.hurt=(d,why)=>{if(P.safe>0||P.busy())return;P.safe=1;P.save.hull-=d*(P.has('della')?.8:1);P.shake=1.2;P.sound('crack');P.ui.flash('#c4182b');P.ui.stats();const m=P.me();vista.stage.burst(m.x,3,m.z,16,'#c98f55',9,10,.8);if(P.save.hull<=0){P.save.hull=0;P.fall(why)}};
-const sunk=e=>{E.splice(E.indexOf(e),1);splash(e.x,e.z,'#ffd9a0',40);P.sound('crack');P.sound('splash');P.save.sunk++;P.deed?.('sink',e);const c=Math.round(e.k.pay*(e.boss?2:1)*(.8+Math.random()*.4));for(let i=0;i<3;i++)loot.push({id:'l'+(++n),kind:'crateSea',x:e.x+20*Math.sin(i*2.1),z:e.z+20*Math.cos(i*2.1),coins:Math.ceil(c/3),t:70});if(e.boss||e.k.ship)P.ui.note(e.boss?'She goes down.':'Down she goes. Pick up what floats.')};
+const sunk=e=>{E.splice(E.indexOf(e),1);if(e.k.brain&&!e.owner){P.shake=2;P.sound('roar');splash(e.x,e.z,'#dffaff',70);E=E.filter(a=>a.owner!==e);P.ui.note(e.k.name+' goes down, and the water closes over it.',3600)}if(!e.k.pay){splash(e.x,e.z,'#ffb09a',30);P.sound('hit');return}splash(e.x,e.z,'#ffd9a0',40);P.sound('crack');P.sound('splash');P.save.sunk++;P.deed?.('sink',e);const c=Math.round(e.k.pay*(e.boss?2:1)*(.8+Math.random()*.4));for(let i=0;i<3;i++)loot.push({id:'l'+(++n),kind:'crateSea',x:e.x+20*Math.sin(i*2.1),z:e.z+20*Math.cos(i*2.1),coins:Math.ceil(c/3),t:70});if(e.boss||e.k.ship)P.ui.note(e.boss?'She goes down.':'Down she goes. Pick up what floats.')};
 // Knockseed may attach only to a real nearby hostile vessel, not an arbitrary sea coordinate.
 A.nearHull=()=>E.filter(e=>e.k.ship&&!e.under&&e.hp>0&&P.far(e.x,e.z)<=45).sort((a,b)=>P.far(a.x,a.z)-P.far(b.x,b.z))[0]||null;
 A.hullById=id=>E.find(e=>e.id===id&&e.k.ship&&!e.under&&e.hp>0)||null;
 A.knockHull=id=>{const e=A.hullById(id);if(!e)return false;e.hp-=2*(1+.5*P.save.gear.cannon);e.hurt=1;P.shake=Math.max(P.shake,.7);vista.stage.burst(e.x,4,e.z,32,'#e2b178',16,9,.8);P.sound('crack');if(e.hp<=0)sunk(e);return true};
 const ahead=(d,off=0)=>{const m=P.me(),a=walking?dir:yaw-Math.PI/2;return {x:m.x+Math.cos(a+off)*d,z:m.z+Math.sin(a+off)*d}};
-const open=(p,r=140)=>!islandAt(p.x,p.z)&&climateAt(p.x,p.z).offshore>r;
+A.ahead=ahead;
+const open=A.open=(p,r=140)=>!islandAt(p.x,p.z)&&climateAt(p.x,p.z).offshore>r;
 // ---- What may happen on a crossing
 const events={
  wakes(){const p=ahead(420,.25);if(!open(p))return;P.ui.note('Two wakes ahead. One of them runs against the waves. Steer wide, or fire when it closes in.',5200);A.add('fin',p.x,p.z);const q=ahead(470,-.5);loot.push({id:'l'+(++n),kind:'crateSea',x:q.x,z:q.z,coins:12,t:90});return 1},
@@ -76,6 +79,7 @@ const choose=()=>{
  const kind=Math.random()>bad;
  let bag=kind?['crates','crates','bottle','whale','trader','raft','wreck',...(s>2?['marinevisit','salvagevisit']:[]),...(s>5?['flagshipvisit']:[])]:['fins','raider','reef','storm',...(s>2?['cutter','cutter','maw']:[]),...(s>5?['serpent','ghost','slack']:[]),...(s>12?['arms','mines','slack','serpent']:[])];
  if(belt)bag=kind?['bottle','whale','raft']:['slack','ghost','maw'];else if(/Boreal/.test(reg)&&!kind)bag.push('reef','reef','ghost');else if(/Dusk/.test(reg)&&!kind)bag.push('ghost','slack','arms');else if(/Marigold/.test(reg)&&!kind)bag.push('mines','cutter','cutter');else if(/Gilded/.test(reg)&&!kind)bag.push('raider','cutter','storm');
+ if(!kind&&P.monsters&&!belt)bag=bag.filter(k=>k!=='serpent'&&k!=='arms').concat(P.monsters.bag(s));if(kind&&s>4&&!belt)bag.push('crowned');
  bag=bag.filter(k=>k!==last);return P.pick(bag)
 };
 const rumours=()=>{const m=P.me();return worlds.filter(w=>w.culture&&!P.save.reached[w.name]&&!P.save.leads[w.name]&&P.tales[w.name]).sort((a,b)=>P.far(a.x,a.y)-P.far(b.x,b.y)).slice(0,4)};
@@ -97,7 +101,8 @@ const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 function height(x,z,t,vertices,index){
  const s=storm;if(!s){
   if(vertices)vertices[index+1]=0;
-  return A.clearing*1.4*Math.sin(x*.015+z*.018+t*1.15)
+  // The great ones drag a swell behind them, long before the storm itself.
+  return (A.clearing*1.4+(A.swell||0)*5)*Math.sin(x*.015+z*.018+t*1.15)+(A.swell?A.swell*1.6*Math.sin(x*.041-z*.03+t*1.9):0)
  }
  const age=t-s.start,dx=x-s.x,dz=z-s.z;
  const side=dz*s.nx-dx*s.nz,along=dx*s.nx+dz*s.nz+age*48;
@@ -165,13 +170,13 @@ function ride(m,dt){
 }
 P.parts.push({combat:true,tick(dt){
  A.clearing=P.land()?0:Math.max(0,A.clearing-dt/10);
- if(P.land()){ashore=1;if(E.length||balls.length||loot.length||marks.length||storm||maw||patch){const keep=E.filter(e=>e.quest);E=keep;loot=[];marks=[];balls=[];storm=maw=patch=null;A.clearing=A.flash=A.storm=A.slack=0;if(!P.rule?.hush)P.hush=0}P.seaSpeed=1;return}
+ if(P.land()){ashore=1;if(E.length||balls.length||loot.length||marks.length||storm||maw||patch){const keep=E.filter(e=>e.quest);E=keep;loot=[];marks=[];balls=[];storm=maw=patch=null;A.clearing=A.flash=A.storm=A.slack=0;P.monsters?.reset();if(!P.rule?.hush)P.hush=0}P.seaSpeed=1;return}
  const m=P.me(),off=climateAt(m.x,m.z).offshore;reload=Math.max(0,reload-dt);
  if(P.on)P.goal=P.goal?.sea?P.goal:P.story?.pointer?.()||null;
  P.sea.t=(P.sea.t||0)+dt;
  // The next thing that happens. Crossings are short: three in four of them have something in them.
  if(ashore){ashore=0;event=!P.save.shown.wakes?1.2:Math.random()<.75?1+Math.random()*4:Math.max(event,8)}
- if(P.on&&off>420&&!A.danger()&&(walking||P.ship?.speed>1)){event-=dt;if(event<=0){const k=choose();if(events[k]()){last=k;event=17+Math.random()*20;if(['serpent','arms','slack','ghost'].includes(k))calmFor=1}else event=4}}
+ if(P.on&&off>420&&!A.danger()&&(walking||P.ship?.speed>1)){event-=dt;if(event<=0){const k=choose();if(events[k]()){last=k;event=17+Math.random()*20;if(P.monsters?.list.some(q=>q[0]===k)||['slack','ghost'].includes(k))calmFor=1}else event=4}}
  P.seaSpeed=patch?.45:1;if(P.save.loosed.length+P.save.untied.length>P.save.tied.length+6)P.seaSpeed*=1.12;
  let boss=null;
  for(const e of E.slice()){
@@ -179,7 +184,10 @@ P.parts.push({combat:true,tick(dt){
   if(d>900&&!e.quest){E.splice(E.indexOf(e),1);P.ui.note('You left it behind.');continue}if(d>420&&e.quest){e.vx=e.vz=0;continue}
   if(d<340)boss=e;
   const go=(a,v)=>{const x=e.x+Math.sin(a)*v*dt,z=e.z+Math.cos(a)*v*dt;if(!islandAt(x,z)){e.x=x;e.z=z}else e.side*=-1;e.rot+=P.turn(e.rot,a)*Math.min(1,dt*3.4)};
-  if(k.ship){
+  if(k.brain){
+   k.brain(e,{m,d,to,lob,go,face:t=>{e.rot+=P.turn(e.rot,to)*Math.min(1,t*2.6)},place:(x,z,r)=>{if(!islandAt(x,z)){e.x=x;e.z=z;if(r!=null)e.rot+=P.turn(e.rot,r)*Math.min(1,dt*5)}}},dt);
+   if(e.gone){E.splice(E.indexOf(e),1);continue}
+  }else if(k.ship){
    // Hold a distance, show the broadside, fire where you will be.
    const a=d>k.keep*1.35?to:to+e.side*(Math.PI/2+(d<k.keep?.45:-.1));go(a,k.v*(e.boss?1:.95));
    if(e.t<=0&&d<230){e.t=k.shot*(.85+Math.random()*.4);const vx=walking?Math.cos(dir)*170:0,vz=walking?Math.sin(dir)*170:0;for(let i=0;i<(k.volley||1);i++)lob(m.x+vx*(.55+i*.35)+(Math.random()-.5)*16,m.z+vz*(.55+i*.35)+(Math.random()-.5)*16,13,1.25+i*.22,1,e);P.sound('cannon')}
@@ -192,11 +200,13 @@ P.parts.push({combat:true,tick(dt){
   }
   e.vx=(e.x-ox)/Math.max(dt,.001);e.vz=(e.z-oz)/Math.max(dt,.001);if(Math.abs(e.vx)>400)e.vx=e.vz=0
  }
+ if(boss?.owner)boss=boss.owner;if(boss?.k.peaceful)boss=null;
+ P.monsters?.tick(dt);
  P.ui.bar(boss?boss.boss||boss.k.name:null,boss?boss.hp/boss.max:0);
  for(const k of marks){k.t+=dt/k.w;if(k.t>=1&&!k.hit){k.hit=1;splash(k.x,k.z,k.bolt?'#ffffff':'#dffaff',22);P.sound(k.bolt?'thunder':'splash');if(P.far(k.x,k.z)<k.r)A.hurt(k.d,k.bolt?'Lightning took the mast.':'A direct hit.')}}
  marks=marks.filter(k=>k.t<1);
  for(const b of balls){b.x+=b.vx*dt;b.z+=b.vz*dt;b.t+=dt;b.y=4+26*(b.l*.4)*Math.sin(Math.min(1,b.t/b.l)*Math.PI);
-  for(const e of E.slice())if(!b.done&&!e.under&&Math.hypot(b.x-e.x,b.z-e.z)<(e.boss||e.k.slam?22:15)){b.done=1;e.hp-=1+.5*P.save.gear.cannon;e.hurt=1;P.sound('hit');P.shake=.4;vista.stage.burst(e.x,4,e.z,18,'#ffcf8a',10,9,.7);if(e.hp<=0)sunk(e)}
+  for(const e of E.slice())if(!b.done&&!e.under&&Math.hypot(b.x-e.x,b.z-e.z)<(e.k.rad||(e.boss||e.k.slam?22:15))){b.done=1;e.hp-=(1+.5*P.save.gear.cannon)*(e.open?2:1)*(e.k.armor?.(e)??1);if(e.open)P.sound('counter');e.hurt=1;P.sound('hit');P.shake=.4;vista.stage.burst(e.x,4,e.z,18,'#ffcf8a',10,9,.7);if(e.hp<=0)sunk(e)}
   for(const l of loot)if(l.mine&&!b.done&&Math.hypot(b.x-l.x,b.z-l.z)<13){b.done=1;l.t=0;splash(l.x,l.z,'#ffb05a',30);P.sound('crack')}
   if(b.t>b.l*1.25&&!b.done){b.done=1;splash(b.x,b.z,'#e8fbff',10)}}
  balls=balls.filter(b=>!b.done);
@@ -212,9 +222,10 @@ P.parts.push({combat:true,tick(dt){
  P.ui.tone(A.slack?'#aeb6bb':'',A.slack?.35:0)
 },draw(l){
  if(P.land())return;
- for(const e of E)if(P.far(e.x,e.z)<900)l.push({id:e.id,kind:e.k.ship?'ship':e.k.beast,tint:e.k.ship||undefined,x:e.x,z:e.z,y:0,lift:e.k.beast==='fin'?.2:e.under?-3:0,rot:e.rot,size:(e.k.size||1)*(e.boss?1.35:1),wind:e.wind,hurt:e.hurt,move:1});
+ for(const e of E)if(e.k.draw&&P.far(e.x,e.z)<900)e.k.draw(e,l);
+ for(const e of E)if(e.k.beast!=='squidarm'&&P.far(e.x,e.z)<900)l.push({id:e.id,kind:e.k.ship?'ship':e.k.beast,tint:e.k.ship||undefined,x:e.x,z:e.z,y:0,lift:e.k.beast==='fin'?.2:e.k.brain&&e.under?-40:e.under?-3:(e.lift||0),rot:e.rot,size:(e.k.size||1)*(e.boss?1.35:1),wind:e.wind,hurt:e.hurt,move:1});
  for(const b of balls)l.push({id:b.id,kind:'ball',x:b.x,z:b.z,y:b.y,size:1.4});
- for(const k of marks){l.push({id:k.id,kind:'mark',x:k.x,z:k.z,y:1,size:k.r,fill:k.t,tint:k.bolt?'#fff6a0':'#ff5a3a'});if(k.who&&k.who.k.ship)l.push({id:k.id+'b',kind:'ball',x:k.who.x+(k.x-k.who.x)*k.t,z:k.who.z+(k.z-k.who.z)*k.t,y:5+38*Math.sin(k.t*Math.PI),size:1.5})}
+ for(const k of marks){l.push({id:k.id,kind:'mark',x:k.x,z:k.z,y:1+Math.max(0,P.monsters?.top(k.x,k.z,k.r)||0),size:k.r,fill:k.t,tint:k.bolt?'#fff6a0':'#ff5a3a'});if(k.who&&k.who.k.ship)l.push({id:k.id+'b',kind:'ball',x:k.who.x+(k.x-k.who.x)*k.t,z:k.who.z+(k.z-k.who.z)*k.t,y:5+38*Math.sin(k.t*Math.PI),size:1.5})}
  for(const o of loot)l.push({id:o.id,kind:o.kind,tint:o.tint,x:o.x,z:o.z,y:0,lift:o.rock?-1:.4*Math.sin(P.time*1.6+o.x),rot:o.a!=null?Math.PI/2-o.a:o.x,size:o.size||1.3,move:1});
  if(maw)l.push({id:maw.id,kind:'maw',x:maw.x,z:maw.z,y:0,size:2.4});
  const s=P.tale?.seaStep;s?.draw?.(l)
