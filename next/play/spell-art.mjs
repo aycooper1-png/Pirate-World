@@ -6,6 +6,7 @@ import {rimewardPerformanceModels} from './rimeward-performance-art.mjs';
 import {daylaceModels} from './daylace-art.mjs';
 import {emberPerformanceModels} from './ember-performance-art.mjs';
 import {driftgrainPerformanceModels} from './driftgrain-performance-art.mjs';
+import {copperPerformanceModels} from './copper-performance-art.mjs';
 const {sin,cos,PI,max,min,abs}=Math,noInk={blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.SrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor};
 const add=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,...noInk,blendDst:T.OneFactor,fog:false,side:T.DoubleSide}),
  flat=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,fog:true,side:T.DoubleSide}),lit=(color,opacity=1)=>new T.MeshLambertMaterial({color,transparent:opacity<1,opacity,flatShading:true,side:T.DoubleSide});
@@ -31,6 +32,7 @@ const makers={
  ...rimewardPerformanceModels,
  ...emberPerformanceModels,
  ...driftgrainPerformanceModels,
+ ...copperPerformanceModels,
  // a ball with a white heart, a coloured skin and licking tongues; `sp-fire`
  'sp-fire'(o){
   const g=new T.Group(),lick='float n=fbm(p*1.7+vec3(vs,-t*2.4,t*.7));p*=1.+(n-.45)*.55;p.y+=max(0.,p.y)*(n*.75);',
@@ -72,7 +74,7 @@ const makers={
  // jagged light from (x,y,z) to (x2,y2,z2), forked, redrawn many times a second
  'sp-bolt'(o){
   const g=new T.Group(),N=14,mk=(c,op,w)=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(new Float32Array(N*4*18),3).setUsage(T.DynamicDrawUsage));const m=new T.Mesh(geo,add(c,op));m.frustumCulled=false;m.userData.w=w;g.add(m);return m};
-  const layers=[mk('#3f8dff',.38,.7),mk('#9fdcff',.75,.27),mk('#ffffff',1,.1)];let last=-1,pts=[];
+  const layers=o.ink==='copper'?[mk('#dd651f',.5,.8),mk('#ffbc82',.82,.32),mk('#fff7e9',1,.13)]:[mk('#3f8dff',.38,.7),mk('#9fdcff',.75,.27),mk('#ffffff',1,.1)];let last=-1,pts=[];
   const strip=(m,paths)=>{const a=m.geometry.attributes.position,q=a.array;let k=0;const w=m.userData.w;for(const p of paths)for(let i=1;i<p.length;i++){const [A,B]=[p[i-1],p[i]],d=B.clone().sub(A),s1=new T.Vector3(-d.z,0,d.x).normalize().multiplyScalar(w*p.w),s2=new T.Vector3(0,w*p.w,0);
    for(const s of [s1,s2])for(const v of [A.clone().add(s),A.clone().sub(s),B.clone().add(s),B.clone().add(s),A.clone().sub(s),B.clone().sub(s)]){if(k>=q.length)return;q[k++]=v.x;q[k++]=v.y;q[k++]=v.z}}m.geometry.setDrawRange(0,k/3);a.needsUpdate=true};
   return {group:g,tick(o,t,y,sample){

@@ -2,6 +2,7 @@ import * as deckLayout from './play/ship-deck-layout.js';
 import {rivetWardrobe} from './play/second-art.mjs';
 import {emberCostume} from './play/ember-performance-art.mjs';
 import {rimewardCaptain} from './play/rimeward-performance-art.mjs';
+import {copperReformArt} from './play/copper-performance-art.mjs';
 import {elementCutout} from './play/element-cutout.mjs';
 import {sailSightline} from './play/sail-sightline.js';
 globalThis.pirateDeckLayout=deckLayout;
@@ -1923,7 +1924,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  resize();addEventListener('resize',resize);
  const dressRivet=rivetWardrobe(), dressEmber=emberCostume(), woundCutout=elementCutout();
  let eightRig=null,shadowPools=null;
- const dressRime=rimewardCaptain(),dressHighreach=highreachCostume(),sandCostume=driftgrainCostume();
+ const drawCopperReform=copperReformArt(),dressRime=rimewardCaptain(),dressHighreach=highreachCostume(),sandCostume=driftgrainCostume();
  function render(time,land,yaw,pitch,eyes){
   dressHighreach();
   sandCostume.restore();
@@ -2211,6 +2212,8 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(strayPose){hero.group.position.y+=strayPose.lift||0;hero.group.rotation.set(strayPose.tilt||0,strayPose.turn??lastAngle,strayPose.roll||0,'YXZ');if(strayPose.hide)hero.group.visible=false;if(strayPose.arms&&hero.group.userData.bones){const o=hero.group.userData.bones;for(const [k,q] of [['-',strayPose.arms[0]],['+',strayPose.arms[1]]])if(q){o['upper'+k]?.rotation.set(q[0],q[1]||0,q[2]||0);o['forearm'+k]?.rotation.set(q[3]||0,0,0)}}}
   if(strayPose?.legs)for(const [i,angle] of strayPose.legs.entries())hero.legs[i].rotation.x=angle;
   const emberEngine=play&&land&&Play.strayPlug?.(),emberCue=emberEngine?.emberCue?.();
+  render.copperSplit=emberEngine?.copperReform?.()||0;
+  drawCopperReform(hero.group,render.copperSplit);
   const sandWounds=emberEngine?.sandWounds?.(),iceWound=emberEngine?.iceWound?.();
   render.elementHoles=woundCutout(hero.group,sandWounds?.length?sandWounds:emberCue?.wound||iceWound);
   render.elementHole=!!render.elementHoles;
@@ -2252,10 +2255,11 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    if(!shadowPools)shadowPools=duskpoolShadow(scene);
   }
   shadowPools?.update(shadow,(x,z)=>islandAt(x,z)===land?groundAt(land,x,z):null,t);
-  const castLight=play&&land&&Play.strayMore?.()?.light?.();
+  const copperCastLight=emberEngine?.copperLight?.();
+  const castLight=copperCastLight||play&&land&&Play.strayMore?.()?.light?.();
   if(castLight){
    lantern.position.set(castLight.x,castLight.y,castLight.z);
-   lantern.color.set(0xffa452);lantern.distance=18;
+   lantern.color.set(copperCastLight?0xadc9ff:0xffa452);lantern.distance=copperCastLight?28:18;
    lantern.intensity=castLight.intensity*(stillFX?.matches?.55:1);
   }
  if(play&&land&&Play.emberwake?.active){hero.group.visible=false;lantern.position.set(x,y+3.5,z);lantern.color.set(0xff8a39);lantern.intensity=160;lantern.distance=26}

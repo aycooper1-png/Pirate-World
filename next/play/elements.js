@@ -45,14 +45,19 @@ S.push({id:'copperflash',about:{word:'lightning',air:true,label:'Flash',cost:14,
  buttons:[{label:'Flash',icon:icon.flash,cost:14,how:'tap to strike as lightning, again in the air to fly; hold to surge through three points'},{label:'Bolt',icon:icon.bolt,cost:14,how:'tap to throw lightning, hold to call down a great bolt'}]},
  make(k){
   const {P}=k,q=element(k,{tint:'#cfeeff',name:'Lightning',weak:/earth|stone|root/i});q.all=k.targets;
-  let flash=null,surge=null,bolts=[],sky=null,charge=0,chain=0;
-  const body=()=>{const m=q.me();return {x:m.x,z:m.z,y:P.ground(m.x,m.z)+(P.air.on?P.air.h:0)+2.6}};
-  const strike=(a,b,o={})=>bolts.push({a,b,t:0,life:o.life||.3,size:o.size||1,forks:o.forks??4,jag:o.jag});
-  const shock=(f,d,x,z,push=3)=>{if(q.hit(f,d,x,z,push)){f.copperShock=P.time+.45;if(!f.boss&&f.hp>0){f.state='rest';f.wind=0;f.t=Math.max(f.t||0,.5)}}};
+  let flash=null,surge=null,bolts=[],sky=null,chain=0,boltSerial=0;
+  const body=()=>{const m=q.me();return {x:m.x,z:m.z,y:(P.air.on?P.air.y:P.walkHeight(m.x,m.z))+2.6}};
+  const performance=globalThis.copperPerformance?.({P,body,burst:q.puff});
+  const strike=(a,b,o={})=>bolts.push({a,b,t:0,life:o.life||.3,size:o.size||1,forks:o.forks??4,jag:o.jag,id:++boltSerial});
+  const shock=(f,d,x,z,push=3)=>{
+   if(f.grounded||f.copperCounter||f.k?.grounded||['golem','archcrab'].includes(f.kind)){
+    performance?.impact('grounded',{x:f.x,z:f.z,y:q.g(f.x,f.z)},.34);return;
+   }
+   if(q.hit(f,d,x,z,push)){f.copperShock=P.time+.45;if(!f.boss&&f.hp>0){f.state='rest';f.wind=0;f.t=Math.max(f.t||0,.5)}}};
   function go(){
    if(!q.pay(Math.max(9,14-chain)))return false;
-   chain=P.air.on?chain+1:0;const a=q.way(26),from=body();P.air.go({a,speed:98,lift:15+Math.min(6,chain*2),time:.19,hold:30});
-   flash={from,t:0,hits:new Set(),last:from,a};P.sound('thunder');P.shake=Math.max(P.shake,.45);P.ui.flash?.('#d8f4ff');q.puff(from.x,from.y,from.z,20,'#eafaff',16,9,.4);return true
+   chain=P.air.on?chain+1:0;const a=q.way(26),from=body();performance?.start('flash',from);P.air.go({a,speed:98,lift:15+Math.min(6,chain*2),time:.19,hold:30});
+   flash={from,t:0,hits:new Set(),last:from,a};P.sound('thunder');P.shake=Math.max(P.shake,.45);performance?.peak(false);q.puff(from.x,from.y,from.z,20,'#eafaff',16,9,.4);return true
   }
   function great(){
    if(!q.pay(40))return false;const m=q.me(),a=yaw,seen=new Set(),pts=[];let at=m;
@@ -61,52 +66,52 @@ S.push({id:'copperflash',about:{word:'lightning',air:true,label:'Flash',cost:14,
     let p;if(f){seen.add(f);p={x:f.x,y:f.z}}else{const w=a+(i-1)*.55;p={x:at.x+sin(w)*17,y:at.z-cos(w)*17}}
     if(islandAt(p.x,p.y)!==P.land()||P.watch?.crosses(at,{x:p.x,z:p.y}))p={x:at.x,y:at.z};vista.landAt(p);if(islandAt(p.x,p.y)===P.land()&&!P.watch?.crosses(at,{x:p.x,z:p.y}))pts.push(at={x:p.x,z:p.y})}
    if(!pts.length)return false;
-   if(P.air.on)P.air.stop();surge={pts,i:0,t:0,from:body()};P.scatterLoose?.(m,8);P.sound('charge');P.push.x=P.push.z=0;P.cutlassCancel?.();return true
+   if(P.air.on)P.air.stop();surge={pts,i:0,t:0,from:body()};performance?.start('surge',surge.from);P.scatterLoose?.(m,8);P.sound('charge');P.push.x=P.push.z=0;P.cutlassCancel?.();return true
   }
   function hurl(){
    if(!q.pay(14))return false;const f=q.target(52),s=body(),a=yaw,e=f?{x:f.x,z:f.z,y:P.ground(f.x,f.z)+2.5*(f.size||1)}:{x:s.x+sin(a)*40,z:s.z-cos(a)*40,y:0};if(!f)e.y=q.g(e.x,e.z)+.5;
-   strike({...s,y:s.y+1.4},e,{size:1.25,life:.34});P.sound('thunder');P.shake=Math.max(P.shake,.4);thrown=.3;P.facing=P.time+.4;dir=Math.atan2(e.z-s.z,e.x-s.x);q.puff(e.x,e.y,e.z,22,'#ffffff',15,9,.5);
+   strike({...s,y:s.y+1.4},e,{size:1.25,life:.34});P.sound('thunder');P.shake=Math.max(P.shake,.4);performance?.start('hurl',s);performance?.impact('contact',e,.63);P.facing=P.time+.4;dir=Math.atan2(e.z-s.z,e.x-s.x);q.puff(e.x,e.y,e.z,22,'#ffffff',15,9,.5);
    if(f){shock(f,5.5,s.x,s.z,6);let from=e;for(const o of k.targets().filter(o=>o!==f&&Math.hypot(o.x-f.x,o.z-f.z)<15).slice(0,2)){const u={x:o.x,z:o.z,y:P.ground(o.x,o.z)+2};strike(from,u,{size:.7,life:.28,forks:1});shock(o,3,f.x,f.z,3);from=u}}return true
   }
-  let thrown=0;
   function call(sec){
    if(!q.pay(38))return false;const f=q.target(60,.7),m=q.me(),d=26,p=f?{x:f.x,z:f.z}:{x:m.x+sin(yaw)*d,z:m.z-cos(yaw)*d};
-   sky={...p,f,t:0,r:10+Math.min(5,sec*2.2),d:11+Math.min(7,sec*3),done:0};P.sound('charge');return true
+   sky={...p,f,t:0,r:10+Math.min(5,sec*2.2),d:11+Math.min(7,sec*3),done:0};performance?.start('sky',p);P.sound('charge');return true
   }
   return {
    busy:()=>!!surge,
-   cast:(big,w,sec)=>surge?false:w?(big?sky?false:call(sec):hurl()):big?great():go(),
-   hold(sec,w){charge=sec;if(w&&sec>.35&&Math.random()<.3){const b=body(),u=Math.random()*TAU;strike({x:b.x,z:b.z,y:b.y+3},{x:b.x+sin(u)*5,z:b.z+cos(u)*5,y:b.y+9+Math.random()*9},{size:.45,life:.12,forks:1})}},
-   let(){charge=0},
-   meet(f){if(!f||!q.pay(8))return false;const b=body();strike(b,{x:f.x,z:f.z,y:P.ground(f.x,f.z)+3},{size:1.4});shock(f,7,b.x,b.z,9);P.safe=Math.max(P.safe,.6);P.sound('thunder');P.ui.note('Meeting · it goes through you, and you answer',1200);return true},
+   cast(big,w,sec){performance?.release();return surge?false:w?(big?sky?false:call(sec):hurl()):big?great():go()},
+   hold(sec,w){performance?.charge(sec,w)},
+   let(){performance?.release()},
+   meet(f){if(!f||!q.pay(8))return false;const b=body(),end={x:f.x,z:f.z,y:P.ground(f.x,f.z)+3};performance?.start('meeting',b);performance?.impact('contact',end,.83);strike(b,end,{size:2.1,life:.47});shock(f,7,b.x,b.z,9);P.safe=Math.max(P.safe,.6);P.sound('thunder');P.ui.note('Meeting · it goes through you, and you answer',1200);return true},
    blow:q.blow,
+   copperReform:()=>performance?.reform(),
+   copperLight:()=>performance?.light(),
    tick(dt){
-    q.tick(dt);thrown=Math.max(0,thrown-dt);if(!P.air.on)chain=0;for(const b of bolts)b.t+=dt;bolts=bolts.filter(b=>b.t<b.life);
+    q.tick(dt);performance?.tick(dt);if(!P.air.on)chain=0;for(const b of bolts)b.t+=dt;bolts=bolts.filter(b=>b.t<b.life);
     if(flash){const p=body();flash.t+=dt;lineHits(q,flash.hits,flash.last,p,3.4,f=>shock(f,5,flash.from.x,flash.from.z,6));flash.last=p;
-     if(flash.t>=.19||!P.air.on){strike(flash.from,p,{size:1.5,life:.32,forks:5});q.puff(p.x,p.y-1,p.z,18,'#dff6ff',13,6,.45);for(const f of q.near(p.x,p.z,6))if(!flash.hits.has(f)&&(!P.air.on||P.air.h<7))shock(f,5,p.x,p.z,6);flash=null}}
-    if(surge){const s=surge;s.t+=dt;walking=false;while(s.t>=.14&&s.i<s.pts.length){s.t-=.14;const p=s.pts[s.i++];P.put(p.x,p.z);const b=body();strike(s.from,b,{size:1.8,life:.5,forks:6});s.from=b;P.sound('thunder');P.shake=1;P.scatterLoose?.(p,10);q.puff(b.x,b.y-2,b.z,34,'#bfe9ff',20,10,.7);for(const f of q.near(p.x,p.z,9))shock(f,6.5,p.x,p.z,8)}
-     if(s.i>=s.pts.length&&s.t>.1)surge=null}
+     if(flash.t>=.19||!P.air.on){if(!P.air.on||P.air.h<5)performance?.impact('contact',p,.65);performance?.start('reform',p);strike(flash.from,p,{size:1.5,life:.32,forks:5});q.puff(p.x,p.y-1,p.z,18,'#dff6ff',13,6,.45);for(const f of q.near(p.x,p.z,6))if(!flash.hits.has(f)&&(!P.air.on||P.air.h<7))shock(f,5,p.x,p.z,6);flash=null}}
+    if(surge){const s=surge;s.t+=dt;walking=false;while(s.t>=.14&&s.i<s.pts.length){s.t-=.14;const p=s.pts[s.i++];P.put(p.x,p.z);const b=body();strike(s.from,b,{size:1.8,life:.5,forks:6});s.from=b;performance?.impact('contact',b,1);P.sound('thunder');P.shake=1;P.scatterLoose?.(p,10);q.puff(b.x,b.y-2,b.z,34,'#bfe9ff',20,10,.7);for(const f of q.near(p.x,p.z,9))shock(f,6.5,p.x,p.z,8)}
+     if(s.i>=s.pts.length&&s.t>.1){performance?.start('reform',body());surge=null}}
     if(sky){const s=sky;s.t+=dt;if(s.f?.hp>0&&s.t<.3){s.x=s.f.x;s.z=s.f.z}
-     if(!s.done&&s.t>=.5){s.done=1;const y=q.g(s.x,s.z);for(let i=0;i<4;i++)strike({x:s.x+(i-1.5)*5,z:s.z+(i%2-.5)*7,y:y+78},{x:s.x+(i-1.5)*.8,z:s.z,y},{size:i<2?5:2.4,life:.62,forks:5,jag:.07});P.sound('thunder');P.sound('stomp');P.shake=3;P.scatterLoose?.(s,s.r);P.ui.flash?.('#eafaff');
+     if(!s.done&&s.t>=.5){s.done=1;const y=q.g(s.x,s.z);performance?.impact('sky',{x:s.x,z:s.z,y},1.26);for(let i=0;i<4;i++)strike({x:s.x+(i-1.5)*5,z:s.z+(i%2-.5)*7,y:y+78},{x:s.x+(i-1.5)*.8,z:s.z,y},{size:i<2?5:2.4,life:.62,forks:5,jag:.07});P.sound('thunder');P.sound('stomp');P.shake=3;P.scatterLoose?.(s,s.r);performance?.peak(true);
       q.puff(s.x,y+1,s.z,60,'#ffffff',26,18,1);q.puff(s.x,y+1,s.z,30,'#ffb46a',16,8,1.1);for(const f of q.near(s.x,s.z,s.r))shock(f,s.d,s.x,s.z,10)}
      if(s.t>1.25)sky=null}
    },
    pose(){
-    const p=q.poseBlow();if(surge||flash)return {hide:true};
-    if(P.air.on)return {tilt:.55,arms:[[-.9,0,-.5],[-.9,0,.5]]};
-    if(thrown>0)return {arms:[null,[-1.6,0,0]]};
-    if(charge>.35&&k.owned()&&document.querySelector('.charging'))return {arms:[null,[-2.9,0,.1]]};
-    return p
+    return performance?.pose({flash,surge,air:P.air.on,parted:q.poseBlow(),sky})||q.poseBlow();
    },
-   draw(l,t){
-    const b=body();if(flash||surge)l.push({id:'cu-body',kind:'sp-sparks',x:b.x,z:b.z,y:b.y-2.6,ring:1.8,tint:'#ffffff'});
-    if(flash)l.push({id:'cu-trail',kind:'sp-bolt',x:flash.from.x,z:flash.from.z,y:flash.from.y,x2:b.x,z2:b.z,y2:b.y,size:2,forks:5});
-    else if(P.air.on||charge>.35&&document.querySelector('.charging')||q.parted()>0)l.push({id:'cu-body',kind:'sp-sparks',x:b.x,z:b.z,y:b.y-2.6,ring:1.2,tint:'#cdeeff'});
-    bolts.forEach((o,i)=>l.push({id:'cu-bolt'+i+'-'+Math.round(o.a.x*9),kind:'sp-bolt',x:o.a.x,z:o.a.z,y:o.a.y,x2:o.b.x,z2:o.b.z,y2:o.b.y,size:o.size*(1-.5*o.t/o.life),forks:o.forks,jag:o.jag,fade:1-(o.t/o.life)**2}));
-    if(sky&&!sky.done)l.push({id:'cu-aim',kind:'mark',x:sky.x,z:sky.z,size:sky.r,tint:'#cfeeff',fill:sky.t/.5});
-    if(sky?.done)l.push({id:'cu-ring',kind:'sp-wave',x:sky.x,z:sky.z,ring:Math.min(sky.r*1.3,3+(sky.t-.5)*42),tint:'#8fd8ff',tint2:'#ffffff',high:.8,fade:Math.max(0,1-(sky.t-.5)/.6)})
+   draw(l){
+    const b=body();
+    performance?.draw(l,{flash,surge,sky,parted:q.parted()});
+    if(flash)l.push({id:'cu-trail',kind:'sp-bolt',x:flash.from.x,z:flash.from.z,y:flash.from.y,x2:b.x,z2:b.z,y2:b.y,size:2.7,forks:5,ink:'copper'});
+    if(sky&&sky.t>.08&&sky.t<.31)l.push({id:'cu-still-guide',kind:'sp-bolt',x:sky.x,z:sky.z,y:q.g(sky.x,sky.z)+76,x2:sky.x,z2:sky.z,y2:q.g(sky.x,sky.z),size:.15,fade:.52,ink:'copper',forks:0,jag:.006});
+    for(const o of bolts)l.push({id:'cu-bolt-'+o.id,kind:'sp-bolt',x:o.a.x,z:o.a.z,y:o.a.y,x2:o.b.x,z2:o.b.z,y2:o.b.y,size:o.size*(1-.5*o.t/o.life),forks:o.forks,jag:o.jag,fade:1-(o.t/o.life)**2,ink:'copper'});
+    for(const f of k.targets())if(f.copperShock>P.time+.38)l.push({id:'cu-hit-'+f.id,kind:'copper-lantern',
+     x:f.x,z:f.z,y:P.ground(f.x,f.z)+2.7*(f.size||1),size:.64*(f.size||1),fade:.67});
+    if(sky&&!sky.done)l.push({id:'cu-aim',kind:'mark',x:sky.x,z:sky.z,size:sky.r,tint:'#ffc389',fill:sky.t/.5});
    },
-   cancel(){surge=null},reset(){flash=surge=sky=null;bolts=[];charge=chain=0}
+   cancel(){surge=null;performance?.release()},
+   reset(){flash=surge=sky=null;bolts=[];chain=0;performance?.reset()}
   }
  }});
 
