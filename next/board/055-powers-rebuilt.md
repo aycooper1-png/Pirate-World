@@ -1,0 +1,11 @@
+# 055 · Powers rebuilt (Claude)
+The owner's rules: one to three buttons per power, each with a tap and a hold; elements let blows without Spirit through; beasts are a little faster and stronger and heal; everything the captain can do works in every shape; lightning and fire fly by chaining, the albatross really flies.
+
+- `play/air.js`: the captain in the air. `P.air.go({a,speed,lift,time})` is one burst, again before landing = higher (less and less above 26). `P.air.fly({speed,climb,sink,top})` are wings. Goes over houses only when high enough, never ends inside a wall, stays over its island.
+- `play/copperflash.js`: a socket file with the id of an old power replaces its engine; `more:true` keeps it and only adds buttons. `about.buttons=[{label,icon,cost,how}]`, `cast(big,which,seconds)`, `hold(seconds,which)`, `strike()`, `roll()`, `might()`, `pace()`, `blow(n,from,why)`, `pose()` with `{hide,lift,tilt,roll,turn,arms}`. Keys K, L.
+- `play/elements.js` lightning, fire, ice, sand · `play/shapes.js` albatross, the bear's second button · `play/spell-art.mjs` their look; `living()` = rolling noise, `noInk` keeps the painted outlines off.
+- A shape no longer falls off when you jump, roll or talk. A whole bear costs no Balance while it only stands there.
+- Sparks and dust everywhere are round now, not square.
+
+My choices: every blow that passes through an element costs 4 Balance; great captains, stone fists, falls and the opposite element (water on fire and sand, heat on ice, stone on lightning) still hurt.
+Tests: `powers-test.cjs` (SHOTS, LOOK, ONLY). The old fight parts of the rimeward, cloudkeel, driftgrain and emberwake scripts went; finding each power and its errand are still tested.
