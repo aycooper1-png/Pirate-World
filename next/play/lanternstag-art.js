@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {beat,ease} from './beast-performance.js';
 
 const colors = {
   coat:'#283d55', dorsal:'#4a6887', dark:'#192f47', ash:'#7388a0', rump:'#e8d4a5',
@@ -131,18 +132,25 @@ export function lanternTines(){
   return rack;
 }
 
-export function poseLanternstag(model,time,moving,action){
-  const running=action?.kind==='run'&&action.time>=.36, wind=action?.kind==='run'&&!running;
-  const cycle=time*(running?13:8), knee=action?.kind==='strike'?Math.sin(Math.PI*Math.min(1,action.time/.58)):0;
-  model.body.position.y=moving||running?Math.cos(cycle*2)*.10:Math.sin(time*2)*.025;
-  model.body.rotation.x=(wind?.12:running?-.07:0)+knee*.09;
-  model.head.rotation.x=wind?.25:knee*.37;
-  model.head.rotation.y=Math.sin(time*1.3)*.055;
+export function poseLanternstag(model,time,moving,action,pose){
+  const kind=pose?.kind,phase=pose?.phase??0;
+  const running=kind==='run'||action?.kind==='run'&&action.time>=.36;
+  const wind=action?.kind==='run'&&!running;
+  const cycle=time*(running?13:8),knee=action?.kind==='strike'?beat(action.time/.58):kind==='strikeQuick'?beat(phase):0;
+  const heavy=kind==='strikeHeavy'?beat(phase,.46,.31):0;
+  const air=kind==='jump'?Math.sin(phase*Math.PI):0,tuck=kind==='roll'?beat(phase):0;
+  const sink=kind==='land'?beat(phase,.14,.72):kind==='guard'?.76:kind==='change'?1-ease(phase):0;
+  const recoil=kind==='hurt'?beat(phase,.13,.51):0;
+  model.body.position.y=(moving||running?Math.cos(cycle*2)*(running?.20:.10):Math.sin(time*2)*.025)-.76*sink+.24*air+.19*heavy;
+  model.body.rotation.set((wind?.12:running?-.07:0)+knee*.09-.31*air+.31*tuck+.18*sink-.18*heavy,0,.19*recoil);
+  model.head.rotation.x=(wind?.25:knee*.37)+.34*sink+.30*tuck-.29*air+.62*heavy-.23*recoil;
+  model.head.rotation.y=Math.sin(time*1.3)*.055+.15*recoil;
   model.legs.forEach(({hip,knee,ankle,hind},i)=>{
-    const stride=moving||running?Math.sin(cycle+(i===0||i===3?0:Math.PI)):0;
-    hip.rotation.x=stride*(running?.61:.42);
-    knee.rotation.x=Math.max(0,-stride)*(hind?-.68:.68);
-    ankle.rotation.x=stride*.23;
+    const offset=running?[0,.65,2.67,3.37][i]:(i===0||i===3?0:Math.PI);
+    const stride=moving||running?Math.sin(cycle+offset):0;
+    hip.rotation.x=stride*(running?.71:.42)+(hind?.63:-.58)*air+(hind?.45:-.46)*tuck+.14*sink;
+    knee.rotation.x=Math.max(0,-stride)*(hind?-.68:.68)+(hind?-.84:1.04)*(air+tuck)+(hind?-.32:.39)*sink;
+    ankle.rotation.x=stride*.23+.3*tuck;
   });
   model.head.userData.flames.forEach((f,i)=>{
     f.scale.set(1+.16*Math.sin(time*17+i),.86+.24*Math.cos(time*13+i*1.4),1);

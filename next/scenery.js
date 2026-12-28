@@ -9,6 +9,7 @@ import {duskpoolShadow} from './play/duskpool-shadow.mjs';
 import {makeEightwakeArms} from './play/eightwake-art.mjs';
 import {driftgrainCostume} from './play/driftgrain-body.js';
 import {lanternTines,makeLanternstag,poseLanternstag} from './play/lanternstag-art.js';
+import {beastPerformance,rollBeast} from './play/beast-performance.js';
 import {highreachCostume} from './play/highreach-pose.js';
 import {copperLight} from './copper-light.js';
 import {bladeContact} from './combat-contact.js';
@@ -1635,6 +1636,8 @@ window.makeVista=function(canvas){
  const wake=new T.Points(wakeGeo,new T.PointsMaterial({size:.56,color:0xebffff,transparent:true,opacity:.82}));
  wake.frustumCulled=false;scene.add(wake);
 let stagModel=null,stagTines=null;
+const bearTransition={form:0,at:-Infinity},stagTransition={form:0,at:-Infinity},cloudTransition={form:0,at:-Infinity};
+const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity};
  let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearWas=false,knockFX=[],knockDebris=[];
  const stillFX=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  const hero=character(ActorBatch,{Group:T.Group});
@@ -2100,17 +2103,32 @@ let stagModel=null,stagTines=null;
   if(form!==1&&bearWas){bearHybrid.show(false);bearWas=false}
   if(form===2&&!bearModel){bearModel=makeCrownback(!REAL);scene.add(bearModel.group)}
   if(bearModel)bearModel.group.visible=form===2&&!eyes;
-  if(form===2){hero.group.visible=false;bearModel.group.position.set(x,y,z);bearModel.group.rotation.set(0,lastAngle,0);poseCrownback(bearModel,B.action==='roar'?'roar':B.action==='swipe'?'swipe':walking?'walk':'idle',B.action?B.phase:B.gait)}
-  if(form===1)hybridMotion(hero.group,walking&&groundSpeed>25,B.action?B.phase:B.gait,B.action);
+  const bearPose=form?beastPerformance(Play,{walking,speed:groundSpeed,time:t,lift,form,previous:bearTransition}):null;
+  if(!form){bearTransition.form=0;bearTransition.at=-Infinity}
+  if(form===2){
+   hero.group.visible=false;
+   bearModel.group.position.set(x,y+lift,z);
+   bearModel.group.rotation.set(0,lastAngle,0);
+   const kind=B.action||bearPose.kind;
+   const phase=B.action?B.phase:kind==='run'||kind==='walk'?B.gait:bearPose.phase;
+   poseCrownback(bearModel,kind,phase);
+   if(kind==='roll')rollBeast(bearModel.group,bearPose,y);
+  }
+  if(form===1){
+   if(!B.action&&!Play.dodge){const inAir=airPose(),cut=cutlassLook(y+lift);finishMotion(y+lift,inAir&&!cut)}
+   hybridMotion(hero.group,walking&&groundSpeed>25,B.action?B.phase:B.gait,B.action,bearPose);
+  }
   const stag=play&&land&&!sailing&&!trip?Play.lanternstag:null;
   if(stag?.form&&!stagModel){stagModel=makeLanternstag();scene.add(stagModel.root)}
   if(stagModel)stagModel.root.visible=!!stag?.form&&!eyes;
   if(stag?.form){
    hero.group.visible=false;
-   stagModel.root.position.set(x,y,z);
-   stagModel.root.rotation.y=stag.action?stag.action.bearing+PI:lastAngle;
-   poseLanternstag(stagModel,t,walking,stag.action);
-  }
+   const pose=beastPerformance(Play,{walking,speed:groundSpeed,time:t,lift,form:1,previous:stagTransition});
+   stagModel.root.position.set(x,y+lift,z);
+   stagModel.root.rotation.set(0,stag.action?stag.action.bearing+PI:lastAngle,0);
+   poseLanternstag(stagModel,t,walking,stag.action,pose);
+   if(pose.kind==='roll')rollBeast(stagModel.root,pose,y);
+  }else stagTransition.form=0;
   const head=hero.group.userData.bones?.head;
   if(stag?.spark&&head&&!stag?.form&&!eyes){
    if(!stagTines)stagTines=lanternTines();
@@ -2136,13 +2154,23 @@ let stagModel=null,stagTines=null;
   if(play&&land&&!sailing&&!trip&&!Play.dodge&&!form){
    const inAir=airPose(),cut=cutlassLook(y+lift);finishMotion(y+lift,inAir&&!cut)
   }
-  dressHighreach(hero.group,high);
+  const giantCue=giant?beastPerformance(Play,{walking,speed:groundSpeed,time:t,lift,form:1,previous:giantTransition}):null;
+  if(!giant)giantTransition.form=0;
+  dressHighreach(hero.group,high,giantCue);
   if(eight&&!eightRig)eightRig=makeEightwakeArms();
   if(eightRig){
    if(eight&&eightRig.root.parent!==hero.group)hero.group.add(eightRig.root);
    eightRig.root.visible=!!eight&&!eyes&&!sailing&&!trip;
-   if(eightRig.root.visible)eightRig.pose(eight.arms(t,eight.action));
+   if(eightRig.root.visible){
+    const cue=eight.action?null:beastPerformance(Play,{walking,speed:groundSpeed,time:t,lift,form:1,previous:eightTransition});
+    eightRig.pose(eight.arms(t,eight.action),cue,t);
+   }else eightTransition.form=0;
   }
+  const cloudForm=play?Play.cloudkeel?.form:0;
+  const cloudCue=cloudForm?beastPerformance(Play,{walking,speed:groundSpeed,time:t,lift,form:cloudForm,previous:cloudTransition}):null;
+  if(!cloudForm)cloudTransition.form=0;
+  if(cloudForm===1&&cloudCue?.kind==='roll'&&land&&!sailing&&!trip)drawRoll(x,y,z,lift);
+  theater.cloudMotion(cloudCue);
   if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat});
   if(giant||stag?.form)theater.sword(false);
   if(play&&land&&(Play.cloudkeel?.form===2||Play.rimeward?.active))hero.group.visible=false;
@@ -2172,7 +2200,7 @@ let stagModel=null,stagTines=null;
    }
   }
 
-  if(play&&Play.dodge&&land&&!sailing&&!trip)drawRoll(x,y,z,lift);
+  if(play&&Play.dodge&&land&&!sailing&&!trip&&form!==2&&!stag?.form&&!cloudForm)drawRoll(x,y,z,lift);
   if(eyes){
    cam.position.set(x,y+dy,z);cam.lookAt(x+sin(yaw),y+dy+Math.tan(.28-pitch),z-cos(yaw))
   }else{

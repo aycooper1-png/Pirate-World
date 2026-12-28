@@ -1,4 +1,5 @@
 import {Mesh,MeshStandardMaterial,TorusGeometry} from 'three';
+import {beat,ease} from './beast-performance.js';
 
 export function highreachCostume(){
  const outfits=new WeakMap();
@@ -20,7 +21,7 @@ export function highreachCostume(){
   outfits.set(group,kit);
   return kit;
  }
- return (group,state)=>{
+ return (group,state,cue)=>{
   if(previous){
    previous.group.scale.copy(previous.scale);
    for(const [name,scale] of previous.sizes)previous.bones[name].scale.copy(scale);
@@ -45,6 +46,20 @@ export function highreachCostume(){
     b.chest.rotation.y+=(mode==='sweep'?-.68:-.34)*pulse;
     b['upper+'].rotation.x-=.84*pulse;b['forearm+'].rotation.x-=.63*pulse;
     if(mode==='shoulder')b['upper+'].scale.set(1+.48*pulse,1+.1*pulse,1+.42*pulse);
+   }
+  }
+  if(state.giant&&!state.action&&cue){
+   const {kind,phase}=cue;
+   const crouch=kind==='land'?beat(phase,.13,.69):kind==='guard'?.46:kind==='change'?1-ease(phase):0;
+   const hurt=kind==='hurt'?beat(phase,.1,.54):0;
+   const strike=kind==='strikeHeavy'?beat(phase,.49,.37):kind==='strikeQuick'?beat(phase,.29,.46):0;
+   b.hips.position.y-=.63*crouch;
+   b.chest.rotation.x+=.36*crouch-.25*hurt;
+   b.chest.rotation.y+=.33*strike;
+   b.head.rotation.z+=.18*hurt;
+   for(const side of ['-','+']){
+    b['thigh'+side].rotation.x-=.35*crouch;
+    b['shin'+side].rotation.x+=.67*crouch;
    }
   }
   if(state.anchor)b['shin-'].scale.set(1.32,1,1.32);

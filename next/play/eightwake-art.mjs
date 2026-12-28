@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {beat,ease} from './beast-performance.js';
 
 const count=8,knuckles=9,sides=7;
 const ink=new T.Color('#4f5e97');
@@ -35,12 +36,28 @@ export function makeEightwakeArms(){
   color:'#ffc995',roughness:.64,emissive:'#98615d',emissiveIntensity:.19
  }),count*6);
  suction.instanceMatrix.setUsage(T.DynamicDrawUsage);suction.frustumCulled=false;root.add(suction);
- function pose(curves){
+ const points=Array.from({length:knuckles},()=>new T.Vector3());
+ function pose(curves,cue,time){
   let cups=0;
+  const kind=cue?.kind,phase=cue?.phase??0;
+  const fold=kind==='roll'?beat(phase,.22,.35):0;
+  const guard=kind==='guard'?1:0,run=kind==='run',walking=run||kind==='walk';
+  const air=kind==='jump'?Math.sin(phase*Math.PI):0;
+  const land=kind==='land'?beat(phase,.14,.67):0,hurt=kind==='hurt'?beat(phase,.15,.54):0;
+  const change=kind==='change'?1-ease(phase):0;
+  const swipe=kind==='strikeQuick'?beat(phase):0,heavy=kind==='strikeHeavy'?beat(phase,.51,.31):0;
+  const scale=1-.76*fold-.81*change;
+
   for(let i=0;i<count;i++){
-   const curve=curves[i];
+   const curve=curves[i],root=curve[0],side=i<4?-1:1;
    for(let j=0;j<knuckles;j++){
-    const here=curve[j],before=curve[Math.max(0,j-1)],after=curve[Math.min(knuckles-1,j+1)];
+    const p=curve[j],u=j/(knuckles-1),tip=u*u,wave=walking?Math.sin(time*(run?10:6)-u*3+i*.57):0;
+    points[j].set(root.x+(p.x-root.x)*scale+side*tip*(.51*guard+.66*hurt+.62*heavy),
+      root.y+(p.y-root.y)*scale+tip*(.26*wave+.92*guard+.95*air-.78*land+.75*heavy),
+      root.z+(p.z-root.z)*scale+tip*(.39*wave-.74*air+.62*land+(i>=4?1.8:-.35)*swipe+1.12*heavy));
+   }
+   for(let j=0;j<knuckles;j++){
+    const here=points[j],before=points[Math.max(0,j-1)],after=points[Math.min(knuckles-1,j+1)];
     axis.set(after.x-before.x,after.y-before.y,after.z-before.z).normalize();
     across.crossVectors(axis,up);
     if(across.lengthSq()<.001)across.set(1,0,0);else across.normalize();
