@@ -130,3 +130,6 @@ dialog.log::backdrop{background:#02111ea8}
 #lock svg{width:21px;height:21px}#lock.on{outline:2px solid #ffd257;outline-offset:2px}
 #lock[hidden]{display:none}.atlas #lock,.talking #lock{display:none!important}
 @media (max-width:570px) and (orientation:portrait){#lock{right:var(--edge);bottom:calc(var(--bottom) + clamp(70px,22vmin,98px) + 27px)}}
+
+/* 074 · What people call to you stands between the stick and the buttons, never under them. */
+.touchGame #voice{left:calc(var(--edge) + 158px);right:calc(var(--edge) + clamp(68px,21vmin,94px) + clamp(70px,22vmin,98px) + clamp(56px,15vmin,68px) + clamp(51px,14vmin,62px) + 56px);max-width:none;width:fit-content;margin:0 auto;transform:none}

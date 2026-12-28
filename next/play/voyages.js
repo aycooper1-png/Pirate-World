@@ -267,7 +267,7 @@ function place(){
 function wash(){
  F.on=0;const n=F.got.size;P.sound('crack');P.shake=1.4;
  P.ui.say({name:'The burning ship'},[n===3?'All three. You’re not sure how. The deck’s too hot to stand on, so you’ve stopped standing on it.':n?'There’s no more time. There’s hardly any more deck.':'You steered, and she burned, and the lights went by on either side.','The mast comes down like a man sitting. The chain parts, and you’re in the sea, which is wonderfully cold.'],()=>P.fade(()=>{
-  P.hour=null;P.save.arc={ch:1,i:0,flags:{},saved:Object.fromEntries([...F.got].map(k=>[k,1]))};if(F.got.has('chest'))P.coins(60);if(F.got.has('people'))kind();if(F.got.has('officer'))kind();
+  P.hour=null;P.goal=null;P.save.arc={ch:1,i:0,flags:{},saved:Object.fromEntries([...F.got].map(k=>[k,1]))};if(F.got.has('chest'))P.coins(60);if(F.got.has('people'))kind();if(F.got.has('officer'))kind();
   P.ship.aboard=false;P.ashore(dawn());P.log('The burning cutter',n?'You went back for '+['','one of them','two of them','all three'][n]+'.':'You got away with a wheel and nothing else.');P.save.leads['Lark Quay']='You were washed up there.';P.keep()
  },['The sea has you for a while.']))
 }

@@ -128,7 +128,7 @@
   if(P.cave){S.deckPrompt?.();return}
   S.sync();if(S.deckPrompt?.())return;
   const g=S.aboard?shore():S.gangway;
-  if(!g||(!S.aboard&&dist(player,g)>15)){if(S.aboard&&P.on&&!(P.near?.d<0))P.near={label:'Leave the wheel',d:0,fn:S.leaveWheel};return}
+  if(!g||(!S.aboard&&dist(player,g)>15)){if(S.aboard&&P.on&&!P.burning?.on&&!(P.near?.d<0))P.near={label:'Leave the wheel',d:0,fn:S.leaveWheel};return}
   if(P.near?.d<0)return;
   const up=!S.aboard;
   if(P.on&&S.moorAt&&globalThis.pirateDeckLayout){

@@ -83,13 +83,17 @@ U.stats=()=>{
  h.innerHTML=at?'<i style="color:#8fd8ff">'+'▰'.repeat(Math.max(0,Math.ceil(s.hull)))+'<span style="opacity:.3">'+'▰'.repeat(Math.max(0,P.hullMax()-Math.ceil(s.hull)))+'</span></i><b>'+s.coins+' ◉</b>':'<i>'+full+'<span style="opacity:.3">'+'♥'.repeat(gone)+'</span></i><b>'+s.coins+' ◉</b>'
 };
 U.flash=(c,o=.4)=>{const w=$('wash');w.style.transition='none';w.style.background=c;w.style.opacity=o;requestAnimationFrame(()=>requestAnimationFrame(()=>{w.style.transition='opacity .6s';w.style.opacity=0}))};
-let noteT;U.note=(t,ms,sighting=false)=>{const n=$('note');if(!n)return;if($('choices')?.childElementCount&&P.talking){clearTimeout(noteT);noteT=setTimeout(()=>U.note(t,ms,sighting),700);return}n.classList.toggle('sighting',sighting);n.innerHTML=em(t);n.classList.add('on');clearTimeout(noteT);noteT=setTimeout(()=>n.classList.remove('on'),ms||2200+t.length*42)};
+// A hint waits until nobody is talking and the tailor is closed. One that is up steps aside for a conversation and comes back after it.
+let noteT,noteNow=null,later=null;const taken=()=>P.talking||!!$('tailor')?.open;
+const aside=()=>{const q=noteNow,left=q?q.till-performance.now():0;if(left>900)later={...q,ms:Math.max(1800,left)};noteNow=null;clearTimeout(noteT);$('note')?.classList.remove('on')};
+const freed=()=>setTimeout(()=>{if(!later||taken())return;const q=later;later=null;if(q.land===P.land())U.note(q.t,q.ms,q.sighting)},260);addEventListener('close',freed,true);
+U.note=(t,ms,sighting=false)=>{const n=$('note');if(!n)return;ms=ms||2200+t.length*42;const q={t,ms,sighting,land:P.land(),till:performance.now()+ms};if(taken()){later=q;return}noteNow=q;n.classList.toggle('sighting',sighting);n.innerHTML=em(t);n.classList.add('on');clearTimeout(noteT);noteT=setTimeout(()=>{n.classList.remove('on');noteNow=null},ms)};
 U.title=(small,big)=>{const post=$('postcard');post.replaceChildren();const l=document.createElement('small');l.innerHTML=em(small);const w=document.createElement('span');w.innerHTML=em(big);post.append(l,...w.childNodes);post.classList.remove('arrive');void post.offsetWidth;post.classList.add('arrive')};
 // ---- Talking. lines: ['text' or [who,'text']]; options: [{say,then,note,off}]
 let queue=[],after,options,name0;
 U.say=(who,lines,then,opts)=>{
  if(P.talking){const old=after;after=()=>{old?.();U.say(who,lines,then,opts)};return}
- name0=who;queue=lines.slice();after=then;options=opts;P.talking=true;stop();document.body.classList.add('talking');$('say').hidden=false;$('tip').hidden=true;U.next(true)
+ name0=who;queue=lines.slice();after=then;options=opts;aside();P.talking=true;stop();document.body.classList.add('talking');$('say').hidden=false;$('tip').hidden=true;U.next(true)
 };
 let shownAt=0;
 U.next=first=>{
@@ -112,7 +116,7 @@ U.next=first=>{
   $('say').querySelector('em').hidden=!queue.length&&!!options
  }else{const f=after;close();f?.()}
 };
-function close(){P.talking=false;document.body.classList.remove('talking');$('say').hidden=true;$('choices').replaceChildren();options=after=null;P.speaker=null}
+function close(){P.talking=false;document.body.classList.remove('talking');$('say').hidden=true;$('choices').replaceChildren();options=after=null;P.speaker=null;freed()}
 U.bar=(name,part)=>{const b=$('bar');b.hidden=name==null;if(name!=null){b.firstChild.textContent=name;b.querySelector('i').style.width=100*Math.max(0,part)+'%'}};
 U.meter=(name,part)=>{const b=$('meter');b.hidden=name==null;if(name!=null){b.firstChild.textContent=name;b.querySelector('i').style.width=100*Math.min(1,part)+'%'}};
 U.tone=(color,dark)=>{const t=$('tone');if(U.toneIs===color+dark)return;U.toneIs=color+dark;t.style.background=color||'transparent';t.style.opacity=color?1:0;$('dusk').style.opacity=dark||0};
