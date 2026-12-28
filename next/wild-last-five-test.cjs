@@ -52,7 +52,7 @@ console.log('Last five: staged and natural habitat timers, warnings, journal, on
   const a=maker(kind),old=maker(base);let n=0,prev=0;
   a.group.traverse(m=>{if(m.isMesh){const p=m.geometry.attributes.position;n+=p.count;assert(p.array.every(Number.isFinite));assert(p.count>0)}});
   old.group.traverse(m=>{if(m.isMesh)prev+=m.geometry.attributes.position.count});
-  assert(n>prev,kind+' distinct additional geometry');a.warn(true,'guard');a.warn(false);
+  if(kind==='stormray'){assert.equal(n,prev,'Storm ray deliberately uses the sky manta body');assert(typeof a.group.userData.mantaTick==='function');a.group.userData.mantaTick(1,0);assert(n>100)}else{assert(n>prev,kind+' distinct additional geometry');a.warn(true,'guard');a.warn(false)}
   const size=new T.Box3().setFromObject(a.group).getSize(new T.Vector3());assert(size.toArray().every(x=>Number.isFinite(x)&&x>0));
   if(kind==='archcrab'){
    // All triangles are outside the captain-height tunnel or above its ceiling.

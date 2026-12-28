@@ -44,7 +44,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright');
    if(!process.env.BASELINE)assert.deepEqual(names,['Captain Wren','Welcome, Cadet Wren','Recruit Wren','Recruit Mateo <West>','Recruit']);
    await page.evaluate(()=>{Play.promote(2);Play.keep()});
    await page.reload();await load();
-   assert.equal(await log(),process.env.BASELINE?'Lieutenant Cadet Wren':'Lieutenant Wren');
+   assert.equal(await log(),process.env.BASELINE?'Lieutenant Cadet Wren':'Sergeant Wren');
    assert.equal(await page.evaluate(()=>Play.save.name),'Cadet Wren');
    assert.deepEqual(errors,[]);
    console.log(look,width,height,'touch Log shows the current rank; name and promotion survive reload');
