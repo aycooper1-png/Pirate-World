@@ -1,4 +1,5 @@
 import * as deckLayout from './play/ship-deck-layout.js';
+import {sailSightline} from './play/sail-sightline.js';
 globalThis.pirateDeckLayout=deckLayout;
 import * as fleetLayout from './play/fleet-layout.js';
 globalThis.pirateFleetLayout=fleetLayout;
@@ -1559,6 +1560,7 @@ window.makeVista=function(canvas){
  lighting.setMode('balanced');
  renderer.shadowMap.enabled=lighting.state.shadows;renderer.shadowMap.type=REAL?T.PCFSoftShadowMap:T.PCFShadowMap;
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(61,1,.34,6500);
+ const fadeCloth=sailSightline();
  scene.fog=new T.FogExp2(0xcde9f4,.00057);
  const light=new T.DirectionalLight(0xffeed0,2.05);light.castShadow=true;
  light.shadow.mapSize.set(1024,1024);
@@ -1711,7 +1713,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
     const look=(people[key]||Object.values(people).find(o=>o.name===c.name))?.look;
     const seed=look?.seed??i+1;
     const actor=resident(ActorBatch,seed,Play.isle(c.from)||worlds[0],'human',look,{kind:'town',x:seed*3,z:seed},'balanced');
-    g=new T.Group();g.scale.setScalar(1/2.12);g.add(actor);boat.add(g);sailors.set(key,g)
+    g=new T.Group();g.scale.setScalar(1/deckLayout.CUTTER.scale);g.add(actor);boat.add(g);sailors.set(key,g)
    }
    const [x,y,z,face]=stations[i],u=t+i*2.3;
    g.position.set(x,y,z);g.rotation.set(.025*sin(u*1.5),face+.18*sin(.88*u),-.28*boat.rotation.z);
@@ -2030,8 +2032,9 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const vessel0=typeof Play!=='undefined'?Play.ship:null;
   // A hull takes the swell slowly, and the faster she runs the less of it: otherwise she'd shake, and the eye with her.
   const since=min(.1,Math.abs(time-prev)/1000),calmer=1/(1+(vessel0?.speed||0)/70),ease=1-Math.exp(-since*2.6);
-  const along0=[cos(vessel0?.course||0),sin(vessel0?.course||0)],bowAt=swellAt(x+along0[0]*16,z+along0[1]*16,t),sternAt=swellAt(x-along0[0]*16,z-along0[1]*16,t),leftAt=swellAt(x+along0[1]*6,z-along0[0]*6,t),rightAt=swellAt(x-along0[1]*6,z+along0[0]*6,t);
-  ride0.y+=((bowAt+sternAt)*.5*calmer*(1+.9*wet)-ride0.y)*ease;ride0.pitch+=((sternAt-bowAt)/32*1.6*calmer-ride0.pitch)*ease;ride0.roll+=((leftAt-rightAt)/12*1.2*calmer-ride0.roll)*ease;
+  const keel=deckLayout.CUTTER.scale*7.5,beam=deckLayout.CUTTER.scale*2.85;
+  const along0=[cos(vessel0?.course||0),sin(vessel0?.course||0)],bowAt=swellAt(x+along0[0]*keel,z+along0[1]*keel,t),sternAt=swellAt(x-along0[0]*keel,z-along0[1]*keel,t),leftAt=swellAt(x+along0[1]*beam,z-along0[0]*beam,t),rightAt=swellAt(x-along0[1]*beam,z+along0[0]*beam,t);
+  ride0.y+=((bowAt+sternAt)*.5*calmer*(1+.9*wet)-ride0.y)*ease;ride0.pitch+=((sternAt-bowAt)/(2*keel)*1.6*calmer-ride0.pitch)*ease;ride0.roll+=((leftAt-rightAt)/(2*beam)*1.2*calmer-ride0.roll)*ease;
   const heave=ride0.y;
   boat.position.set(x,.16+heave,z);boat.rotation.set(.03*sin(t),lastAngle,.055*sin(1.5*t),'YXZ');
   for(let j=0;j<2;j++){const f=walking?sin(gait+j*PI):0,air=Play.knockPerch?0:min(lift,3.4);hero.legs[j].rotation.x=f*.69+air*(j?.15:-.2);hero.arms[j].rotation.x=-f*.52-air*.26}
@@ -2048,17 +2051,17 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(vessel&&(vessel.gangway||vessel.aboard)){
    const s=vessel;
    boat.visible=(!eyes||!sailing||!!s.deck)&&hypot(x-s.x,z-s.y)<1700;
-   boat.scale.setScalar(2.12);
+   boat.scale.setScalar(deckLayout.CUTTER.scale);
    boat.position.set(s.x,.16+(sailing?heave:.6*swellAt(s.x,s.y,t)),s.y);
    boat.rotation.set((sailing?ride0.pitch:0)+.012*sin(t*.8),PI/2-s.course,(sailing?ride0.roll:0)+.014*sin(1.1*t)+s.heel,'YXZ');
    if(swelling){
     // Read the contact patch under the keel, not only the tangent at its centre.
     const along=cos(s.course),across=sin(s.course);
     const sample=(u,v)=>Play.sea.waveHeight(x+along*u-across*v,z+across*u+along*v,Play.time);
-    const bow=sample(16,0),stern=sample(-16,0),left=sample(0,-6),right=sample(0,6),mid=sample(0,0);
+    const bow=sample(keel,0),stern=sample(-keel,0),left=sample(0,-beam),right=sample(0,beam),mid=sample(0,0);
     boat.position.y+=max((bow+stern)*.5,mid-.28);
-    boat.rotation.x-=atan2(bow-stern,32);
-    boat.rotation.z-=atan2(right-left,12);
+    boat.rotation.x-=atan2(bow-stern,2*keel);
+    boat.rotation.z-=atan2(right-left,2*beam);
     if(squall){
      lantern.position.set(x-along*17,boat.position.y+17,z-across*17);
      lantern.intensity=54*squall;
@@ -2251,6 +2254,10 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    const a=Play.lowstar.action;cam.rotateZ(Play.lowstar.bank()*Math.sin(PI*a.time/a.duration));
   }
   if(play&&Play.shake>0){cam.position.x+=(Math.random()-.5)*Play.shake;cam.position.y+=(Math.random()-.5)*Play.shake}
+  if(boat.userData.sightCloth){
+   const foes=play&&sailing&&!eyes&&boat.visible?Play.sea?.list?.()||[]:[];
+   fadeCloth(cam,boat.userData.sightCloth,foes,vessel,since);
+  }
   if(hypot(x-buoy.x,z-buoy.y)>4096)buoy.set(Math.round(x/64)*64,Math.round(z/64)*64);// whole steps, so the shader gets exactly this number
   atmosphere.base.value.set(x-buoy.x,z-buoy.y);atmosphere.lens.value.copy(cam.position).sub(sea.position);
   atmosphere.phase.value.fromArray(SWELL.map(([u,w,s])=>(u*x+w*z-s*t)%(2*PI)));

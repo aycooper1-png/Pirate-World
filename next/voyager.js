@@ -2,6 +2,7 @@ import {captain as seaCaptain} from './real-cast/players.js';
 import {captain} from './painted-cast/players.js';
 import {seaBoot} from './outfitter.js';
 import {shipColours} from './play/ship-colours.js';
+import {CUTTER,WHEEL} from './play/ship-deck-layout.js';
 // The wayfarer's gold compass is repeated on the stern and the sail.
 const {PI,sin,cos}=Math, tau=2*PI;
 const gold='#ffbe3f',sun='#fff2a3',ink='#121733',blue='#1d4265',silk='#f32c23';
@@ -304,19 +305,26 @@ export function ship(Batch,T,own=false,fit={},preview=false){
  const group=new T.Group(),B=new Batch();
  const yard=own?new T.Group():group;
  const rig=own?new Batch():B;
+ const canvas=own?new Batch():B,foreCanvas=own?new Batch():B;
+ const sightCloth=[];
  if(own)group.add(yard);
  // Width, freeboard and sheer vary independently along the keel.
  const ribs=[[-8.6,2.25,3.1],[-7,3.1,2.5],[-4.5,3.65,2],[-1,3.88,1.85],[2.9,3.7,1.96],[5.7,2.83,2.42],[8,1.35,3.18],[9,0,3.85]];
  const hull=(i,s,h)=>{
   const [z,w,y]=ribs[i];
-  return [s*w*(.62+h*.38+(fit.hull ? .31*4*h*(1-h)*(1-h) : 0)),-1.3+h*(y+1.3),z]
+  const fullness=own ? (fit.hull ? .69 : .47) : (fit.hull ? .31 : 0);
+  return [s*w*(.62+h*.38+fullness*4*h*(1-h)*(1-h)),-1.3+h*(y+1.3),z]
  };
  const paint=fit.colours?['#592632','#803950','#592632','#803950','#e5c99c','#a95864','#f0d7b9','#efd4a7']:[leather,oak,leather,oak,gold,blue,blue,gold];
  const bands=paint;
  for(let i=0;i<ribs.length;i++){
   for(const s of [-1,1]){
    if(i){
-    for(let j=0;j<8;j++)quad(B,hull(i-1,s,j/8),hull(i,s,j/8),hull(i,s,(j+1)/8),hull(i-1,s,(j+1)/8),bands[j]);
+    for(let j=0;j<8;j++){
+     const p=hull(i-1,s,j/8),q=hull(i,s,j/8);
+     quad(B,p,q,hull(i,s,(j+1)/8),hull(i-1,s,(j+1)/8),bands[j]);
+     if(own&&j>0){p[0]+=s*.013;q[0]+=s*.013;B.bar(j===4?'#ab783f':'#563728',p,q,j===4?.070:.028)}
+    }
     const cap=(i,h)=>{const p=hull(i,s,1);p[1]+=h;return p};
     B.bar(fit.colours?paint[6]:blue,cap(i-1,0),cap(i-1,1.02),.127);
     B.bar(fit.colours?paint[3]:oak,cap(i-1,1),cap(i,1),.145);
@@ -339,8 +347,8 @@ export function ship(Batch,T,own=false,fit={},preview=false){
   // Forward staysail with a swallowtail hem.
   const top=[0,15.8,.25],foot=[s*.24,5.3,9.8],clew=[s*2.1,5.6,5];
   B.bar(leather,top,foot,.055);
-  B.tri(top,foot,clew,s>0?'#d33939':'#b42543');
-  B.tri(foot,clew,[s*1.7,5.9,6],gold);
+  foreCanvas.tri(top,foot,clew,s>0?'#d33939':'#b42543');
+  foreCanvas.tri(foot,clew,[s*1.7,5.9,6],gold);
   for(const i of [0,1,2]){
    const z=-2.8+i*2.45;
    if(fit.cannons)B.part('box','#a74841',s*3.75,2.87,z,.16,.78,1.35);
@@ -366,7 +374,9 @@ export function ship(Batch,T,own=false,fit={},preview=false){
  for(let j=-3;j<=3;j++)B.bar(blue,[j*.75,5.58,-8.65],[j*.75,6.18,-8.65],.075);
  B.bar(gold,[-2.65,6.2,-8.65],[2.65,6.2,-8.65],.11);
  const wheel=new Batch(),at=(i,r)=>[r*sin(i*PI/6),r*cos(i*PI/6),0];
- B.bar(leather,[0,5.57,-5.6],[0,7.42,-5.6],.17);
+ // The deck grew with the hull. The captain's hand spacing and reach stay human sized.
+ const wheelRatio=2.12/CUTTER.scale,wheelZ=WHEEL.z+.55*wheelRatio,wheelY=5.62+1.8*wheelRatio;
+ B.bar(leather,[0,5.57,wheelZ],[0,wheelY,wheelZ],.17*wheelRatio);
  for(let i=0;i<12;i++){
   wheel.bar(oak,at(i,1),at(i+1,1),.115);
   wheel.bar(gold,at(i,.16),at(i,1.17),.063);
@@ -387,7 +397,7 @@ export function ship(Batch,T,own=false,fit={},preview=false){
   B.part('cylinder',gold,x,5.78,z,.16,.53,.16)
  }
 
- const helm=wheel.finish();helm.scale.setScalar(.68);helm.position.set(0,7.42,-5.6);group.add(helm);group.userData.helm=helm;
+ const helm=wheel.finish();helm.scale.setScalar(.68*wheelRatio);helm.position.set(0,wheelY,wheelZ);group.add(helm);group.userData.helm=helm;
  // Each upgrade adds a visible part on the player's vessel only.
  const fittings=[];
  for(const [kind,limit] of [['hull',4],['sail',4],['cannon',3]])for(let level=1;level<=limit;level++){
@@ -421,7 +431,8 @@ export function ship(Batch,T,own=false,fit={},preview=false){
     }
    }
   }
-  const mesh=piece.finish();mesh.visible=false;(kind==='sail'?yard:group).add(mesh);fittings.push({mesh,kind,level})
+  const mesh=piece.finish();mesh.visible=false;(kind==='sail'?yard:group).add(mesh);fittings.push({mesh,kind,level});
+  if(kind==='sail')sightCloth.push(mesh)
  }
  group.userData.fit=gear=>{for(const f of fittings)f.mesh.visible=gear[f.kind]>=f.level};
  }else B.part('roof',teal,0,5.93,-6.58,4.02,1.36,3.47);
@@ -430,6 +441,16 @@ export function ship(Batch,T,own=false,fit={},preview=false){
    B.part('box',sun,s*u,4.04,-8.59,.67,1.21,.12);
    B.part('box',gold,s*u,4.03,-8.68,.78,.093,.08);
    B.part('box',sun,s*2.36,4.05,-7+1.57*(u-1.3),.09,1.14,.84)
+   if(own){
+    const cx=s*u,z=-8.736;
+    B.part('box','#bf8948',cx,4.07,z,.82,1.34,.10);
+    B.part('box','#d2a761',cx,4.07,z-.058,.66,1.14,.022);
+    for(const k of [-1,1]){
+     B.bar('#69513f',[cx-.33,4.07-.55*k,z-.079],[cx+.33,4.07+.55*k,z-.079],.030);
+     B.bar('#eac580',[cx+k*.36,3.43,z-.074],[cx+k*.36,4.71,z-.074],.049)
+    }
+    B.bar('#f3cb7c',[cx-.37,3.43,z-.076],[cx+.37,3.43,z-.076],.06)
+   }
   }
   B.part('box',gold,s*2.23,4,-8.59,.18,2.21,.21);
   B.part('cylinder',leather,s*2.75,4.18,-7.88,.13,3.5,.13);
@@ -444,12 +465,23 @@ export function ship(Batch,T,own=false,fit={},preview=false){
  }
  B.part('round',teal,0,2.36,-8.77,.96,.98,.15);
  compass(B,(x,y)=>[x,2.36+y,-8.97],.95);
- // Flying fish figurehead
+ // The cutter wears a carved, long-beaked wader above the bowsprit.
  B.bar(oak,[0,2,5.5],[0,5.8,11.51],.25);
  if(own&&fit.figurehead){
   B.part('round','#ffd292',0,5.9,11.45,.65,.75,.65);
   for(const x of [-.45,.45])for(const z of [11.02,11.9])B.bar('#a96430',[x,5.30,z],[x,6.53,z],.085);
   B.part('cone',gold,0,6.57,11.45,1.14,.46,1.16);B.part('box',oak,0,5.32,11.45,.98,.18,1.02);
+ }else if(own){
+  B.part('round','#986238',0,4.92,9.91,.84,1.45,1.62);
+  const neck=[[0,4.66,9.78],[0,5.25,10.35],[0,6.15,10.41],[0,6.61,10.83]];
+  for(let j=1;j<neck.length;j++)B.bar('#d49b52',neck[j-1],neck[j],.64-j*.096);
+  B.part('round','#ebbc6f',0,6.63,10.92,.58,.63,.92);
+  B.bar('#a06c36',[0,6.52,11.11],[0,6.28,12.21],.16);
+  for(const s of [-1,1]){
+   B.part('ball','#442e27',s*.28,6.73,11.02,.096,.096,.096);
+   B.tri([0,6.58,11.17],[s*.15,6.49,11.18],[0,6.28,12.24],'#e6b85e');
+   for(let j=0;j<3;j++)B.tri([s*.37,5.15-j*.25,9.99],[s*(.83-j*.12),5.91-j*.3,8.67-j*.18],[s*.42,4.89-j*.2,9.8],'#d9a058')
+  }
  }else{
  B.part('round',gold,0,5.31,10.76,.83,.94,1.6);
  for(const s of [-1,1]){
@@ -499,13 +531,25 @@ export function ship(Batch,T,own=false,fit={},preview=false){
   const y=5.44+.5*i;
   for(const [a,b] of [[-4.75,-4.21],[-4.21,4.21],[4.21,4.75]]){
    const c=i===1||i===16?gold:i===0||i===17||a!==-4.21?teal:fit.sails?'#95c2b0':linen;
-   quad(rig,cloth(a,y),cloth(b,y),cloth(b,y+.5),cloth(a,y+.5),c)
+   quad(canvas,cloth(a,y),cloth(b,y),cloth(b,y+.5),cloth(a,y+.5),c)
+  }
+ }
+ if(own){
+  // Uneven replacement cloth and dark stitches on the exposed canvas.
+  for(const [a,b,lo,hi,colour] of [[-3.97,-2.7,6.52,7.63,'#b79d73'],[2.76,3.92,10.96,12.38,'#ccb58a'],[1.97,2.93,6.12,6.80,'#d1b889']]){
+   const face=(x,y)=>cloth(x,y,-.036);
+   for(let j=0;j<4;j++){
+    const u=lo+(hi-lo)*j/4,v=lo+(hi-lo)*(j+1)/4;
+    quad(canvas,face(a,u),face(b,u),face(b,v),face(a,v),colour);
+    for(const x of [a,b])canvas.bar('#816f54',face(x,u+.023),face(x,(u+v)*.5),.023)
+   }
+   for(const y of [lo,hi])for(let i=0;i<5;i++)canvas.bar(colour,face(a+(b-a)*i/5,y),face(a+(b-a)*(i+.58)/5,y),.035)
   }
  }
  const seal=(a,r)=>cloth(r*sin(a),9.95+cos(a)*r,.112);
  for(let j=0;j<32;j++){
   const a=tau*j/32,b=tau*(j+1)/32;
-  quad(rig,seal(a,2.09),seal(b,2.09),seal(b,2.44),seal(a,2.44),silk)
+  quad(canvas,seal(a,2.09),seal(b,2.09),seal(b,2.44),seal(a,2.44),silk)
  }
  // Subdivide the central insignia so it stays in front of the convex sail.
  for(let j=0;j<8;j++){
@@ -514,9 +558,9 @@ export function ship(Batch,T,own=false,fit={},preview=false){
    const p=(r,w)=>cloth(r*sin(a)+w*cos(a),9.95+r*cos(a)-w*sin(a),.26);
    const l=j%2?1.99:3.31;
    const c=s<0?blue:teal;
-   rig.tri(p(0,0),p(.79,s*.49),p(.79,0),c);
-   quad(rig,p(.79,0),p(.79,s*.49),p(.5*l+.395,s*.245),p(.5*l+.395,0),c);
-   rig.tri(p(.5*l+.395,s*.245),p(.5*l+.395,0),p(l,0),c)
+   canvas.tri(p(0,0),p(.79,s*.49),p(.79,0),c);
+   quad(canvas,p(.79,0),p(.79,s*.49),p(.5*l+.395,s*.245),p(.5*l+.395,0),c);
+   canvas.tri(p(.5*l+.395,s*.245),p(.5*l+.395,0),p(l,0),c)
   }
  }
  if(own&&fit.sails){
@@ -526,7 +570,7 @@ export function ship(Batch,T,own=false,fit={},preview=false){
   for(let i=0;i<10;i++){
    const f=i/10,g=(i+1)/10;
    const clothAt=(u,side)=>[side*(1.55+1.15*u),12.9-7.05*u,z+.15+1.37*Math.sin(Math.PI*u)];
-   quad(B,clothAt(f,-1),clothAt(f,1),clothAt(g,1),clothAt(g,-1),i%3===0?'#70a698':'#94c4b3')
+   quad(foreCanvas,clothAt(f,-1),clothAt(f,1),clothAt(g,1),clothAt(g,-1),i%3===0?'#70a698':'#94c4b3')
   }
   B.bar(oak,[-1.75,12.94,z],[1.75,12.94,z],.105);B.part('ball',gold,0,13.77,z,.2,.2,.2)
  }
@@ -545,9 +589,18 @@ export function ship(Batch,T,own=false,fit={},preview=false){
  }
  const pennant=flutter(group,flag,true);
  if(own){
-  const main=rig.finish();main.frustumCulled=false;yard.add(main);
+  const main=canvas.finish(),fore=foreCanvas.finish();main.frustumCulled=false;
+  yard.add(rig.finish(),main);group.add(fore);sightCloth.push(main,fore);
   const cloth=main.geometry.attributes.position,rest=cloth.array.slice();
-  const flagTick=group.userData.tick, colours=shipColours(group,yard,(x,y,d=0)=>[x,y,.36+2.34*sin((y-5.44)*PI/9)-d],pennant,fit.flag,preview);
+  const flagTick=group.userData.tick, colours=shipColours(group,yard,(x,y,d=0)=>[x,y,.36+2.34*sin((y-5.44)*PI/9)-d],pennant,fit.flag,preview,sightCloth);
+  if(!preview){
+   const shared=main.material;
+   for(const mesh of sightCloth){
+    if(mesh.material===shared)mesh.material=mesh.material.clone();
+    mesh.userData.sightShadow=mesh.castShadow;
+   }
+   group.userData.sightCloth=sightCloth
+  }
   group.userData.paintColours=save=>colours?.(save,0,false,0,0,false);
   let reef=.68;
   group.userData.tick=(t,walking)=>{

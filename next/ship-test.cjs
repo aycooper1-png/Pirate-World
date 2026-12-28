@@ -59,11 +59,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    Play.save.crew=['oru','bram','linden','cass'];
    Play.ship.heel=.18;view();
    window.resetCrew=()=>{Play.save.gear=old;Play.save.crew=[]};
-   return {before,after:check(),added:tally()-count}
+   return {before,after:check(),added:tally()-count,hullMetres:boat.scale.z*17.6*.4}
   });
   console.log(gear);
   if(process.env.SHOTS==='crew')await p.screenshot({path:'board/shots/022-'+look+'-crew.jpg',quality:90});
   assert.equal(gear.added,19/* fifteen fittings and people, and four things the people carry */);assert.ok(Math.max(...gear.before,...gear.after)<.35);
+  assert.ok(Math.abs(gear.hullMetres-20)<.001,`The displayed hull measures ${gear.hullMetres} m`);
   await p.evaluate(()=>resetCrew());
   const label=await p.evaluate(()=>{
    const g=window.G0;

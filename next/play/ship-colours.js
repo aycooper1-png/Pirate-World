@@ -19,11 +19,11 @@ function clothMesh(map,texture,cols=12,rows=12){
  const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(p,3));g.setAttribute('uv',new Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
  const mesh=new Mesh(g,new MeshBasicMaterial({map:texture,side:DoubleSide}));mesh.frustumCulled=false;mesh.visible=false;return {mesh,rest:g.attributes.position.array.slice()};
 }
-export function shipColours(group,yard,cloth,pennant,customFlag=false,preview=false){
+export function shipColours(group,yard,cloth,pennant,customFlag=false,preview=false,sightCloth=[]){
  if(typeof document==='undefined')return null;
  const texture=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const t=new CanvasTexture(c);t.colorSpace=SRGBColorSpace;return {c,t}};
  const s=texture(192,192),f=texture(196,76),sails=[-.24,.34].map(offset=>clothMesh((u,v)=>cloth(-3.5+7*u,6.42+7.06*v,offset),s.t));
- for(const m of sails)yard.add(m.mesh);
+ for(const m of sails){yard.add(m.mesh);sightCloth.push(m.mesh)}
  const flag=clothMesh((u,v)=>[-6*u,16.63+(2*v-1)*(.95-.32*u)+.16*Math.sin(5*u),.035],f.t,20,5);group.add(flag.mesh);
  group.userData.flagTextures=[s.t,f.t];
  let last='',flagKey='',flagImage='';
