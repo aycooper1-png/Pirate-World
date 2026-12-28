@@ -41,7 +41,7 @@ function path(r,amount){
  for(let i=0;i<n;i++){
   const m=P.me(),x=m.x+dx,z=m.z+dz;
   if(r.cave? r.cave.solid(x,z) :
-    (P.footAt||islandAt)(x,z)!==r.b||(!r.wet&&islandAt(x,z)!==r.b)||vista.blocked(x,z)||
+    (P.footAt||islandAt)(x,z)!==r.b||(!r.wet&&islandAt(x,z)!==r.b)||vista.blocked(x,z)||P.strayFootClear&&!P.strayFootClear(x,z)||
     Math.abs(P.ground(x,z)-P.ground(m.x,m.z))>.72){r.blocked=true;return}
   if(all.some(([u,w,q])=>{const rr=q+1.15,d=(x-u)**2+(z-w)**2;return d<rr*rr&&d<(m.x-u)**2+(m.z-w)**2-1e-7})){r.blocked=true;return}
   P.put(x,z)

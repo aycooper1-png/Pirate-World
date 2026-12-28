@@ -2028,7 +2028,7 @@ let stagModel=null,stagTines=null;
   }else hero.group.rotation.order='XYZ';
   // A power may carry the captain up a wall or lay them flat: {lift, roll, tilt, turn}.
   const strayPose=play&&land&&Play.strayPose?.();
-  if(strayPose){hero.group.position.y+=strayPose.lift||0;hero.group.rotation.set(strayPose.tilt||0,strayPose.turn??lastAngle,strayPose.roll||0,'YXZ')}
+  if(strayPose){hero.group.position.y+=strayPose.lift||0;hero.group.rotation.set(strayPose.tilt||0,strayPose.turn??lastAngle,strayPose.roll||0,'YXZ');if(strayPose.hide)hero.group.visible=false;if(strayPose.arms&&hero.group.userData.bones){const o=hero.group.userData.bones;for(const [k,q] of [['-',strayPose.arms[0]],['+',strayPose.arms[1]]])if(q){o['upper'+k]?.rotation.set(q[0],q[1]||0,q[2]||0);o['forearm'+k]?.rotation.set(q[3]||0,0,0)}}}
   if(play&&Play.vault?.wall&&hero.group.userData.bones){// up a wall hand over hand, and down behind it with the arms still high
    const o=hero.group.userData.bones,t=Play.vault.t,up=t<.45;for(const [k,j] of [['-',0],['+',1]]){const q=sin(t*46+j*PI);o['upper'+k]?.rotation.set(up?-2.5+.6*q:t<.74?-.8*q:-2.2,0,up?0:j?-.3:.3);o['forearm'+k]?.rotation.set(up?-.5-.4*q:-.3,0,0);o['thigh'+k]?.rotation.set(up?-.95-.6*q:t<.74?.7*q:-.3+j*.6,0,0);o['shin'+k]?.rotation.set(up?1.15+.45*q:t<.74?.35:.5,0,0)}
   }
@@ -2103,14 +2103,15 @@ let stagModel=null,stagTines=null;
   if(form!==1&&bearWas){bearHybrid.show(false);bearWas=false}
   if(form===2&&!bearModel){bearModel=makeCrownback(!REAL);scene.add(bearModel.group)}
   if(bearModel)bearModel.group.visible=form===2&&!eyes;
-  if(form===2){hero.group.visible=false;bearModel.group.position.set(x,y,z);bearModel.group.rotation.set(0,lastAngle,0);poseCrownback(bearModel,B.action==='roar'?'roar':B.action==='swipe'?'swipe':walking?'walk':'idle',B.action?B.phase:B.gait)}
-  if(form===1)hybridMotion(hero.group,walking&&groundSpeed>25,B.action?B.phase:B.gait,B.action);
+  if(form===2){hero.group.visible=false;{const r=Play.dodge,k=r?min(1,r.t/.44):0;bearModel.group.position.set(x,y+lift+(r?5.2*(1-cos(k*2*PI))*.5+1.5*sin(k*PI):0),z);bearModel.group.rotation.set(r?2*PI*k*k*(3-2*k):lift>.1?-.2:0,r?PI/2-r.a:lastAngle,0)}poseCrownback(bearModel,B.action==='roar'?'roar':B.action==='swipe'?'swipe':walking?'walk':'idle',B.action?B.phase:B.gait)}
+  if(form===2){const q=Play.strayPose?.();if(q){bearModel.group.position.y+=q.lift||0;bearModel.group.rotation.x+=q.tilt||0}}
+  if(form===1&&!Play.dodge&&!Play.strayBusy?.())hybridMotion(hero.group,walking&&groundSpeed>25,B.action?B.phase:B.gait,B.action);
   const stag=play&&land&&!sailing&&!trip?Play.lanternstag:null;
   if(stag?.form&&!stagModel){stagModel=makeLanternstag();scene.add(stagModel.root)}
   if(stagModel)stagModel.root.visible=!!stag?.form&&!eyes;
   if(stag?.form){
    hero.group.visible=false;
-   stagModel.root.position.set(x,y,z);
+   stagModel.root.position.set(x,y+lift+(Play.dodge?2.2*sin(PI*min(1,Play.dodge.t/.44)):0),z);
    stagModel.root.rotation.y=stag.action?stag.action.bearing+PI:lastAngle;
    poseLanternstag(stagModel,t,walking,stag.action);
   }
@@ -2124,7 +2125,7 @@ let stagModel=null,stagTines=null;
   const bird=play&&Play.cloudkeel?.form===2,flight=play&&Play.cloudkeel?.flight;
   const ice=play&&Play.rimeward?.active,rimeGlide=ice?.mode==='glide';
   const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?giant?max(39,min(75,51/zoom)):form===2?max(50,min(100,(B.action==='roar'?76:64)/zoom)):stag?.form?max(cam.aspect<1?38:31,min(68,36/zoom)):bird?max(41,min(88,53/zoom)):max(12,(form===1?27:rimeGlide?30:play&&Play.ride?30:20.5+6*brawlView)/zoom):42/zoom;
-  const dy=land?(giant?(eyes?17:12):form===2?(eyes?17:13):stag?.form?(eyes?11:8.6):form===1?7:5.5)+lift*(eyes||flight||play&&(Play.ride||Play.knockPerch||Play.vault?.wall||high?.action?.mode==='leap')?1:.32):9;
+  const dy=land?(giant?(eyes?17:12):form===2?(eyes?17:13):stag?.form?(eyes?11:8.6):form===1?7:5.5)+lift*(eyes||flight||play&&(Play.air?.on||Play.ride||Play.knockPerch||Play.vault?.wall||high?.action?.mode==='leap')?1:.32):9;
   wake.visible=(walking||!!(vessel?.deck&&vessel.speed>1))&&(!land||!!wading);
   if(wake.visible){
    wake.material.size=wading?.16:.56;wake.material.opacity=wading?.58:.82;
@@ -2186,7 +2187,7 @@ let stagModel=null,stagTines=null;
    cam.position.set(cx,max(y+dy+sin(pitch)*dist,2+(groundAt(floor,cx,cz))),cz);
    if(giant)cam.lookAt(x+sin(yaw)*5,y+10,z-cos(yaw)*5);
    else if(form===2)cam.lookAt(x+sin(yaw)*10,y+dy*.70,z-cos(yaw)*10);
-   else if(bird||flight)cam.lookAt(x,y+lift+2.4,z);
+   else if(bird||flight||play&&Play.air?.on)cam.lookAt(x,y+lift+2.4,z);
    else if(rimeGlide)cam.lookAt(x+sin(yaw)*1.5,y+1.85,z-cos(yaw)*1.5);
    else cam.lookAt(x,y+dy+(land?min(dist*.135,dist*.42-5.1):dist*.173),z)
   }

@@ -59,69 +59,9 @@ async function run(){
    await photo('gauge');
    await prompt('slot','Take Driftgrain');
    assert.deepEqual(await p.evaluate(()=>[Play.save.stray.id,Play.save.stray.rank,JSON.stringify(Play.save.tales)]),['driftgrain',1,before]);
-   const route=await p.evaluate(()=>findDrift());assert(route,'find real dry route');
-   // No artificial wind; choose the direction of the game's prevailing wind.
-   const place=async()=>p.evaluate(r=>{Play.foes=[];approachDrift(r.q);yaw=r.a;dir=r.a-Math.PI/2;Play.cutlassBalance=100},route);
-   await place();
-   // Choose the ordinary daylight hour for readable matched review captures.
-   await p.evaluate(()=>{Play.hour='noon';F()});
-   const spawn=await p.evaluate(r=>{const x=r.q.x+r.dx*7,z=r.q.z+r.dz*7;window.guardDrift=Play.spawn('duelist',x,z,{born:1,hp:20});guardDrift.state='rest';guardDrift.t=20;guardDrift.wind=0;return guardDrift.hp},route);
-   await tap(p.locator('#copper-action'));
-   assert(await p.evaluate(()=>driftActors().some(o=>o.kind==='driftgrain-breakup'&&o.progress<.31)));
-   await p.evaluate(()=>driftSideView());await photo('body-break');await p.evaluate(()=>F(7));
-   const slip=await p.evaluate(()=>({mode:Play.driftgrain.form?.mode,balance:Play.cutlassBalance,d:Play.driftgrain.form?.distance,hit:Play.driftgrain.form?.hit.has(guardDrift),actors:driftActors().filter(o=>o.kind==='driftgrain-ridge').length}));
-   assert(slip.mode==='slip'&&slip.d>4&&slip.hit&&slip.balance<90&&slip.actors===1,JSON.stringify(slip));
-   await photo('slip');await p.evaluate(()=>F(1));
-   assert(await p.evaluate(()=>driftActors().some(o=>o.kind==='driftgrain-breakup'&&o.progress>.72)));
-   await p.evaluate(()=>driftSideView());await photo('body-reform');await p.evaluate(()=>F(56));assert(await p.evaluate(()=>!Play.driftgrain.form&&Play.driftgrain.surface(Play.me())==='dry'));
-   await place();
-   await p.evaluate(r=>{
-    window.splitFoes=[-1,0,1].map(side=>{const l=side*2.65,x=r.q.x+r.dx*10-r.dz*l,z=r.q.z+r.dz*10+r.dx*l;const f=Play.spawn('duelist',x,z,{born:1,hp:20});f.state='rest';f.t=20;return f});
-   },route);
-   await hold();await p.evaluate(()=>F(13));
-   const divided=await p.evaluate(()=>{const f=Play.driftgrain.form;return {mode:f?.mode,balance:Play.cutlassBalance,d:f?.distance,hits:splitFoes.map(x=>!!f?.hit.has(x)),gap:f&&Math.hypot(f.lanes[0].x-f.lanes[1].x,f.lanes[0].z-f.lanes[1].z),actors:driftActors().filter(o=>o.kind==='driftgrain-ridge').length}});
-   assert(divided.mode==='divide'&&divided.gap>5.8&&divided.actors===2&&divided.balance<75&&divided.hits[0]&&!divided.hits[1]&&divided.hits[2],JSON.stringify(divided));
-   await photo('divide');await p.evaluate(()=>F(80));assert(await p.evaluate(()=>!Play.driftgrain.form&&Play.driftgrain.surface(Play.me())==='dry'));
-   // Simulate a player returning at tide-high rather than needing 24 repeated casts in this fixture.
-   await p.evaluate(()=>{Play.save.stray.rank=3;Play.save.stray.uses=24;Play.keep();Play.foes=[]});
-   // Real input timestamp, normal damage entry, and the captain's actual shared Balance.
-   await place();
-   await p.evaluate(r=>{window.meetingFoe=Play.spawn('duelist',r.q.x+r.dx*3,r.q.z+r.dz*3,{born:1,hp:20});meetingFoe.state='wind';meetingFoe.w=1;meetingFoe.wind=.8;Play.safe=0},route);
-   const pos=await center(p.locator('#copper-action')),cdp=await p.context().newCDPSession(p);
-   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pos]});
-   const meeting=await p.evaluate(()=>{const before=Play.save.hp;Play.hurt(1,'light blow',{from:meetingFoe});return {hp:Play.save.hp,before,grit:!!Play.driftgrain.grit,balance:Play.cutlassBalance,slow:Play.driftgrain.pace()}});
-   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();
-   assert(meeting.grit&&meeting.hp===meeting.before&&meeting.balance<90&&meeting.slow<.5,JSON.stringify(meeting));
-   await p.evaluate(()=>F(65));
-   // Counter conditions staged in the real surface adapter (rather than claiming natural rain on Sunspill).
-   await place();
-   await p.evaluate(()=>{window.originalDriftWeather=Play.land().weather;Play.land().weather='dust';yaw=Play.helm.windAt(player.x,player.y,Play.time);F()});
-   await tap(p.locator('#copper-action'));
-   assert.deepEqual(await p.evaluate(()=>[!!Play.driftgrain.form,Play.cutlassBalance]),[false,100]);
-   assert.match(await p.evaluate(()=>$('note').textContent),/crosswind/i);
-   await p.evaluate(()=>{Play.land().weather='rain';alignDrift();F()});
-   await tap(p.locator('#copper-action'));
-   assert.deepEqual(await p.evaluate(()=>[!!Play.driftgrain.form,Play.cutlassBalance]),[false,100]);
-   assert.match(await p.evaluate(()=>$('note').textContent),/wet sand/i);
-   await p.evaluate(()=>{Play.land().weather=originalDriftWeather;arriveDrift('Green Cathedral')});
-   assert(await p.evaluate(()=>!driftActors().some(o=>o.id==='stray-crown')&&Play.save.stray.id==='driftgrain'));
-   await p.evaluate(()=>arriveDrift('Sunspill'));
-   await p.evaluate(()=>{approachDrift(Play.driftgrain.sites().gauge);alignDrift();Play.cutlassBalance=100});
-   assert.equal(await p.evaluate(()=>Play.near?.label),'Read the buried survey');
-   await tap(p.locator('#act'));
-   assert(await p.evaluate(()=>!!Play.driftgrain.survey),'visible optional mark');
-   await prompt('cache','Uncover survey cylinder');
-   assert.equal(await p.evaluate(()=>Play.save.flags.driftgrainSurvey),1);
-   await p.evaluate(()=>{Play.keep()});await open(true);
-   assert.deepEqual(await p.evaluate(()=>[Play.save.stray.id,Play.driftgrain.form,Play.save.flags.driftgrainSurvey]),['driftgrain',null,1]);
-   await p.evaluate(()=>{Play.safe=0;Play.save.hp=.5;Play.hurt(5,'fixture failure',{air:1})});
-   const lost=await p.evaluate(()=>({s:Play.save.stray,falls:Play.save.falls}));
-   assert.equal(lost.s.id,null);assert.equal(lost.s.lostId,'driftgrain');assert.equal(lost.falls,1);
-   await p.evaluate(name=>{arriveDrift(name);const actor=driftActors().find(o=>o.id==='stray-driftgrain');if(!actor)throw Error('Missing recovery vessel');approachDrift(actor)},lost.s.site);
-   assert.equal(await p.evaluate(()=>Play.near?.label),'Take Driftgrain');
-   await tap(p.locator('#act'));assert.equal(await p.evaluate(()=>Play.save.stray.id),'driftgrain');
+   // How the power itself fights is tested in powers-test.cjs since 055.
    assert.deepEqual(errors,[]);
-   console.log('PASS',look,width,height,'real touch flags, gauge, both rank-one casts, foe lane contact and central refuge, timed Meeting, weather counters, single-slot gate, Survey and cache, reload and defeat/recovery',JSON.stringify({slip,divided}));
+   console.log('PASS',look,width,height,'flags, gauge, the power taken');
    await p.close();
   }
  }finally{await browser.close()}

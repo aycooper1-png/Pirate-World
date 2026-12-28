@@ -1,0 +1,53 @@
+'use strict';
+// 055 · The captain in the air: bursts that can be chained into flight, and wings that truly fly.
+// h = height above the ground here, y = height above the sea. Over a house you need more height than the house.
+{
+const P=Play,A=P.air={on:false,h:0,y:0,v:0,vx:0,vz:0,wing:null,t:0,burst:0,up:false,glide:0};
+P.airborne=()=>A.on?A.h:0;
+const roof=(x,z)=>{if(!vista.solid(x,z,.8))return 0;vista.measure?.(4);return vista.standing?.(x,z)||17};
+const free=(x,z)=>!vista.solid(x,z,1.2);
+const settle=()=>{// down on the nearest free spot, never inside a wall
+ const p={x:player.x,y:player.y};if(!free(p.x,p.y))vista.landAt(p);player.x=p.x;player.y=p.y
+};
+A.start=()=>{if(A.on)return;A.on=true;A.t=0;A.h=typeof jumpHeight==='function'?Math.max(0,jumpHeight()):0;A.y=P.ground(player.x,player.y)+A.h;A.v=A.vx=A.vz=0;A.land=P.land();jumpTime=0;P.rollCancel?.();P.cutlassCancel?.();P.push.x=P.push.z=0};
+A.stop=(soft=true)=>{if(!A.on)return;const fast=A.v<-26;A.on=false;A.wing=null;A.h=0;A.burst=0;settle();const m=P.me();if(fast||!soft){P.sound('stomp');P.shake=Math.max(P.shake,.5)}else P.sound('tap');vista.stage.burst(m.x,P.ground(m.x,m.z)+.2,m.z,10,'#cbb49a',5,3,.4);P.motionMark?.('land')};
+// A burst: speed along a heading (0 = north, like yaw) and a push upwards. Again before you land, and you go higher.
+A.go=({a,speed=62,lift=17,time=.26,hold=24})=>{A.start();A.burst=time;A.lift=lift;A.hold=hold;A.vx=Math.sin(a)*speed;A.vz=-Math.cos(a)*speed;lift*=Math.max(.15,1-Math.max(0,A.h-26)/22);A.lift=lift;A.v=Math.max(Math.min(A.v,lift),lift);A.glide=.7;dir=a-Math.PI/2;P.facing=P.time+.6};
+// Wings: {speed, climb, sink, top}. The stick steers, Jump climbs, letting go of Jump glides.
+A.fly=w=>{A.start();A.wing=w;A.v=w.climb*1.5;A.glide=0};
+A.advance=(dt,stick)=>{
+ if(!A.on)return false;
+ const b=A.land;if(P.cave||P.busy()&&P.fading||P.falling||P.land()!==b&&!islandAt(player.x,player.y)){A.stop();return false}
+ if(P.busy())return true;
+ A.t+=dt;const [sx,sz]=stick,len=Math.min(1,Math.hypot(sx,sz)),ux=len?sx/len:0,uz=len?sz/len:0;
+ if(A.wing){
+  const w=A.wing,k=Math.min(1,dt*2.6),v=w.speed*len;A.vx+=(ux*v-A.vx)*k;A.vz+=(uz*v-A.vz)*k;
+  const want=A.up&&A.h<w.top?w.climb:A.dive?-w.climb*1.7:-w.sink;A.v+=(want-A.v)*Math.min(1,dt*4)
+ }else if((A.burst-=dt)>0)A.v=A.lift;
+ else{
+  // After a burst the body falls slowly at first: there is time to chain the next one.
+  A.glide=Math.max(0,A.glide-dt);A.v-=dt*(A.glide>0?22:46);A.v=Math.max(A.v,-46);
+  const k=Math.min(1,dt*3);A.vx+=(ux*A.hold*len-A.vx)*k;A.vz+=(uz*A.hold*len-A.vz)*k
+ }
+ const n=Math.max(1,Math.ceil(Math.hypot(A.vx,A.vz)*dt/.8));let hit=false;
+ for(let i=0;i<n;i++){
+  const x=player.x+A.vx*dt/n,z=player.y+A.vz*dt/n;
+  const can=(X,Z)=>islandAt(X,Z)===b&&A.y>P.ground(X,Z)+roof(X,Z)-.4;
+  if(can(x,z)){player.x=x;player.y=z}else if(can(x,player.y)){player.x=x;A.vz*=.4}else if(can(player.x,z)){player.y=z;A.vx*=.4}else{hit=true;A.vx*=.2;A.vz*=.2;break}
+ }
+ if(hit&&!A.wing)A.burst=0;
+ A.y+=A.v*dt;const floor=P.ground(player.x,player.y),top=roof(player.x,player.y);A.h=A.y-floor;
+ if(len&&!(A.burst>0))dir=Math.atan2(uz,ux);walking=false;dirty=true;P.calm=Math.min(P.calm,8);
+ if(A.h<=top+.05&&A.v<=0&&A.t>.12){
+  if(top>0){// over a roof there is nowhere to stand: slide off it to the nearest free ground
+   const p={x:player.x,y:player.y};vista.landAt(p);const d=Math.hypot(p.x-player.x,p.y-player.y);A.y=floor+top+.3;A.v=Math.max(A.v,-1);
+   if(d>1.2){A.vx=(p.x-player.x)/d*26;A.vz=(p.y-player.y)/d*26;const X=player.x+A.vx*dt,Z=player.y+A.vz*dt;if(islandAt(X,Z)===b){player.x=X;player.y=Z}}else{player.x=p.x;player.y=p.y}
+   return true}
+  A.stop()
+ }
+ return true
+};
+// Jump held down means up. Works with a thumb and with the space bar.
+addEventListener('DOMContentLoaded',()=>{const j=document.getElementById('jump');if(!j)return;j.addEventListener('pointerdown',()=>A.up=true);for(const e of ['pointerup','pointercancel','lostpointercapture','pointerleave'])j.addEventListener(e,()=>A.up=false)});
+addEventListener('keydown',e=>{if(e.key===' ')A.up=true});addEventListener('keyup',e=>{if(e.key===' ')A.up=false});addEventListener('blur',()=>A.up=false);
+}

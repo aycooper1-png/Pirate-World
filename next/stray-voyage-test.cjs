@@ -18,7 +18,7 @@ for(const look of ['painted','real'])for(const [width,height] of [[844,390],[390
  const at={x:r.x+r.width/2,y:r.y+r.height/2};
  const layout=await p.evaluate(()=>({icon:!!$('copper-action').querySelector('svg'),label:$('copper-action').textContent}));
  const gap=width>height?guard.x-r.x-r.width:guard.y-r.y-r.height;
- say(layout.icon&&layout.label==='Stray'&&(gap>=3&&gap<=26||width<570&&layout.icon),look+' '+width+': Copperflash by the thumb (beside Guard, above Strike when upright)',JSON.stringify({gap,layout}));
+ say(layout.icon&&layout.label==='Flash'&&(gap>=3&&gap<=26||width<570&&layout.icon),look+' '+width+': Copperflash by the thumb (beside Guard, above Strike when upright)',JSON.stringify({gap,layout}));
  await p.touchscreen.tap(at.x,at.y);await p.evaluate(()=>F(3));
  const d=await p.evaluate(()=>({casts:Play.save.stray?.casts??Play.copperflash.casts,balance:Math.round(Play.cutlassBalance)}));say(d.balance<100,look+': the arc costs balance',JSON.stringify(d));
  const cargo=await p.evaluate(()=>{
@@ -36,13 +36,13 @@ for(const look of ['painted','real'])for(const [width,height] of [[844,390],[390
  await p.waitForTimeout(475);
  await cd.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  const impact=await p.evaluate(id=>{
-  F(1);const P=Play,l=[];for(const q of P.parts)q.draw?.(l,1);
-  return {large:P.copperflash.large,active:P.copperflash.active,balance:P.cutlassBalance,flash:P.copperflash.flash,broken:id&&!l.some(o=>o.id===id)}
+  F(3);const P=Play,busy=P.strayBusy();F(14);const l=[];for(const q of P.parts)q.draw?.(l,1);
+  return {busy,balance:P.cutlassBalance,broken:id&&!l.some(o=>o.id===id)}
  },cargo);
- say(impact.large&&impact.active&&impact.balance===52&&impact.flash>0&&impact.broken,look+' '+width+': held touch breaks cargo',JSON.stringify(impact));
+ say(impact.busy&&impact.balance<80&&impact.broken,look+' '+width+': held touch breaks cargo',JSON.stringify(impact));
  await shot('circuit');
  await p.evaluate(()=>F(35));
  await p.evaluate(()=>Play.keep());await open();const e=await p.evaluate(()=>{F(3);return !!(Play.copperflash.owned??Play.copperflash.available)});say(e,look+': still his after closing the game');
- const f=await p.evaluate(()=>{const P=Play;P.safe=0;for(let i=0;i<20&&P.save.falls===0;i++){P.safe=0;P.hurt(9,'test')}F(10);return {falls:P.save.falls,owned:!!(P.copperflash.owned??P.copperflash.available),leads:JSON.stringify(P.save.leads).slice(0,300)}});await p.waitForTimeout(1500);const g=await p.evaluate(()=>{F(10);return !!(Play.copperflash.owned??Play.copperflash.available)});
+ const f=await p.evaluate(()=>{const P=Play;P.save.flags.spared=1;P.safe=0;for(let i=0;i<20&&P.save.falls===0;i++){P.safe=0;P.hurt(9,'test')}F(10);return {falls:P.save.falls,owned:!!(P.copperflash.owned??P.copperflash.available),leads:JSON.stringify(P.save.leads).slice(0,300)}});await p.waitForTimeout(1500);const g=await p.evaluate(()=>{F(10);return !!(Play.copperflash.owned??Play.copperflash.available)});
  say(f.falls===1&&!g,look+': lost with the life',JSON.stringify(f));await shot('lost');await p.close()}
 await b.close();console.log(bad?bad+' to do':'The Stray holds');process.exit(bad?1:0)})().catch(e=>{console.log('FAIL',e.message.split('\n')[0]);process.exit(1)});

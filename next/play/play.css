@@ -66,6 +66,12 @@ dialog.log::backdrop{background:#02111ea8}
 #copper-action.charging{outline:2px solid #bceaff;outline-offset:2px}
 #copper-action[aria-disabled=true]{opacity:.56}
 .atlas #copper-action,.talking #copper-action{display:none!important}
+/* Second and third button of a power, in a row above the first. */
+.stray-more{position:absolute;right:calc(var(--edge) + clamp(68px,21vmin,94px) + clamp(70px,22vmin,98px) + clamp(56px,15vmin,68px) + 44px);width:clamp(51px,14vmin,62px);aspect-ratio:1;min-height:0;padding:3px;z-index:5;touch-action:none;color:#e4ffff;border-color:#ffd48c;background:radial-gradient(circle at 45% 22%,#397483,#163147 72%);font-size:11px;border-radius:50%;flex-direction:column;gap:0}
+.stray-more svg{width:24px;height:24px}.stray-more.charging{outline:2px solid #bceaff;outline-offset:2px}.stray-more[aria-disabled=true]{opacity:.56}
+#copper-action-2{bottom:calc(var(--bottom) + 18px + clamp(51px,14vmin,62px) + 9px)}#copper-action-3{bottom:calc(var(--bottom) + 18px + 2*clamp(51px,14vmin,62px) + 18px)}
+@media (max-width:570px) and (orientation:portrait){.stray-more{bottom:calc(var(--bottom) + clamp(70px,22vmin,98px) + 24px)}#copper-action-2,#copper-action-3{bottom:calc(var(--bottom) + clamp(70px,22vmin,98px) + 24px)}#copper-action-2{right:calc(var(--edge) + clamp(68px,21vmin,94px) + 28px + clamp(51px,14vmin,62px) + 10px)}#copper-action-3{right:calc(var(--edge) + clamp(68px,21vmin,94px) + 28px + 2*clamp(51px,14vmin,62px) + 20px)}}
+.atlas .stray-more,.talking .stray-more{display:none!important}
 
 /* Personal paper notices: the exact fitted captain is rendered into the portrait. */
 .log .poster,.log .service{box-sizing:border-box;text-align:center;max-width:278px;margin:0 auto 16px;padding:12px 15px;background:radial-gradient(ellipse at center,#f5e5b9,#d6b673);color:#33220f;border:2px solid #705025;outline:1px solid #a17c48;outline-offset:-6px;box-shadow:3px 5px 0 #081b28}

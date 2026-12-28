@@ -39,9 +39,7 @@ function crownbackEngine(env){
    const contact=B.action==='roar'?.76:B.action==='swipe'?.49:.43;
    if(!B.hit&&B.phase>=contact){B.hit=true;env.impact(B.action)}
    if(B.phase>=1){B.action=null;B.phase=0;B.cooldown=.18}
-  }else if(B.form===2){
-   if(!pay(dt*1.7)){B.reset();env.reverted?.()}
-  }else env.recharge?.(dt*5)
+  }
  };
  return B
 }

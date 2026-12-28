@@ -64,57 +64,9 @@ if(process.env.SHOTS)mkdirSync(process.env.SHOTS,{recursive:true});
    await page.evaluate(()=>approachRime(Play.rimeward.sites().guide));
    await interact('Speak to Sefa');await choose('Hand over the chest.');
    assert.deepEqual(await page.evaluate(()=>[Play.save.flags.rimewardCool,Play.save.coins]),[2,48]);
-   await page.evaluate(()=>{
-    const P=Play,b=P.land(),s=P.shore(b);
-    const clear=(a,c)=>islandAt(c.x,c.z)===b&&!vista.solid(c.x,c.z,1.4)&&Math.abs(P.ground(a.x,a.z)-P.ground(c.x,c.z))<.65;
-    let picked;
-    for(let i=0;i<180&&!picked;i++){
-     const angle=i*2.39996,r=225+i*1.13,x=s.x+Math.sin(angle)*r,z=s.y+Math.cos(angle)*r;
-     const from={x,z};
-     if(!clear(from,from))continue;
-     for(let j=0;j<8;j++){
-      const aim=j*Math.PI/4;
-      if([1,5,9,13].every(d=>clear(from,{x:x+Math.sin(aim)*d,z:z-Math.cos(aim)*d}))){
-       picked={x,z,aim};break
-      }
-     }
-    }
-    if(!picked)throw Error('No dry test track');
-    P.put(picked.x,picked.z);vista.landAt(player);yaw=picked.aim;
-    P.cutlassBalance=100;P.safe=0;window.trackRime=P.me();advanceRime(3);renderRime();
-   });
-   const button=page.locator('#copper-action');
-   const uses=await page.evaluate(()=>Play.save.stray.uses);
-   await tap(button);
-   const wedge=await page.evaluate(()=>({wedge:!!Play.rimeward.wedge,uses:Play.save.stray.uses,balance:Play.cutlassBalance}));
-   assert(wedge.wedge&&wedge.uses===uses+1&&wedge.balance===84,JSON.stringify(wedge));
-   await page.evaluate(()=>advanceRime(34));
-   const rect=await button.boundingBox();assert(rect);
-   const session=await page.context().newCDPSession(page);
-   await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:rect.x+rect.width/2,y:rect.y+rect.height/2}]});
-   await page.waitForTimeout(620);
-   await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-   await page.evaluate(()=>advanceRime(10));
-   const glide=await page.evaluate(()=>{
-    const m=Play.me();return {move:Math.hypot(m.x-trackRime.x,m.z-trackRime.z),active:!!Play.rimeward.active,
-     body:actorsRime().some(o=>o.id==='rimeward-body'),uses:Play.save.stray.uses};
-   });
-   assert(glide.move>4&&glide.active&&glide.body&&glide.uses===uses+2,JSON.stringify(glide));
-   await shot('cold-keel');
-   await page.evaluate(()=>{advanceRime(60);Play.keep()});
-   await page.reload({timeout:90000});await open();
-   assert.equal(await page.evaluate(()=>Play.save.stray.id),'rimeward');
-   await page.evaluate(()=>{const P=Play;P.safe=0;P.save.hp=.5;P.hurt(5,'fixture defeat',{air:1})});
-   const lost=await page.evaluate(()=>({state:Play.save.stray,falls:Play.save.falls}));
-   assert(lost.state.id===null&&lost.state.lostId==='rimeward'&&lost.falls===1,JSON.stringify(lost));
-   await page.evaluate(site=>{
-    const b=arriveRime(site),home=Play.shore(b);Play.put(home.x,home.y);advanceRime(4);
-    const cue=actorsRime().find(o=>o.id==='stray-rime');if(!cue)throw Error('No recovery marker');approachRime(cue)
-   },lost.state.site);
-   await interact('Take Rimeward');
-   assert.equal(await page.evaluate(()=>Play.save.stray.id),'rimeward');
+   // How the power itself fights is tested in powers-test.cjs since 055.
    assert.deepEqual(errors,[]);
-   console.log('PASS',look,width,height,'wreck clue and receipt, one touch per cast, tool use, glide, reload, defeat and recovery');
+   console.log('PASS',look,width,height,'wreck, receipt, the chest cooled with one tap, handed over');
    await page.close();
   }
  }finally{await browser.close();}

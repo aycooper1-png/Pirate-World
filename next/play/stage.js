@@ -12,6 +12,7 @@ import {alienResident} from '../envoys.js';
 import {beasts,beastMaker} from './beasts.js';
 import {holdDetail} from './hold-detail.js';
 import {keelArt} from './keel-art.js';
+import {isSpell,spellArt} from './spell-art.mjs';
 import {rimeBody} from './rime-art.js';
 import {cloudBird} from './cloudkeel-art.js';
 import {bulwarkArt} from './bulwark-art.js';
@@ -297,6 +298,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    g.userData.tick=t=>g.children.forEach((m,i)=>{const k=t*(7+i*2.3)+g.position.x*1.3+g.position.z;m.scale.set(1+.16*sin(k*1.3),1+.24*sin(k)+.12*sin(k*2.7),1+.16*cos(k*1.1));m.rotation.set(.13*sin(k*.7),k*.4,.13*cos(k*.6))});
    return {group:g,flame:1}
   }
+  if(isSpell(o.kind))return spellArt(o);
   if(o.kind==='testpad'){// a button in the ground and a board that says what it does
    const g=new T.Group(),c=document.createElement('canvas');c.width=320;c.height=128;const q=c.getContext('2d');
    q.fillStyle=o.on?'#fff0b0':'#14283a';q.fillRect(0,0,320,128);q.strokeStyle=o.tint;q.lineWidth=10;q.strokeRect(5,5,310,118);
@@ -372,6 +374,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    }
    if(a.lane)g.scale.set(o.width,1,o.size);
    if(a.keel)a.keel(o,y,below?()=>0:(at||height));
+   a.spell?.(o,t,y,below?()=>0:(at||height));
    a.cloudBird?.(t,o);if(a.driftArt)a.tick?.(t,o,y,below?()=>0:(at||height));
    // Load weight on the feet, fold to spring, or flare before a dive.
    if(o.attack&&wind){
@@ -446,7 +449,10 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
  const N=260,pos=new Float32Array(N*3),col=new Float32Array(N*3),bits=[];
  for(let i=0;i<N;i++){pos[i*3+1]=-9999;bits.push({life:0,v:vec()})}
  const pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(pos,3));pg.setAttribute('color',new T.BufferAttribute(col,3));
- const pm=new T.Points(pg,new T.PointsMaterial({size:.8,vertexColors:true,transparent:true,opacity:.95,depthWrite:false}));pm.frustumCulled=false;scene.add(pm);
+ // Round and soft at the edge: sparks, dust and spray used to be little squares.
+ const spot=new Uint8Array(32*32*4);for(let i=0;i<1024;i++){const d=hypot((i%32-15.5)/15.5,((i>>5)-15.5)/15.5);spot[i*4]=spot[i*4+1]=spot[i*4+2]=255;spot[i*4+3]=255*max(0,min(1,(1-d)*2.6))}
+ const dot=new T.DataTexture(spot,32,32);dot.magFilter=dot.minFilter=T.LinearFilter;dot.needsUpdate=true;
+ const pm=new T.Points(pg,new T.PointsMaterial({size:.95,map:dot,vertexColors:true,transparent:true,opacity:.95,depthWrite:false,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor}));pm.frustumCulled=false;scene.add(pm);
  let head=0,pt=0;const cc=new T.Color();
  function burst(x,y,z,n,color,speed=9,up=8,life=.7){
   cc.set(color);

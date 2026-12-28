@@ -62,44 +62,9 @@ if(process.env.SHOTS)mkdirSync(process.env.SHOTS,{recursive:true});
    assert.equal(await p.evaluate(()=>Play.save.stray.id),'cloudkeel');
    await interact('Leave the letter at the vaned post');
    assert.deepEqual(await p.evaluate(()=>[Play.save.coins,Play.save.flags.cloudkeelCliff]),[48,4]);
-
-   await p.evaluate(()=>{
-    const P=Play,b=arriveCloud(),from=P.shore(b);
-    let found;
-    for(let i=0;i<360&&!found;i++){
-     const a=i*2.39996,r=39+i*.57,x=from.x+Math.sin(a)*r,z=from.y+Math.cos(a)*r,head=P.helm.windAt(x,z,P.time)+Math.PI*1.5;
-     if(islandAt(x,z)!==b||vista.solid(x,z,4)||P.wade?.(x,z))continue;
-     const y=P.ground(x,z),suitable=[2,7,12,17,22,27].every(d=>{
-      const u=x+Math.sin(head)*d,v=z-Math.cos(head)*d;return islandAt(u,v)===b&&!vista.solid(u,v,2.5)&&!P.wade?.(u,v)&&Math.abs(P.ground(u,v)-y)<1.7;
-     });
-     if(suitable)found={x,z,head};
-    }
-    if(!found)throw Error('No open headwind fixture');
-    P.put(found.x,found.z);vista.landAt(player);yaw=found.head;dir=yaw-Math.PI/2;pitch=.25;
-    P.cutlassBalance=100;window.cloudFrom=P.me();tickCloud(5);renderCloud()
-   });
-   const action=p.locator('#copper-action');
-   await tap(action);await p.evaluate(()=>tickCloud(3));
-   assert(await p.evaluate(()=>Play.cloudkeel.form===1&&cloudActors().some(a=>a.kind==='cloudwings')));
-   await shot('hybrid');
-   await tap(action);await p.evaluate(()=>tickCloud(3));
-   assert(await p.evaluate(()=>Play.cloudkeel.form===2&&cloudActors().some(a=>a.kind==='cloudbird'&&a.id==='cloudkeel-player'&&a.size===2.08)));
-   await shot('albatross');
-   const rect=await action.boundingBox();assert(rect);
-   const session=await p.context().newCDPSession(p);
-   await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:rect.x+rect.width/2,y:rect.y+rect.height/2}]});
-   await p.waitForTimeout(620);
-   await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-   await p.evaluate(()=>tickCloud(17));
-   const flight=await p.evaluate(()=>({h:Play.cloudkeel.flight?.h,distance:Play.far(cloudFrom.x,cloudFrom.z),body:cloudActors().some(a=>a.id==='cloudkeel-player'&&a.airborne),uses:Play.save.stray.uses}));
-   assert(flight.h>9&&flight.distance>8&&flight.body&&flight.uses===3,JSON.stringify(flight));
-   await shot('headwind');
-   await p.evaluate(()=>tickCloud(55));
-   assert.equal(await p.evaluate(()=>Play.cloudkeel.flight),null);
-   await p.reload({timeout:90000});await open();
-   assert.deepEqual(await p.evaluate(()=>[Play.save.stray.id,Play.cloudkeel.form,Play.cloudkeel.flight,Play.save.coins]),['cloudkeel',0,null,48]);
+   // How the power itself fights is tested in powers-test.cjs since 055.
    assert.deepEqual(errors,[]);
-   console.log('PASS',look,width,height,'cliff delivery, real taps, three forms, headwind ascent, safe landing and reload');
+   console.log('PASS',look,width,height,'cliff letter, the power taken, the errand paid');
    await p.close();
   }
  }finally{await b.close()}

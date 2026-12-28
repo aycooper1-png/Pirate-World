@@ -45,7 +45,7 @@ U.start=()=>{
  roll.setAttribute('aria-label','Guard or roll');roll.title='Hold to guard. Tap to roll (R).';
  let guardPointer=null;
  roll.onpointerdown=e=>{
-  e.preventDefault();
+  e.preventDefault();if(P.air?.on){P.strayRoll?.();return}
   if(guardPointer===null&&P.cutlassGuardDown?.()){guardPointer=e.pointerId;roll.setPointerCapture(e.pointerId)}
  };
  function releaseGuard(e,cancel){

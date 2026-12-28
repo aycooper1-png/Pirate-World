@@ -39,7 +39,7 @@ const airtime=.72;let airFor=airtime,airLift=3.4,bufferedMotion=null;
 Play.airMotion=()=>jumpTime>0?{remaining:jumpTime,phase:1-jumpTime/airFor}:null;
 Play.motionMark=kind=>{Play.motion={kind,at:Play.time}};
 const motionSpace=()=>!atlas&&!book.open&&!Play.busy()&&!Play.vault&&!Play.ride&&
- !Play.crownback?.form&&!Play.knockFlight&&!Play.knockPerch&&!Play.cloudkeel?.flight&&
+ !Play.knockFlight&&!Play.knockPerch&&!Play.cloudkeel?.flight&&
  !Play.ship?.trip&&(!Play.ship?.aboard||!!Play.cave?.plan?.boarding)&&
  !!(Play.cave?.plan?.boarding||islandAt(player.x,player.y));
 Play.rollCanTap=()=>motionSpace()&&
@@ -82,6 +82,7 @@ function takeMotion(kind,aim){
  return beginJump()
 }
 Play.requestMotion=kind=>{
+ if(kind==='roll'&&Play.strayRoll?.())return true;
  if(!motionSpace())return false;
  if(kind==='jump'&&Play.highreach?.giant){
   bufferedMotion=null;
@@ -110,6 +111,7 @@ function jump(){
  if(!atlas&&!book.open&&!jumpTime&&islandAt(player.x,player.y))beginJump()
 }
 function jumpHeight(){
+ if(Play.air?.on)return Play.air.h;
  if(Play.highreach?.action?.mode==='leap')return Play.highreach.leapHeight();
  if(Play.cloudkeel?.flight)return Play.cloudkeel.flight.h;
  if(Play.knockFlight)return Play.knockFlight.h||0;
@@ -482,6 +484,13 @@ function step(dt,time){
  groundSpeed=0;
  Play.wallStop=false;
  if(atlas)return;
+ if(Play.air?.on){
+  // In the air the stick means what it means on the ground, and the eye comes round the same way.
+  let x=dx+down('d','arrowright')-down('a','arrowleft'),y=dy+down('s','arrowdown')-down('w','arrowup');const turn=Number(held.has('e'))-Number(held.has('q'));hold=Math.max(0,hold-dt);if(turn)yaw+=dt*1.85*turn;
+  [x,y]=[x*Math.cos(yaw)-y*Math.sin(yaw),x*Math.sin(yaw)+y*Math.cos(yaw)];const l=Play.effort=Math.min(1,Math.hypot(x,y));
+  if(l>.2&&!drag&&!hold)yaw+=clamp(angleDelta(Math.atan2(x,-y)-yaw),-1.2,1.2)*dt*1.1*l;
+  if(Play.air.advance(dt,[x,y]))return
+ }
  if(Play.knockAdvance?.(dt)||Play.cloudAdvance?.(dt))return;
  if(Play.strayBusy?.()||Play.lowstar?.action?.mode==='tilt'||Play.duskpool?.action||Play.eightwake?.action||Play.driftgrain?.form||Play.highreach?.action?.mode==='leap'){walking=false;dirty=true;return}
  if((Play.on||Play.roam)&&Play.busy()){bufferedMotion=Play.motion=null;Play.rollCancel?.();Play.springCancel?.();walking=false;return}

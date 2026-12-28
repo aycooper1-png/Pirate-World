@@ -55,7 +55,7 @@ P.spawn=(kind,x,z,o={})=>{
 let frayed=false;
 P.fighting=()=>{const on=!P.roam&&P.foes.some(f=>!f.asleep&&!(f.fear>0)&&P.far(f.x,f.z)<62);if(on&&!frayed&&!P.cave){const m=P.me();P.scatterCrowd={at:P.time,x:m.x,z:m.z,range:44}}frayed=on;return on};
 P.clearFoes=who=>{P.foes=P.foes.filter(f=>who&&f.group!==who)};
-const damage=()=>(1+P.save.gear.blade*.5)*(P.has('cass')?1.15:1);
+const damage=()=>(1+P.save.gear.blade*.5)*(P.has('cass')?1.15:1)*(P.strayMight?.()||1);
 // Read the timing at the press, before the blade's travel time. Only a
 // deliberate stroke gets the opening, never a companion or an echo.
 const runs={charge:[88,.75],pounce:[70,.42],swoop:[78,.42]};
@@ -179,7 +179,10 @@ P.parts.push({combat:true,slow:1,tick(dt){
  const m=P.me(),b=P.land();
  P.foes=P.foes.filter(f=>{if(P.far(f.x,f.z)<260)return true;if(f.stay)return true;f.lost=1;return false});
  let boss=null;
+ const all=dt;
  for(const f of P.foes){
+  // Cold, sand and gum make an enemy slow; everything about them, also the wind-up.
+  const dt=f.slowTill>P.time?all*(f.slowBy??.45):all;
   const k=f.k,style=fightingStyles[f.kind],d=P.far(f.x,f.z),to=Math.atan2(m.x-f.x,m.z-f.z),v=k.v*(f.quick||1);
   f.t-=dt;f.hurt=Math.max(0,(f.hurt||0)-dt*5);f.safe=Math.max(0,(f.safe||0)-dt);f.born+=dt;f.move=0;f.swing=0;if(f.recoil&&P.time-f.recoil.at>(f.recoil.fall?.64:.31))delete f.recoil;
   if(f.boss&&d<120)boss=f;
