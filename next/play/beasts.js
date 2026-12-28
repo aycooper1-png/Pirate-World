@@ -1,3 +1,4 @@
+import {mantaArt} from './manta-art.js';
 // Every creature that can hunt you, or only looks at you. Drawn by stage.js; how each one fights is in foes.js.
 import * as T from 'three';
 const {sin,cos,PI,max}=Math,tau=PI*2;
@@ -99,6 +100,11 @@ export const beastMaker=(ActorBatch,glow)=>{
  const quiet=peltLight(0),warning=peltLight(0xbb2a06),weapon=peltLight(0x954008,1);
  return function(kind,tint,tint2,eye){
   const variant=kind,o=beasts[kind];kind=localForms[kind]||kind;
+  if(kind==='ray'){
+   const group=mantaArt({coat:tint||'#385e68',wing:tint2||'#86a7a8'});
+   group.userData.fly=o.fly;
+   return {group,o};
+  }
   const a=tint||o.c[0],b=tint2||o.c[1],e=eye||o.c[2],g=new T.Group(),B=new ActorBatch(),moving=[],pale=mix(a,'#fff2dc',o.legs===4?.2:.35),deep=mix(b,'#05060c',.45),bone='#f3e8cf';
   const pelt=(i,u)=>cos(u)>.55?b:cos(u)<-.6?pale:a;
   const sub=(x,y,z,f)=>{const q=new ActorBatch();f(q);const m=q.finish(quiet);m.position.set(x,y,z);g.add(m);moving.push(m);return m};
@@ -294,14 +300,13 @@ export const beastMaker=(ActorBatch,glow)=>{
   }else if(o.wings){
    const [w,h,l]=o.body,H=o.head,W=o.wings;
    skin(B,[[0,0,-l*1.05],[0,0,-l*.5],[0,.03,l*.2],[0,.12,l*.8],[0,.18,l+.1]],[[w*.15,h*.15],[w*.75,h*.7],[w,h],[w*.7,h*.75],[H*.6,H*.6]],(i,u)=>kind==='wasp'||['moth','glassmoth'].includes(kind)?(i%2?b:a):pelt(i,u),9);
-   if(kind!=='ray')B.part('round',a,0,.2,l+.15,H,H*.95,H);
+   B.part('round',a,0,.2,l+.15,H,H*.95,H);
    if(kind==='crow'){skin(B,[[0,.16,l+.45],[0,.1,l+.85],[0,-.08,l+1.25]],[.17,.12,.02],'#e2a63a',6);for(const x of [-1,0,1])B.tri([x*.1-.08,0,-l*.8],[x*.1+.08,0,-l*.8],[x*.42,-.05,-l*1.9],x?b:a);for(let i=0;i<4;i++)thorn(B,b,[0,.45+.05*i,l+.2-.15*i],[0,.85-.03*i,l-.15-.2*i],.09)}
    if(kind==='wasp'){thorn(B,deep,[0,0,-l],[0,-.35,-l-1],.11);for(const s of [-1,1]){thorn(B,deep,[s*.2,0,l+.4],[s*.05,-.1,l+.85],.08);B.bar(deep,[s*.12,.5,l+.3],[s*.4,.95,l+.75],.035);for(const z of [.4,0,-.4])B.bar(deep,[s*.3,-.3,z],[s*.55,-1,z-.2],.04)}}
    if(kind==='bat')for(const s of [-1,1]){thorn(B,bone,[s*.12,.02,l+.5],[s*.12,-.25,l+.52],.05);B.tri([s*.08,.5,l+.15],[s*.42,.35,l+.05],[s*.5,1.35,l-.05],b);B.tri([s*.14,.52,l+.19],[s*.38,.42,l+.12],[s*.46,1.15,l+.02],'#c0707a')}
    if(['moth','glassmoth'].includes(kind))for(let i=0;i<9;i++)B.part('ball',pale,.36*sin(i*.7),.2+.3*cos(i*.7),l*.75,.16,.16,.16);
-   if(kind==='ray'){skin(B,[[0,0,-l*.9],[.1,.05,-l*1.7],[-.1,0,-l*2.6]],[.13,.08,.02],b,6);for(const s of [-1,1]){thorn(B,a,[s*.4,0,l*.9],[s*.62,-.1,l*1.5],.13)}}
    for(const s of [-1,1]){
-    B.part('ball',e,s*(kind==='ray'?.6:H*.6),.3,kind==='ray'?l*.6:l+.1+H*.6,kind==='wasp'||['moth','glassmoth'].includes(kind)?.2:.14,kind==='wasp'?.26:.14,.13);
+    B.part('ball',e,s*H*.6,.3,l+.1+H*.6,kind==='wasp'||['moth','glassmoth'].includes(kind)?.2:.14,kind==='wasp'?.26:.14,.13);
     if(o.stalks)for(let i=0;i<4;i++){B.bar(b,[s*(.1+.12*i),.4+.18*i,l+.2+.14*i],[s*(.22+.12*i),.58+.18*i,l+.34+.14*i],.035);B.bar(b,[s*(.2+.12*i),.55+.18*i,l+.32+.14*i],[s*(.45+.1*i),.6+.18*i,l+.3+.14*i],.02)}
     sub(s*w*.6,.1,0,q=>{
      if(kind==='crow'){const E=[s*W*.62,.18,.42];q.tri([0,0,l*.8],E,[0,0,-l*.7],a);q.tri(E,[s*W*.5,.05,-l*.9],[0,0,-l*.7],b);for(let i=0;i<6;i++){const u=.1+i*.3;q.tri([E[0]-s*.09*i,.16,E[2]-.16*i],[E[0]-s*(.09*i+.14),.14,E[2]-.16*i-.22],[s*(W*.62+cos(u)*W*.5-.08*i),.12,E[2]+.25-sin(u)*W*.62],i%2?a:b)}}
@@ -511,8 +516,6 @@ export const beastMaker=(ActorBatch,glow)=>{
   }else if(variant==='cliffcrow'){
    B.part('round','#e9e4cd',0,.02,.88,.5,.42,.38);
    B.part('ball','#e7bf61',0,-.23,1.3,.14,.12,.14)
-  }else if(variant==='stormray'){
-   for(const side of [-1,1])for(let i=0;i<5;i++)B.part('ball','#c8eafa',side*(.25+i*.09),.22,-.7+i*.35,.083,.08,.12)
   }else if(variant==='sporecap'){
    for(let i=0;i<13;i++){const u=i*tau/13;B.part('ball','#d8efa8',.89*sin(u),1.75+.08*(i%3),.89*cos(u),.16,.12,.16)}
   }

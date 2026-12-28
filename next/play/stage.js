@@ -375,6 +375,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    }
    if(a.lane)g.scale.set(o.width,1,o.size);
    if(a.keel)a.keel(o,y,below?()=>0:(at||height));
+   g.userData.mantaTick?.(u,wind);
    a.spell?.(o,t,y,below?()=>0:(at||height));
    if(a.cloudBird){
     const isCaptain=o.id==='cloudkeel-player',hybrid=o.kind==='cloudwings';
