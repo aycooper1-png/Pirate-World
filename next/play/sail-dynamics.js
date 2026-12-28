@@ -29,12 +29,26 @@
  // A schedule is absolute on the sea's own monotonically advancing simulation clock.
  // No setTimeout, no browser frame dependency, no extra damage or extra guns.
  const interval=.18;
+ const recoilRules=Object.freeze({back:.10,home:.80});
+ // Unit displacement along a gun's own recoil axis. An art rig supplies
+ // its actual travel distance; positive means back into the ship.
+ function gunRecoil(age){
+  if(!Number.isFinite(age)||age<=0||age>=recoilRules.back+recoilRules.home)return 0;
+  if(age<recoilRules.back)return 1-(1-age/recoilRules.back)**3;
+  const t=(age-recoilRules.back)/recoilRules.home;
+  return Math.max(0,1-t*t*(3-2*t))
+ }
+ function broadsideTimes(count,start=0,spacing=interval){
+  const n=Math.floor(bound(finite(count),0,24));
+  return Array.from({length:n},(_,i)=>finite(start)+i*Math.max(0,finite(spacing)))
+ }
+
  function broadside(){
   let clock=0,seq=0,queue=[],recent=[];
   function begin(owner,side,count,fire){
    if(typeof fire!=='function'||owner==null||queue.some(q=>q.owner===owner))return null;
    count=Math.floor(bound(finite(count),0,24));if(!count)return null;
-   const times=Array.from({length:count},(_,i)=>clock+i*interval);
+   const times=broadsideTimes(count,clock);
    const id=++seq,sign=side<0?-1:1;
    for(let i=0;i<count;i++)queue.push({id,owner,side:sign,gun:i,time:times[i],fire});
    return {id,owner,side:sign,times}
@@ -53,5 +67,5 @@
   function clear(){queue=[];recent=[]}
   return {begin,tick,cancel,clear,get time(){return clock},get pending(){return queue.map(({fire,...q})=>q)},get recent(){return recent.slice()}}
  }
- globalThis.pirateSailDynamics={rig,advance,rigRules,broadside,interval}
+ globalThis.pirateSailDynamics={rig,advance,rigRules,broadside,broadsideTimes,interval,gunRecoil,recoilRules}
 }

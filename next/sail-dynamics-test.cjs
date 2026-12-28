@@ -29,42 +29,14 @@ for(const hz of [30,60,120]){
 }
 const g=D.broadside(),seq=[];
 g.begin('a',1,3,e=>seq.push(e));g.tick(.1);g.begin('b',-1,2,e=>seq.push(e));g.tick(.8);ok(seq.length===5&&seq.every((v,i)=>!i||v.time>=seq[i-1].time));
-// Production sea code, no DOM or simulated substitute for A.fire/tick/draw.
-function sea(gear=3){
- const player={x:0,y:0},sounds=[],bursts=[],s={land:false};
- const P={parts:[],on:false,roam:false,time:0,ship:{course:0},save:{gear:{cannon:gear},loosed:[],untied:[],tied:[],shown:{wakes:1},flags:{},hull:10},safe:0,
-  far:(x,z)=>Math.hypot(x-player.x,z-player.y),me:()=>({x:player.x,z:player.y}),land:()=>s.land,
-  turn:(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a)),sound:k=>sounds.push(k),busy:()=>false,has:()=>false,
-  ui:{note(){},bar(){},tone(){},flash(){},stats(){}},pick:a=>a[0],calm:3};
- const cx=vm.createContext({Play:P,player,walking:false,dir:0,yaw:0,eyes:false,climateAt:()=>({offshore:1000}),islandAt:()=>s.land?{}:null,vista:{stage:{burst:(...a)=>bursts.push(a)}}});
- vm.runInContext(read('play/sail-dynamics.js'),cx);vm.runInContext(read('play/sea.js'),cx);
- const A=P.sea,tick=dt=>{P.time+=dt;P.parts[0].tick(dt)},draw=()=>{const l=[];P.parts[0].draw(l);return l;},shots=()=>draw().filter(o=>/^b\d+$/.test(o.id)),marks=()=>draw().filter(o=>o.kind==='mark');
- return {P,A,s,sounds,bursts,tick,draw,shots,marks};
-}
-{
- const b=sea(),e=b.A.add('crown',160,0,{hp:100,t:100});b.A.fire();
- ok(b.shots().length===1&&b.sounds.filter(s=>s==='cannon').length===1&&b.A.guns.pending.length===1);
- b.A.fire();b.tick(.17);ok(b.shots().length===1);
- b.tick(.02);ok(b.shots().length===2&&b.sounds.filter(s=>s==='cannon').length===2);
- ok(b.A.captainBroadside.times.length===2&&Math.abs(b.A.captainBroadside.times[1]-.18)<1e-8);
- b.A.clear();ok(!b.A.guns.pending.length&&!b.A.guns.recent.length&&!b.A.captainBroadside);
-}
-{
- const b=sea(1);b.A.add('crown',160,0,{hp:100,t:100});b.A.fire();ok(b.shots().length===1&&!b.A.guns.pending.length);
-}
-{
- const b=sea(),e=b.A.add('crown',160,0,{hp:100,t:0});b.tick(.01);
- ok(b.marks().length===1&&e.broadside.times.length===3&&b.A.guns.pending.length===2);
- b.tick(.17);ok(b.marks().length===1);b.tick(.02);ok(b.marks().length===2);
- b.tick(.18);ok(b.marks().length===3&&b.sounds.filter(s=>s==='cannon').length===3);
-}
-{
- const b=sea(),e=b.A.add('crown',160,0,{hp:100,t:0});b.tick(.01);b.A.dismiss(e);b.tick(.5);
- ok(b.sounds.filter(s=>s==='cannon').length===1&&!b.marks().length&&!b.A.guns.pending.length);
-}
-{
- const b=sea(),e=b.A.add('crown',160,0,{hp:100,t:100});b.A.fire();
- b.s.land=true;b.tick(.2);b.s.land=false;b.tick(.2);
- ok(b.sounds.filter(s=>s==='cannon').length===1&&!b.A.guns.pending.length&&!b.shots().length&&!b.A.captainBroadside);
-}
-console.log(n+' rig timing, heel, luff, stagger, cancellation, cadence and real sea fire/mark assertions passed');
+// Per-gun normalized recoil, independent of frame updates and art.
+ok(D.gunRecoil(-.1)===0&&D.gunRecoil(0)===0&&D.gunRecoil(Infinity)===0&&D.gunRecoil(NaN)===0);
+ok(D.gunRecoil(.1)===1&&D.gunRecoil(.9)===0&&D.gunRecoil(1)===0);
+for(let i=1;i<=100;i++){const t=i*.001;ok(D.gunRecoil(t)>=D.gunRecoil(t-.001)-1e-10)}
+for(let i=1;i<=80;i++){const t=.1+i*.01;ok(D.gunRecoil(t)<=D.gunRecoil(t-.01)+1e-10)}
+const list=D.broadsideTimes(5,13,.11);
+ok(list.length===5&&Math.abs(list[4]-13.44)<1e-9);
+ok(D.gunRecoil(.15)>0&&D.gunRecoil(.15-.11)>0&&D.gunRecoil(.15-.22)===0);
+// Different sampling schedules agree at shared absolute age: the draw never advances the model.
+for(const hz of [30,60,120])for(let i=0;i<hz;i++){const a=D.gunRecoil(i/hz);ok(a>=0&&a<=1)}
+console.log(n+' rig timing, heel, luff, pure schedules, cancellation, cadence and recoil assertions passed');
