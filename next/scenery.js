@@ -5,6 +5,7 @@ globalThis.pirateFleetLayout=fleetLayout;
 import {knockseed,KNOCKSEED} from './play/knockseed.js';
 import {knockseedImpact} from './play/knockseed-fx.js';
 import {addCrownbackHybrid,makeCrownback,poseCrownback,hybridMotion,crownbackImpact} from './play/crownback-mesh.js';
+import {makeEightwakeArms} from './play/eightwake-art.mjs';
 import {driftgrainCostume} from './play/driftgrain-body.js';
 import {lanternTines,makeLanternstag,poseLanternstag} from './play/lanternstag-art.js';
 import {highreachCostume} from './play/highreach-pose.js';
@@ -1853,6 +1854,7 @@ let stagModel=null,stagTines=null;
   cam.aspect=(globalThis.pirateViewport?.width||innerWidth)/(globalThis.pirateViewport?.height||innerHeight);cam.fov=cam.aspect<.8?74:60;cam.updateProjectionMatrix()
  }
  resize();addEventListener('resize',resize);
+ let eightRig=null;
  const dressHighreach=highreachCostume(),sandCostume=driftgrainCostume();
  function render(time,land,yaw,pitch,eyes){
   dressHighreach();
@@ -1860,9 +1862,11 @@ let stagModel=null,stagTines=null;
   const play=typeof Play!=='undefined'&&(Play.on||Play.roam);
   if(play&&Play.cave&&theater.below){if(bearModel)bearModel.group.visible=false;if(bearWas){bearHybrid?.show(false);bearWas=false}if(copperFX){copperFX.restore();copperFX.mesh.visible=false}under(time,yaw,pitch,eyes);speedMeter?.sample(performance.now());return}
   if(resting){for(const o of resting)o.visible=true;resting=null;scene.background=null;lantern.color.set(0xffc681)}
-  const x=player.x,z=player.y,t=time/1000;
+  const eight=play&&land&&Play.save.stray?.id==='eightwake'?Play.eightwake:null;
+  const traverse=eight?.getTravel();
+  const x=player.x+(traverse?.x||0),z=player.y+(traverse?.z||0),t=time/1000;
   const wading=land&&Play.wade?.(x,z);
-  const y=wading?-min(1.85,.2-coastDistance(land,x-land.x,z-land.y)*.24):groundAt(land,x,z);
+  const y=traverse?groundAt(land,player.x,player.y)+traverse.lift:wading?-min(1.85,.2-coastDistance(land,x-land.x,z-land.y)*.24):groundAt(land,x,z);
 
   // Six-minute solar cycle and a coast-to-offshore blend of the nearest front.
   const {weather,strength:k,offshore,coast}=land?{weather:land.weather,strength:1}:climateAt(x,z);
@@ -2112,6 +2116,12 @@ let stagModel=null,stagTines=null;
    const inAir=airPose(),cut=cutlassLook(y+lift);finishMotion(y+lift,inAir&&!cut)
   }
   dressHighreach(hero.group,high);
+  if(eight&&!eightRig)eightRig=makeEightwakeArms();
+  if(eightRig){
+   if(eight&&eightRig.root.parent!==hero.group)hero.group.add(eightRig.root);
+   eightRig.root.visible=!!eight&&!eyes&&!sailing&&!trip;
+   if(eightRig.root.visible)eightRig.pose(eight.arms(t,eight.action));
+  }
   if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat});
   if(giant||stag?.form)theater.sword(false);
   if(play&&land&&(Play.cloudkeel?.form===2||Play.rimeward?.active))hero.group.visible=false;
