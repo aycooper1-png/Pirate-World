@@ -37,7 +37,7 @@ export function makeEightwakeArms(){
  }),count*6);
  suction.instanceMatrix.setUsage(T.DynamicDrawUsage);suction.frustumCulled=false;root.add(suction);
  const points=Array.from({length:knuckles},()=>new T.Vector3());
- function pose(curves,cue,time){
+ function pose(curves,cue,time,half){// half octopus: four of the eight are under him to stand on
   let cups=0;
   const kind=cue?.kind,phase=cue?.phase??0;
   const fold=kind==='roll'?beat(phase,.22,.35):0;
@@ -46,10 +46,10 @@ export function makeEightwakeArms(){
   const land=kind==='land'?beat(phase,.14,.67):0,hurt=kind==='hurt'?beat(phase,.15,.54):0;
   const change=kind==='change'?1-ease(phase):0;
   const swipe=kind==='strikeQuick'?beat(phase):0,heavy=kind==='strikeHeavy'?beat(phase,.51,.31):0;
-  const scale=1-.76*fold-.81*change;
+  const whole=1-.76*fold-.81*change;
 
   for(let i=0;i<count;i++){
-   const curve=curves[i],root=curve[0],side=i<4?-1:1;
+   const curve=curves[i],root=curve[0],side=i<4?-1:1,scale=half&&i%2?.02:whole;
    for(let j=0;j<knuckles;j++){
     const p=curve[j],u=j/(knuckles-1),tip=u*u,wave=walking?Math.sin(time*(run?10:6)-u*3+i*.57):0;
     points[j].set(root.x+(p.x-root.x)*scale+side*tip*(.51*guard+.66*hurt+.62*heavy),

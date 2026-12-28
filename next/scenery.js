@@ -2153,7 +2153,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(form===1&&!bearWas){bearHybrid.show(true);bearWas=true}
   if(form!==1&&bearWas){bearHybrid.show(false);bearWas=false}
   // Other half animals: the same body-swap, by the power that is on.
-  {const want=play&&land&&!sailing&&!trip&&Play.save.stray?.id==='cloudkeel'&&Play.cloudkeel?.form===1?'albatross':null;
+  {const want=play&&land&&!sailing&&!trip&&({cloudkeel:Play.cloudkeel?.form===1&&'albatross',lanternstag:Play.halfShapes?.lanternstag?.on&&!Play.lanternstag?.form&&'stag',eightwake:Play.halfShapes?.eightwake?.on&&'octopus'})[Play.save.stray?.id]||null;
    if(halfNow&&(halfNow.kind!==want||halfNow.hero!==hero.group)){halfNow.body?.show(false);halfNow=null}
    if(want&&!halfNow){const map=hero.group.userData.halves||={};map[want]||=halfBeast(hero.group,want,!REAL);map[want]?.show(true);halfNow={kind:want,hero:hero.group,body:map[want]}}}
   if(form===2&&!bearModel){bearModel=makeCrownback(!REAL);scene.add(bearModel.group)}
@@ -2186,7 +2186,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    if(pose.kind==='roll')rollBeast(stagModel.root,pose,y);
   }else stagTransition.form=0;
   const head=hero.group.userData.bones?.head;
-  if(stag?.spark&&head&&!stag?.form&&!eyes){
+  if(stag?.spark&&head&&!stag?.form&&!eyes&&!halfNow){
    if(!stagTines)stagTines=lanternTines();
    if(stagTines.parent!==head)head.add(stagTines);
    stagTines.position.set(0,1.13,-.07);
@@ -2194,8 +2194,8 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   }else if(stagTines)stagTines.visible=false;
   const bird=play&&Play.cloudkeel?.form===2,flight=play&&Play.cloudkeel?.flight;
   const ice=play&&Play.rimeward?.active,rimeGlide=ice?.mode==='glide';
-  const dist=onDeck?max(18,(24+13*onDeck)/zoom)*(play&&Play.monsters?.view||1):land?giant?max(39,min(75,51/zoom)):form===2?max(50,min(100,(B.action==='roar'?76:64)/zoom)):stag?.form?max(cam.aspect<1?38:31,min(68,36/zoom)):bird?max(41,min(88,53/zoom)):max(12,(form===1?27:rimeGlide?30:play&&Play.ride?30:20.5+6*brawlView+9*(play&&Play.focus?.back||0))/zoom):42/zoom;
-  const dy=land?(giant?(eyes?17:12):form===2?(eyes?17:13):stag?.form?(eyes?11:8.6):form===1?7:5.5)+lift*(eyes||flight||play&&(Play.air?.on||Play.ride||Play.knockPerch||Play.vault?.wall||high?.action?.mode==='leap')?1:.32):9;
+  const dist=onDeck?max(18,(24+13*onDeck)/zoom)*(play&&Play.monsters?.view||1):land?giant?max(39,min(75,51/zoom)):form===2?max(50,min(100,(B.action==='roar'?76:64)/zoom)):stag?.form?max(cam.aspect<1?38:31,min(68,36/zoom)):bird?max(41,min(88,53/zoom)):max(12,(form===1||halfNow?27:rimeGlide?30:play&&Play.ride?30:20.5+6*brawlView+9*(play&&Play.focus?.back||0))/zoom):42/zoom;
+  const dy=land?(giant?(eyes?17:12):form===2?(eyes?17:13):stag?.form?(eyes?11:8.6):form===1||halfNow?7:5.5)+lift*(eyes||flight||play&&(Play.air?.on||Play.ride||Play.knockPerch||Play.vault?.wall||high?.action?.mode==='leap')?1:.32):9;
   wake.visible=(walking||!!(vessel?.deck&&vessel.speed>1))&&(!land||!!wading);
   if(wake.visible){
    wake.material.size=wading?.16:.56;wake.material.opacity=wading?.58:.82;
@@ -2232,10 +2232,11 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(eight&&!eightRig)eightRig=makeEightwakeArms();
   if(eightRig){
    if(eight&&eightRig.root.parent!==hero.group)hero.group.add(eightRig.root);
-   eightRig.root.visible=!!eight&&!eyes&&!sailing&&!trip;
+   eightRig.root.visible=!!eight&&!eyes&&!sailing&&!trip&&!(halfNow&&!eight.action);
+   if(halfNow?.body?.arms){const cue=beastPerformance(Play,{walking,speed:groundSpeed,time:t,lift,form:1,previous:eightTransition}),k=cue.kind,hit=k==='strikeQuick'||k==='strikeHeavy';halfNow.body.arms.root.visible=!eight.action&&!eyes;halfNow.body.arms.pose({time:t,run:walking,roll:k==='roll',guard:k==='guard',strike:hit?Math.sin(Math.min(1,cue.phase||0)*PI):0,heavy:k==='strikeHeavy'})}
    if(eightRig.root.visible){
     const cue=eight.action?null:beastPerformance(Play,{walking,speed:groundSpeed,time:t,lift,form:1,previous:eightTransition});
-    eightRig.pose(eight.arms(t,eight.action),cue,t);
+    eightRig.pose(eight.arms(t,eight.action),cue,t,!!halfNow);
    }else eightTransition.form=0;
   }
   const cloudForm=play?Play.cloudkeel?.form:0;

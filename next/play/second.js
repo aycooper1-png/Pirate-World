@@ -2,7 +2,7 @@
 // 057 · The second button of the powers that keep their old engine. Each only adds; button one stays as it was.
 {
 const S=globalThis.strayPowers??=[],sin=Math.sin,cos=Math.cos,PI=Math.PI;
-const add=(id,button,make,air=false)=>S.push({id,more:true,about:{air,buttons:[button]},make(k){
+const add=(id,button,make,air=false)=>S.push({id,more:true,about:{air,buttons:[button].flat()},make(k){
  const {P}=k,held=new Set(),q={
   g:(x,z)=>Math.max(0,P.ground(x,z)),h:()=>P.air.on?P.air.h:0,
   pay(n){if(k.balance()<n){P.ui.note('Out of breath: wait for your Balance.',900);return false}k.spend(n);return true},
@@ -19,6 +19,11 @@ const add=(id,button,make,air=false)=>S.push({id,more:true,about:{air,buttons:[b
  };
  const e=make(k,q),tick=e.tick,reset=e.reset;e.tick=dt=>{q.free();tick(dt)};e.reset=()=>{q.free(true);reset()};return e
 }});
+const shapeIcon='<path d="M5 9 8 3l4 3 4-3 3 6-2 8-5 4-5-4ZM9 11h.1M15 11h.1M10 16h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+// The half shape of a beast: comes and goes at a tap, a little faster and stronger, and all your own movements stay.
+const halfShape=(k,q,id,name,tint)=>{const {P}=k,H={on:false,t:0,
+  turn(on=!H.on){if(on===H.on)return true;H.on=on;H.t=0;P.cutlassCancel?.();P.sound('jump');P.sound(on?'charge':'swing');const m=P.me();vista.stage.burst(m.x,q.g(m.x,m.z)+3,m.z,on?26:14,tint,9,6,.6);P.ui.note(on?name:'Human',1000);return true},
+  off(){H.on=false},tick(dt){H.t+=dt;if(H.on&&(P.cave||P.ship?.trip))H.on=false}};return (P.halfShapes??={})[id]=H};
 const I={fist:'<path d="M6 10h9a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3H9l-3-4ZM3 6h4m3 0h4m3 0h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
  blast:'<path d="M12 3l2 5 5-2-2 5 5 2-5 2 2 5-5-2-2 5-2-5-5 2 2-5-5-2 5-2-2-5 5 2Z" fill="currentColor"/>',step:'<path d="M3 20h5v-5h5v-5h5V5h3" fill="none" stroke="currentColor" stroke-width="2.2"/>',
  down:'<path d="M12 3v13m-5-5l5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',grab:'<path d="M6 21c-3-6-2-9 0-12l2 5V4l3 9V2l2 11 3-9v10l3-4c1 5-1 8-4 11Z" fill="currentColor"/>',
@@ -160,31 +165,32 @@ add('duskpool',{label:'Hand',icon:I.grab,cost:15,how:'tap: a hand of darkness dr
   cancel(){},reset(){hand=pit=null}}
 });
 
-add('eightwake',{label:'Whip',icon:I.whip,cost:12,how:'tap: two arms strike like whips; hold: a cloud of ink, and you slip away'},(k,q)=>{
- const {P}=k;let whip=null,ink=null;
+add('eightwake',[{label:'Whip',icon:I.whip,cost:12,how:'tap: two arms strike like whips; hold: a cloud of ink, and you slip away'},{label:'Shape',icon:shapeIcon,cost:0,how:'tap: half octopus and back'}],(k,q)=>{
+ const {P}=k,half=halfShape(k,q,'eightwake','Half octopus','#7f8fd0');let whip=null,ink=null;
  return {
-  cast(big){const m=P.me();if(big){if(!q.pay(26))return false;ink={x:m.x,z:m.z,t:0};P.safe=Math.max(P.safe,1.2);P.sound('splash');P.ui.note('Gone in the ink',1000);return true}
+  half,cast(big,w){if(w===2)return half.turn();const m=P.me();if(big){if(!q.pay(26))return false;ink={x:m.x,z:m.z,t:0};P.safe=Math.max(P.safe,1.2);P.sound('splash');P.ui.note('Gone in the ink',1000);return true}
    if(whip||!q.pay(12))return false;whip={t:0,a:yaw,n:0};dir=yaw-PI/2;P.facing=P.time+.6;P.sound('swing');return true},
-  pace:()=>ink&&ink.t<3?1.5:1,blow:()=>ink&&ink.t<3.5&&P.far(ink.x,ink.z)<13?false:undefined,
-  tick(dt){if(whip){const s=whip,m=P.me();s.t+=dt;while(s.n<2&&s.t>.14+s.n*.2){const side=s.n?1:-1;s.n++;P.sound('hit');P.shake=.4;for(const f of q.near(m.x+sin(s.a)*8,m.z-cos(s.a)*8,9.5)){const a=Math.atan2(f.x-m.x,m.z-f.z);if(Math.abs(P.turn(s.a,a))<1.4){f.safe=0;q.hit(f,3.1,m.x-cos(s.a)*side*6,m.z-sin(s.a)*side*6,4)}}}if(s.t>.6)whip=null}
+  pace:()=>(ink&&ink.t<3?1.5:1)*(half.on?1.06:1),might:()=>half.on?1.12:1,blow:()=>ink&&ink.t<3.5&&P.far(ink.x,ink.z)<13?false:undefined,
+  tick(dt){half.tick(dt);if(whip){const s=whip,m=P.me();s.t+=dt;while(s.n<2&&s.t>.14+s.n*.2){const side=s.n?1:-1;s.n++;P.sound('hit');P.shake=.4;for(const f of q.near(m.x+sin(s.a)*8,m.z-cos(s.a)*8,9.5)){const a=Math.atan2(f.x-m.x,m.z-f.z);if(Math.abs(P.turn(s.a,a))<1.4){f.safe=0;q.hit(f,3.1,m.x-cos(s.a)*side*6,m.z-sin(s.a)*side*6,4)}}}if(s.t>.6)whip=null}
    if(ink){ink.t+=dt;for(const f of q.near(ink.x,ink.z,12)){f.slowTill=P.time+.4;f.slowBy=.35;if(!f.boss)q.daze(f,.5)}if(ink.t>5)ink=null}},
   pose:()=>whip?{turn:PI-whip.a+1.1*sin(whip.t/.6*PI*2)}:null,
   draw(l,t){const m=P.me();if(whip){const s=whip,y=q.g(m.x,m.z)+3;for(let j=0;j<2;j++){const u=Math.max(0,Math.min(1,(s.t-j*.2)/.26));if(u<=0||u>=1)continue;const side=j?1:-1,a=s.a+side*1.35*(1-2*u);for(let i=1;i<=9;i++){const d=i*1.75*sin(u*PI*.8+.4),b=a+side*.05*i*(1-u);l.push({id:'ew-'+j+i,kind:'gum',x:m.x+sin(b)*d,z:m.z-cos(b)*d,y:y+sin(i*.5+u*4)*.5,size:1-.075*i,tint:i%3?'#3c4a9c':'#ecb689'})}}}
    if(ink){const f=Math.min(1,ink.t*5,(5-ink.t));for(let i=0;i<8;i++){const a=i*2.4,d=8.5*Math.sqrt(i/8)*Math.min(1,ink.t*4);l.push({id:'ew-i'+i,kind:'sp-cloud',x:ink.x+sin(a)*d,z:ink.z+cos(a)*d,lift:2.2+.7*sin(t+i),size:(3.1+.5*(i%3))*Math.min(1,ink.t*5),fade:f*.92})}}},
-  cancel(){},reset(){whip=ink=null}}
+  cancel(){},reset(){whip=ink=null;half.off()}}
 });
 
-add('lanternstag',{label:'Flames',icon:I.flame,cost:13,how:'tap: three small flames fly from the antlers; hold: rear up, and a ring of light blinds everybody near'},(k,q)=>{
- const {P}=k;let fl=[],rear=null,n=0;
+add('lanternstag',[{label:'Flames',icon:I.flame,cost:13,how:'tap: three small flames fly from the antlers; hold: rear up, and a ring of light blinds everybody near'},{label:'Shape',icon:shapeIcon,cost:0,how:'tap: half stag and back; hold: the whole stag, running'}],(k,q)=>{
+ const {P}=k,half=halfShape(k,q,'lanternstag','Half stag','#ffd9a0');let fl=[],rear=null,n=0;
  return {
   busy:()=>!!rear&&rear.t<.6,
-  cast(big){const m=P.me();if(big){if(rear||!q.pay(30))return false;rear={x:m.x,z:m.z,t:0};P.sound('charge');return true}
+  half,cast(big,w){if(w===2){const L=P.lanternstag;if(L?.form){L.hold();half.turn(true);return true}return big?!!L?.hold():half.turn()}const m=P.me();if(big){if(rear||!q.pay(30))return false;rear={x:m.x,z:m.z,t:0};P.sound('charge');return true}
    if(!q.pay(13))return false;const t=k.ahead(48,.9);for(let i=0;i<3;i++)fl.push({id:++n,x:m.x+cos(yaw)*(i-1)*1.4,z:m.z+sin(yaw)*(i-1)*1.4,y:q.g(m.x,m.z)+7.5,a:yaw+(i-1)*.5,f:t[i%Math.max(1,t.length)],t:-i*.09});P.sound('emberWake');return true},
-  tick(dt){for(const s of fl){s.t+=dt;if(s.t<0)continue;if(s.f?.hp>0){const w=Math.atan2(s.f.x-s.x,s.z-s.f.z);s.a+=P.turn(s.a,w)*Math.min(1,dt*9);s.y+=(q.g(s.f.x,s.f.z)+2.5-s.y)*Math.min(1,dt*4)}else s.y-=dt*4;s.x+=sin(s.a)*44*dt;s.z-=cos(s.a)*44*dt;const f=q.near(s.x,s.z,1.4)[0];if(f){s.done=1;f.safe=0;q.hit(f,3,s.x-sin(s.a)*3,s.z+cos(s.a)*3,3);vista.stage.burst(s.x,s.y,s.z,14,'#ffe7ad',8,6,.5)}else if(s.t>1.2)s.done=1}fl=fl.filter(s=>!s.done);
+  pace:()=>half.on&&!P.lanternstag?.form?1.14:1,might:()=>half.on?1.1:1,
+  tick(dt){half.tick(dt);for(const s of fl){s.t+=dt;if(s.t<0)continue;if(s.f?.hp>0){const w=Math.atan2(s.f.x-s.x,s.z-s.f.z);s.a+=P.turn(s.a,w)*Math.min(1,dt*9);s.y+=(q.g(s.f.x,s.f.z)+2.5-s.y)*Math.min(1,dt*4)}else s.y-=dt*4;s.x+=sin(s.a)*44*dt;s.z-=cos(s.a)*44*dt;const f=q.near(s.x,s.z,1.4)[0];if(f){s.done=1;f.safe=0;q.hit(f,3,s.x-sin(s.a)*3,s.z+cos(s.a)*3,3);vista.stage.burst(s.x,s.y,s.z,14,'#ffe7ad',8,6,.5)}else if(s.t>1.2)s.done=1}fl=fl.filter(s=>!s.done);
    if(rear){const r=rear;r.t+=dt;if(!r.hit&&r.t>.5){r.hit=1;P.sound('thunder');P.shake=1.3;P.ui.flash?.('#fff3cf');q.dust(r.x,r.z,40,'#ffe7ad',18,7);for(const f of q.near(r.x,r.z,17)){q.hit(f,3.4,r.x,r.z,4);q.daze(f,3);f.blindTill=P.time+3}}if(r.t>1.1)rear=null}},
   pose:()=>rear&&rear.t<.6?{tilt:-.45*sin(Math.min(1,rear.t/.5)*PI),lift:1.6*sin(Math.min(1,rear.t/.5)*PI),arms:[[-2.2,0,-.3],[-2.2,0,.3]]}:null,
   draw(l,t){for(const s of fl)if(s.t>=0)l.push({id:'st-'+s.id,kind:'sp-fire',x:s.x,z:s.z,y:s.y,size:.75});if(rear?.hit)q.ring(l,'st-r',rear.x,rear.z,rear.t-.5,{v:44,a:'#ffd688',b:'#ffffff',high:1.2});for(const f of k.targets())if(f.blindTill>P.time)for(let i=0;i<3;i++){const a=t*4+i*2.1;l.push({id:'st-b'+f.id+i,kind:'gum',x:f.x+sin(a)*1.2,z:f.z+cos(a)*1.2,lift:5.6*(f.size||1),size:.26,tint:'#ffe7ad'})}},
-  cancel(){rear=null},reset(){fl=[];rear=null}}
+  cancel(){rear=null},reset(){fl=[];rear=null;half.off()}}
 });
 
 add('highreach',{label:'Stamp',icon:I.foot,cost:15,how:'tap: stamp, and the ground jumps; hold as a giant: pick up an enemy and throw them'},(k,q)=>{

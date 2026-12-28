@@ -6,6 +6,7 @@ const {min,max,sqrt,abs,exp,sin,cos,floor,hypot,PI}=Math,mix=(a,b,t)=>a+(b-a)*t,
 const hash=(x,y,z)=>{const s=sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-floor(s)};
 const noise=(x,y,z)=>{const X=floor(x),Y=floor(y),Z=floor(z),f=t=>t*t*(3-2*t),u=f(x-X),v=f(y-Y),w=f(z-Z),h=(i,j,k)=>hash(X+i,Y+j,Z+k);return mix(mix(mix(h(0,0,0),h(1,0,0),u),mix(h(0,1,0),h(1,1,0),u),v),mix(mix(h(0,0,1),h(1,0,1),u),mix(h(0,1,1),h(1,1,1),u),v),w)};
 import {featherWings} from './feather-wing.mjs';
+import {freeArms} from './free-arms.mjs';
 // ---- Soft forms: ball(bone,colour,centre,radii) and limb(bone,colour,from,to,r1,r2). k = how far it melts into its neighbours.
 const ball=(bone,col,c,r,k=.28)=>({bone,col,k,d:(x,y,z)=>{const a=(x-c[0])/r[0],b=(y-c[1])/r[1],e=(z-c[2])/r[2],l=hypot(a,b,e),g=hypot(a/r[0],b/r[1],e/r[2]);return g<1e-6?-min(...r):l*(l-1)/g}});
 const limb=(bone,col,a,b,r1,r2,k=.28)=>{const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=u[0]**2+u[1]**2+u[2]**2;return {bone,col,k,d:(x,y,z)=>{const t=sat(((x-a[0])*u[0]+(y-a[1])*u[1]+(z-a[2])*u[2])/L);return hypot(x-a[0]-u[0]*t,y-a[1]-u[1]*t,z-a[2]-u[2]*t)-mix(r1,r2,t)}}};
@@ -45,7 +46,41 @@ const kinds={
     ball('foot'+k,'web',[s*.62,.16,.1],[.24,.17,.3],.12),...[-1,0,1].map(i=>limb('foot'+k,'web',[s*.62,.13,.15],[s*.62+i*.42,.09,1.12],.14,.1,.16)),ball('foot'+k,'web',[s*.62,.07,.62],[.42,.07,.46],.12)])],
   claws:both((s,k)=>[-1,0,1].map(i=>['foot'+k,[s*.62+i*.42,.11,1.16],[i*.2,-.18,1],.07,.24])),
   tufts:[['chest','dark',[0,5.05,-.6],.95,.75,12,.5],['head','light',[0,5.95,-.05],.42,.55,7,.4],...both((s,k)=>[['thigh'+k,'light',[s*.58,2.15,.05],.5,.5,8,.4]])],
-  eyes:[[.4,6.1,1.02],.105],band:[6.4,.7,.5,.72],hat:{at:[0,6.56,.42],size:1.02,tilt:-.08},scarf:{at:[0,5.32,.2],r:.86,tube:.17,tilt:.5},feather:1,wings:{at:[.92,5.02,-.34],span:1.12,colours:{white:'#f4eddc',mid:'#3d5b78',dark:'#26405a',black:'#141d2a'}}}
+  eyes:[[.4,6.1,1.02],.105],band:[6.4,.7,.5,.72],hat:{at:[0,6.56,.42],size:1.02,tilt:-.08},scarf:{at:[0,5.32,.2],r:.86,tube:.17,tilt:.5},feather:1,wings:{at:[.92,5.02,-.34],span:1.12,colours:{white:'#f4eddc',mid:'#3d5b78',dark:'#26405a',black:'#141d2a'}}},
+ // The stag: long face, high neck with a mane, hooves for hands and feet, a full crown with small flames.
+ stag:{scale:1.3,box:[[-2.3,-.05,-2.0],[2.3,7.5,2.75]],cell:.105,shine:.4,blade:true,
+  joints:{'upper-':[-1.12,5.0,0],'upper+':[1.12,5.0,0],'forearm-':[-1.5,3.95,0],'forearm+':[1.5,3.95,0],'hand-':[-1.6,2.95,.16],'hand+':[1.6,2.95,.16],'thigh-':[-.56,3.15,0],'thigh+':[.56,3.15,0],'shin-':[-.62,1.85,.3],'shin+':[.62,1.85,.3],head:[0,5.75,.12]},
+  fur:{pelt:'#8f5b34',light:'#cfa777',dark:'#4c2f20',belly:'#ecd9b4',nose:'#2a1c1a',ear:'#d9a283',web:'#2c2320',mane:'#e2c79a'},
+  forms:[
+   ball('chest','pelt',[0,4.6,0],[1.18,1.12,.88],.5),ball('chest','belly',[0,4.5,.5],[.8,.85,.5],.3),ball('hips','pelt',[0,3.4,-.02],[.95,.9,.82],.45),ball('chest','mane',[0,5.35,.16],[.98,.72,.86],.4),
+   limb('chest','mane',[0,5.2,.05],[0,5.95,.3],.86,.62,.35),ball('head','pelt',[0,6.4,.52],[.56,.58,.66],.3),limb('head','pelt',[0,6.3,.8],[0,5.98,1.78],.42,.27,.2),limb('head','light',[0,6.08,1.1],[0,5.8,1.72],.26,.2,.12),ball('head','nose',[0,6.0,1.98],[.21,.16,.13],.06),limb('head','dark',[0,6.62,.9],[0,6.24,1.66],.16,.12,.1),
+   ...both(s=>[limb('head','pelt',[s*.4,6.62,.3],[s*1.02,6.72,.12],.19,.2,.12),limb('head','ear',[s*.55,6.62,.36],[s*.98,6.72,.22],.1,.1,.04),limb('head','pelt',[s*.95,6.72,.13],[s*1.32,6.62,.04],.18,.06,.1),ball('head','dark',[s*.36,6.56,.86],[.15,.12,.14],.08)]),
+   ...both((s,k)=>[ball('upper'+k,'pelt',[s*1.18,4.98,0],[.56,.55,.56],.4),limb('upper'+k,'pelt',[s*1.25,4.8,0],[s*1.48,4.05,0],.44,.34,.2),limb('forearm'+k,'pelt',[s*1.5,3.88,.02],[s*1.58,3.2,.1],.4,.28,.2),limb('forearm'+k,'light',[s*1.58,3.2,.1],[s*1.6,2.95,.16],.27,.26,.12),
+    ball('hand'+k,'web',[s*1.6,2.62,.26],[.31,.36,.36],.14),limb('hand'+k,'web',[s*1.46,2.45,.34],[s*1.46,2.24,.44],.16,.13,.06),limb('hand'+k,'web',[s*1.74,2.45,.34],[s*1.74,2.24,.44],.16,.13,.06),
+    limb('thigh'+k,'pelt',[s*.55,3.0,-.05],[s*.62,1.95,.28],.68,.42,.35),limb('shin'+k,'pelt',[s*.62,1.85,.3],[s*.64,1.05,-.32],.38,.23,.2),limb('shin'+k,'dark',[s*.64,1.02,-.33],[s*.65,.42,-.06],.21,.18,.12),
+    ball('shin'+k,'mane',[s*.65,.5,-.12],[.27,.2,.27],.12),limb('foot'+k,'web',[s*.52,.22,.0],[s*.52,.13,.34],.2,.15,.08),limb('foot'+k,'web',[s*.8,.22,.0],[s*.8,.13,.34],.2,.15,.08)]),
+   limb('hips','dark',[0,3.45,-.7],[0,3.2,-1.12],.24,.16,.15),limb('hips','belly',[0,3.3,-.8],[0,3.05,-1.1],.18,.12,.1)],
+  claws:[],
+  tubes:both(s=>[
+   {bone:'head',c:'horn',pts:[[s*.26,6.82,.42,.15],[s*.62,7.45,.12,.14],[s*1.15,8.15,.02,.125],[s*1.42,8.95,.12,.11],[s*1.3,9.75,.32,.05]]},
+   {bone:'head',c:'horn',pts:[[s*.34,6.98,.36,.1],[s*.5,7.2,.86,.085],[s*.55,7.62,1.25,.03]]},{bone:'head',c:'horn',pts:[[s*.95,7.9,.05,.1],[s*.92,8.2,.55,.08],[s*.95,8.65,.82,.03]]},
+   {bone:'head',c:'horn',pts:[[s*1.36,8.6,.07,.1],[s*1.85,8.95,.02,.075],[s*2.1,9.45,.12,.03]]},{bone:'head',c:'horn',pts:[[s*1.4,9.1,.14,.09],[s*1.05,9.5,.0,.06],[s*.92,9.95,.05,.025]]}]),
+  flames:both(s=>[[s*1.3,9.72,.32],[s*.55,7.6,1.26],[s*.95,8.63,.82],[s*2.1,9.42,.12],[s*.92,9.93,.05]]),
+  tufts:[['head','mane',[0,6.0,.25],.62,.62,16,.34],...both((s,k)=>[['shin'+k,'mane',[s*.65,.62,-.1],.24,.36,7,.2],['forearm'+k,'pelt',[s*1.5,3.75,-.1],.35,.42,7,.28]])],
+  eyes:[[.42,6.52,.98],.095],band:[6.72,.62,.3,.6],hat:{at:[0,6.92,.35],size:.92,tilt:-.1},scarf:{at:[0,5.12,.12],r:1.0,tube:.17,tilt:.5},dress:dressStag},
+ // The octopus: a mantle for a head, his own two hands, and four arms to stand on. The four free arms are drawn by eightwake-art.
+ octopus:{scale:1.26,box:[[-2.75,-.05,-2.6],[2.75,8.7,2.6]],cell:.115,shine:.5,blade:true,smooth:1,
+  joints:{'upper-':[-1.12,5.0,0],'upper+':[1.12,5.0,0],'forearm-':[-1.5,3.95,0],'forearm+':[1.5,3.95,0],'hand-':[-1.6,2.95,.14],'hand+':[1.6,2.95,.14],'thigh-':[-.6,3.0,0],'thigh+':[.6,3.0,0],'shin-':[-.95,1.7,.1],'shin+':[.95,1.7,.1],head:[0,5.6,.1]},
+  fur:{pelt:'#2c3a66',light:'#48598f',dark:'#1b2444',belly:'#efb58e',nose:'#d98a6b',ear:'#efb58e',web:'#f2c4a0'},
+  forms:[
+   ball('chest','pelt',[0,4.6,0],[1.16,1.05,.86],.5),ball('chest','light',[0,4.6,.5],[.78,.8,.45],.3),ball('hips','pelt',[0,3.3,0],[1.1,.9,1.0],.5),limb('chest','pelt',[0,5.2,.02],[0,5.8,.15],.66,.6,.4),
+   ball('head','pelt',[0,6.1,.28],[.86,.72,.8],.35),ball('head','pelt',[0,7.0,-.3],[1.08,1.1,1.12],.45),ball('head','light',[0,7.35,-.62],[.92,.92,.95],.4),ball('head','light',[0,6.05,.78],[.55,.42,.42],.25),
+   ...both(s=>[ball('head','pelt',[s*.58,6.38,.72],[.34,.33,.34],.18),limb('head','dark',[s*.3,6.72,1.0],[s*.86,6.66,.72],.1,.1,.08)]),
+   ...[-1.5,-.5,.5,1.5].map(i=>limb('head','pelt',[i*.24,5.86,.98],[i*.34,5.12-.12*abs(i),1.08],.17,.08,.1)),
+   ...both((s,k)=>[ball('upper'+k,'pelt',[s*1.16,4.96,0],[.52,.52,.52],.35),limb('upper'+k,'pelt',[s*1.22,4.8,0],[s*1.48,4.05,0],.4,.32,.2),limb('forearm'+k,'pelt',[s*1.5,3.9,.02],[s*1.58,3.12,.1],.36,.26,.2),ball('hand'+k,'pelt',[s*1.6,2.72,.18],[.27,.33,.28],.14),...[-.13,.02,.17].map(i=>limb('hand'+k,'light',[s*(1.6+i),2.52,.22],[s*(1.6+i),2.22,.36],.1,.075,.05)),limb('hand'+k,'light',[s*1.42,2.75,.3],[s*1.36,2.5,.5],.1,.075,.05),
+    ...[1,-1].flatMap(f=>[limb('thigh'+k,'pelt',[s*.55,2.9,f*.35],[s*.95,1.7,f*.68],.62,.45,.35),limb('shin'+k,'pelt',[s*.95,1.65,f*.68],[s*1.35,.55,f*1.02],.44,.33,.25),limb('foot'+k,'pelt',[s*1.35,.45,f*1.02],[s*1.85,.22,f*1.55],.32,.2,.2),limb('foot'+k,'light',[s*1.85,.22,f*1.55],[s*2.35,.3,f*1.72],.2,.12,.12),limb('foot'+k,'light',[s*2.35,.3,f*1.72],[s*2.42,.72,f*1.55],.12,.08,.1),
+     limb('foot'+k,'web',[s*1.2,.2,f*.86],[s*1.9,.06,f*1.5],.2,.13,.05),limb('foot'+k,'web',[s*2.3,.38,f*1.6],[s*2.33,.7,f*1.45],.09,.06,.05)])])],
+  claws:[],tufts:[],eyes:[[.66,6.42,1.0],.15],band:[6.86,1.02,-.06,1.04],hat:{at:[0,7.86,-.45],size:1.02,tilt:-.22},scarf:{at:[0,5.18,.05],r:.86,tube:.17,tilt:.42},arms:{at:[0,4.75,0],colours:{top:'#35467a',low:'#f0bd97'}},dress:dressSea}
 };
 // ---- The surface: one point per cell that the skin passes through, joined to a net (surface nets).
 function sculpt(spec){
@@ -75,11 +110,17 @@ function form(kind,cloth){
   const bare=/nose|ear/.test(near[0][0].col),wear=dressed(x,y,z,n,near[0][0],C);let bump=0;
   if(wear){col.copy(wear.col);bump=wear.up||0;col.multiplyScalar(.93+.14*noise(x*5,y*5,z*5))}
   else if(spec.feather&&!/nose|ear|web/.test(near[0][0].col)){const row=y*3.4+.5*sin(x*7+z*6),t=row-floor(row);col.multiplyScalar(.84+.2*t+.1*noise(x*3,y*3,z*3));bump=.05*(1-t)}
+  else if(spec.smooth){const spot=noise(x*3.2+4,y*3.2,z*3.2);col.multiplyScalar(.86+.32*spot);if(/pelt|light/.test(near[0][0].col)&&spot>.72)col.lerp(C.light,.45);bump=.03*(noise(x*9,y*9,z*9)-.5)}
   else if(!bare&&!/web/.test(near[0][0].col)){const strand=noise(x*7,y*2.1,z*7),clump=noise(x*2.6+9,y*1.6,z*2.6);col.multiplyScalar(.62+.5*strand+.28*clump-.12*sat(-n[1]));bump=.1*(strand-.4)+.08*(clump-.5)}
   put([x+n[0]*bump,y+n[1]*bump,z+n[2]*bump],n,col,[...w])}
  I.push(...idx);
  const spike=(bone,c,a,dir,r,len,sides=5)=>{const l=hypot(...dir)||1,d=dir.map(v=>v/l),u=abs(d[1])<.9?[d[2],0,-d[0]]:[1,0,0],ul=hypot(...u),U=u.map(v=>v/ul),V=[d[1]*U[2]-d[2]*U[1],d[2]*U[0]-d[0]*U[2],d[0]*U[1]-d[1]*U[0]],o=[];for(let i=0;i<sides;i++){const g=i/sides*2*PI,q=[0,1,2].map(j=>U[j]*cos(g)+V[j]*sin(g));o.push(put([0,1,2].map(j=>a[j]+q[j]*r),q,c,[[bone,1]]))}const t=put([0,1,2].map(j=>a[j]+d[j]*len),d,c,[[bone,1]]);for(let i=0;i<sides;i++)I.push(o[i],o[(i+1)%sides],t)};
  const ivory=new Color('#efe2c4');for(const [bone,a,d,r,l] of spec.claws)spike(bone,ivory,a,d,r,l);for(const [a,d,r,l] of spec.teeth||[])spike('head',ivory,a,d,r,l,4);
+ // antlers: tubes along a line; and the small flames at their tips
+ for(const {bone,c,pts} of spec.tubes||[]){const cc=new Color(c==='horn'?'#d9b98a':c),rows=[];for(let i=0;i<=(pts.length-1)*3;i++){const u=i/3,a=min(pts.length-2,floor(u)),t=u-a,q=k=>pts[max(0,min(pts.length-1,a+k))],v=[0,1,2,3].map(j=>.5*(2*q(0)[j]+(q(1)[j]-q(-1)[j])*t+(2*q(-1)[j]-5*q(0)[j]+4*q(1)[j]-q(2)[j])*t*t+(3*q(0)[j]-q(-1)[j]-3*q(1)[j]+q(2)[j])*t**3));rows.push(v)}
+  const tube=rows.map((v,i)=>{const a=rows[max(0,i-1)],b=rows[min(rows.length-1,i+1)],d=[0,1,2].map(j=>b[j]-a[j]),l=hypot(...d)||1,D=d.map(x=>x/l),U0=abs(D[2])<.8?[-D[1],D[0],0]:[D[2],0,-D[0]],ul=hypot(...U0)||1,U=U0.map(x=>x/ul),V=[D[1]*U[2]-D[2]*U[1],D[2]*U[0]-D[0]*U[2],D[0]*U[1]-D[1]*U[0]];return Array.from({length:7},(_,g)=>{const w=g/7*2*PI,q=[0,1,2].map(j=>U[j]*cos(w)+V[j]*sin(w)),R=max(.012,v[3])*(1+.12*noise(g*2,i*.9,3));return put([0,1,2].map(j=>v[j]+q[j]*R),q,cc.clone().multiplyScalar((.72+.35*i/rows.length)*(g%2?.92:1.04)),[[bone,1]])})});
+  for(let i=0;i<tube.length-1;i++)for(let g=0;g<7;g++){const a=tube[i][g],b=tube[i][(g+1)%7],d=tube[i+1][g],e=tube[i+1][(g+1)%7];I.push(a,b,d,b,e,d)}}
+ for(const a of spec.flames||[])for(const [r,l,c] of [[.15,.62,[2.6,1.1,.25]],[.09,.38,[3,2.3,1.1]]]){const w=new Color();w.setRGB(...c);spike('head',w,a,[0,1,0],r,l,6)}
  // tufts: pointed locks that lie along the skin and break its outline
  for(const [bone,c,at,spread,len,n,r] of spec.tufts)for(let i=0;i<n;i++){const a=i/n*2*PI,b=hash(i,n,len),p=[at[0]+cos(a)*spread*(.6+.6*b),at[1]+sin(a)*spread*.55,at[2]-.2+.5*sin(a*2+b)*spread];for(let s=0;s<6;s++){const d=field(...p),q=normalAt(field,...p);for(let j=0;j<3;j++)p[j]-=q[j]*d}const q=normalAt(field,...p);if(q[2]>.75)continue;spike(bone,C[c].clone().multiplyScalar(.8+.35*b),p.map((v,j)=>v-q[j]*.2),[q[0]*.62,q[1]*.4-1,q[2]*.62-.12],r*.62,len*(.8+.6*b),5)}
  // eyes
@@ -98,6 +139,21 @@ function dressBear(x,y,z,n,f,C){
  const rag=.16*(noise(x*3.1,1,z*3.1)-.5)+.1*sin(x*11+z*7),ax=abs(x);
  if(/thigh|shin/.test(f.bone)&&y>1.28+rag&&y<2.95||f.bone==='hips'&&y<2.92&&f.col!=='belly'&&z>-1.05)return z<-.92&&f.bone==='hips'?null:{col:C.breeches,up:.05};
  if(/chest|hips|upper/.test(f.bone)&&y>2.9&&y<5.18-.25*sat(z)+rag&&ax<1.72+rag){const open=.62+.16*(y-3)+rag*.6;if(z<.25||ax>open){const edge=z>=.25&&ax<open+.13||y>5.02-.25*sat(z)+rag;return {col:edge?C.trim:C.coat,up:.07}}}
+ return null
+}
+// A stag's coat: open over the light throat, sleeves torn off at the elbow, breeches to the knee.
+function dressStag(x,y,z,n,f,C){
+ const rag=.12*(noise(x*3.1,1,z*3.1)-.5)+.08*sin(x*11+z*7),ax=abs(x);
+ if(/thigh|shin/.test(f.bone)&&y>1.62+rag&&y<2.95||f.bone==='hips'&&y<2.92&&z>-.8)return {col:C.breeches,up:.05};
+ if(/chest|hips|upper/.test(f.bone)&&f.col!=='mane'&&y>2.9&&!(f.bone.startsWith('upper')&&y<4.25+rag)){const open=.3+.2*max(0,y-3.2)+rag*.4;if(z<.2||ax>open){const edge=z>=.2&&ax<open+.12||f.bone.startsWith('upper')&&y<4.38+rag;return {col:edge?C.trim:C.coat,up:.06}}}
+ return null
+}
+// A sailor's coat on an octopus: closed collar, long sleeves with a cuff, a short skirt over the arms he stands on.
+function dressSea(x,y,z,n,f,C){
+ const rag=.1*(noise(x*3.1,1,z*3.1)-.5),ax=abs(x);
+ if(f.bone.startsWith('forearm')&&y>3.35)return {col:y<3.55?C.trim:C.coat,up:.06};
+ if(f.bone.startsWith('thigh')&&y>2.25+rag&&y<2.95||f.bone==='hips'&&y<2.92)return {col:y<2.4+rag?C.trim:C.breeches,up:.07};
+ if(/chest|hips|upper/.test(f.bone)&&y>2.9&&y<5.35){const open=.16+.24*max(0,y-3.6);if(z<.2||ax>open)return {col:z>=.2&&ax<open+.12?C.trim:C.coat,up:.07}}
  return null
 }
 const lower=(g,name)=>{const c=new Color();return '#'+c.setRGB(...name).getHexString()};
@@ -126,8 +182,8 @@ export function halfBeast(figure,kind,painted,wear){
  if(!hat&&spec.band){const q=[],nn=[],c=[],si=[],sw=[],ii=[],red=new Color(cloth.scarf),[y,z,rx,rz]=spec.band,hi=names.indexOf('head');for(let i=0;i<=26;i++)for(const [dy,o] of [[-.13,0],[0,.05],[.13,0]]){const u=i/26*2*PI;q.push(sin(u)*(rx+o),y+dy+.16*cos(u),z+cos(u)*(rz+o));nn.push(sin(u),0,cos(u));c.push(red.r,red.g,red.b);si.push(hi,0,0,0);sw.push(1,0,0,0)}for(let i=0;i<26;i++)for(let j=0;j<2;j++){const k=i*3+j;ii.push(k,k+3,k+1,k+1,k+3,k+4)}const b=new BufferGeometry();b.setAttribute('position',new Float32BufferAttribute(q,3));b.setAttribute('normal',new Float32BufferAttribute(nn,3));b.setAttribute('color',new Float32BufferAttribute(c,3));b.setAttribute('skinIndex',new Uint16BufferAttribute(si,4));b.setAttribute('skinWeight',new Float32BufferAttribute(sw,4));b.setIndex(ii);hat=new SkinnedMesh(b,m.material);hat.frustumCulled=false;body.parent.add(hat);hat.bind(skeleton,new Matrix4());hat.bindMatrix.identity()}
  m.bindMode='attached';m.bindMatrix.identity();
  const size=figure.scale.clone();let on=false;
- const show=v=>{v=!!v;m.visible=v;if(hat)hat.visible=v;body.visible=!v;if(wings)for(const w of wings.pair)w.arm.visible=v;if(v===on)return;on=v;figure.scale.copy(size);if(v)figure.scale.multiplyScalar(spec.scale);for(const q of moved)q.b.position.copy(v?q.to:q.was)};
- let wings=null;if(spec.wings){wings=featherWings({...spec.wings,material:m.material});const c=rest.get(bones.chest),holder=new Group(),chest=bones.chest,own=holder.updateMatrixWorld;holder.name='half-wings';holder.matrixAutoUpdate=false;/* the bones hang under the hidden captain, so the wings stand beside him and follow the chest */holder.updateMatrixWorld=function(f){this.matrix.copy(this.parent.matrixWorld).invert().multiply(chest.matrixWorld);this.matrixWorldNeedsUpdate=true;own.call(this,f)};body.parent.add(holder);for(const w of wings.pair){w.arm.position.set(spec.wings.at[0]*w.side-c.x,spec.wings.at[1]-c.y,spec.wings.at[2]-c.z);w.arm.visible=false;holder.add(w.arm)}}
+ const show=v=>{v=!!v;m.visible=v;if(hat)hat.visible=v;/* with hands a kind keeps the captain's weapon: only the body's own mesh is left out, not what hangs on its bones */if(spec.blade)body.layers.mask=v?0:1;else body.visible=!v;if(arms)arms.root.visible=v;if(wings)for(const w of wings.pair)w.arm.visible=v;if(v===on)return;on=v;figure.scale.copy(size);if(v)figure.scale.multiplyScalar(spec.scale);for(const q of moved)q.b.position.copy(v?q.to:q.was)};
+ let wings=null,arms=null;if(spec.wings||spec.arms){if(spec.wings)wings=featherWings({...spec.wings,material:m.material});else arms=freeArms({...spec.arms,material:m.material});const c=rest.get(bones.chest),holder=new Group(),chest=bones.chest,own=holder.updateMatrixWorld;holder.name='half-wings';holder.matrixAutoUpdate=false;/* the bones hang under the hidden captain, so the wings stand beside him and follow the chest */holder.updateMatrixWorld=function(f){this.matrix.copy(this.parent.matrixWorld).invert().multiply(chest.matrixWorld);this.matrixWorldNeedsUpdate=true;own.call(this,f)};body.parent.add(holder);if(arms){arms.root.position.set(spec.arms.at[0]-c.x,spec.arms.at[1]-c.y,spec.arms.at[2]-c.z);arms.root.visible=false;holder.add(arms.root)}else for(const w of wings.pair){w.arm.position.set(spec.wings.at[0]*w.side-c.x,spec.wings.at[1]-c.y,spec.wings.at[2]-c.z);w.arm.visible=false;holder.add(w.arm)}}
  m.visible=false;if(hat)hat.visible=false;show(true);
- return {wings,show,mesh:m,hat,spec,triangles:I.length/3}
+ return {wings,arms,show,mesh:m,hat,spec,triangles:I.length/3}
 }
