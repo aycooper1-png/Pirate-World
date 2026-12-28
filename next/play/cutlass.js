@@ -175,7 +175,7 @@ if(clock){
   const d=Math.hypot(f.x-o.x,f.z-o.z);if(d-(f.size||1)>profile().reach-1)return false;
   if(d>3.4&&Math.abs(P.turn(P.attackAngle,Math.atan2(f.x-o.x,f.z-o.z)))>(session.mode==='turn'?2.4:1.12))return false;
   if(!P.airy.has(f.kind)&&Math.abs(P.ground(f.x,f.z)-P.ground(o.x,o.z))>7)return false;
-  if(d>5.4)for(let s=1.5;s<d-1;s+=1)if(P.cave?P.cave.solid(o.x+(f.x-o.x)*s/d,o.z+(f.z-o.z)*s/d):vista.walled?.(o.x+(f.x-o.x)*s/d,o.z+(f.z-o.z)*s/d,.2))return false;
+  if(P.wallBetween(o,f))return false;
   return true
  };
  function late(){
@@ -218,7 +218,7 @@ if(clock){
    if(guard.tapOnly&&!jumpTime&&!clock.active&&guard.held>=guardAt)guard.tapOnly=false;
    if(!guard.tapOnly&&guard.held>=guardAt){faceThreat();P.facing=P.time+.1}
   }
-  if(!guard&&(!charge||charge.done)&&clock.index!==4)P.cutlassBalance=Math.min(100,P.cutlassBalance+dt*profile().regen*(clock.active?.6:1.25));
+  if(!guard&&(!charge||charge.done&&!charge.begun)&&clock.index!==4)P.cutlassBalance=Math.min(100,P.cutlassBalance+dt*profile().regen*(clock.active?.6:1.25));
   if(freeze>0){freeze=Math.max(0,freeze-dt);return}
   if(!clock.active&&wanted>=0){if(P.time-wanted>.38)wanted=-1;else if(!P.dodge&&!guard&&P.wait<=0&&(!charge||charge.done))tap()}
   if(!clock.active){if(session)session=null;return}

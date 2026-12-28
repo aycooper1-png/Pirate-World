@@ -149,7 +149,12 @@ P.wound=(f,d,heavy,timed=false)=>{
 const seesMe=f=>{const m=P.me(),a=Math.atan2(f.x-m.x,-(f.z-m.z));return Math.abs(P.turn(yaw,a))<.72&&P.far(f.x,f.z)<110};
 P.shot=(x,z,tx,tz,o={})=>{const d=Math.hypot(tx-x,tz-z)||1,v=o.v||38;P.shots.push({id:'s'+(++n),x,z,vx:(tx-x)/d*v,vz:(tz-z)/d*v,t:o.t||2.2,d:o.d||1,tint:o.tint||'#ffb14a',y:o.y||3,r:o.r||2.6,kind:o.kind||'spit'})};
 // Is there a wall between this one and you? Then neither can strike the other.
-const parted=f=>{const m=P.me(),d=P.far(f.x,f.z);if(d>5.4)for(let s=1.5;s<d-1;s+=1.2){const x=f.x+(m.x-f.x)*s/d,z=f.z+(m.z-f.z)*s/d;if(P.cave?P.cave.solid(x,z):vista.walled?.(x,z,.2))return true}return false};
+P.wallBetween=(a,b)=>{
+ const d=Math.hypot(b.x-a.x,b.z-a.z);if(d<4.6)return false;const n=Math.ceil((d-3)/.6);
+ for(let i=0;i<=n;i++){const q=(1.5+(d-3)*i/n)/d,x=a.x+(b.x-a.x)*q,z=a.z+(b.z-a.z)*q;if(P.cave?P.cave.solid(x,z):vista.walled?.(x,z,.2))return true}
+ return false
+};
+const parted=f=>P.wallBetween(P.me(),f);
 function land(f,d,r,minHeight=1.2){
  if(f.dodged||P.far(f.x,f.z)>=r||!airy.has(f.kind)&&parted(f))return;
  // One pass, one outcome. A landing inside the tail of the same dash is safe.

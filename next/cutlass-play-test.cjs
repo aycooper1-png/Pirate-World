@@ -14,7 +14,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  const island={},player={x:0,y:0},profile={hp:5},glow=[],sounds=[];
  let wall=false,deflects=0,rolls=0,paused=false,onLand=true,shots=0;
  const context=vm.createContext({window:{pirateCutlassClock:()=>Object.assign(new AttackTimeline(),{attacks:ATTACKS})},
-  player,atlas:false,book:{open:false},dir:Math.PI/2,eyes:false,yaw:0,jumpHeight:()=>context.jumpTime,jumpTime:0,
+  player,atlas:false,book:{open:false},dir:Math.PI/2,eyes:false,yaw:0,jumpHeight:()=>context.jumpTime,jumpTime:0,walking:false,
   islandAt:()=>onLand?island:null,vista:{solid:()=>false,stage:{burst(){},slash(){},bladeEcho(){}}},
   Math,Date,setTimeout(){throw Error('Cutlass used wall-clock hit timer')}});
  for(const path of ['play/core.js','play/foes.js','play/cutlass.js'])vm.runInContext(fs.readFileSync(path,'utf8'),context);
@@ -26,7 +26,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
   rig.position.set(player.x,context.jumpTime,player.y);rig.rotation.set(0,P.attackAngle,0);rig.userData.tick(P.time,false,0,0);
   assert(combatPose(rig,i,ATTACKS[i].seconds*(phase+f),flags));return combatBlade(rig)
  });
- context.vista.cutlassReaches=(m,f,edges)=>bladeContact(m,f,edges,(x,z)=>wall&&z>2&&z<3,()=>0,false);
+ context.vista.walled=(x,z)=>wall&&z>2&&z<3;context.vista.cutlassReaches=(m,f,edges)=>bladeContact(m,f,edges,(x,z)=>wall&&z>2&&z<3,()=>0,false);
  function advance(seconds){
   for(let n=Math.ceil(seconds/.01);n>0;n--) {P.time+=.01;P.wait=Math.max(0,P.wait-.01);P.cutlassAdvance(.01)}
  }
@@ -34,6 +34,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
   const f={kind,k:P.foeKinds[kind],id:kind,x:0,z,hp:20,max:20,rot:Math.PI,size:1,t:.3,wind:0,state:'rest',seen:0};
   P.foes=[f];return f
  }
+ P.save.strands=20;
  const impacts=[];const wound=P.cutlassWound;
  P.cutlassWound=(f,index,echo)=>{const landed=wound(f,index,echo);if(landed)impacts.push(index);return landed};
  const cutter=foe();
