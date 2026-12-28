@@ -1,9 +1,10 @@
-/* A high-contrast direction chevron. Not a button and never steals a thumb. */
-.threat-warning{position:absolute;z-index:6;width:38px;height:38px;transform:translate(-50%,-50%);pointer-events:none;color:#ffdb83;filter:drop-shadow(0 1px 3px #000)}
+/* Bright marker on either dark or bright ground; not a button, steals no touch. */
+.threat-warning{position:absolute;z-index:6;width:38px;height:38px;transform:translate(-50%,-50%);pointer-events:none;color:#ffe8a2}
 .threat-warning[hidden],.atlas .threat-warning,.talking .threat-warning{display:none!important}
-.threat-arrow{position:absolute;inset:0;transform:rotate(var(--threat-angle));display:grid;place-items:center;border-radius:50%;background:#101923e8;border:1px solid currentColor}
-.threat-arrow svg{width:29px;height:29px;fill:currentColor;stroke:#1e202b;stroke-width:1.1}
-.threat-arrow .threat-stroke{fill:none;stroke:#252523;stroke-width:2;stroke-linecap:round}
-.threat-warning b{position:absolute;left:50%;top:50%;transform:translate(-50%, -50%);font:bold 13px Arial;color:#18212a;background:#ffe2a0;min-width:13px;height:13px;text-align:center;border-radius:50%;line-height:13px}
-.threat-warning.urgent{color:#ff7868}
-.threat-warning.urgent b{background:#ff9985}
+.threat-arrow{position:absolute;inset:0;transform:rotate(var(--threat-angle));display:grid;place-items:center;border-radius:50%;background:currentColor;border:2px solid #fff9db;box-shadow:0 0 0 2px #24212a,0 0 6px 2px #ffdf79}
+.threat-arrow svg{width:29px;height:29px;fill:#30220e;stroke:#573612;stroke-width:1.1}
+.threat-arrow .threat-stroke{fill:none;stroke:#fff6d5;stroke-width:2;stroke-linecap:round}
+.threat-warning b{position:absolute;right:-3px;top:-3px;font:bold 13px Arial;color:#fff;background:#352719;border:1px solid #fff9db;min-width:13px;height:13px;text-align:center;border-radius:50%;line-height:13px;box-sizing:content-box}
+.threat-warning.urgent{color:#ff917d}
+.threat-warning.urgent .threat-arrow{box-shadow:0 0 0 2px #281821,0 0 7px 2px #ff8471}
+.threat-warning.urgent b{background:#741d17}
