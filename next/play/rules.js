@@ -24,7 +24,8 @@ function spread(b){
 const test=(k,b)=>{
  const a=P.me(),h=jumpHeight();
  switch(k){
-  case 'run':return walking&&P.effort>.72&&!P.softly;case 'move':return walking;case 'still':return !walking;case 'jump':return h>1;
+  case 'run':return walking&&P.effort>.72&&!P.softly;case 'move':return walking;case 'still':return !walking&&!P.foes.some(f=>!f.asleep&&!f.hidden&&f.hp>0&&P.far(f.x,f.z)<34);// who fights has not forgotten why
+  case 'jump':return h>1;
   case 'away':return !nearHaven();case 'haven':return nearHaven();
   case 'open':return !b.sites.some(s=>Math.hypot(a.x-b.x-s.x,a.z-b.y-s.z)<70);case 'near':return b.sites.some(s=>Math.hypot(a.x-b.x-s.x,a.z-b.y-s.z)<70);
   case 'high':return P.ground(a.x,a.z)>(r.level||38);case 'low':return P.ground(a.x,a.z)<(r.level||18);

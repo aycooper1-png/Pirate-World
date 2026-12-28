@@ -1,0 +1,12 @@
+// A lost fight doesn't take what you have already done, and fighting is not standing about.
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});let bad=0;const say=(ok,n,i)=>{if(!ok)bad++;console.log((ok?'ok   ':'FAIL ')+n+' · '+JSON.stringify(i))};
+const p=await b.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});p.on('pageerror',e=>say(false,'page error',e.message));await p.addInitScript(()=>{window.requestAnimationFrame=()=>0;localStorage.setItem('pirate-next.play.pirate.v1',JSON.stringify({v:1,name:'Rin',side:'pirate',coins:80}));sessionStorage.go=1});
+await p.goto('http://localhost:8765/?voyage=pirate',{timeout:90000});await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&vista,{},{timeout:90000});
+const r=await p.evaluate(()=>{const P=Play,o={};let ct=2e4;const F=n=>{for(let i=0;i<n;i++){ct+=33;if(P.talking){P.ui.next(true);continue}step(1/30,ct);P.tick(1/30,ct)}};P.fade=m=>m();P.burning.on=0;const w=P.isle('Lark Quay');let k=-1;P.save.chapter=99;
+ for(let i=0;i<14;i++){P.tale.leave();P.save.arc={ch:1,i,flags:{},saved:{officer:1}};P.ashore(w);P.tale.land(w);F(3);if(P.tale.current?.def?.grab==='Paste it up'){k=i;break}}o.at=k;const at=()=>P.tale.current.step;
+ const paste=()=>{const q=at().bot();P.put(q.x+2,q.z);for(let i=0;i<9&&P.near?.label!=='Paste it up';i++)F(1);if(P.near?.label==='Paste it up')P.act();F(2)};
+ paste();paste();o.two=P.goal?.count;P.foes=[];P.tale.leave();P.ashore(w);P.tale.land(w);for(let i=0;i<30;i++)F(1);o.after=P.goal?.count;o.saved=JSON.parse(JSON.stringify(P.tale.current.rec.found||null));
+ P.foes=[];const m=P.me(),run=()=>{for(let i=0;i<260;i++){P.safe=9;F(1);if(P.foes[0]){P.foes[0].t=9;P.foes[0].state='rest'}}return +P.ruleState().m.toFixed(2)};o.idle=run();P.setRule(w.rule||P.rule,w.name);P.spawn('cutter',m.x+9,m.z,{hp:99,t:99,state:'rest',born:1});o.fight=run();return o});
+say(r.at>=0&&/^2 of 5/.test(r.two)&&/^2 of 5/.test(r.after),'two posters stay up after you were carried off',r);say(r.idle>.3&&r.fight<.1,'forgetting comes from idling, not from fighting',[r.idle,r.fight]);
+await b.close();console.log(bad?bad+' to do':'Nothing is lost');process.exit(bad?1:0)})().catch(e=>{console.log('FAIL',e.message.split('\n')[0]);process.exit(1)});
