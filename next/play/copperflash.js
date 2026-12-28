@@ -559,7 +559,10 @@ if(typeof Play!=='undefined'){
  let which=0;const buttons=[];
  function release(id,at=performance.now()){if(heldId!==id)return;const F=P.focus,quick=F?.quick();if(F?.off()){reset();return}const long=quick?0:at-downAt,big=long>=420,w=which,held=long/1000;reset(true);F?F.aimed(state()?.id,w,big,()=>cast(big,w,held)):cast(big,w,held);F?.lift()}
  // The finger slides while it is down: that aims.
- const aimPress=(e,slot)=>{const g=gamePoint(e);P.focus?.press(state()?.id,slot,g.clientX,g.clientY)},slide=e=>{if(heldId!==e.pointerId||!P.focus)return;const g=gamePoint(e);if(P.focus.slide(g.clientX,g.clientY,(performance.now()-downHandledAt)/1000))extra()?.let?.()}
+ const aimPress=(e,slot)=>{const g=gamePoint(e);P.focus?.press(state()?.id,slot,g.clientX,g.clientY)},slide=e=>{if(heldId!==e.pointerId||!P.focus)return;const g=gamePoint(e);
+  // A delayed frame must not change which branch the player's finger selected.
+  const held=Math.max(0,((e.timeStamp??performance.now())-downAt)/1000);
+  if(P.focus.slide(g.clientX,g.clientY,held))extra()?.let?.()}
  // Do not replace the existing voyage begin/load, normal combat, or input dispatch.
  P.load=()=>{load();if(P.mode==='voyage'){strayState(P.save);C.available=state().id==='copperflash';B?.reset();K?.cancel();E?.reset();R?.cancel();A?.reset(false);V?.reset();H?.reset();D?.reset();L?.reset();M?.reset();S?.reset();U?.reset();G?.reset();plugsOff();P.knockFlight=P.knockPerch=null}};
  P.strike=(...a)=>{if(extra()?.strike&&!P.busy()){const k=extra().strike();if(k!==undefined)return k}if(P.air?.on||lowMoving()||S?.action||U?.action||P.knockFlight||P.knockPerch||D?.form)return false;if(L?.form)return L.strike();if(A?.form===2)return A.strike();if(A?.flight)return false;if(H?.giant)return highCast(false);if(H?.action)return false;if(B?.form)return bearStrike();if(!C.active&&!E?.active&&!R?.active)return strike(...a)};
