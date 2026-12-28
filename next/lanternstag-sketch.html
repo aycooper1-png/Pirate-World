@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lanternstag form study</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui;background:#0b2428;color:#fff4d9}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto}
+header,footer{padding:12px clamp(12px,4vw,30px);background:#10292c}header{display:flex;justify-content:space-between;gap:10px;align-items:center}
+h1{font:600 clamp(19px,3vw,28px) Georgia;margin:0}header span{color:#d7cbb2}
+main{position:relative;min-height:220px}canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+footer{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+button{min-height:44px;padding:0 13px;border-radius:7px;border:1px solid #8e977a;background:#173c3c;color:#fff4d9;font:inherit;touch-action:manipulation}
+button[aria-pressed=true]{background:#f2c178;color:#192c27;border-color:#fff4d9}button:focus-visible{outline:2px solid white;outline-offset:2px}
+@media(max-width:520px){footer{padding:9px 10px 14px;gap:6px}button{padding:0 10px}header{align-items:baseline}}
+</style>
+</head>
+<body>
+<header><h1>Lanternstag</h1><span id="phase">Ready stance</span></header>
+<main id="view" aria-label="Three-dimensional Lanternstag form preview"></main>
+<footer aria-label="Preview controls">
+<button data-form="0" aria-pressed="false">Human</button>
+<button data-form="1" aria-pressed="false">Hybrid</button>
+<button data-form="2" aria-pressed="false">Whole elk</button>
+<button data-form="3" aria-pressed="true">Compare</button>
+<button id="stride" aria-pressed="false">Stride</button>
+<button id="meet">Antler catch</button>
+</footer>
+<script src="lanternstag-sketch-build.js"></script>
+</body>
+</html>
