@@ -94,8 +94,8 @@ const distance = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
    if(!light.pay(15))return false;
    gesture('fan',a,.45);
    const start={...offset(m,a,.65),y:m.y+3.35},seen=new Set();
-   // The two lanes open like a fan; with somebody ahead they close in on them instead of passing left and right.
-   const mark=k.ahead(34+2*k.rank(),.16)[0],spread=mark?Math.min(.145,1.3/Math.max(4,distance(m,mark))):.145;
+   // The two lanes open like a fan; with somebody right ahead they close in on them instead of passing left and right.
+   const mark=k.ahead(34+2*k.rank(),.075)[0],spread=mark?Math.min(.145,1.3/Math.max(4,distance(m,mark))):.145;
    for(const [i,side] of [-1,1].entries()){
     const end=trace(start,a+side*spread,dim?15:32+2*k.rank(),Math.max(0,m.y-P.ground(m.x,m.z))*.75);
     ribbon(start,end,{color:EDGE[i],width:dim?1.10:2.65,life:.63,bend:side*.65});
