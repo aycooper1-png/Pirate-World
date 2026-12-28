@@ -132,3 +132,36 @@ What they have in common, against what we have now:
 - **He is lightning while he moves** and puts himself together from the top down. When he stands he is relaxed, almost lazy.
 - **It lights the world**: walls, floor joints, faces from below, long hard shadows.
 - Please no strobe: at most three bright flashes in a second, and a softer version when the phone asks for reduced motion.
+
+## Animals and mythical animals (28 Dec, 11:36): three comparison sheets
+
+From the same famous comic series, described and not stored. Ten figures, each shown as **human, half animal, whole animal**. We take the way a person becomes an animal, never one of these figures: our captain, our animals, our colours.
+
+| Kind on the sheets | Half animal | Whole animal | What we learn |
+| --- | --- | --- | --- |
+| Meat-eating dinosaur | upright, chest out; animal head, clawed hands, tail; coat, mask and belt still on | big, bent forward, short arms, jaws open; scraps of the coat and the mask still there | **clothes and marks go along into every shape** |
+| Blue fire bird | human chest and face, the arms are whole wings, the legs bird legs with talons | slim bird with a long neck and long trailing tail ribbons | **arms and legs change completely, the middle stays human** |
+| Mammoth | twice as broad, trunk and tusks in the face, fur over the shoulders, braids kept | a wall of fur, filling the picture, the braids lie on its head | **mass**: the half animal is already huge |
+| White wolf | same dress and weapon, fur on arms, legs and face, mane like cold flame | running, stretched low, the coloured braids have become the mane | **the hair becomes the mane**, one clear colour stays |
+| Dragon | horns, scaled arms, heavy tail, coat round the shoulders, club in hand | long, coiling, flying body with claws | the half animal keeps the **weapon** |
+| Bison | on all fours like a man, one fist in the ground, about to charge; coat and armour on | the animal, the sword strapped to its back | **posture**: a half animal does not stand like a man |
+| Falcon | arms are wings with feathers like blades, legs are talons, body turned round itself in the air | the bird, wearing his headcloth | half animals **fly** too, twisting |
+| Leopard | much taller and thin in the waist, spotted fur, black mane that streams like smoke, tail; trousers kept | leaping at us, paws first, stones flying | **hunched, long arms, always about to jump** |
+| Reindeer (small figure) | several shapes for different jobs: quick, strong, very big | | a shape has a **job** |
+
+One sheet puts the shapes in order: **half animal > whole animal > human.** We read it as strength in a fight. So: the half animal is the best *fighter* (weapon and claws, all moves), the whole animal the fastest, biggest and best at crossing land, water or air.
+
+**What every beast of ours should have**
+
+1. Three shapes that you tell apart from their outline alone, at the distance of the game camera: half animal at least a third taller and broader than the captain, whole animal two to three times.
+2. The captain is still there: hair, hat or scarf, one colour of the clothes and the weapon (whole animal: on its back or in its harness).
+3. Its own way of standing, walking, running, rolling, guarding and striking in **each** shape. The half animal goes low, leans forward, uses hands and feet, swings the whole back. Never the human walk with a mask on.
+4. The change itself as a moment of a second or less: he doubles over, the back swells, the limbs grow out one after another, fur or feathers run over him from the chest outward, then the cry, and dust in a ring. Back again quicker.
+5. In every shape: move, jump, roll, guard, strike and both power buttons.
+
+| Ours | Half animal | Whole animal |
+| --- | --- | --- |
+| Crownback, bear | like leopard and bison: hunched, arms to the knees, golden mane down the back, blade in one paw | there; needs weight in every step, and the scarf round its neck |
+| Cloudkeel, albatross | like the falcon: arms become wings for good, talons, spins in the air, strikes with feathers and feet | there; long neck, slow big beats, feet out for landing |
+| Lanternstag, stag | **new, none yet**: upright stag, antlers with small flames, hooves, long neck fur, lance-like charge | there; like the wolf stretched out when running |
+| Eightwake, octopus | there: the captain with eight arms; stands *on* four of them and fights with the others | **new, none yet**: a whole octopus that flows, squeezes, climbs, changes colour, and shoots backwards in water |
