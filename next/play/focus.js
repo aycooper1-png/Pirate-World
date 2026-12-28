@@ -72,23 +72,54 @@ F.aimed=(id,slot,big,cast)=>{
  if(ok&&!P.air?.on){dir=a-PI/2;P.facing=Math.max(P.facing||0,P.time+.45)}
  return ok
 };
-// ---- The camera
+// ---- The camera. All tuneable shot numbers in one table; no teleport, FOV snap or input changes.
+const camera=F.cameraRules=Object.freeze({
+ parry:Object.freeze({seconds:.9,back:.54,shoulder:.30,rate:3.3,maxYaw:2.25,dead:.07,priority:2}),
+ finish:Object.freeze({seconds:1.05,back:.72,shoulder:.38,rate:2.8,maxYaw:1.85,dead:.08,priority:3}),
+ combo:Object.freeze({seconds:.8,back:.48,shoulder:.28,rate:2.6,maxYaw:1.8,dead:.08,priority:1}),
+ lock:Object.freeze({back:.35,shoulder:.30,rate:5,maxYaw:3.4,dead:.03}),
+ motion:Object.freeze({quiet:1.1,pullRate:3.2,returnRate:1.3,nearRange:24,nearAngle:.75,nearBack:.35,maxBack:1,eventRange:36})
+});
 let quiet=0,button=null,downAt=0,finger=null,let_=false,lost=0;
-const still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-F.moment=(f,s=1.1)=>{if(f&&!still&&!P.combatOptions?.calm&&armed())F.frame={f,till:P.time+s}};
+const still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+const relaxed=()=>still?.matches||P.combatOptions?.calm;
+F.moment=(f,event='combo')=>{
+ // Older callers pass the original duration: .9 = parry, .8 = third cut.
+ const name=event===.9?'parry':event===.8?'combo':typeof event==='string'?event:'combo',r=camera[name];
+ if(!f||!r?.seconds||relaxed()||!armed()||drag||pinch||quiet||P.air?.on||F.manual||!Number.isFinite(f.x)||!Number.isFinite(f.z)||P.far(f.x,f.z)>camera.motion.eventRange)return false;
+ if(F.frame&&P.time<F.frame.till&&camera[F.frame.name].priority>=r.priority)return false;
+ const m=P.me(),a=angle(m,f),diff=P.turn(a,yaw);
+ // Choose the shoulder once. Crossing the target will not switch sides each frame.
+ F.frame={f,name,x:f.x,z:f.z,side:diff<0?-1:1,till:P.time+r.seconds};return true
+};
 const eye=dt=>{
- if(P.combatOptions?.calm){F.back=0;F.frame=null;return}
- if(drag||pinch)quiet=1.1;else quiet=Math.max(0,quiet-dt);
- const m=P.me();let back=0,want=null,rate=0;
- if(F.lock){back=.35;
-  const d=P.far(F.lock.x,F.lock.z);if(d>3){// a little over the shoulder, so that the captain does not stand in front of them
-   const a=angle(m,F.lock),side=P.turn(a,yaw)<0?-1:1;want=a+side*Math.min(.3,3.4/d);rate=5}
- }else if(F.frame){if(P.time>F.frame.till||!P.foes.includes(F.frame.f))F.frame=null;else{back=.6;const a=angle(m,F.frame.f),side=P.turn(a,yaw)<0?-1:1;want=a+side*.5;rate=2.6}}
- // Somebody at your side or back: the eye steps back so that they come into the picture.
- let near=0;for(const f of P.foes)if(seen(f)&&!f.asleep&&P.far(f.x,f.z)<24&&Math.abs(P.turn(yaw,angle(m,f)))>.75)near+=winding(f)?1:.5;
- back=Math.min(1,back+near*.35);if(!armed())back=0;
- F.back+=(back-F.back)*Math.min(1,dt*(back>F.back?3.2:1.3));
- if(want!==null&&!quiet&&!P.air?.on&&!F.manual&&armed()){const q=P.turn(yaw,want);if(Math.abs(q)>.03)yaw+=clamp(q*(1-Math.exp(-rate*dt)),-3.4*dt,3.4*dt)}
+ const o=camera.motion;
+ if(relaxed()){F.back=0;F.frame=null;quiet=0;return}
+ if(drag||pinch){quiet=o.quiet;F.frame=null}else quiet=Math.max(0,quiet-dt);
+ if(!armed()||P.air?.on||F.manual||F.frame&&P.time>=F.frame.till)F.frame=null;
+ const m=P.me();let back=0,want=null,r=camera.lock;
+ if(F.lock){back=r.back;
+  const d=P.far(F.lock.x,F.lock.z);if(d>3){
+   const a=angle(m,F.lock),side=P.turn(a,yaw)<0?-1:1;want=a+side*Math.min(r.shoulder,3.4/d)}
+ }
+ if(F.frame){
+  const s=F.frame,q=camera[s.name];
+  if(seen(s.f)){s.x=s.f.x;s.z=s.f.z}
+  if(P.far(s.x,s.z)>o.eventRange||s.name!=='finish'&&!seen(s.f))F.frame=null;
+  else{
+   back=Math.max(back,q.back);
+   // A different explicit lock wins the direction. The finishing point remains
+   // a coordinate even when P.wound removes the defeated opponent.
+   if(!F.lock||F.lock===s.f){r=q;if(P.far(s.x,s.z)>3)want=angle(m,s)+s.side*q.shoulder}
+  }
+ }
+ let near=0;for(const f of P.foes)if(seen(f)&&!f.asleep&&P.far(f.x,f.z)<o.nearRange&&Math.abs(P.turn(yaw,angle(m,f)))>o.nearAngle)near+=winding(f)?1:.5;
+ back=Math.min(o.maxBack,back+near*o.nearBack);if(!armed())back=0;
+ F.back+=(back-F.back)*(1-Math.exp(-Math.max(0,dt)*(back>F.back?o.pullRate:o.returnRate)));
+ if(want!==null&&!quiet&&!P.air?.on&&!F.manual&&armed()){
+  const q=P.turn(yaw,want),outside=Math.max(0,Math.abs(q)-r.dead);
+  yaw+=Math.sign(q)*Math.min(outside*(1-Math.exp(-r.rate*dt)),r.maxYaw*dt);
+ }
 };
 const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Lock</span>';
 const begin=P.begin;P.begin=()=>{begin();if(!P.on||button)return;
