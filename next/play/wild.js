@@ -90,7 +90,8 @@
   for(const offset of (b?(kind==='skipper'?[.38,-.38,.55,-.55,.8,-.8]:(kind==='archcrab'||kind==='dusthound'||kind==='cliffcrow'||kind==='sporecap')?[.48,-.48,.62,-.62,.8,-.8]:[.36,-.36,.55,-.55,.8,-.8]):[-.42,.42,-.6,.6])){
    const heading=kind==='stormrays'&&P.ship?.aboard&&Number.isFinite(P.ship.course)?P.ship.course+Math.PI/2:yaw;
    const a=heading+offset,x=m.x+r*Math.sin(a),z=m.z-r*Math.cos(a);
-   if(islandAt(x,z)!==b)continue;
+   // P.land may return null offshore, whereas islandAt returns undefined.
+   if((islandAt(x,z)||null)!==(b||null))continue;
    if(kind==='skipper'&&coastDistance(b,x-b.x,z-b.y)>40)continue;
    if(kind==='tidebeetles'&&coastDistance(b,x-b.x,z-b.y)>115)continue;
    if(b&&(vista.blocked(x,z)||b.sites.some(o=>Math.hypot(b.x+o.x-x,b.y+o.z-z)<12)))continue;
