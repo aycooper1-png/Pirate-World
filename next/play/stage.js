@@ -114,13 +114,19 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
  const glow=(color,opacity)=>new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false});
  const vec=(...a)=>new T.Vector3(...a);
  const live=new Map(),group=new T.Group();scene.add(group);
+ let streetLampMaterial=null;
  function buildProp(kind,tint='#ffd257',tint2='#ff7a4a'){
   const B=new Batch();
   for(const line of props[kind].split(';')){
    const [s,c,...n]=line.trim().split(/\s+/),v=n.map(Number);
    B.part(s,c==='T'?tint:c==='U'?tint2:c.length===4?'#'+[...c.slice(1)].map(h=>h+h).join(''):c,v[0],v[1],v[2],v[3],v[4],v[5],v[6]||0)
   }
-  const g=new T.Group();g.add(B.finish());return {group:g}
+  const g=new T.Group(),mesh=B.finish();
+  if(kind==='lamp'||kind==='skylamp'){
+   if(!streetLampMaterial)streetLampMaterial=mesh.material.clone();
+   mesh.material=streetLampMaterial;
+  }
+  g.add(mesh);return {group:g}
  }
  const buildBeast=beastMaker(ActorBatch,glow);
  class Dyed extends Batch{part(f,c,...a){super.part(f,Dyed.map(c),...a)}tri(a,b,c,s){super.tri(a,b,c,typeof s==='string'?Dyed.map(s):s)}}
@@ -415,6 +421,10 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    if(o.dead)g.rotation.z=min(1.5,o.dead*3)
   }
   for(const [id,a] of live)if(!used.has(id)){drop(a);live.delete(id)}
+  if(streetLampMaterial){
+   const dim=typeof Play==='undefined'?0:Play.duskpool?.lightFade?.()||0;
+   streetLampMaterial.color.setScalar(1-.90*dim)
+  }
  }
  // ---- Sparks, splashes, slashes.
  const N=260,pos=new Float32Array(N*3),col=new Float32Array(N*3),bits=[];

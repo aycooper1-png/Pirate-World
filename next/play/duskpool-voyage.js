@@ -69,12 +69,12 @@ function duskpoolVoyage(P,{owned,eligible,bearing,spend}){
    const before=f.hp;
    P.wound(f,f.boss?repeat?.82:1.85:repeat?1.35:3.2,!repeat,meeting);
    if(f.hp>=before||f.hp<=0||f.boss)return;
-   f.open=Math.max(f.open||0,.32);f.duskRim=P.time+.49;
+   f.open=Math.max(f.open||0,.32);
   },
   pulse(p,mode){
    P.sound(mode==='rise'?'evade':'wind');
    const y=P.ground(p.x,p.z);
-   vista.stage.burst(p.x,y+.24,p.z,mode==='rise'?20:14,mode==='rise'?'#ada8ff':'#33295a',mode==='rise'?10:4,6,.55)
+   vista.stage.burst(p.x,y+.24,p.z,mode==='rise'?7:4,'#263349',mode==='rise'?6:3,3,.36)
   }
  });
  const discover=()=>!P.save.stray?.id&&eligible();
@@ -106,15 +106,6 @@ function duskpoolVoyage(P,{owned,eligible,bearing,spend}){
      });
     }
    }
-   if(!owned())return;
-   const a=engine.action;
-   if(a){
-    const p=a.moved?a.to:a.from;
-    list.push({id:'dusk-mouth',kind:'mark',...p,size:4.4,tint:'#9d80f5',fill:.12+.64*engine.sink()});
-    list.push({id:'dusk-other-mouth',kind:'mark',...(a.moved?a.from:a.to),size:3.2,tint:'#4e377c',fill:.23});
-   }
-   engine.fades.forEach((p,i)=>list.push({id:'dusk-residue-'+i,kind:'mark',...p,size:3.2+(1-p.life/.52)*2.6,tint:'#9a70ee',fill:p.life*.64}));
-   for(const f of P.foes)if(f.duskRim>P.time)list.push({id:'dusk-silhouette-'+f.id,kind:'mark',x:f.x,z:f.z,size:3.4,tint:'#d9c9ff',fill:.44});
   }
  }
 }

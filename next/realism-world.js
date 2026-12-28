@@ -390,7 +390,7 @@ void main(){
  float eclipse=smoothstep(.078,.083,moon)*(1.-smoothstep(.084,.09,moon));
  col=mix(col,vec3(.105,.04,.086),gloom*(1.-smoothstep(.076,.083,moon)));
  col+=gloom*mix(vec3(.34,.72,.68),vec3(1.,.28,.07),ember)*(eclipse+.32*exp(-22.*abs(moon-.085)))*(1.-.74*cover);
- gl_FragColor=vec4(col,1.);
+ gl_FragColor=vec4(col*(1.-.65*shadowDim),1.);
 }`;
 // The water is counted from a buoy (see waterVertex). home is where the buoy lies in the world: every pattern adds its own whole-turn rest
 // of it, so when the buoy moves up, no wave jumps. way: for sines. lay: for repeating pictures.

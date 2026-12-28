@@ -5,6 +5,7 @@ globalThis.pirateFleetLayout=fleetLayout;
 import {knockseed,KNOCKSEED} from './play/knockseed.js';
 import {knockseedImpact} from './play/knockseed-fx.js';
 import {addCrownbackHybrid,makeCrownback,poseCrownback,hybridMotion,crownbackImpact} from './play/crownback-mesh.js';
+import {duskpoolShadow} from './play/duskpool-shadow.mjs';
 import {makeEightwakeArms} from './play/eightwake-art.mjs';
 import {driftgrainCostume} from './play/driftgrain-body.js';
 import {lanternTines,makeLanternstag,poseLanternstag} from './play/lanternstag-art.js';
@@ -1286,7 +1287,7 @@ function wildlife(scene){
  },{grazer})
 }
 const horizon=`
-uniform float t,dusk,night,storm,curtain,bow,veil,fogfall,gloom,spell,ember,joy;
+uniform float t,dusk,night,storm,curtain,bow,veil,fogfall,gloom,spell,ember,joy,shadowDim;
 uniform vec3 realmSky,solar,luna;
 uniform vec3 horizonTint,zenith;
 float hash21(vec2 p){
@@ -1431,7 +1432,7 @@ void main(){
  float eclipse=smoothstep(.078,.083,moon)*(1.-smoothstep(.084,.09,moon));
  col=mix(col,vec3(.105,.04,.086),gloom*(1.-smoothstep(.076,.083,moon)));
  col+=gloom*mix(vec3(.34,.72,.68),vec3(1.,.28,.07),ember)*(eclipse+.32*exp(-22.*abs(moon-.085)))*(1.-.74*cover);
- gl_FragColor=vec4(col,1.);
+ gl_FragColor=vec4(col*(1.-.65*shadowDim),1.);
 }`;
 const realLook=REAL?{sky:realSky(horizon),sea:realSea(horizon)}:null;
 // Denser geometry under the hull, long cells out at the horizon.
@@ -1581,7 +1582,7 @@ window.makeVista=function(canvas){
  const dayFog=color(REAL?0xc3d3dd:0xcde9f4),rose=color(REAL?0xe0a582:0xffaa7a),indigo=color(REAL?0x26324f:0x384f89),tone=new T.Color();
  const sunlight=color(0xffeed0),moonlight=color(0x91cfff),evening=color(0xff9751);
  const rainFX=rainfall(scene),atmosphere={grain,surfaces,reliefs,cloudRoll:cloudStrip(rand(819)),solar:{value:vec()},luna:{value:vec()},
-  gloom:{value:0},spell:{value:0},ember:{value:0},joy:{value:0},realmSky:{value:color(0xffffff)},
+  shadowDim:{value:0},gloom:{value:0},spell:{value:0},ember:{value:0},joy:{value:0},realmSky:{value:color(0xffffff)},
   t:{value:0},dusk,night,horizonTint:{value:color(0xffffff)},zenith:{value:color(0xffffff)},
   veil:{value:0},storm:{value:0},curtain:{value:0},bow:{value:0},fogfall:{value:fronts.clear[4]},seaTone:{value:new T.Vector3(1,1,1)}
  };
@@ -1854,13 +1855,13 @@ let stagModel=null,stagTines=null;
   cam.aspect=(globalThis.pirateViewport?.width||innerWidth)/(globalThis.pirateViewport?.height||innerHeight);cam.fov=cam.aspect<.8?74:60;cam.updateProjectionMatrix()
  }
  resize();addEventListener('resize',resize);
- let eightRig=null;
+ let eightRig=null,shadowPools=null;
  const dressHighreach=highreachCostume(),sandCostume=driftgrainCostume();
  function render(time,land,yaw,pitch,eyes){
   dressHighreach();
   sandCostume.restore();
   const play=typeof Play!=='undefined'&&(Play.on||Play.roam);
-  if(play&&Play.cave&&theater.below){if(bearModel)bearModel.group.visible=false;if(bearWas){bearHybrid?.show(false);bearWas=false}if(copperFX){copperFX.restore();copperFX.mesh.visible=false}under(time,yaw,pitch,eyes);speedMeter?.sample(performance.now());return}
+  if(play&&Play.cave&&theater.below){shadowPools?.hide();atmosphere.shadowDim.value=0;if(bearModel)bearModel.group.visible=false;if(bearWas){bearHybrid?.show(false);bearWas=false}if(copperFX){copperFX.restore();copperFX.mesh.visible=false}under(time,yaw,pitch,eyes);speedMeter?.sample(performance.now());return}
   if(resting){for(const o of resting)o.visible=true;resting=null;scene.background=null;lantern.color.set(0xffc681)}
   const eight=play&&land&&Play.save.stray?.id==='eightwake'?Play.eightwake:null;
   const traverse=eight?.getTravel();
@@ -2128,16 +2129,14 @@ let stagModel=null,stagTines=null;
   const sand=play&&land?Play.driftgrain?.form:null;
   if(sand)sandCostume.apply(hero.group,sand.distance/sand.reach);
   const shadow=play&&land&&!sailing&&!trip?Play.duskpool:null;
+  const shadowDim=shadow?.lightFade?.()||0;
   if(shadow?.action){
-   const depth=shadow.sink(),dark=.36+.52*depth;
-   hero.group.position.y-=depth*6.2;
-   if(depth>.92)hero.group.visible=false;
-   ambient.color.lerp(tint(0x6e64ac),dark);
-   ambient.intensity*=1-dark*.57;
-   light.intensity*=1-dark*.65;
-   lantern.intensity*=1-dark*.91;
-   lanterns.visible=false;
+   const depth=shadow.visualDepth?.()??shadow.sink();
+   hero.group.position.y-=depth*6.5;
+   if(depth>=.99)hero.group.visible=false;
+   if(!shadowPools)shadowPools=duskpoolShadow(scene);
   }
+  shadowPools?.update(shadow,(x,z)=>islandAt(x,z)===land?groundAt(land,x,z):null,t);
  if(play&&land&&Play.emberwake?.active){hero.group.visible=false;lantern.position.set(x,y+3.5,z);lantern.color.set(0xff8a39);lantern.intensity=160;lantern.distance=26}
   const wildLight=play&&Play.wild?.light();
   if(wildLight){
@@ -2201,6 +2200,13 @@ let stagModel=null,stagTines=null;
   }
   if(C?.available&&!copperFX)copperFX=copperLight(scene);
   if(copperFX)render.copperVisual=copperFX.update(C,hero.group,cam,t,(x,z)=>groundAt(islandAt(x,z),x,z),(x,z)=>render.solid(x,z,.2));
+  atmosphere.shadowDim.value=shadowDim;
+  if(shadowDim>0){
+   ambient.intensity*=1-shadowDim*.46;
+   light.intensity*=1-shadowDim*.63;
+   lantern.intensity*=1-shadowDim*.91;
+   lanterns.visible=false;
+  }
   focus.value.set(x,y+3,z);illustrate();
   const dt=time-prev;prev=time;
   // Loading an island makes single long pictures. They say nothing about the phone, so they don't count.
