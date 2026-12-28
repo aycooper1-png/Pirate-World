@@ -9,3 +9,6 @@ The owner's rules: one to three buttons per power, each with a tap and a hold; e
 
 My choices: every blow that passes through an element costs 4 Balance; great captains, stone fists, falls and the opposite element (water on fire and sand, heat on ice, stone on lightning) still hurt.
 Tests: `powers-test.cjs` (SHOTS, LOOK, ONLY). The old fight parts of the rimeward, cloudkeel, driftgrain and emberwake scripts went; finding each power and its errand are still tested.
+
+# 057 · Second buttons for the other nine (Claude)
+`play/second.js`, one `add(id,button,engine)` each: iron (flying fist, all iron), bombs (hand blast, blast jump), walls (steps, cage), gravity (kneel, float), darkness (hand, black ground; blows go through), octopus (whips, ink), stag (flames, blinding ring), giant (stamp, throw an enemy), and Tackskin in its own file (glue shot, gum rope). Enemies held or lifted are always let go again. New shapes in `spell-art.mjs`: `sp-cloud`, `sp-slab`. The looks are plain on purpose: GPT betters them.

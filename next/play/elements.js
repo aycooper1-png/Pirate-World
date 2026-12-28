@@ -36,6 +36,7 @@ function element(k,{tint,name,weak}){
  };
  return q
 }
+globalThis.strayElement=element;
 const lineHits=(q,once,a,b,r,fn)=>{const L=Math.hypot(b.x-a.x,b.z-a.z)||1;for(const f of q.all()){if(once.has(f))continue;const u=Math.max(0,Math.min(1,((f.x-a.x)*(b.x-a.x)+(f.z-a.z)*(b.z-a.z))/(L*L)));if(Math.hypot(a.x+(b.x-a.x)*u-f.x,a.z+(b.z-a.z)*u-f.z)<r+(f.size||1)*.7){once.add(f);fn(f)}}};
 
 // ------------------------------------------------------------------ Lightning

@@ -29,6 +29,16 @@ const makers={
   const a=new T.Mesh(ballGeo,shell),b=new T.Mesh(ballGeo,core);a.scale.setScalar(1.12);b.scale.setScalar(.8);a.renderOrder=3;b.renderOrder=4;g.add(a,b);
   return {group:g,tick(o,t){shell.uniforms.t.value=core.uniforms.t.value=t;shell.uniforms.fade.value=core.uniforms.fade.value=o.fade??1}}
  },
+ // a rolling cloud: ink, darkness, dust. o.cols from edge to heart
+ 'sp-cloud'(o){
+  const g=new T.Group(),M=living('float n=fbm(p*1.6+vec3(vs,t*.5,-t*.35));p*=1.+(n-.45)*.8;','float f=abs(dot(normalize(vn),normalize(vv)));float n=fbm(vp*2.1+vec3(vs,t*.7,t*.4));float h=f*.75+(n-.5)*1.1;a=smoothstep(.12,.5,h)*.93;c=ramp(clamp(h,0.,1.),A,B,C,D);',o.cols||['#05050f','#17173a','#2c2a5c','#4b4690']);
+  const a=new T.Mesh(ballGeo,M);a.renderOrder=3;g.add(a);return {group:g,tick(o,t){M.uniforms.t.value=t;M.uniforms.fade.value=o.fade??1}}
+ },
+ // a slab of wet turquoise stone with coral seams
+ 'sp-slab'(o){
+  const g=new T.Group(),A=lit('#4fa79a'),B=lit('#d58b72'),m=new T.Mesh(new T.BoxGeometry(4.6,1,.9),A);m.position.y=.5;g.add(m);for(let i=0;i<3;i++){const s=new T.Mesh(new T.BoxGeometry(4.7,.045,.95),B);s.position.y=.22+.28*i;g.add(s)}
+  return {group:g,tick(o){g.scale.y=Math.max(.02,(o.high||6)*(o.grown??1))}}
+ },
  // flames standing round a body or along the ground; o.size radius, o.high height
  'sp-flames'(o){
   const g=new T.Group(),n=o.n||22,list=[],M=flameMat();
