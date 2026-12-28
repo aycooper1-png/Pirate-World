@@ -1,9 +1,10 @@
 import {Group} from 'three';
 import {pelt} from '../fauna.js';
 
-const ivory='#d6ccab',shadow='#8e806b',gold='#a87b42',brown='#644531';
-const quill='#424747',talon='#201b1a',amber='#ebad4a';
-const sin=Math.sin, PI=Math.PI;
+const ivory='#e8d9b4',shadow='#837967',gold='#9b7041',brown='#4a332b';
+const quill='#333c43',talon='#201b1a',amber='#ebad4a',sable='#292d35';
+const cover='#a78a60',cream='#c6ad81';
+const {sin,cos,PI}=Math;
 
 function joint(parent,x,y,z){
  const node=new Group();node.position.set(x,y,z);parent.add(node);return node;
@@ -37,18 +38,23 @@ export function griffinArt(Batch){
  root.name='Griffin';
  const body=joint(root,0,0,0);
  skin(body,Batch,b=>{
-  pelt(b,'z',[[0,.03,-4.0,.1,.12],[0,0,-3.55,.76,.75],[0,.05,-2.65,1.45,1.5],
-   [0,.04,-1.55,1.26,1.42],[0,.12,-.45,1.20,1.46],[0,.18,1.18,1.7,1.95],
-   [0,.44,2.14,1.48,1.57],[0,.69,2.82,.91,.98],[0,.9,3.4,.1,.12]],14,gold,brown);
-  pelt(b,'y',[[0,.62,2.07,1.26,1.27],[0,1.20,2.23,1.24,1.16],
-   [0,1.72,2.46,1.01,.95],[0,2.31,2.57,.78,.68]],14,ivory,shadow);
+  // The lion tapers behind a deep breast. The rear hocks remain separately articulated.
+  pelt(b,'z',[[0,.10,-4.0,.14,.19],[0,.02,-3.50,.72,.86],[0,-.05,-2.63,1.46,1.50],
+   [0,.12,-1.50,1.00,1.11],[0,.34,-.42,1.05,1.24],[0,.25,1.21,1.58,1.83],
+   [0,.52,2.18,1.55,1.58],[0,.73,2.93,.98,.94],[0,.94,3.43,.12,.17]],15,gold,brown);
+  pelt(b,'y',[[0,.54,2.07,1.54,1.43],[0,1.14,2.16,1.48,1.37],
+   [0,1.73,2.44,1.19,1.06],[0,2.39,2.60,.96,.77]],15,cream,shadow);
   for(const side of [-1,1]){
-   b.part('round',gold,side*1.13,-.05,-2.61,1.09,1.44,1.52);
-   for(let i=0;i<3;i++)for(let j=0;j<5;j++){
-    const x=side*(.24+j*.21),z=3.40-j*.11,y=1.54-i*.53;
-    feather(b,[x,y,z],[side*.21,.08,.02],[x*1.19,y-.67,z-.31],
-     (i+j)%3===0?shadow:ivory,shadow);
-   }
+   pelt(b,'z',[[side*.88,-.22,-3.48,.34,.67],[side*1.11,-.09,-2.76,.83,1.36],
+    [side*1.07,.13,-1.91,.63,1.10],[side*.88,.24,-1.51,.30,.60]],11,gold,brown);
+  }
+  // Ruff: four curved overlapping ranks from the pale collar to the darker keel feathers.
+  for(let row=0;row<4;row++)for(let j=0;j<13;j++){
+   const a=-1.93+j*3.86/12+(row%2?.12:0),x=sin(a)*(1.04+row*.16);
+   const y=2.10-row*.51+.11*cos(a*2),z=2.25+cos(a)*(1.06+row*.15);
+   const width=.22+.045*row,tip=[x*1.20,y-.78-row*.025,z+.30*cos(a)];
+   feather(b,[x,y,z],[width*cos(a),.041,-width*sin(a)],tip,
+    row===0&&j%3!==0?ivory:(j+row)%3===0?cover:cream,row===3?brown:shadow);
   }
  });
  const head=joint(body,0,2.27,2.63);
@@ -67,6 +73,11 @@ export function griffinArt(Batch){
    for(let i=0;i<4;i++){
     const x=s*(.55+i*.10),z=-.36-i*.085;
     feather(b,[x,.78,z],[s*.11,.09,.07],[x*1.37,1.67-i*.07,z-.56],i%2?shadow:ivory,quill);
+   }
+   for(let row=0;row<3;row++)for(let j=0;j<5;j++){
+    const y=.22+row*.30,z=.97-j*.31,x=s*(.88+.10*sin(j)-row*.034);
+    feather(b,[x,y,z],[s*.06,.14,.11],[x+s*.20,y-.23,z-.69],
+     (row+j)%3===0?cream:ivory,shadow);
    }
   }
  });
@@ -105,10 +116,11 @@ export function griffinArt(Batch){
     [[3.2,.44,1.10],[3.2,.72,.25],[3.2,.20,-1.83],[3.2,-.02,.24]],
     [[4.7,.55,.58],[4.7,.68,.03],[4.7,.34,-1.40],[4.7,.37,.10]]
    ]);
-   for(let i=0;i<8;i++){
-    const x=.4+i*.49,y=.06+i*.055,z=.64-i*.101;
-    feather(b,p(x,y,z),p(.43,.11,-.02),p(x+1.34,y-.17,z-2.82),i%2?shadow:gold,quill);
-    feather(b,p(x,y+.31,z+.24),p(.43,.08,0),p(x+.67,y+.13,z-1.40),i%2?gold:ivory,shadow);
+   for(let i=0;i<9;i++){
+    const x=.32+i*.46,y=.07+i*.049,z=.75-i*.10;
+    feather(b,p(x,y,z),p(.37,.11,-.02),p(x+1.22,y-.19,z-2.96),i%3===0?brown:quill,sable);
+    feather(b,p(x,y+.31,z+.19),p(.35,.08,0),p(x+.63,y+.04,z-1.57),i%2?cover:cream,brown);
+    feather(b,p(x-.11,y+.46,z+.29),p(.28,.06,0),p(x+.24,y+.25,z-.64),i%3?gold:cream,shadow);
    }
   });
   skin(elbow,Batch,b=>{
@@ -120,8 +132,9 @@ export function griffinArt(Batch){
    ]);
    for(let i=0;i<9;i++){
     const u=i/8,x=.17+4.8*u,y=.58*u,z=.12-.69*u;
-    feather(b,p(x,y,z),p(.44,.10,0),p(x+1.8-.65*u,y-.16,z-2.83+1.38*u),i%3===0?shadow:quill,brown);
-    feather(b,p(x,y+.19,z+.08),p(.38,.07,0),p(x+.96,y+.09,z-1.33+u*.64),i%2?gold:shadow,brown);
+    feather(b,p(x,y,z),p(.39,.10,0),p(x+1.80-.65*u,y-.16,z-2.86+1.38*u),i%3===0?brown:quill,sable);
+    feather(b,p(x,y+.24,z+.12),p(.35,.07,0),p(x+.98,y+.09,z-1.47+u*.68),i%2?cover:cream,brown);
+    feather(b,p(x-.09,y+.33,z+.19),p(.24,.06,0),p(x+.42,y+.16,z-.56+u*.23),i%3?gold:cover,shadow);
    }
   });
   wings.push({s,wing,elbow});
