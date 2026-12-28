@@ -2227,6 +2227,8 @@ let stagModel=null,stagTines=null;
  render.free=(x,z)=>{const b=islandAt(x,z),e=nearby.get(b);return !!e&&!fortHit(b,x,z,1.8)&&!e.blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<(r+1.5)**2)&&!walls.hit(b,x-b.x,z-b.y,1.8)};
  // What a captain would have to do to get from here to there: hop so high (lift), or climb a wall as high as top between the
  // parts `from` and `to` of the way. Nothing where nobody can: towers, trees, rocks.
+ // Read the heights around here on for some milliseconds.
+ render.measure=ms=>{const b=islandAt(player.x,player.y);if(b)walls.measure(b,ms)};
  // How high the thing is that somebody stands in or on here.
  render.standing=(x,z)=>{const b=islandAt(x,z);return b?walls.top(b,x-b.x,z-b.y,.2):0};
  render.climb=(x,z,u,v,inside=false)=>{// `inside`: what he is stuck in already doesn't count, whatever comes after it does.
