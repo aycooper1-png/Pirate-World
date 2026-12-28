@@ -6,7 +6,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  const p=await browser.newPage({viewport:{width:440,height:360},hasTouch:true});
  const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  await p.addInitScript(()=>{window.requestAnimationFrame=fn=>{window.next=fn}});
- await p.goto('http://127.0.0.1:8765/?roam');
+ await p.goto('http://127.0.0.1:'+(process.env.PORT||8765)+'/?roam');
  const advance=()=>p.evaluate(()=>{window.next(performance.now());return [!!vista,$('place').textContent]});
  assert.deepEqual(await advance(),[true,'Petalwind']);
  assert.deepEqual(await p.evaluate(()=>worlds.filter(b=>b.type!=='ridge'&&
@@ -92,23 +92,26 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   if(dy<.99)throw Error('Long swipe reversal failed');
   send('pointercancel',0,0);step(.05,9200);
   if(dx||dy||pad.hidden)throw Error('Cancelled touch kept steering');
-  const coast=Play.ship.speed;
+  // The helm now continues straight with the stick released; furl or anchor to stop.
+  const course=Play.ship.course,coast=Play.ship.speed;
   step(.05,9250);
-  if(!(Play.ship.speed>0&&Play.ship.speed<coast))throw Error('Hull did not coast');
+  if(!(Play.ship.speed>0&&Math.abs(Play.ship.course-course)<.01&&coast>0))throw Error('Released wheel did not hold course');
+  if(!Play.helm.toggleAnchor())throw Error('Anchor unavailable');
   for(let i=0;i<60;i++)step(.05,9300+i*50);
-  if(walking||Play.ship.speed)throw Error('Hull failed to stop');
+  if(walking||Play.ship.speed)throw Error('Anchored hull failed to stop');
+  if(!Play.helm.toggleAnchor())throw Error('Anchor could not lift');
  });
  const speeds=await p.evaluate(()=>{
-  held.add('w');
-  function speed(){
-   // Allow one second for acceleration before measuring a simulation step.
-   for(let i=0;i<20;i++)step(.05,performance.now());
+  function speed(trim){
+   const range=$('sail-range');range.value=Math.round(trim*50);range.dispatchEvent(new Event('input',{bubbles:true}));
+   // Allow sail to settle, measure the real position delta.
+   for(let i=0;i<55;i++)step(.05,performance.now());
    const start={...player};step(.05,performance.now());
    if(islandAt(player.x,player.y))throw Error('Speed test left open water');
    return Math.hypot(start.x-player.x,start.y-player.y)/.05
   }
-  const normal=speed();$('sail').click();const fast=speed();
-  $('sail').click();const restored=speed();held.clear();
+  const half=Play.helm.best*.45;
+  const normal=speed(half),fast=speed(Play.helm.best),restored=speed(half);
   return {normal,fast,restored}
  });
  assert.ok(speeds.normal>0&&speeds.fast>speeds.normal&&speeds.restored<speeds.fast,JSON.stringify(speeds));
@@ -146,6 +149,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   return [...names]
  });
  assert.deepEqual(crossing,['Horror','Haunted','Creepy']);
- assert.deepEqual(errors,[]);console.log('WebGL, walk, sail, fast sail, land, first person, mouse, camera hold, auto-pan, chart and',types.length,'terrain types passed')
+ assert.deepEqual(errors,[]);console.log('WebGL, walk, steer, sail trim, anchor, land, first person, mouse, camera hold, auto-pan, chart and',types.length,'terrain types passed')
  }finally{await browser.close()}
 })()
