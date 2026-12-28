@@ -69,7 +69,7 @@ async function run(){
    });
    assert(site,'ordinary ground with both open and cramped points');
    await hold();
-   const grown=await p.evaluate(()=>{F();const m=Play.me();return {giant:Play.highreach.giant,h:vista.motionSample().hips[1]-Play.ground(m.x,m.z),balance:Play.cutlassBalance,canJump:Play.canJump(),note:$('note').textContent,clear:Play.highreach.growthClear(m)}});
+   const grown=await p.evaluate(()=>{for(let i=0;i<20;i++)F();const m=Play.me();return {giant:Play.highreach.giant,h:vista.motionSample().hips[1]-Play.ground(m.x,m.z),balance:Play.cutlassBalance,canJump:Play.canJump(),note:$('note').textContent,clear:Play.highreach.growthClear(m)}});
    assert(grown.giant&&grown.h/site.h>2.7&&grown.balance<80&&!grown.canJump,JSON.stringify(grown));
    if(process.env.SHOTS){
     fs.mkdirSync(process.env.SHOTS,{recursive:true});
