@@ -39,15 +39,30 @@ X.lines=(p,b,rec)=>{
  if(how!=='untie'&&how!=='destroy')return p[how]||p.after||p.idle;
  return p[how]||[l[Math.floor(P.seed(p.name+how)()*l.length)%l.length]]
 };
+X.place=(b,spec)=>P.at(spec?.strand?.at||(b.sites.find(s=>s.kind!=='town'&&s.kind!=='port'&&s.kind!=='center'&&s.kind!=='manor'&&s.kind!=='farm')?.kind)||'center',b);
+// Change your mind later. No coins, no second strand for your rope. After destroying there is nothing left to change.
+X.change=(b,how,made)=>{
+ const s=P.save,r=s.tales[b.name],spec=P.tales[b.name];if(!r?.done||how===r.choice||r.choice==='destroy'&&!made)return false;
+ for(const l of Object.values(lists)){const i=s[l].indexOf(b.name);if(i>=0)s[l].splice(i,1)}
+ r.choice=how;r.at=s.secs;if(made)r.made=1;s[lists[how]].push(b.name);
+ P.foes=P.foes.filter(f=>f.group!=='strand');P.setRule(X.rule(b,spec,r),b.name);P.sound(how==='destroy'?'breaker':'strand');P.ui.flash(how==='destroy'?'#5a0f22':'#ffe9a0',.5);
+ P.log(b.name,(made?'You made a strand out of your own spirit. ':'You changed your mind. ')+X.word[how]+'. '+X.trace(b.name,spec,how));P.keep();
+ P.ui.say({name:b.name},made?['It comes out of your chest like a breath on a cold day, and it’s a rope.','You tie it. Somewhere a dog barks. It’s only a dog.']:X.said(b.name,spec,how));return true
+};
+const again=(b,spec)=>{
+ const r=P.save.tales[b.name],who={name:'The strand of '+b.name};
+ if(r.choice==='destroy')return P.ui.say(who,['Ash. Nothing to hold.',P.keel?.whole?.()?'But you know now what it was made of. You have the same thing in you.':'It was made of somebody’s will. You would need a spirit as strong as his to make another.'],null,P.keel?.whole?.()?[{say:'Make a new strand',note:'Out of your own spirit. '+b.name+' will heal.',then:()=>X.change(b,'tie',1)},{say:'Leave it'}]:null);
+ X.ask(b,spec,how=>X.change(b,how),r.choice)
+};
 // The choices themselves. Destroying is asked twice: nothing brings a strand back.
-X.ask=(b,spec,settle)=>{
+X.ask=(b,spec,settle,now)=>{
  const k=spec.strand||{},who={name:'The strand of '+b.name},n=b.name;
- const ask=()=>P.ui.say(who,[k.q||'What do you do with it?'],null,[
+ const ask=()=>P.ui.say(who,[now?'You '+{tie:'tied it',untie:'untied it',loose:'let it go'}[now]+'. It would let you think again.':k.q||'What do you do with it?'],null,[
   {say:k.tieSay||'Tie it fast',note:k.tieNote||n+' stays where it is. Orderly, and quiet.',then:()=>settle('tie')},
   {say:'Untie it',note:'Nature gets '+n+' back. It will run wild.',then:()=>settle('untie')},
   {say:k.looseSay||'Let it go',note:k.looseNote||n+' may drift. Some of each.',then:()=>settle('loose')},
-  {say:'Destroy it',note:'Three times the coins. Nobody knows what happens to the island.',then:()=>P.ui.say(who,['It pulls away from you, a little, as if it knew.','A strand that’s been destroyed is gone. Nothing you do later brings it back.'],null,[{say:'Destroy it',then:()=>settle('destroy')},{say:'No. Not that',then:ask}])},
-  {say:'Not yet'}]);
+  {say:'Destroy it',note:(now?'':'Three times the coins. ')+'Nobody knows what happens to the island.',then:()=>P.ui.say(who,['It pulls away from you, a little, as if it knew.','A strand that’s been destroyed is gone. Nothing you do later brings it back.'],null,[{say:'Destroy it',then:()=>settle('destroy')},{say:'No. Not that',then:ask}])},
+  {say:now?'Leave it as it is':'Not yet'}].filter((o,i)=>!now||i!==['tie','untie','loose'].indexOf(now)));
  ask()
 };
 // What grows there now: flowering green on an untied island, black stalks on a destroyed one. The same ones in the same places.
@@ -60,6 +75,21 @@ function sow(b,how){
   plants.push({id:'sown'+i+','+j,kind:how==='untie'?'briar':'blight',x,z,rot:s()*6.28,size:.8+s()*.9,tint:['#ff8fb0','#ffd257','#f6f0ff'][Math.floor(s()*3)],tint2:'#fff3b0'})
  }
 }
+// The strand stays where it is, for whoever comes back. And what grows wild hides things: a chest somewhere else every day on an untied island.
+let end=null,chest=null;
+const settled=b=>{const spec=P.tales[b.name],r=P.save.tales[b.name];return b&&spec&&r?.done&&P.tale.now?.b===b&&!P.tale.current?.step?spec:null};
+P.parts.push({tick(){
+ const b=P.land();end=chest=null;if(!b||P.cave||P.roam)return;const spec=settled(b);if(!spec)return;
+ const how=X.how(b.name);end=X.place(b,spec);P.settle(end,b);end.how=how;
+ if(!P.busy()&&!P.foes.length&&P.far(end.x,end.z)<9&&(!P.near||P.near.d>1))P.near={label:how==='destroy'?'Look at the ash':'Take the rope end',d:1,fn:()=>again(b,spec)};
+ if(how!=='untie')return;
+ const day=Math.floor(P.save.secs/360),r=P.save.tales[b.name];if(r.dug===day)return;
+ chest=P.at('wild'+(1+day%9),b);if(!chest){return}P.settle(chest,b);
+ if(!P.busy()&&P.far(chest.x,chest.z)<8&&(!P.near||P.near.d>0))P.near={label:'Open the chest',d:0,fn:()=>{const n=25+Math.floor(P.seed(b.name+day)()*30)+Math.min(40,P.save.strands);r.dug=day;P.coins(n);P.sound('find');P.keep();P.ui.note('Roots had lifted it out of the ground. '+n+' coins.',3400)}}
+},draw(l){
+ if(end&&P.far(end.x,end.z)<200)l.push(end.how==='destroy'?{id:'strand-ash',kind:'blight',x:end.x,z:end.z,size:1.9}:{id:'strand',kind:'strand',tint:X.colour[end.how],tint2:'#fff3d0',x:end.x,z:end.z,rot:P.time*.6,size:1.1});
+ if(chest&&P.far(chest.x,chest.z)<200)l.push({id:'strand-chest',kind:'chest',x:chest.x,z:chest.z,size:1.2,rot:1})
+}});
 // Who walks about there now.
 let t=14,on='';
 P.parts.push({tick(dt){

@@ -235,7 +235,7 @@ function begin(c){
 function finish(c){
  const {b,spec,rec}=c;
  if(!c.own){rec.done=1;c.over=1;spec.end?.();P.keep();return}
- const k=spec.strand||{},p=P.at(k.at||(b.sites.find(s=>s.kind!=='town'&&s.kind!=='port'&&s.kind!=='center'&&s.kind!=='manor'&&s.kind!=='farm')?.kind)||'center',b);
+ const k=spec.strand||{},p=P.strands.place(b,spec);
  c.def=null;c.step={goal:{text:k.text||'The strand of '+b.name,x:p.x,z:p.z},beam:p,tick(){P.settle(p,b);this.goal.x=p.x;this.goal.z=p.z;if(near(p,11))offer('Take the rope end',()=>{
   c.say([].concat(k.lines||['A loose end of the Long Rope, humming under your hand. It could be tied fast again. It could also be let go.']),null,{name:'The strand of '+b.name});
   P.strands.ask(b,spec,settle)},-1)},draw(l){l.push({id:'strand',kind:'strand',tint:k.tint||'#ffe08a',tint2:k.tint2||'#7fe0e8',x:p.x,z:p.z,rot:P.time*.6,size:1.3})}};

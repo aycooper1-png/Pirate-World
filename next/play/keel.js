@@ -4,9 +4,9 @@
 {
 const P=Play,K=P.keel={},steps=[6,22,60];
 const sides={
- listen:{name:'Spirit Sense',of:'You feel who strikes next, before they do.',wake:['You were out of the way before you knew why.','You hear the breath they take first. Every time.','For a moment you see what happens next. And you’re not standing there.']},
- hold:{name:'Spirit Iron',of:'Your arms and your blade turn hard as iron. Guards break on them, and even fire, sand and shadow can be struck.',wake:['You didn’t step back. Something in you noticed.','It runs along your arm like warm copper, and the blade rings.','The blow doesn’t stop at the armour any more. It lands inside.']},
- press:{name:'Spirit Crown',of:'Guard, and stand quite still: the weak can’t stay on their feet.',wake:['You looked at them, and one of them looked away.','They drop where they stand. The birds have stopped singing.','It’s in the blade now. The air splits before the steel does.']}};
+ listen:{name:'Spirit Sense',of:'You feel where friends and enemies are, and who strikes next. Later through walls, and from far away.',wake:['You were out of the way before you knew why.','You hear the breath they take first. Every time.','For a moment you see what happens next. And you’re not standing there.']},
+ hold:{name:'Warrior’s Spirit',of:'Your arms and your blade turn hard as iron. Guards break on them, and even fire, sand and shadow can be struck.',wake:['You didn’t step back. Something in you noticed.','It runs along your arm like warm copper, and the blade rings.','The blow doesn’t stop at the armour any more. It lands inside.']},
+ press:{name:'King’s Spirit',of:'Guard, and stand quite still: the weak can’t stay on their feet.',wake:['You looked at them, and one of them looked away.','They drop where they stand. The birds have stopped singing.','It’s in the blade now. The air splits before the steel does.']}};
 const data=()=>{const s=P.save;if(!s.keel||typeof s.keel!=='object'||Array.isArray(s.keel))s.keel={};delete s.keel.carry;delete s.keel.let;return s.keel},val=k=>Math.max(0,+data()[k]||0);
 K.depth=k=>steps.filter(n=>val(k)>=n).length;
 // The Crown is rare. It doesn't come in the first part of any voyage, and only to those who stood up to somebody far stronger.
@@ -20,6 +20,8 @@ K.grow=(k,n=1,pause=2.5)=>{
  if(now>was){const s=sides[k];P.sound('strand');P.shake=Math.max(P.shake,.35);P.log('Spirit',s.wake[now-1]+' ('+s.name+')');
   const tell=()=>{if(P.busy()||P.foes.length)return setTimeout(tell,900);P.ui.say({name:'Spirit',role:s.name},now===1?[s.wake[0],'Sailors call it *spirit*. Most people never notice they have it. '+s.of]:[s.wake[now-1]]);P.keep()};setTimeout(tell,700)}
 };
+// The very highest there is: all three sides, all the way down.
+K.whole=()=>Object.keys(sides).every(k=>K.depth(k)===3);
 K.page=()=>{const l=Object.keys(sides).filter(k=>K.depth(k));return l.length?'<h4>Spirit</h4>'+l.map(k=>'<p><b>'+sides[k].name+'</b> '+'❘'.repeat(K.depth(k))+'<br><span class="dim">'+sides[k].of+'</span></p>').join(''):''};
 const pay=n=>{if(P.cutlassBalance<n)return false;P.cutlassBalance-=n;P.cutlassBalanceUntil=P.time+1.2;return true};
 const surface=()=>P.cave?.plan?.boarding?'deck':P.cave?'cave':'land';
@@ -40,7 +42,7 @@ let held=-20,quake=null;
 const block=P.cutlassBlock;if(block)P.cutlassBlock=(n,from,air)=>{
  const before=P.cutlassBalance,guarding=P.cutlassGuard?.(),y=block(n,from,air);
  if(y){K.grow('hold',1);return y}
- // The guard gave way. Whoever has Spirit Iron doesn't.
+ // The guard gave way. Whoever has Warrior’s Spirit doesn't.
  // Only a guard that really broke counts: a blow from behind, or one that can't be blocked, hurts as ever.
  const d=K.depth('hold');if(guarding&&!P.cutlassGuard?.()&&from&&!air&&d&&foot()&&!walking&&P.time-held>[0,14,9,6][d]){
   held=P.time;P.cutlassBalance=Math.max(6,before*.3);P.cutlassBalanceUntil=P.time+1.2;const m=P.me(),y0=P.ground(m.x,m.z);quake={x:m.x,z:m.z,t:P.time,r:12+5*d,floor:surface()};
@@ -119,7 +121,14 @@ P.parts.push({combat:true,tick(dt){
   l.push({id:'keel-ear',kind:'keel-listen',x:ear.x,z:ear.z,
    rot:Math.atan2(m.x-ear.x,m.z-ear.z),span:Math.max(2.65,3.05*ear.size),phase:ear.wind})
  }
- if(d>2&&foot())P.foes.forEach((f,i)=>{if((f.asleep||f.state==='under'||f.hidden)&&P.far(f.x,f.z)<70)l.push({id:'keel-far'+f.id,kind:'mark',x:f.x,z:f.z,size:2.2+.3*Math.sin(t*3+i),fill:.05,tint:'#cfe6ff'})});
+ // Where everybody is. At first in waves, only as far as you can see; then through walls; then all the time, and much further.
+ if(d&&foot()){
+  const beat=(t%6)/2.4,far=[0,46,80,150][d],k=d>2?1:beat<1?Math.sin(beat*Math.PI):0;
+  if(k>.05){
+   P.foes.forEach((f,i)=>{const q=P.far(f.x,f.z);if(q>far||q<9||f===ear||d<2&&P.wallBetween?.(m.x,m.z,f.x,f.z))return;l.push({id:'keel-far'+f.id,kind:'mark',x:f.x,z:f.z,size:(1.9+.25*Math.sin(t*3+i))*k*(f.size||1),fill:.05,tint:'#ff8a7a'})});
+   for(const [n,p] of Object.entries(P.tale.now?.people||{})){const q=P.far(p.x,p.z);if(p.gone||q>far||q<9||d<2&&P.wallBetween?.(m.x,m.z,p.x,p.z))continue;l.push({id:'keel-kin'+n,kind:'mark',x:p.x,z:p.z,size:1.8*k,fill:.05,tint:'#cfe6ff'})}
+  }
+ }
  const floor=surface();
  for(const [id,q,kind,life] of [['keel-quake',quake,'keel-crack',.7],['keel-press',ring,'keel-front',.85]]){
   const age=q?P.time-q.t:Infinity;

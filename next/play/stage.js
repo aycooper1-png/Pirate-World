@@ -461,7 +461,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   (bones?.['hand+']||held).add(heroBlade);if(bones?.['hand+'])heroBlade.position.set(.03,-.2,.1);
   if(id==='twins'){(bones?.['hand-']||held).add(twinLeft);twinLeft.position.set(-.03,-.2,.1)}
  }
- // Spirit Iron: warm copper light round forearms and blade. k: 0 to 1.
+ // Warrior’s Spirit: warm copper light round forearms and blade. k: 0 to 1.
  const ironMat=new T.MeshBasicMaterial({color:'#ff9a3c',transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,fog:false});
  const sleeves=['+','-'].map(k=>{const m=new T.Mesh(new T.CylinderGeometry(.34,.29,1.35,9),ironMat);m.visible=false;m.userData.side=k;return m});
  const edge=new T.Mesh(new T.BoxGeometry(.2,.34,4.2),ironMat);edge.visible=false;edge.position.set(0,0,2.1);
