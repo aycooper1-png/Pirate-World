@@ -90,12 +90,15 @@ const distance = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
    }
   }
   function fan(){
-   const a=k.bearing(),m=me(),dim=weak(m,a);
+   let a=k.bearing();const m=me(),dim=weak(m,a);
    if(!light.pay(15))return false;
+   // The two lanes open like a fan. One enemy ahead: they close in on them. Two side by side: a lane for each.
+   const turnTo=f=>P.turn(a,Math.atan2(f.x-m.x,m.z-f.z)),near=k.ahead(34+2*k.rank(),.36).slice(0,3).map(turnTo).sort((u,v)=>u-v);
+   let spread=.145;
+   if(!P.focus?.casting?.manual&&near.length>1&&near.at(-1)-near[0]>.12){a+=(near[0]+near.at(-1))/2;spread=Math.min(.2,(near.at(-1)-near[0])/2)}
+   else if(near.some(q=>Math.abs(q)<.075))spread=Math.min(.145,1.3/Math.max(4,distance(m,k.ahead(34+2*k.rank(),.075)[0]||m)));
    gesture('fan',a,.45);
    const start={...offset(m,a,.65),y:m.y+3.35},seen=new Set();
-   // The two lanes open like a fan; with somebody right ahead they close in on them instead of passing left and right.
-   const mark=k.ahead(34+2*k.rank(),.075)[0],spread=mark?Math.min(.145,1.3/Math.max(4,distance(m,mark))):.145;
    for(const [i,side] of [-1,1].entries()){
     const end=trace(start,a+side*spread,dim?15:32+2*k.rank(),Math.max(0,m.y-P.ground(m.x,m.z))*.75);
     ribbon(start,end,{color:EDGE[i],width:dim?1.10:2.65,life:.63,bend:side*.65});
