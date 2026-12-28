@@ -13,7 +13,8 @@ const P=Play,fresh=()=>({v:1,name:'',coins:20,hp:5,hull:6,strands:0,tied:[],loos
  gear:{heart:0,blade:0,hull:0,sail:0,cannon:0,lamp:0},chapter:0,chapterStep:0,flags:{},log:[],leads:{},items:{},spirits:[],pos:null,mute:false,shown:{},sunk:0,falls:0,secs:0});
 // The old knots are gone from the world. Whoever had learned some gets forty coins for each, once.
 const untie=s=>{
- const had=new Set([...(s.knots||[]),...(s.stray?.archive?.learned||[])]).size;delete s.knots;delete s.worn;if(s.stray){delete s.stray.archive;delete s.stray.legacyOffer}
+ // After the splice only the knots still in hand count: the others were given to the Great Knot.
+ const had=new Set([...(s.knots||[]),...(s.flags?.ending==='splice'&&Array.isArray(s.knots)?[]:s.stray?.archive?.learned||[])]).size;delete s.knots;delete s.worn;if(s.stray){delete s.stray.archive;delete s.stray.legacyOffer}
  if(!had)return;s.coins+=40*had;const text='The knots you had learned have come undone, all over the world. Rope buyers gave you '+40*had+' coins for the ends.';
  s.log.unshift({where:'Your rope',text,day:1+Math.floor(s.secs/360)});const u=s.unread||{gains:[],more:[]};s.unread={gains:[text,...u.gains],more:u.more||[]}
 };

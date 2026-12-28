@@ -35,6 +35,9 @@ assert.equal(await p.evaluate(()=>Play.save.coins),0,'nobody goes into debt');
 {const k=await p.evaluate(()=>{Play.keep();const s=JSON.parse(localStorage.getItem('pirate-next.play.v1'));s.knots=['gull','anchor'];s.worn=['anchor'];if(s.stray)s.stray.archive={learned:['gull'],worn:[]};s.unread=null;Play.on=false;localStorage.setItem('pirate-next.play.v1',JSON.stringify(s));return s.coins});
 const again=async()=>{await p.reload();await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on);return p.evaluate(()=>{const s=Play.save,r=[s.coins,'knots' in s,'worn' in s,s.log.filter(l=>l.where==='Your rope').length,/undone/.test(JSON.stringify(s.unread)||'')||/undone/.test(document.body.textContent)];Play.keep();return r})};
 assert.deepEqual(await again(),[k+80,false,false,1,true]);assert.equal((await again())[0],k+80)
+// After the splice ending only the knot still in hand is paid for.
+{const c=await p.evaluate(()=>{Play.save.unread=null;Play.keep();const s=JSON.parse(localStorage.getItem('pirate-next.play.v1')),was=JSON.stringify(s);window.name=was;s.flags.ending='splice';s.knots=['gull'];s.worn=[];s.stray={...(s.stray||{v:1,id:null,rank:0,uses:0,site:'Petalwind'}),archive:{learned:['gull','anchor','lantern'],worn:[]}};Play.on=false;localStorage.setItem('pirate-next.play.v1',JSON.stringify(s));return s.coins});
+assert.equal((await again())[0],c+40);await p.evaluate(()=>{Play.on=false;localStorage.setItem('pirate-next.play.v1',window.name)});await again()}
 await p.evaluate(()=>{Play.save.unread=null;Play.keep();Play.talking=false;document.querySelectorAll('dialog[open]').forEach(d=>d.close());Play.ui.log('rope')});assert(await p.evaluate(()=>/Your power/.test(document.querySelector('#log').textContent)&&!document.querySelector('[data-knot]')))}
 for(const t of ['now','world','crew','ship','you'])await p.evaluate(t=>document.querySelector('#log [data-tab='+t+']').click(),t);
 await p.evaluate(()=>Play.ui.close());
