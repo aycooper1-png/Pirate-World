@@ -66,7 +66,7 @@ const names=['Recruits','Mates','Lieutenants','Captains','Commodores'];
 W.knock=d=>{const k=w.doors['n'+d.id]=(w.doors['n'+d.id]||0)+1,q=spot(d.u,d.v);P.sound(k>=3?'crack':'stomp');P.shake=.5;vista.stage.burst(q.x,P.ground(q.x,q.z)+3,q.z,14,'#b98a5a',7,6,.6);for(const f of w.guards)if(f.asleep&&P.far(f.x,f.z)<34){f.see=Math.min(.95,f.see+.3);f.turnTo=Math.atan2(q.x-f.x,q.z-f.z)}if(k>=3){w.doors[d.id]=1;P.ui.note('The door gives way.',1400)}else P.ui.note(k===1?'It holds. That was loud.':'Once more!',1100)};
 function doors(){for(const d of w.s.doors||[]){if(!shut(d))continue;const q=spot(d.u,d.v),n=P.far(q.x,q.z);if(n<7.5&&(!P.near||P.near.d>n))P.near=w.key&&d.key!==false?{label:'Unlock '+d.label,d:n*.1,fn:()=>{w.doors[d.id]=1;P.sound('tap')}}:{label:'Force '+d.label,d:n*.1,fn:()=>W.knock(d)};if(n<7.5&&rank()>=0&&!d.told){d.told=1;P.ui.note(d.label[0].toUpperCase()+d.label.slice(1)+' is for '+names[d.rank]+' and above.',2400)}}}
 function box(dt){
- const b=w.s.box;if(!b||w.took)return;const q=spot(b.u,b.v),n=P.far(q.x,q.z);if(n>6.5||P.near&&P.near.d<=n*.1)return;
+ const b=w.s.box;if(!b||w.took||b.had?.())return;const q=spot(b.u,b.v),n=P.far(q.x,q.z);if(n>6.5||P.near&&P.near.d<=n*.1)return;
  P.near={label:w.key?'Unlock '+b.label:'Pick the lock of '+b.label,d:n*.1,fn:()=>{if(w.key)return take();w.pick=(w.pick||0)+1;P.sound('tap');if(w.pick>=(b.pins||4))take();else P.ui.note(['A pin moves.','Another one. Quietly.','Nearly.'][Math.min(2,w.pick-1)],900)}}
 }
 function take(){w.took=true;P.sound('find');P.ui.note(w.s.box.got||'Got it. Now out, the way you like.',2600);w.s.box.take?.()}
@@ -88,7 +88,7 @@ P.parts.push({combat:true,tick(dt){
  for(const q of w.down){q.t-=dt;if(q.t<=0&&P.far(q.x,q.z)>14){const f=guard(q.post,Math.round(q.x)%9);if(f){f.x=q.x;f.z=q.z;f.see=.4;w.guards.push(f)}q.gone=1}}w.down=w.down.filter(q=>!q.gone);
  const awake=P.foes.filter(f=>f.group==='watch'&&!f.asleep);
  if(w.whistle>0){if(!awake.length){w.whistle=0;P.ui.bar(null);P.ui.note('Quiet again.',1200)}else{w.whistle-=dt;P.ui.bar('His whistle',Math.max(0,1-w.whistle/5.5));if(w.whistle<=0){P.ui.bar(null);raise()}}}
- if(w.alarm){if(inn||awake.some(f=>P.far(f.x,f.z)<30)){w.next-=dt;if(w.waves<3&&w.next<=0){w.next=11;reinforce()}}
+ if(w.alarm){if(inn||awake.some(f=>P.far(f.x,f.z)<30)){w.next-=dt;if(w.waves<(s.waves||3)&&w.next<=0){w.next=11;reinforce()}}
   if(!awake.some(f=>P.far(f.x,f.z)<46)){w.calm+=dt;if(w.calm>(inn?9:5)){w.alarm=0;w.calm=0;P.foes=P.foes.filter(f=>f.group!=='watch'||f.asleep);P.ui.note('The bell stops. They are looking somewhere else.',2600);for(const p of s.posts)if(!w.guards.some(f=>f.post===p)&&!w.down.some(q=>q.post===p))w.down.push({x:spot(...p.path[0]).x,z:spot(...p.path[0]).z,post:p,look:look(1,0),t:14,hidden:1})}}else w.calm=0}
  if(!welcome(u,v)||rank()>=0)doors();if(!welcome(25,-10))box(dt);
  if(w.took&&!w.out&&!inn&&!w.alarm){w.out=true;P.sound('win');s.done?.(w)}
@@ -98,6 +98,6 @@ P.parts.push({combat:true,tick(dt){
   if(s>.05)l.push({id:f.id+'see',kind:'mark',x:f.x,z:f.z,lift:7.6,size:1.1,tint:s>.6?'#ff5a3a':'#ffb03a',fill:s})}
  for(const [i,q] of w.down.entries())if(!q.hidden)l.push({id:'watch-down'+i,kind:'person',x:q.x,z:q.z,rot:q.rot,look:q.look,dead:1,lift:.35});
  for(const d of w.s.doors||[])if(d.kind)l.push({id:'watch-door-'+d.id,kind:d.kind,...spot(d.u,d.v),size:d.size||1,rot:d.rot||0,lift:shut(d)?0:d.lift??7.3});
- const b=w.s.box;if(b&&!w.took)l.push({id:'watch-box',kind:b.kind||'chest',...spot(b.u,b.v),size:b.size||1.3,rot:b.rot||0})
+ const b=w.s.box;if(b&&!w.took&&!b.had?.())l.push({id:'watch-box',kind:b.kind||'chest',...spot(b.u,b.v),size:b.size||1.3,rot:b.rot||0})
 }})
 }

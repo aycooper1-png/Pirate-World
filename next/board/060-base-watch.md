@@ -11,3 +11,7 @@
 For a new base only a list is needed: `at`, `inside(u,v)`, `posts` (paths), `doors`, `gates` (where help comes from), `box`. See the entry `test-fort` in `play/testing.js`.
 
 Check: `watch-test.cjs`, both looks. Not tried on a real phone.
+
+## Breakwater Station on Lark Quay
+
+The second entry, in `play/marine-fort.js`. For pirates only: five guards in place of the two painted patrols, two groups after an alarm, the officer with the key by the command house, the strongbox south of the arsenal (once per game, 40 coins). Off while you are under Fenwick's word (statement asked for or in hand) and while Ivo is walking out, so both of the old ways through the story stay as they were. Check: `breakwater-watch-test.cjs`.

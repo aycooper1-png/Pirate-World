@@ -882,7 +882,8 @@ function grove(b,I,J,level){
   if(path<(grassOnly?5.5:15))continue;
   if(b.districts.some(s=>{
    const u=x-s.x,v=z-s.z;
-   if(s.kind==='fort'||s.kind==='stage')return abs(u)<95&&abs(v)<95;
+   if(s.kind==='fort')return abs(u)<95&&abs(v)<95||b.name==='Lark Quay'&&abs(u)<81&&v>=95&&v<194;
+   if(s.kind==='stage')return abs(u)<95&&abs(v)<95;
    if(s.kind==='castle')return abs(u)<76&&abs(v)<122;
    if(s.kind==='ward')return abs(u*s.dz-v*s.dx)<40&&abs(u*s.dx+v*s.dz)<s.end/2+23;
    if(!grassOnly&&s.kind==='center'&&['town','desert','sakura','canal'].includes(b.type)&&abs(x)<183&&abs(z)<189)return true;

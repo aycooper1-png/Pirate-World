@@ -10,12 +10,25 @@ for(const [look,width,height] of [['painted',844,390],['real',390,844]])for(cons
  const advance=async()=>p.evaluate(()=>{for(let i=0;i<8&&Play.talking&&!$('choices').childElementCount;i++)Play.ui.next(true);return [...$('choices').children].map(b=>b.textContent)});
  const choose=async str=>{const c=p.getByRole('button',{name:str});await c.waitFor({state:'visible'});await p.waitForTimeout(400);const r=await c.boundingBox();await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);await p.evaluate(()=>F(2,true))};
  await open();
+ const town=await p.evaluate(()=>{
+  const x=B.x+S.x,z=B.y+S.z,plots=[];
+  for(const v of [107,130,153,176])for(const [j,u] of [-69,-46,-23,23,46,69].entries()){
+   const k=v+(j%2?2:-2);
+   plots.push(islandAt(x+u,z+k)===B&&vista.solid(x+u,z+k));
+  }
+  const lane=[104,125,150,180].map(v=>islandAt(x,z+v)===B&&!vista.solid(x,z+v));
+  return {plots:plots.filter(Boolean).length,lane};
+ });
+ assert.equal(town.plots,24);assert(town.lane.every(Boolean),JSON.stringify(town));
+ await p.evaluate(()=>go(0,160,0,.03));await screenshot('garrison-lane');
+ const climb=await p.evaluate(()=>walk(0,103,185));
+ assert(Math.abs(climb.u)<2&&climb.v<106&&!climb.vault,JSON.stringify(climb));
  const start=await p.evaluate(()=>{go(0,96,0,.06);const P=Play,s=S,x=B.x+s.x,z=B.y+s.z,solid=(u,v,r=1.2)=>vista.solid(x+u,z+v,r);return {loc:loc(),island:P.land()?.name,gate:solid(0,66),walls:[solid(72,0),solid(0,-66),solid(-72,-20)],yard:solid(0,0),actors:actors().filter(a=>a.id.startsWith('breakwater-')).length}});
  assert(start.island==='Lark Quay'&&start.walls.every(Boolean)&&!start.yard&&start.gate===(side==='pirate')&&start.actors>=11,JSON.stringify(start));await screenshot('gate');
  const gait=await p.evaluate(()=>walk(0,49,170));console.log(look,side,'gate path',gait);
  if(side==='marine'){assert(gait.v<55&&!gait.vault,JSON.stringify(gait))}
  else {assert(gait.v>67&&!gait.vault,JSON.stringify(gait));let points=await p.evaluate(()=>[[-90,91],[-90,3],[-65,3],[-65,12],[-31,12],[-31,2]].map(([u,v])=>walk(u,v)));console.log('service route',points);assert(points.at(-1).u>-40&&points.at(-1).v<7,JSON.stringify(points));await screenshot('service')}
- const court=await p.evaluate(()=>{const result=walk(4,3);nav(-.25,.12);return {result,people:actors().filter(a=>a.id.startsWith('breakwater-')&&a.kind==='person').length}});assert(Math.hypot(court.result.u-4,court.result.v-3)<4&&court.people>=11,JSON.stringify(court));await screenshot('court');
+ const court=await p.evaluate(()=>{const result=walk(4,3);nav(-.25,.12);return {result,people:actors().filter(a=>a.id.startsWith('breakwater-')&&a.kind==='person').length}});assert(Math.hypot(court.result.u-4,court.result.v-3)<4&&court.people>=(side==="pirate"?9:11),JSON.stringify(court));await screenshot('court');
  await p.evaluate(()=>{walk(24,-4);nav(0,.1)});const label=await p.evaluate(()=>Play.near?.label);assert(label==='Talk to Commander Fenwick',label);await tap('#act');assert((await advance()).includes('I will hear him.'));await screenshot('commander');await choose('I will hear him.');assert.equal(await p.evaluate(()=>Play.save.flags.breakwater),1);
  await p.evaluate(()=>{walk(7,-21);nav(0,.1)});assert.equal(await p.evaluate(()=>Play.near?.label),'Speak through the cell grille');await screenshot('cells');await tap('#act');assert((await advance()).includes('Take the statement.'));await choose('Take the statement.');assert.equal(await p.evaluate(()=>Play.save.flags.breakwater),2);
  await p.evaluate(()=>{walk(24,-4);nav(0,.1)});await tap('#act');assert((await advance()).includes('Put the papers together.'));await choose('Put the papers together.');assert.deepEqual(await p.evaluate(()=>({flag:Play.save.flags.breakwater,coins:Play.save.coins,log:Play.save.log.some(l=>l.text.includes('Ivo Brann'))})),{flag:3,coins:62,log:true});await open();assert.deepEqual(await p.evaluate(()=>({flag:Play.save.flags.breakwater,coins:Play.save.coins})),{flag:3,coins:62});

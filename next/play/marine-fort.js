@@ -106,9 +106,17 @@ function cellTalk(){
   {say:'Wait here.'}
  ])
 }
-const baseBodies=P.bodies;P.bodies=()=>{const a=baseBodies();if(!F.active)return a;const q=brann();for(const [u,v] of [[-11,76],[25,-10],[q.u,q.v]]){const p=spot(u,v);a.push([p.x,p.z,1.1])}for(let i=0;i<2;i++){const q=patrol(P.time,i),p=spot(q.u,q.v);a.push([p.x,p.z,1.1])}for(let i=0;i<6;i++){const p=spot(-19+(i%3)*12,11+Math.floor(i/3)*12);a.push([p.x,p.z,1.1])}return a};
+const baseBodies=P.bodies;P.bodies=()=>{const a=baseBodies();if(!F.active)return a;const q=brann();for(const [u,v] of [[-11,76],[25,-10],[q.u,q.v]]){const p=spot(u,v);a.push([p.x,p.z,1.1])}if(!guarded())for(let i=0;i<2;i++){const q=patrol(P.time,i),p=spot(q.u,q.v);a.push([p.x,p.z,1.1])}for(let i=0;i<6;i++){const p=spot(-19+(i%3)*12,11+Math.floor(i/3)*12);a.push([p.x,p.z,1.1])}return a};
 const inside=()=>{const m=P.me();return Math.abs(m.x-F.x)<69&&Math.abs(m.z-F.z)<63};
 const watchPath=[[-48,48],[-48,17],[-34,17],[-34,48]];
+// The real watch, play/watch.js, walks for pirates who are neither under Fenwick's word nor leading Ivo out.
+const guarded=()=>P.watch?.cur?.s.id==='breakwater';
+(P.watches=P.watches||[]).push({id:'breakwater',waves:2,reach:190,on:()=>F.active&&pirate()&&!F.escort&&flag()!==1&&flag()!==2,at:()=>({x:F.x,z:F.z}),
+ inside:(u,v)=>Math.abs(u)<71&&v>-65&&v<66,
+ posts:[{path:watchPath},{path:[[40,48],[40,14],[14,30],[14,48]],speed:7},{path:[[-22,-14],[16,-15]],speed:7},{path:[[-63,-26],[-63,40]],speed:7,stop:2.4},{path:[[47,-17]],rank:1,name:'The officer of the watch',key:1,range:22}],
+ gates:[[62,-15],[-62,-55],[0,52]],
+ box:{u:-33,v:-20,label:'the strongbox',kind:'chest',pins:4,got:'The patrol orders of this whole coast. Now out, the way you like.',had:()=>!!P.save.flags.breakwaterBox,take(){P.save.flags.breakwaterBox=1;P.keep()}},
+ done(){P.coins(40);P.log('Lark Quay','The patrol orders of Breakwater Station went missing in the night. Nobody saw a thing.');P.keep();P.ui.note('Out with the patrol orders · +40 coins',3000)}});
 function patrol(t,i){
  const k=(t*.14+i*2)%4,j=Math.floor(k),w=k-j,a=watchPath[j],b=watchPath[(j+1)%4];
  return {u:a[0]+(b[0]-a[0])*w,v:a[1]+(b[1]-a[1])*w,rot:Math.atan2(b[0]-a[0],b[1]-a[1])}
@@ -128,7 +136,7 @@ P.parts.push({combat:true,tick(dt){
  if(fled())offer(-95,5,'Speak to Brann',()=>say(prisoner,['I left my hat. I can buy a hat. I could not buy another morning at my own quay.']),10);
  else if(canEscape()&&escape()===1)offer(7,-23,'Lift the cell grille',planAtGrille,10);
  else offer(7,-23,flag()===3?'Speak to Brann':'Speak through the cell grille',cellTalk,11);
- if(!pirate()||!inside()||fled())return;
+ if(guarded()||!pirate()||!inside()||fled())return;
  // One alert per visit: sentries warn the intruder, not every frame.
  if(!F.alarm&&flag()<1&&!P.foes.some(f=>f.group!=='fort')){
   for(let i=0;i<2;i++){const q=patrol(P.time,i);if(close(q.u,q.v,6.1)){
@@ -151,7 +159,7 @@ P.parts.push({combat:true,tick(dt){
   const u=-19+(i%3)*12,v=11+Math.floor(i/3)*12,w=Math.sin(t*2.9),stride=Math.max(0,w);
   push('drill'+i,'person',u,v+stride*3,{look:uniform(280+i),rot:w>.7?Math.PI:0,move:stride,wind:Math.max(0,-w)*.58});
  }
- for(let i=0;i<2;i++){const q=patrol(t,i);push('patrol'+i,'person',q.u,q.v,{look:uniform(300+i,1),rot:q.rot,move:.6})}
+ if(!guarded())for(let i=0;i<2;i++){const q=patrol(t,i);push('patrol'+i,'person',q.u,q.v,{look:uniform(300+i,1),rot:q.rot,move:.6})}
  if(flag()===1||flag()===2){const s=flag()===1?[7,-23]:[25,-10];push('paper','letter',s[0]+2,s[1],{tint:'#f8e7b8',lift:.35})}
 }})
 }
