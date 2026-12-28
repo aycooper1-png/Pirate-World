@@ -1,7 +1,7 @@
 'use strict';
 // The open water between islands. Mostly it's beautiful. Then something moves.
 {
-const P=Play,A=P.sea={storm:0,slack:0,clearing:0,flash:0};let E=[],balls=[],loot=[],marks=[],n=0,reload=0,event=26,last='',calmFor=0,storm=null,maw=null,patch=null,first=true,ashore=1;
+const P=Play,A=P.sea={storm:0,slack:0,clearing:0,flash:0};let E=[],balls=[],loot=[],marks=[],n=0,reload=0,event=26,smokes=[],going=[],last='',calmFor=0,storm=null,maw=null,patch=null,first=true,ashore=1;
 const kinds={
  cutter:{ship:'company',hp:5,v:158,keep:105,shot:3.1,pay:14,name:'Company cutter'},raider:{ship:'raider',hp:5,v:172,keep:85,shot:3.4,pay:18,name:'Wreckers'},
  ghost:{ship:'ghost',hp:7,v:128,keep:75,shot:3.6,pay:22,name:'A ship with nobody aboard',scary:1},crown:{ship:'crown',hp:26,v:140,keep:115,shot:2.1,volley:3,pay:90,name:'Flagship'},
@@ -17,10 +17,15 @@ A.dismiss=enemy=>{
 };
 A.canFire=()=>E.some(e=>!e.k.peaceful&&P.far(e.x,e.z)<320)||loot.some(l=>l.mine&&P.far(l.x,l.z)<200);
 A.danger=()=>E.some(e=>P.far(e.x,e.z)<700)||P.monsters?.s>0||!!storm||!!maw||!!patch;
-A.clear=()=>{P.monsters?.reset();reload=0;E=[];balls=[];marks=[];loot=[];storm=maw=patch=null;A.clearing=A.flash=A.storm=A.slack=0;P.seaSpeed=1;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
+A.clear=()=>{P.monsters?.reset();reload=0;E=[];balls=[];smokes=[];going=[];marks=[];loot=[];storm=maw=patch=null;A.clearing=A.flash=A.storm=A.slack=0;P.seaSpeed=1;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
 A.add=(kind,x,z,o={})=>{if(P.roam&&!P.wild.enabled)return null;o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));const k=kinds[kind]||kinds.cutter,hp=o.hp||k.hp*(o.boss?1.7:1)*(k.brain?(1+.5*(P.save.gear.cannon||0))/1.75:1);// better guns, tougher beasts: a fight stays a fight
  const e={id:'e'+(++n),k,kind,x,z,rot:Math.random()*6,hp,max:hp,t:1.4+Math.random(),side:Math.random()<.5?1:-1,wind:0,...o};E.push(e);return e};
 const splash=(x,z,c='#dffaff',q=16)=>vista.stage.burst(x,1,z,q,c,9,15,.9);
+// 086 · A gun goes off: a flash, a bank of smoke that stays and drifts with the wind. A sinking ship takes her time.
+const gun=(x,z,a,y=5,wait=0,s=1)=>{smokes.push({id:'gs'+(++n),x,z,y,a,t:-wait,s});if(smokes.length>14)smokes.shift()};
+const guns=(ship,a,count,L,B)=>{const fx=Math.sin(ship.a),fz=Math.cos(ship.a),sd=Math.sign(Math.sin(P.turn(ship.a,a)))||1,sx=Math.cos(ship.a)*sd,sz=-Math.sin(ship.a)*sd;for(let i=0;i<count;i++){const u=count>1?i/(count-1)-.5:0;gun(ship.x+fx*u*L+sx*B,ship.z+fz*u*L+sz*B,Math.atan2(sx,sz)+.35*P.turn(Math.atan2(sx,sz),a),5,i*.11,ship.s||1)}return {sd,sx,sz}};
+const splinters=(x,z,y=5,q=20)=>{vista.stage.burst(x,y,z,q,'#7d5230',17,13,1.1);vista.stage.burst(x,y,z,Math.round(q*.6),'#c99b62',12,16,.9)};
+A.guns=()=>smokes;A.going=()=>going;
 A.fire=()=>{
  if(reload>0)return;
  let best,bd=300;const m=P.me();
@@ -32,11 +37,14 @@ A.fire=()=>{
  if(!best){P.ui.note('Nothing in range.',900);return}
  reload=1.35-.14*P.save.gear.cannon;P.sound('cannon');P.shake=.5;const v=230,t=bd/v,lead=best.vx!=null?t*.9:0,tx=best.x+(best.vx||0)*lead,tz=best.z+(best.vz||0)*lead,d=Math.hypot(tx-m.x,tz-m.z)||1;
  for(let i=0;i<1+(P.save.gear.cannon>2?1:0);i++){const a=Math.atan2(tx-m.x,tz-m.z)+(i?.05:0);balls.push({id:'b'+(++n),x:m.x+Math.sin(a)*6,z:m.z+Math.cos(a)*6,vx:Math.sin(a)*v,vz:Math.cos(a)*v,t:0,l:d/v})}
- vista.stage.burst(m.x+(tx-m.x)/d*8,4,m.z+(tz-m.z)/d*8,9,'#ffd9a0',7,4,.4)
+ const aim=Math.atan2(tx-m.x,tz-m.z),own=P.ship?.aboard?Math.PI/2-P.ship.course:aim+Math.PI/2,side=guns({x:m.x,z:m.z,a:own},aim,3,22,8);
+ if(P.ship?.aboard)P.ship.heel-=side.sd*.085;
+ // The two guns beside the one that counts: their shot falls round the target.
+ for(const i of [1,2]){const w=aim+(i-1.5)*.07;balls.push({id:'b'+(++n),fake:1,x:m.x+side.sx*8,z:m.z+side.sz*8,vx:Math.sin(w)*v,vz:Math.cos(w)*v,t:-i*.11,l:d/v*(1+(i-1.5)*.12)})}
 };
 const lob=(x,z,r,wait,d=1,who,bolt)=>marks.push({id:'k'+(++n),x,z,r,t:0,w:wait,d,who,bolt});
-A.hurt=(d,why)=>{if(P.safe>0||P.busy())return;P.safe=1;P.save.hull-=d*(P.has('della')?.8:1);P.shake=1.2;P.sound('crack');P.ui.flash('#c4182b');P.ui.stats();const m=P.me();vista.stage.burst(m.x,3,m.z,16,'#c98f55',9,10,.8);if(P.save.hull<=0){P.save.hull=0;P.fall(why)}};
-const sunk=e=>{E.splice(E.indexOf(e),1);if(e.k.brain&&!e.owner){P.shake=2;P.sound('roar');splash(e.x,e.z,'#dffaff',70);E=E.filter(a=>a.owner!==e);P.ui.note(e.k.name+' goes down, and the water closes over it.',3600)}if(!e.k.pay){splash(e.x,e.z,'#ffb09a',30);P.sound('hit');return}splash(e.x,e.z,'#ffd9a0',40);P.sound('crack');P.sound('splash');P.save.sunk++;P.deed?.('sink',e);const c=Math.round(e.k.pay*(e.boss?2:1)*(.8+Math.random()*.4));for(let i=0;i<3;i++)loot.push({id:'l'+(++n),kind:'crateSea',x:e.x+20*Math.sin(i*2.1),z:e.z+20*Math.cos(i*2.1),coins:Math.ceil(c/3),t:70});if(e.boss||e.k.ship)P.ui.note(e.boss?'She goes down.':'Down she goes. Pick up what floats.')};
+A.hurt=(d,why)=>{if(P.safe>0||P.busy())return;P.safe=1;P.save.hull-=d*(P.has('della')?.8:1);P.shake=1.2;P.sound('crack');P.ui.flash('#c4182b');P.ui.stats();const m=P.me();splinters(m.x+(Math.random()-.5)*14,m.z+(Math.random()-.5)*14,6);vista.stage.burst(m.x,3,m.z,16,'#c98f55',9,10,.8);if(P.save.hull<=0){P.save.hull=0;P.fall(why)}};
+const sunk=e=>{E.splice(E.indexOf(e),1);if(e.k.brain&&!e.owner){P.shake=2;P.sound('roar');splash(e.x,e.z,'#dffaff',70);E=E.filter(a=>a.owner!==e);P.ui.note(e.k.name+' goes down, and the water closes over it.',3600)}if(!e.k.pay){splash(e.x,e.z,'#ffb09a',30);P.sound('hit');return}splash(e.x,e.z,'#ffd9a0',24);splinters(e.x,e.z,6,30);if(e.k.ship)going.push({id:e.id+'-gone',ship:e.k.ship,x:e.x,z:e.z,rot:e.rot,size:(e.k.size||1)*(e.boss?1.35:1),side:Math.random()<.5?1:-1,nose:Math.random()<.5?1:-1,t:0});P.sound('crack');P.sound('splash');P.save.sunk++;P.deed?.('sink',e);const c=Math.round(e.k.pay*(e.boss?2:1)*(.8+Math.random()*.4));for(let i=0;i<3;i++)loot.push({id:'l'+(++n),kind:'crateSea',x:e.x+20*Math.sin(i*2.1),z:e.z+20*Math.cos(i*2.1),coins:Math.ceil(c/3),t:70});if(e.boss||e.k.ship)P.ui.note(e.boss?'She goes down.':'Down she goes. Pick up what floats.')};
 // Knockseed may attach only to a real nearby hostile vessel, not an arbitrary sea coordinate.
 A.nearHull=()=>E.filter(e=>e.k.ship&&!e.under&&e.hp>0&&P.far(e.x,e.z)<=45).sort((a,b)=>P.far(a.x,a.z)-P.far(b.x,b.z))[0]||null;
 A.hullById=id=>E.find(e=>e.id===id&&e.k.ship&&!e.under&&e.hp>0)||null;
@@ -212,7 +220,7 @@ P.parts.push({combat:true,tick(dt){
   }else if(k.ship){
    // Hold a distance, show the broadside, fire where you will be.
    const a=d>k.keep*1.35?to:to+e.side*(Math.PI/2+(d<k.keep?.45:-.1));go(a,k.v*(e.boss?1:.95));
-   if(e.t<=0&&d<230){e.t=k.shot*(.85+Math.random()*.4);const vx=walking?Math.cos(dir)*170:0,vz=walking?Math.sin(dir)*170:0;for(let i=0;i<(k.volley||1);i++)lob(m.x+vx*(.55+i*.35)+(Math.random()-.5)*16,m.z+vz*(.55+i*.35)+(Math.random()-.5)*16,13,1.25+i*.22,1,e);P.sound('cannon')}
+   if(e.t<=0&&d<230){e.t=k.shot*(.85+Math.random()*.4);const vx=walking?Math.cos(dir)*170:0,vz=walking?Math.sin(dir)*170:0;for(let i=0;i<(k.volley||1);i++)lob(m.x+vx*(.55+i*.35)+(Math.random()-.5)*16,m.z+vz*(.55+i*.35)+(Math.random()-.5)*16,13,1.25+i*.22,1,e);guns({x:e.x,z:e.z,a:e.rot,s:k.size||1},to,2+(k.volley||1),20,6);P.sound('cannon')}
   }else if(k.ram){go(to,e.dash>0?300:k.v);e.dash=(e.dash||0)-dt;if(d<130&&e.t<=0){e.t=3.4;e.dash=1.15;P.sound('warn')}if(d<11){A.hurt(1,'It had teeth.');e.dash=0;go(to+Math.PI,1500);e.t=3}
   }else{
    if(k.lunge){
@@ -227,11 +235,13 @@ P.parts.push({combat:true,tick(dt){
  P.ui.bar(boss?boss.boss||boss.k.name:null,boss?boss.hp/boss.max:0);
  for(const k of marks){k.t+=dt/k.w;if(k.t>=1&&!k.hit){k.hit=1;splash(k.x,k.z,k.bolt?'#ffffff':'#dffaff',22);P.sound(k.bolt?'thunder':'splash');if(P.far(k.x,k.z)<k.r)A.hurt(k.d,k.bolt?'Lightning took the mast.':'A direct hit.')}}
  marks=marks.filter(k=>k.t<1);
- for(const b of balls){b.x+=b.vx*dt;b.z+=b.vz*dt;b.t+=dt;b.y=4+26*(b.l*.4)*Math.sin(Math.min(1,b.t/b.l)*Math.PI);
-  for(const e of E.slice())if(!b.done&&!e.under&&Math.hypot(b.x-e.x,b.z-e.z)<(e.k.rad||(e.boss||e.k.slam?22:15))){b.done=1;e.hp-=(1+.5*P.save.gear.cannon)*(e.open?2:1)*(e.k.armor?.(e)??1);if(e.open)P.sound('counter');e.hurt=1;P.sound('hit');P.shake=.4;vista.stage.burst(e.x,4,e.z,18,'#ffcf8a',10,9,.7);if(e.hp<=0)sunk(e)}
-  for(const l of loot)if(l.mine&&!b.done&&Math.hypot(b.x-l.x,b.z-l.z)<13){b.done=1;l.t=0;splash(l.x,l.z,'#ffb05a',30);P.sound('crack')}
+ for(const b of balls){if(b.t<0){b.t+=dt;continue}b.x+=b.vx*dt;b.z+=b.vz*dt;b.t+=dt;b.y=4+26*(b.l*.4)*Math.sin(Math.min(1,b.t/b.l)*Math.PI);
+  for(const e of E.slice())if(!b.fake&&!b.done&&!e.under&&Math.hypot(b.x-e.x,b.z-e.z)<(e.k.rad||(e.boss||e.k.slam?22:15))){b.done=1;e.hp-=(1+.5*P.save.gear.cannon)*(e.open?2:1)*(e.k.armor?.(e)??1);if(e.open)P.sound('counter');e.hurt=1;P.sound('hit');P.shake=.4;vista.stage.burst(e.x,4,e.z,18,'#ffcf8a',10,9,.7);if(e.k.ship)splinters(b.x,b.z,5,16);if(e.hp<=0)sunk(e)}
+  for(const l of loot)if(!b.fake&&l.mine&&!b.done&&Math.hypot(b.x-l.x,b.z-l.z)<13){b.done=1;l.t=0;splash(l.x,l.z,'#ffb05a',30);P.sound('crack')}
   if(b.t>b.l*1.25&&!b.done){b.done=1;splash(b.x,b.z,'#e8fbff',10)}}
  balls=balls.filter(b=>!b.done);
+ {const w=P.helm?.windAt?.(m.x,m.z,P.time)||0,wx=Math.cos(w)*5,wz=Math.sin(w)*5;for(const s of smokes){s.t+=dt;if(s.t>0){s.x+=wx*dt*Math.min(1,s.t);s.z+=wz*dt*Math.min(1,s.t)}}smokes=smokes.filter(s=>s.t<5.2);
+  for(const g of going){const was=g.t;g.t+=dt;if((was*2.2|0)!==(g.t*2.2|0)&&g.t<8){const q=Math.sin(g.t*31)*10*g.size;splash(g.x+q,g.z+q*.6,'#e9fbff',9)}}going=going.filter(g=>g.t<8.6)}
  for(const l of loot){l.t-=dt;const d=P.far(l.x,l.z);if(l.a!=null){l.x+=Math.cos(l.a)*14*dt;l.z+=Math.sin(l.a)*14*dt}
   if(l.rock){if(d<9*l.size+3){A.hurt(1,'The rocks opened her.');const a=Math.atan2(m.z-l.z,m.x-l.x);P.shove(Math.cos(a)*14,Math.sin(a)*14)}continue}
   if(l.mine){if(d<14){l.t=0;splash(l.x,l.z,'#ffb05a',30);A.hurt(2,'A mine.')}continue}
@@ -246,7 +256,9 @@ P.parts.push({combat:true,tick(dt){
  if(P.land())return;
  for(const e of E)if(e.k.draw&&P.far(e.x,e.z)<900)e.k.draw(e,l);
  for(const e of E)if(e.k.beast!=='squidarm'&&P.far(e.x,e.z)<900)l.push({id:e.id,kind:e.k.ship?'ship':e.k.beast,tint:e.k.ship||undefined,x:e.x,z:e.z,y:0,lift:e.k.beast==='fin'?.2:e.k.brain&&e.under?-36*(e.k.size||1):e.under?-3:(e.lift||0),rot:e.rot,size:(e.k.size||1)*(e.boss?1.35:1),wind:e.wind,hurt:e.hurt,move:1});
- for(const b of balls)l.push({id:b.id,kind:'ball',x:b.x,z:b.z,y:b.y,size:1.4});
+ for(const s of smokes)if(s.t>0){const u=s.t/5.2,p=[],q=1-Math.exp(-s.t*2.6),fx=Math.sin(s.a),fz=Math.cos(s.a);for(let i=0;i<10;i++){const f=(i+.5)/10,a=i*2.4+s.x%7,sp=(.4+2.6*q)*Math.sqrt(f);p.push([s.x+fx*(1+13*f*q)*s.s+Math.sin(a)*sp,s.y+Math.cos(a)*sp*.6+1.7*u*3*f,s.z+fz*(1+13*f*q)*s.s+Math.cos(a*1.7)*sp,(.5+(1.5+1.9*f)*q)*s.s*(1+.35*u),i*2.3+s.a*5,Math.max(0,Math.min(1,u*1.55-.5-.12*f))])}l.push({id:s.id,kind:'smoke',x:0,z:0,y:0,size:1,puffs:p});if(s.t<.1)l.push({id:s.id+'f',kind:'ember-cast-light',x:s.x+fx*3,y:s.y,z:s.z+fz*3,size:3.2*s.s,fade:1-s.t/.1})}
+ for(const g of going){const u=Math.min(1,g.t/8.4),e=u*u*(3-2*u);l.push({id:g.id,kind:'ship',tint:g.ship,x:g.x,z:g.z,y:0,rot:g.rot,size:g.size,move:1,tilt:g.nose*(.10*Math.sin(Math.min(1,u*3)*1.6)+.95*e),roll:g.side*(.5*Math.min(1,u*2.2)+.25*e),lift:-28*g.size*Math.pow(u,2.5)});const p=[];for(let i=0;i<12;i++){const a=i*2.4,v=(g.t*.42+i/12)%1;p.push([g.x+Math.sin(a)*7*g.size,3+v*20*(1-.5*u),g.z+Math.cos(a)*7*g.size,(1.1+2.4*v)*g.size,i*3.1,Math.max(0,Math.min(1,v*1.4-.5+(u>.75?(u-.75)*4:0)))])}l.push({id:g.id+'s',kind:'smoke',x:0,z:0,y:0,size:1,puffs:p})}
+ for(const b of balls)if(b.t>=0)l.push({id:b.id,kind:'ball',x:b.x,z:b.z,y:b.y,size:1.4});
  for(const k of marks){l.push({id:k.id,kind:'mark',x:k.x,z:k.z,y:1+Math.max(0,P.monsters?.top(k.x,k.z,k.r)||0),size:k.r,fill:k.t,tint:k.bolt?'#fff6a0':'#ff5a3a'});if(k.who&&k.who.k.ship)l.push({id:k.id+'b',kind:'ball',x:k.who.x+(k.x-k.who.x)*k.t,z:k.who.z+(k.z-k.who.z)*k.t,y:5+38*Math.sin(k.t*Math.PI),size:1.5})}
  for(const o of loot)l.push({id:o.id,kind:o.kind,tint:o.tint,x:o.x,z:o.z,y:0,lift:o.rock?-1:.4*Math.sin(P.time*1.6+o.x),rot:o.a!=null?Math.PI/2-o.a:o.x,size:o.size||1.3,move:1});
  if(maw)l.push({id:maw.id,kind:'maw',x:maw.x,z:maw.z,y:0,size:2.4});

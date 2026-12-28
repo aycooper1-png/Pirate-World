@@ -382,7 +382,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    if(g.userData.hop)y+=move*abs(sin(u*6))*1.2*s;
    if(o.sink)y-=o.sink;
    g.position.set(o.x,y,o.z);if(a.flame)g.userData.tick(t,o.heat);
-   g.rotation.set(o.tilt||0,o.rot||0,a.ship?.05*sin(u):o.roll||0,'YXZ');
+   g.rotation.set(o.tilt||0,o.rot||0,a.ship?.05*sin(u)+(o.roll||0):o.roll||0,'YXZ');
    g.scale.set(s*(1+.25*(o.hurt||0)),s*(1-.22*(o.hurt||0)+wind*.1),s*(1+.25*(o.hurt||0)));
    if(a.bulwark){g.scale.y*=o.drawRise;a.water?.update(t)}
    if(a.trailFlame){

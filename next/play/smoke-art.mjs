@@ -25,5 +25,5 @@ export function smokeArt(){
  mat.customProgramCacheKey=()=>'smoke'+REAL;
  const geo=ball.clone(),puff=new InstancedBufferAttribute(new Float32Array(MOST*2),2);puff.setUsage(DynamicDrawUsage);geo.setAttribute('puff',puff);const m=new InstancedMesh(geo,mat,MOST);m.instanceMatrix.setUsage(DynamicDrawUsage);m.frustumCulled=false;m.castShadow=!REAL;m.receiveShadow=false;group.add(m);
  const M=new Matrix4();
- return {group,tick(o,t){clock.value=t;const l=o.puffs,n=Math.min(MOST,l.length);let c=0;for(let i=0;i<n;i++){const [x,y,z,s,seed=0,worn=0]=l[i];if(s<.03||worn>=1)continue;M.makeScale(s,s*.94,s).setPosition(x,y,z);m.setMatrixAt(c,M);puff.setXY(c++,seed,worn)}m.count=c;m.visible=c>0;m.instanceMatrix.needsUpdate=puff.needsUpdate=true}}
+ return {group,tick(o,t){clock.value=t;const l=o.puffs,n=Math.min(MOST,l.length);const X=l[0]?.[0]||0,Z=l[0]?.[2]||0;m.position.set(X,0,Z);/* round its first puff: far out at sea the chip rounds world numbers off */let c=0;for(let i=0;i<n;i++){const [x,y,z,s,seed=0,worn=0]=l[i];if(s<.03||worn>=1)continue;M.makeScale(s,s*.94,s).setPosition(x-X,y,z-Z);m.setMatrixAt(c,M);puff.setXY(c++,seed,worn)}m.count=c;m.visible=c>0;m.instanceMatrix.needsUpdate=puff.needsUpdate=true}}
 }

@@ -13,6 +13,7 @@ import {knockseed,KNOCKSEED} from './play/knockseed.js';
 import {knockseedImpact} from './play/knockseed-fx.js';
 import {halfBeast} from './play/half-beast.mjs';
 import {makeCrownback,poseCrownback,hybridMotion,crownbackImpact} from './play/crownback-mesh.js';
+import {shipWater} from './play/ship-water.mjs';
 import {duskpoolShadow} from './play/duskpool-shadow.mjs';
 import {makeEightwakeArms} from './play/eightwake-art.mjs';
 import {driftgrainCostume} from './play/driftgrain-body.js';
@@ -1658,6 +1659,7 @@ window.makeVista=function(canvas){
  wakeGeo.setAttribute('position',new T.Float32BufferAttribute(foam,3));
  const wake=new T.Points(wakeGeo,new T.PointsMaterial({size:.56,color:0xebffff,transparent:true,opacity:.82}));
  wake.frustumCulled=false;scene.add(wake);
+let hullWater=null;const bowPoint=new T.Vector3();
 let stagModel=null,stagTines=null;
 const bearTransition={form:0,at:-Infinity},stagTransition={form:0,at:-Infinity},cloudTransition={form:0,at:-Infinity};
 const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity};
@@ -1971,7 +1973,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const moon=atmosphere.luna.value.set(-.36+.4*sin(phase),-.42*altitude+.03,-.9).normalize();
   light.intensity=(2.32-n*1.16)*(1-wet*.61);
   light.color.copy(sunlight).lerp(evening,d).lerp(moonlight,n);
-  ambient.intensity=1.91-.97*n-.31*d;
+  ambient.intensity=1.91-.97*n-.31*d;render.night=n;
   ambient.color.setHex(0xfffdff).lerp(moonlight,n).lerp(tint(haze),k*.25);
   scene.fog.color.copy(dayFog).lerp(tint(haze),k).lerp(rose,d*.91).lerp(indigo,n*.94);
   scene.fog.density=fronts.clear[4]+(density-fronts.clear[4])*k;
@@ -2215,7 +2217,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const ice=play&&Play.rimeward?.active,rimeGlide=ice?.mode==='glide';
   const dist=onDeck?max(18,(24+13*onDeck)/zoom)*(play&&Play.monsters?.view||1):land?giant?max(39,min(75,51/zoom)):form===2?max(50,min(100,(B.action==='roar'?76:64)/zoom)):stag?.form?max(cam.aspect<1?38:31,min(68,36/zoom)):bird?max(41,min(88,53/zoom)):max(12,(form===1||halfNow?27:rimeGlide?30:play&&Play.ride?30:20.5+6*brawlView+9*(play&&Play.focus?.back||0))/zoom):42/zoom;
   const dy=land?(giant?(eyes?17:12):form===2?(eyes?17:13):stag?.form?(eyes?11:8.6):form===1||halfNow?7:5.5)+lift*(eyes||flight||play&&(Play.air?.on||Play.ride||Play.knockPerch||Play.vault?.wall||high?.action?.mode==='leap')?1:.32):9;
-  wake.visible=(walking||!!(vessel?.deck&&vessel.speed>1))&&(!land||!!wading);
+  wake.visible=(walking||!!(vessel?.deck&&vessel.speed>1))&&(!land||!!wading)&&!(vessel?.aboard&&!trip);// a ship has her own road and bow wave: ship-water.mjs
   if(wake.visible){
    wake.material.size=wading?.16:.56;wake.material.opacity=wading?.58:.82;
    wake.scale.setScalar(wading?.22:1);wake.position.set(x,wading?.2:swelling?boat.position.y:0,z);wake.rotation.y=lastAngle;
@@ -2264,6 +2266,11 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(!cloudForm)cloudTransition.form=0;
   if(cloudForm===1&&Play.dodge&&land&&!sailing&&!trip)drawRoll(x,y,z,lift);
   if(cloudCue)cloudCue.wing=Play.cloudkeel?.wing;
+  // Water at the hulls: your own ship and the nearest three others.
+  {const own=vessel&&boat.visible&&vessel.aboard&&!trip,list=[],up=swelling?(X,Z)=>swellAt(X,Z,t)*(1+.9*squall)+Play.sea.waveHeight(X,Z,Play.time)+.8:(X,Z)=>swellAt(X,Z,t)*.6;
+   if(own){boat.updateMatrixWorld();bowPoint.set(0,0,deckLayout.CUTTER.bow);boat.localToWorld(bowPoint);list.push({id:'own',x:vessel.x,z:vessel.y,a:PI/2-vessel.course,speed:vessel.speed,rough:squall,L:deckLayout.CUTTER.scale*deckLayout.CUTTER.bow,B:deckLayout.CUTTER.scale*2.85,bowY:bowPoint.y})}
+   if(play&&!land)for(const e of (Play.sea.list?.()||[]).filter(e=>e.k?.ship&&!e.under).sort((a,b)=>Play.far(a.x,a.z)-Play.far(b.x,b.z)).slice(0,3)){const z=(e.k.size||1)*(e.boss?1.35:1);list.push({id:e.id,x:e.x,z:e.z,a:e.rot,speed:Math.hypot(e.vx||0,e.vz||0)*1.4,L:13*z,B:4.2*z})}
+   if(list.length||hullWater?.ships.size){hullWater||=shipWater(scene,up);hullWater.height=up;hullWater.update(list,t,1-.62*(render.night||0),(X,Z,Y,o,k)=>{for(const s of [-1,1])theater.burst(X+cos(o.a)*s*o.B*.5,Y+1.5,Z-sin(o.a)*s*o.B*.5,Math.round(9+20*k),REAL?'#dfeaee':'#f1fcff',9+9*k,13+15*k,.95)})}}
   theater.cloudMotion(cloudCue);
   if(halfNow?.body?.wings){const w=Play.cloudkeel?.wing||{},k=cloudCue?.kind;halfNow.body.wings.pose({time:t,air:Play.air.on||w.storm,climb:w.climb||w.storm,dive:w.dive,roll:w.roll||k==='roll',guard:k==='guard',jump:k==='jump',run:walking,strike:k==='strikeHeavy'||k==='strikeQuick'?Math.sin(Math.min(1,cloudCue.phase||0)*Math.PI):w.beat>0?1-w.beat/.4:0,which:k==='strikeQuick'?1:0})}
   if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat},
