@@ -633,7 +633,7 @@ if(typeof Play!=='undefined'){
    }
    if(!P.cutlassGuard?.())n=V.absorb(n,counter||n>=3,front)
   }
-  const hurt=baseHurt(n,why,o);if(hurt&&S?.action)S.cancel();if(hurt&&U?.action)U.clear();if(hurt&&lowMoving()){G.cancel();plug()?.cancel?.()}if(hurt&&D)D.tick(.001,true);return hurt
+  const hurt=baseHurt(n,why,o);if(hurt&&S?.action)S.cancel();if(hurt&&U?.action)U.clear();if(hurt&&lowMoving()){G?.cancel();plug()?.cancel?.()}if(hurt&&D)D.tick(.001,true);return hurt
  };
  // A lost power doesn't go far: it turns up on the nearest island where you can land in open water.
  const nearby=b=>worlds.filter(w=>w!==b&&w.culture&&w.port&&w.name!=='Test Island'&&!beltAt(w.y)).sort((u,v)=>Math.hypot(u.x-(b?.x??player.x),u.y-(b?.y??player.y))-Math.hypot(v.x-(b?.x??player.x),v.y-(b?.y??player.y)))[0]?.name||'Petalwind';
