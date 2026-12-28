@@ -12,3 +12,11 @@ Run `npm run build` and serve `next/`. Run `CHROME=/path/to/chromium node powers
 The contact sheets read left to right and top to bottom: tap, hold, release, peak, aftermath, idle Blaze, roll, landing, barrier front, burning ground, passive tear, timed Meeting.
 
 [Painted landscape phases](shots/063c-emberwake-painted.webp) · [Realistic portrait phases](shots/063c-emberwake-real.webp). Portrait captures use the game's sideways phone layout and are turned for readability in the sheet.
+
+## Revision after the open-court review
+
+The flame outline now changes at 12 Hz. Camera-facing curved ribbons use two rising noise scales to cut away the edges and pinch off tips. Painted uses hard colour bands. Realistic softens their edges. The barrier sends out a full-height front followed by 2.2 seconds of low fire. Blaze follows both hands and the equipped weapon, with longer flames during runs and cuts. The larger tap projectile leaves a tail, and three uneven ribbons feed the dark charge from the raised hand.
+
+Both phone layouts passed the touch suite at the open castle approach. The test measures the raised hand, held charge, lit weapon, barrier and its cleanup, aerial rolls, impact and scorch, harmless shader cutout, Spirit hit and timed counter. The sheets below match Claude's camera and timings. They use a fixed viewport of 640×400 with six samples per row in this order: tap, hold, barrier, Blaze, pass-through, roll. Claude's `film-power.cjs` is at `4951f197c4137364cf59ec30d5e650e9b91550a1`. For standalone capture, add `const {chromium}=require('playwright');` if it is missing and call `P.testing.take(id)` before each row to reset the previous gesture.
+
+[Painted open-court film](shots/064-emberwake-fire-painted.webp) · [Realistic open-court film](shots/064-emberwake-fire-real.webp)

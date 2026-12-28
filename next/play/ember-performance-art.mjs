@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {flameRibbons as flames} from './flame-ribbons.mjs';
 
 const {sin,cos,PI}=Math,TAU=PI*2;
 const palette=['#a82224','#fb5a21','#fff2a6'].map(c=>new T.Color(c));
@@ -10,68 +11,8 @@ function add(group,geo,mat){
  const mesh=new T.Mesh(geo,mat);group.add(mesh);return mesh;
 }
 
-// Draw distinct tapered tongues with three nested colour bands and stepped
-// animation. The same painter follows the bones and draws the moving fronts.
-function flames(count){
- const group=new T.Group(),steps=13;
- const length=count*3*steps*6;
- const geo=new T.BufferGeometry();
- const positions=new T.BufferAttribute(new Float32Array(length*3),3).setUsage(T.DynamicDrawUsage);
- const colors=new T.BufferAttribute(new Float32Array(length*3),3);
- for(let i=0;i<length;i++){
-  const c=palette[Math.floor(i/(steps*6))%3]; colors.setXYZ(i,c.r,c.g,c.b);
- }
- geo.setAttribute('position',positions);geo.setAttribute('color',colors);
- const mat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1});
- const mesh=add(group,geo,mat);mesh.renderOrder=9;mesh.frustumCulled=false;
- function paint(q,time){
-  const tick=Math.floor(time*11)/11, age=q.age||0, a=q.heading||0, reach=q.reach||1;
-  const front=q.mode==='front'||q.mode==='bank',fed=q.mode==='feed',dash=q.mode==='dash',
-   island=q.mode==='bone',wound=q.mode==='wound';
-  const fade=q.fade??1;
-  let n=0;
-  function pos(i,u,side,layer){
-   const phase=i*2.39996+tick*3.9;
-   const long=Math.sin(u*PI*.91);
-   const radius=front?reach*(.93+.10*u):fed?.8+sin(u*PI)*1.34:.36+u*.5;
-   const curl=u*(fed?TAU*1.22:dash?3.0:5.2)+phase;
-   const band=[1,.67,.31][layer],ripple=.82+.22*sin(phase*1.7+u*6.7);
-   const taper=(Math.sin(PI*Math.max(.009,Math.min(.998,u)))**.69)*band*ripple;
-   let x,y,z,dx,dz;
-   if(front){
-    const angle=a+i*TAU/count+(u-.5)*.24+sin(phase)*.06;
-    x=sin(angle)*radius;z=cos(angle)*radius;
-    y=.21+u*(q.mode==='front'?3.4:2.65)*(.8+.18*sin(phase));
-    dx=cos(angle)*(reach*.145+.29)*taper;dz=-sin(angle)*(reach*.145+.29)*taper;
-   }else if(fed){
-    x=sin(curl)*radius;z=cos(curl)*radius;y=u*reach;
-    dx=cos(curl)*.69*taper;dz=-sin(curl)*.69*taper;
-   }else if(island){
-    const k=(.74+.26*sin(phase))*reach;
-    x=sin(curl)*radius*.48;z=cos(curl)*radius*.49;
-    y=q.boneSign*u*k;
-    dx=cos(curl)*.35*taper;dz=-sin(curl)*.35*taper;
-   }else{
-    const d=reach*u*(dash?1:.74+.16*sin(phase)),
-      aim=a+(dash?PI:wound?.22:sin(phase)*.95);
-    x=sin(aim)*d+cos(aim)*sin(curl)*radius;z=-cos(aim)*d+sin(aim)*sin(curl)*radius;
-    y=(dash?1.42:1.1)*long+cos(curl)*radius+(dash?.14:.27)*d;
-    dx=cos(aim)*.78*taper;dz=sin(aim)*.78*taper;
-   }
-   return [x+dx*side,y+layer*.019+long*band*.04,z+dz*side];
-  }
-  for(let i=0;i<count;i++)for(let k=0;k<3;k++)for(let j=0;j<steps;j++){
-   const grow=q.mode==='bone'?1:Math.min(1,.55+age*2.7);
-   const u=(j/steps)*grow,v=((j+1)/steps)*grow;
-   const A=pos(i,u,-1,k),B=pos(i,u,1,k),C=pos(i,v,-1,k),D=pos(i,v,1,k);
-   for(const p of [A,B,C,C,B,D])positions.setXYZ(n++,...p);
-  }
-  mat.opacity=fade;positions.needsUpdate=true;
- }
- return {group,paint};
-}
 function ribbons(o){
- const count=o.mode==='bank'||o.mode==='front'?10:o.mode==='feed'?4:o.mode==='dash'?5:4;
+ const count=o.mode==='front'?30:o.mode==='bed'?38:o.mode==='bank'?20:o.mode==='feed'?3:o.mode==='dash'?5:o.mode==='tail'?3:5;
  const f=flames(count);f.group.name=o.id;
  return {group:f.group,tick(q,t){f.paint({...q,heading:q.heading||0},t)}};
 }
@@ -108,7 +49,7 @@ function coal(o){
   mat.uniforms.time.value=t;mat.uniforms.hot.value=q.hot??1;
   center.rotation.set(.18,t*2.3,t*.8);
   wake.group.position.y=-.68;wake.group.scale.setScalar(.82);
-  wake.paint({mode:'release',age:.45,heading:(q.heading??0)+PI,reach:2.05,fade:.85},t);
+  wake.paint({mode:'tail',age:.45,heading:q.heading??0,reach:3.4,fade:.93},t);
  }};
 }
 function flash(o){
@@ -144,40 +85,73 @@ export const emberPerformanceModels={
 // Skeletal attachments follow the actual hands even when the player changes
 // view, weapon, or jump pose. Each side has its own phase and local shutter.
 export function emberCostume(){
- const rigs=new WeakMap();
- return (hero,cue,time)=>{
-  const bones=hero.userData.bones;
-  if(!bones)return 0;
+ const rigs=new WeakMap(),weapons=new WeakMap();
+ const anchor=new T.Vector3(),hand=new T.Vector3();
+ const coalGeometry=new T.IcosahedronGeometry(1,1);
+ coalGeometry.userData.keep=true;
+ function attach(host,count,xyz){
+  const f=flames(count);f.group.position.set(...xyz);host.add(f.group);
+  return f;
+ }
+ function darkCoal(host,xyz,dimensions){
+  const m=add(host,coalGeometry,coalMaterial());
+  m.position.set(...xyz);m.scale.set(...dimensions);m.visible=false;return m;
+ }
+ function warmCoal(m,time,heat){
+  m.visible=heat>.06;
+  if(m.visible){m.material.uniforms.time.value=time;m.material.uniforms.hot.value=Math.min(1,heat+.34)}
+ }
+ function swordFlame(weapon,cue,t){
+  if(!weapon)return 0;
+  let fx=weapons.get(weapon);
+  if(cue?.blade&&!fx){
+   fx={coal:darkCoal(weapon,[0,.03,2.08],[.24,.18,2.0]),flames:attach(weapon,3,[0,.04,.25])};
+   weapons.set(weapon,fx);
+  }
+  if(!fx)return 0;
+  const heat=weapon.visible?(cue?.blade||0):0;
+  warmCoal(fx.coal,t,heat);
+  fx.flames.group.visible=heat>.05;
+  if(heat>.05)fx.flames.paint({mode:'blade',reach:2.52+heat*2.22,fade:.65+.29*heat,pale:.33+heat*.39},t);
+  return heat>.05?1:0;
+ }
+ const dress=(hero,cue,time)=>{
+  const bones=hero.userData.bones;if(!bones)return {parts:0,source:null};
   let rig=rigs.get(hero);
   if(!rig&&cue){
-   const parts=[];
-   function mount(host,role,side,xyz,count){
-    if(!host)return;
-    const f=flames(count);
-    f.group.position.set(...xyz);host.add(f.group);
-    parts.push({f,role,side});
-   }
+   rig=[];
    for(const side of ['-','+']){
-    mount(bones['hand'+side],'hand',side,[0,-.18,.07],3);
-    mount(bones['forearm'+side],'forearm',side,[0,-.43,.07],3);
-    mount(bones['upper'+side],'shoulder',side,[0,-.19,.07],2);
-
+    if(bones['hand'+side]){
+     const host=bones['hand'+side];
+     rig.push({f:attach(host,3,[0,-.21,.08]),coal:darkCoal(host,[0,-.11,.04],[.22,.30,.23]),role:'hand',side});
+    }
+    if(bones['forearm'+side])rig.push({f:attach(bones['forearm'+side],2,[0,-.48,.08]),role:'forearm',side});
+    if(bones['upper'+side])rig.push({f:attach(bones['upper'+side],2,[0,-.20,.11]),role:'shoulder',side});
    }
-   mount(hero.userData.sword,'blade','+',[0,.35,0],3);
-   rig=parts;rigs.set(hero,rig);
+   rigs.set(hero,rig);
   }
-  let visible=0;
-  for(const {f,role,side} of rig||[]){
+  let parts=0;
+  for(const {f,coal,role,side} of rig||[]){
    const active=cue?.side==='both'||cue?.side===side;
-   const flicker=.5+.5*Math.sin(time*4.7+(side==='-'?1.7:0));
+   const stagger=.5+.5*sin(time*4.2+(side==='-'?2.13:0));
    const level=role==='hand'&&active?cue?.hand:role==='forearm'&&active?cue?.forearm:
-    role==='shoulder'&&cue?.shoulders?Math.pow(flicker,2)*.57:role==='blade'?cue?.blade:0;
-   f.group.visible=(level||0)>.025;
+    role==='shoulder'&&cue?.shoulders?Math.min(1,stagger**1.5*.42+cue.rush*.63):0;
+   const heat=level||0;
+   if(coal)warmCoal(coal,time,cue?.shoulders?heat:0);
+   f.group.visible=heat>.03;
    if(!f.group.visible)continue;
-   visible++;
-   f.group.scale.setScalar(.64+level*.88);
-   f.paint({mode:'bone',reach:.72+level*.92,age:.35,boneSign:role==='hand'||role==='forearm'?-1:1,fade:.37+level*.62},time);
+   parts++;
+   f.group.scale.setScalar(.66+heat*.61);
+   f.paint({mode:'bone',reach:.52+heat*1.44+(cue?.rush||0)*1.45,age:.30,boneSign:role==='hand'||role==='forearm'?-1:1,
+    fade:.50+heat*.47,pale:cue?.shoulders?.34:0},time);
   }
-  return visible;
+  let source=null;
+  if(cue?.visualMode==='overhead'&&bones['hand+']){
+   bones['hand+'].getWorldPosition(hand);hero.getWorldPosition(anchor);
+   source={x:hand.x,y:hand.y,z:hand.z,raise:hand.y-anchor.y};
+  }
+  return {parts,source};
  };
+ dress.blades=(parts,cue,time)=>parts.reduce((count,weapon)=>count+swordFlame(weapon,cue,time),0);
+ return dress;
 }

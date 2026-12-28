@@ -2,7 +2,7 @@
 
 // Fire choreography is separate from the damage and the movement clocks.
 globalThis.emberPerformance=({P,feet})=>{
- let pressing=null, gesture=null, wound=null, flying=false;
+ let pressing=null, gesture=null, wound=null, flying=false, raisedHand=null;
  const marks=[];
  let serial=0, brightAt=-Infinity;
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -39,7 +39,8 @@ globalThis.emberPerformance=({P,feet})=>{
    forearm:Math.max(clamp((charge-.26)/.74),action*.9,blaze?.32:0),
    shoulders:blaze?1:0,
    wound:wound&&{side:wound.side,a:wound.a,rim:'#ff7731',open:wound.t<.2?clamp(wound.t/.2):clamp((1-wound.t)/.8)},
-   blade:blaze?(P.swing>0?1:.37):0,
+   blade:blaze?(P.swing>0?1:.48):0,
+   rush:blaze?Math.max(P.swing||0,walking?.64:0):0,
    visualMode:pressing?.slot===0?'overhead':mode
   };
  }
@@ -74,10 +75,12 @@ globalThis.emberPerformance=({P,feet})=>{
   const charge=pressing;
   if(grow>.2){
    const n=size(grow),j=clamp((grow-.2)*5);
-   const up={x:h.x+Math.cos(heading)*.57,z:h.z+Math.sin(heading)*.57,y:h.y+5.65+n*.8};
+   const hand=raisedHand||{x:h.x+Math.cos(heading)*.72,z:h.z+Math.sin(heading)*.72,y:h.y+6.05};
+   const up={...hand,y:hand.y+.40+n*.75};
    list.push({id:'ember-overhead-coal',kind:'ember-live-coal',...up,size:n*j,age:grow,hot:.75});
-   ribbons(list,'ember-feeding-spirals',h,{mode:'feed',size:1.57,reach:up.y-h.y,age:grow,heading,fade:j});
+   ribbons(list,'ember-feeding-spirals',h,{mode:'feed',source:[up.x-h.x,up.y-h.y,up.z-h.z],reach:up.y-h.y,age:grow,heading,fade:j});
    glow(list,'ember-overhead-glow',up,Math.min(1.7,n*.48),.87);
+   ribbons(list,'ember-casting-foot-flames',h,{mode:'spark',reach:1.52,size:.82,heading,age:grow,fade:j*.85});
    list.push({id:'ember-burning-boot-circle',kind:'ember-ground',...ground(h),size:2.45,age:grow,fade:.8});
   }else if(charge?.slot&&charge.sec>.18){
    ribbons(list,'ember-barrier-gather',h,{mode:'feed',heading,reach:3.9,age:charge.sec,fade:.8,size:1.12});
@@ -94,7 +97,7 @@ globalThis.emberPerformance=({P,feet})=>{
     heading:wound.a+Math.PI,age:wound.t,fade:Math.min(s,returning)});
   }
   for(const b of balls)list.push({id:'ember-flight-coal-'+b.id,kind:'ember-live-coal',x:b.x,z:b.z,y:b.y,
-   size:b.s*1.05,age:b.t,hot:.95,heading:b.a});
+   size:b.s*(b.big?1.05:2.87),age:b.t,hot:.95,heading:b.a});
   for(const b of booms){
    if(b.peak&&b.t<.09)glow(list,'ember-white-impact-'+b.id,b,b.r*.31,clamp(1-b.t/.09)*(reduced?.matches?.42:1));
    ribbons(list,'ember-impact-tongues-'+b.id,b,{mode:'release',reach:b.r*.86,size:b.r*.17,heading:heading+Math.PI*.31,
@@ -105,10 +108,12 @@ globalThis.emberPerformance=({P,feet})=>{
     size:p.r,age:p.t,fade:clamp((p.life-p.t)*.8)});
   }
   if(ring){
-   if(ring.t<.55)ribbons(list,'ember-barrier-front',{x:ring.x,z:ring.z,y:P.ground(ring.x,ring.z)+.2},{
-    mode:'front',reach:Math.min(15,2+ring.t*34),heading,age:ring.t,size:1.42,fade:clamp(1-ring.t/.55)});
-   if(ring.t>.2)ribbons(list,'ember-banked-barrier',{x:ring.x,z:ring.z,y:P.ground(ring.x,ring.z)+.2},{
-    mode:'bank',reach:9.5,heading,age:ring.t,size:1.04,fade:Math.min(clamp((ring.t-.2)*6),clamp(5-ring.t))});
+   if(ring.t<.63)ribbons(list,'ember-barrier-front',{x:ring.x,z:ring.z,y:P.ground(ring.x,ring.z)+.2},{
+    mode:'front',reach:Math.min(15,2+ring.t*34),heading,age:ring.t,size:1.42,fade:clamp((.63-ring.t)*5.5)});
+   if(ring.t>.22&&ring.t<2.4)ribbons(list,'ember-barrier-bed',{x:ring.x,z:ring.z,y:P.ground(ring.x,ring.z)+.15},{
+    mode:'bed',reach:Math.min(13.2,3+ring.t*27),heading,age:ring.t,fade:Math.min(clamp((ring.t-.22)*8),clamp((2.4-ring.t)*.67))});
+   if(ring.t>.35)ribbons(list,'ember-banked-barrier',{x:ring.x,z:ring.z,y:P.ground(ring.x,ring.z)+.2},{
+    mode:'bank',reach:9.5,heading,age:ring.t,fade:Math.min(clamp((ring.t-.35)*6),clamp(5-ring.t))*.50});
   }
   if(dash){
    ribbons(list,'ember-roll-flame',{...h,y:h.y+.6},{mode:'dash',heading,reach:8.4,size:2.08,age:dash.t,fade:1});
@@ -117,6 +122,6 @@ globalThis.emberPerformance=({P,feet})=>{
   for(const p of marks)list.push({id:'ember-reform-ground-'+p.id,kind:'ember-ground',...p.p,
    size:p.scale*2.2,age:p.t,fade:clamp(1-p.t/2.7)});
  }
- return {start,mend,mark,tick,cue,pose,draw,allowPeak,hold:(sec,slot)=>{pressing={sec,slot}},release:()=>{pressing=null},
-  reset(){marks.length=0;wound=gesture=pressing=null;flying=false}};
+ return {start,mend,mark,tick,cue,pose,draw,allowPeak,setHand:source=>{raisedHand=source},hold:(sec,slot)=>{pressing={sec,slot}},release:()=>{pressing=null},
+  reset(){marks.length=0;wound=gesture=pressing=raisedHand=null;flying=false}};
 };

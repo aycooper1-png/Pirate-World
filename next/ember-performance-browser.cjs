@@ -16,7 +16,7 @@ const {chromium}=require('playwright');
     let t=19000;
     window.F=(n=0,draw=false)=>{for(let i=0;i<n;i++){step(1/30,t+=33.4);P.tick(1/30,t)}if(draw)frame(t+=34)};
     window.renderEmber=()=>{const b=Play.land();vista(Play.clock(t,b),b,yaw,pitch,eyes)};
-    window.readyFire=(z=35)=>{
+    window.readyFire=(z=118)=>{
      P.testing.take('emberwake');P.tale.leave();P.foes=[];P.shots=[];P.talking=P.panel=false;P.near=null;
      P.put(b.x+s.x,b.y+s.z+z);vista.landAt(player);yaw=0;pitch=.20;zoom=1.3;
      F(33,true);P.cutlassBalance=100;P.safe=0;P.save.hp=P.hearts();P.cutlassFlinch=null;
@@ -66,7 +66,7 @@ const {chromium}=require('playwright');
    await shot('01-tap');
    assert(await p.evaluate(()=>{F(42,true);return marked.hp<62&&prefix('ember-charred-earth-')===1}));
 
-   await p.evaluate(()=>{readyFire(52);window.marked=foe(0,16)});
+   await p.evaluate(()=>{readyFire(122);window.marked=foe(0,16)});
    const charge=await start('copper-action');
    await p.waitForTimeout(154);
    const first=await p.evaluate(()=>{
@@ -77,8 +77,8 @@ const {chromium}=require('playwright');
    });
    await p.waitForTimeout(490);
    const full=await p.evaluate(()=>{F(1,true);return {coal:see('ember-overhead-coal'),feed:see('ember-feeding-spirals'),
-    hands:cue().hand,forearm:cue().forearm,raised:Play.strayPose()?.arms[1][0]}});
-   assert(full.coal&&full.feed&&full.hands>first[0]&&full.forearm>first[1]&&full.raised<-2.4,JSON.stringify({first,full}));
+    hands:cue().hand,forearm:cue().forearm,raised:Play.strayPose()?.arms[1][0],handHeight:vista.emberRaisedHand}});
+   assert(full.coal&&full.feed&&full.hands>first[0]&&full.forearm>first[1]&&full.raised<-2.4&&full.handHeight>5.55,JSON.stringify({first,full}));
    await shot('02-hold');
    await release(charge,790);
    const releasePose=await p.evaluate(()=>{F(2,true);return {legs:Play.strayPose()?.legs,coal:prefix('ember-flight-coal-'),ribbons:see('ember-release-ribbons')}});
@@ -94,9 +94,9 @@ const {chromium}=require('playwright');
    assert(await p.evaluate(()=>{F(12,true);return !prefix('ember-white-impact-')&&prefix('ember-charred-earth-')>0}));
    await shot('05-after');
 
-   await p.evaluate(()=>readyFire(56));
+   await p.evaluate(()=>readyFire(118));
    await tap('copper-action-2');
-   assert(await p.evaluate(()=>{F(23,true);return cue().shoulders&&cue().blade>0&&vista.emberFlamePieces>0}));
+   assert(await p.evaluate(()=>{F(23,true);return cue().shoulders&&cue().blade>0&&vista.emberFlamePieces>0&&vista.emberHotBlades>0}));
    await shot('06-blaze');
    await tap('roll');
    assert(await p.evaluate(()=>{F(5,true);return Play.air.on&&Play.strayPose().hide&&see('ember-roll-flame')}));
@@ -114,7 +114,7 @@ const {chromium}=require('playwright');
    await release(barrier,515);
    assert(await p.evaluate(()=>{F(8,true);return see('ember-barrier-front')&&marked.hp<62}));
    await shot('09-barrier');
-   assert(await p.evaluate(()=>{F(34,true);return see('ember-banked-barrier')&&!see('ember-barrier-front')}));
+   assert(await p.evaluate(()=>{F(34,true);return see('ember-banked-barrier')&&see('ember-barrier-bed')&&!see('ember-barrier-front')}));
    await shot('10-ground-fire');
 
    const immune=await p.evaluate(()=>{

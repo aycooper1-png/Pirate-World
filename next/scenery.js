@@ -2208,9 +2208,12 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const strayPose=play&&land&&Play.strayPose?.();
   if(strayPose){hero.group.position.y+=strayPose.lift||0;hero.group.rotation.set(strayPose.tilt||0,strayPose.turn??lastAngle,strayPose.roll||0,'YXZ');if(strayPose.hide)hero.group.visible=false;if(strayPose.arms&&hero.group.userData.bones){const o=hero.group.userData.bones;for(const [k,q] of [['-',strayPose.arms[0]],['+',strayPose.arms[1]]])if(q){o['upper'+k]?.rotation.set(q[0],q[1]||0,q[2]||0);o['forearm'+k]?.rotation.set(q[3]||0,0,0)}}}
   if(strayPose?.legs)for(const [i,angle] of strayPose.legs.entries())hero.legs[i].rotation.x=angle;
-  const emberCue=play&&land&&Play.strayPlug?.()?.emberCue?.();
+  const emberEngine=play&&land&&Play.strayPlug?.(),emberCue=emberEngine?.emberCue?.();
   render.elementHole=woundCutout(hero.group,emberCue?.wound);
-  render.emberFlamePieces=dressEmber(hero.group,emberCue,t);
+  const emberCostumeFrame=dressEmber(hero.group,emberCue,t);
+  emberEngine?.emberSource?.(emberCostumeFrame.source);
+  render.emberFlamePieces=emberCostumeFrame.parts;
+  render.emberRaisedHand=emberCostumeFrame.source?.raise||0;
   render.rivetArmorPieces=dressRivet(hero.group,play&&land&&Play.strayMore?.()?.armor?.());
   dressHighreach(hero.group,high,giantCue);
   if(eight&&!eightRig)eightRig=makeEightwakeArms();
@@ -2227,8 +2230,10 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(!cloudForm)cloudTransition.form=0;
   if(cloudForm===1&&Play.dodge&&land&&!sailing&&!trip)drawRoll(x,y,z,lift);
   theater.cloudMotion(cloudCue);
-  if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat});
-  if(giant||stag?.form||strayPose?.stow)theater.sword(false);
+  if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat},
+    {stow:!!(giant||stag?.form||strayPose?.stow),weaponGlow:!!emberCue?.blade});
+  render.emberHotBlades=dressEmber.blades(theater.blades(),emberCue,t);
+  render.emberFlamePieces+=render.emberHotBlades;
   if(play&&land&&(Play.cloudkeel?.form===2||Play.rimeward?.active))hero.group.visible=false;
   const sand=play&&land?Play.driftgrain?.form:null;
   if(sand)sandCostume.apply(hero.group,sand.distance/sand.reach);
