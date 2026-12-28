@@ -14,6 +14,7 @@ import {holdDetail} from './hold-detail.js';
 import {keelArt} from './keel-art.js';
 import {isSpell,spellArt} from './spell-art.mjs';
 import {coilingSerpentArt} from './coiling-serpent-art.js';
+import {giantSquidArt} from './giant-squid-art.js';
 import {rimeBody} from './rime-art.js';
 import {cloudBird} from './cloudkeel-art.js';
 import {bulwarkArt} from './bulwark-art.js';
@@ -301,6 +302,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    return {group:g,flame:1}
   }
   if(o.kind==='serpent')return coilingSerpentArt(ActorBatch);
+  if(o.kind==='arms')return giantSquidArt(ActorBatch);
   if(isSpell(o.kind))return spellArt(o);
   if(o.kind==='testpad'){// a button in the ground and a board that says what it does
    const g=new T.Group(),c=document.createElement('canvas');c.width=320;c.height=128;const q=c.getContext('2d');
