@@ -1,7 +1,7 @@
 'use strict';
 // The open water between islands. Mostly it's beautiful. Then something moves.
 {
-const P=Play,A=P.sea={storm:0,slack:0,clearing:0,flash:0};let E=[],balls=[],loot=[],marks=[],n=0,reload=0,event=26,smokes=[],going=[],last='',calmFor=0,storm=null,maw=null,patch=null,first=true,ashore=1;
+const P=Play,A=P.sea={storm:0,slack:0,clearing:0,flash:0};let E=[],balls=[],loot=[],marks=[],n=0,reload=0,event=26,smokes=[],going=[],jets=[],last='',calmFor=0,storm=null,maw=null,patch=null,first=true,ashore=1;
 const kinds={
  cutter:{ship:'company',hp:5,v:158,keep:105,shot:3.1,pay:14,name:'Company cutter'},raider:{ship:'raider',hp:5,v:172,keep:85,shot:3.4,pay:18,name:'Wreckers'},
  ghost:{ship:'ghost',hp:7,v:128,keep:75,shot:3.6,pay:22,name:'A ship with nobody aboard',scary:1},crown:{ship:'crown',hp:26,v:140,keep:115,shot:2.1,volley:3,pay:90,name:'Flagship'},
@@ -17,13 +17,18 @@ A.dismiss=enemy=>{
 };
 A.canFire=()=>E.some(e=>!e.k.peaceful&&P.far(e.x,e.z)<320)||loot.some(l=>l.mine&&P.far(l.x,l.z)<200);
 A.danger=()=>E.some(e=>P.far(e.x,e.z)<700)||P.monsters?.s>0||!!storm||!!maw||!!patch;
-A.clear=()=>{P.monsters?.reset();reload=0;E=[];balls=[];smokes=[];going=[];marks=[];loot=[];storm=maw=patch=null;A.clearing=A.flash=A.storm=A.slack=0;P.seaSpeed=1;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
+A.clear=()=>{P.monsters?.reset();reload=0;E=[];balls=[];smokes=[];going=[];jets=[];marks=[];loot=[];storm=maw=patch=null;A.clearing=A.flash=A.storm=A.slack=0;P.seaSpeed=1;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
 A.add=(kind,x,z,o={})=>{if(P.roam&&!P.wild.enabled)return null;o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));const k=kinds[kind]||kinds.cutter,hp=o.hp||k.hp*(o.boss?1.7:1)*(k.brain?(1+.5*(P.save.gear.cannon||0))/1.75:1);// better guns, tougher beasts: a fight stays a fight
  const e={id:'e'+(++n),k,kind,x,z,rot:Math.random()*6,hp,max:hp,t:1.4+Math.random(),side:Math.random()<.5?1:-1,wind:0,...o};E.push(e);return e};
 const splash=(x,z,c='#dffaff',q=16)=>vista.stage.burst(x,1,z,q,c,9,15,.9);
 // 086 · A gun goes off: a flash, a bank of smoke that stays and drifts with the wind. A sinking ship takes her time.
 const gun=(x,z,a,y=5,wait=0,s=1)=>{smokes.push({id:'gs'+(++n),x,z,y,a,t:-wait,s});if(smokes.length>14)smokes.shift()};
-const guns=(ship,a,count,L,B)=>{const fx=Math.sin(ship.a),fz=Math.cos(ship.a),sd=Math.sign(Math.sin(P.turn(ship.a,a)))||1,sx=Math.cos(ship.a)*sd,sz=-Math.sin(ship.a)*sd;for(let i=0;i<count;i++){const u=count>1?i/(count-1)-.5:0;gun(ship.x+fx*u*L+sx*B,ship.z+fz*u*L+sz*B,Math.atan2(sx,sz)+.35*P.turn(Math.atan2(sx,sz),a),5,i*.11,ship.s||1)}return {sd,sx,sz}};
+const guns=(ship,a,count,L,B)=>{const fx=Math.sin(ship.a),fz=Math.cos(ship.a),sd=Math.sign(Math.sin(P.turn(ship.a,a)))||1,sx=Math.cos(ship.a)*sd,sz=-Math.sin(ship.a)*sd;for(let i=0;i<count;i++){const u=count>1?.5-i/(count-1):0;/* from the bow aft, one after another */gun(ship.x+fx*u*L+sx*B,ship.z+fz*u*L+sz*B,Math.atan2(sx,sz)+.35*P.turn(Math.atan2(sx,sz),a),5,i*.11,ship.s||1)}return {sd,sx,sz}};
+// A shot that misses throws up a column of water, tall and thin, that falls back on itself.
+const column=(x,z,h=1)=>{jets.push({id:'wc'+(++n),x,z,h,t:0});if(jets.length>8)jets.shift()};
+// Black smoke and flames on a hull that has taken too much. k: 0..1 how badly.
+const ablaze=(l,id,x,y,z,size,k,rot=0)=>{const p=[],w=P.helm?.windAt?.(x,z,P.time)||0,N=7+Math.round(9*k);for(let i=0;i<N;i++){const v=(P.time*.24+i/N)%1,a=i*2.4;p.push([x+(Math.cos(w)*v*v*17+Math.sin(a)*(.6+1.5*v))*size,y+(1+v*(12+13*k))*size,z+(Math.sin(w)*v*v*17+Math.cos(a)*(.6+1.5*v))*size,(.8+3.1*v*(.55+.6*k))*size,i*3.1,Math.max(0,Math.min(1,v*1.7-.75))])}l.push({id:id+'-smoke',kind:'smoke',dark:true,x:0,z:0,y:0,size:1,puffs:p});
+ for(let i=0;i<(k>.55?2:1);i++){const d=(i?-1:.4)*4.2*size;l.push({id:id+'-fire'+i,kind:'ember-cast-ribbons',mode:'spark',count:9,x:x+Math.sin(rot)*d,z:z+Math.cos(rot)*d,y:y+.2*size,size:size*(1.0+.9*k),reach:1.25,heading:i,age:P.time%1,fade:.96})}};
 const splinters=(x,z,y=5,q=20)=>{vista.stage.burst(x,y,z,q,'#7d5230',17,13,1.1);vista.stage.burst(x,y,z,Math.round(q*.6),'#c99b62',12,16,.9)};
 A.guns=()=>smokes;A.going=()=>going;
 A.fire=()=>{
@@ -233,14 +238,14 @@ P.parts.push({combat:true,tick(dt){
  if(boss?.owner)boss=boss.owner;if(boss?.k.peaceful)boss=null;
  P.monsters?.tick(dt);
  P.ui.bar(boss?boss.boss||boss.k.name:null,boss?boss.hp/boss.max:0);
- for(const k of marks){k.t+=dt/k.w;if(k.t>=1&&!k.hit){k.hit=1;splash(k.x,k.z,k.bolt?'#ffffff':'#dffaff',22);P.sound(k.bolt?'thunder':'splash');if(P.far(k.x,k.z)<k.r)A.hurt(k.d,k.bolt?'Lightning took the mast.':'A direct hit.')}}
+ for(const k of marks){k.t+=dt/k.w;if(k.t>=1&&!k.hit){k.hit=1;splash(k.x,k.z,k.bolt?'#ffffff':'#dffaff',22);P.sound(k.bolt?'thunder':'splash');if(!k.bolt&&k.who?.k.ship)column(k.x,k.z);if(P.far(k.x,k.z)<k.r)A.hurt(k.d,k.bolt?'Lightning took the mast.':'A direct hit.')}}
  marks=marks.filter(k=>k.t<1);
  for(const b of balls){if(b.t<0){b.t+=dt;continue}b.x+=b.vx*dt;b.z+=b.vz*dt;b.t+=dt;b.y=4+26*(b.l*.4)*Math.sin(Math.min(1,b.t/b.l)*Math.PI);
   for(const e of E.slice())if(!b.fake&&!b.done&&!e.under&&Math.hypot(b.x-e.x,b.z-e.z)<(e.k.rad||(e.boss||e.k.slam?22:15))){b.done=1;e.hp-=(1+.5*P.save.gear.cannon)*(e.open?2:1)*(e.k.armor?.(e)??1);if(e.open)P.sound('counter');e.hurt=1;P.sound('hit');P.shake=.4;vista.stage.burst(e.x,4,e.z,18,'#ffcf8a',10,9,.7);if(e.k.ship)splinters(b.x,b.z,5,16);if(e.hp<=0)sunk(e)}
   for(const l of loot)if(!b.fake&&l.mine&&!b.done&&Math.hypot(b.x-l.x,b.z-l.z)<13){b.done=1;l.t=0;splash(l.x,l.z,'#ffb05a',30);P.sound('crack')}
-  if(b.t>b.l*1.25&&!b.done){b.done=1;splash(b.x,b.z,'#e8fbff',10)}}
+  if(b.t>b.l*1.25&&!b.done){b.done=1;splash(b.x,b.z,'#e8fbff',10);column(b.x,b.z,.8)}}
  balls=balls.filter(b=>!b.done);
- {const w=P.helm?.windAt?.(m.x,m.z,P.time)||0,wx=Math.cos(w)*5,wz=Math.sin(w)*5;for(const s of smokes){s.t+=dt;if(s.t>0){s.x+=wx*dt*Math.min(1,s.t);s.z+=wz*dt*Math.min(1,s.t)}}smokes=smokes.filter(s=>s.t<5.2);
+ {const w=P.helm?.windAt?.(m.x,m.z,P.time)||0,wx=Math.cos(w)*5,wz=Math.sin(w)*5;for(const s of smokes){s.t+=dt;if(s.t>0){s.x+=wx*dt*Math.min(1,s.t);s.z+=wz*dt*Math.min(1,s.t)}}smokes=smokes.filter(s=>s.t<5.2);for(const j of jets)j.t+=dt;jets=jets.filter(j=>j.t<1.5);
   for(const g of going){const was=g.t;g.t+=dt;if((was*2.2|0)!==(g.t*2.2|0)&&g.t<8){const q=Math.sin(g.t*31)*10*g.size;splash(g.x+q,g.z+q*.6,'#e9fbff',9)}}going=going.filter(g=>g.t<8.6)}
  for(const l of loot){l.t-=dt;const d=P.far(l.x,l.z);if(l.a!=null){l.x+=Math.cos(l.a)*14*dt;l.z+=Math.sin(l.a)*14*dt}
   if(l.rock){if(d<9*l.size+3){A.hurt(1,'The rocks opened her.');const a=Math.atan2(m.z-l.z,m.x-l.x);P.shove(Math.cos(a)*14,Math.sin(a)*14)}continue}
@@ -257,7 +262,15 @@ P.parts.push({combat:true,tick(dt){
  for(const e of E)if(e.k.draw&&P.far(e.x,e.z)<900)e.k.draw(e,l);
  for(const e of E)if(e.k.beast!=='squidarm'&&P.far(e.x,e.z)<900)l.push({id:e.id,kind:e.k.ship?'ship':e.k.beast,tint:e.k.ship||undefined,x:e.x,z:e.z,y:0,lift:e.k.beast==='fin'?.2:e.k.brain&&e.under?-36*(e.k.size||1):e.under?-3:(e.lift||0),rot:e.rot,size:(e.k.size||1)*(e.boss?1.35:1),wind:e.wind,hurt:e.hurt,move:1});
  for(const s of smokes)if(s.t>0){const u=s.t/5.2,p=[],q=1-Math.exp(-s.t*2.6),fx=Math.sin(s.a),fz=Math.cos(s.a);for(let i=0;i<10;i++){const f=(i+.5)/10,a=i*2.4+s.x%7,sp=(.4+2.6*q)*Math.sqrt(f);p.push([s.x+fx*(1+13*f*q)*s.s+Math.sin(a)*sp,s.y+Math.cos(a)*sp*.6+1.7*u*3*f,s.z+fz*(1+13*f*q)*s.s+Math.cos(a*1.7)*sp,(.5+(1.5+1.9*f)*q)*s.s*(1+.35*u),i*2.3+s.a*5,Math.max(0,Math.min(1,u*1.55-.5-.12*f))])}l.push({id:s.id,kind:'smoke',x:0,z:0,y:0,size:1,puffs:p});if(s.t<.1)l.push({id:s.id+'f',kind:'ember-cast-light',x:s.x+fx*3,y:s.y,z:s.z+fz*3,size:3.2*s.s,fade:1-s.t/.1})}
- for(const g of going){const u=Math.min(1,g.t/8.4),e=u*u*(3-2*u);l.push({id:g.id,kind:'ship',tint:g.ship,x:g.x,z:g.z,y:0,rot:g.rot,size:g.size,move:1,tilt:g.nose*(.10*Math.sin(Math.min(1,u*3)*1.6)+.95*e),roll:g.side*(.5*Math.min(1,u*2.2)+.25*e),lift:-28*g.size*Math.pow(u,2.5)});const p=[];for(let i=0;i<12;i++){const a=i*2.4,v=(g.t*.42+i/12)%1;p.push([g.x+Math.sin(a)*7*g.size,3+v*20*(1-.5*u),g.z+Math.cos(a)*7*g.size,(1.1+2.4*v)*g.size,i*3.1,Math.max(0,Math.min(1,v*1.4-.5+(u>.75?(u-.75)*4:0)))])}l.push({id:g.id+'s',kind:'smoke',x:0,z:0,y:0,size:1,puffs:p})}
+ for(const j of jets){const p=[],up=j.t/1.5,H=15*j.h*(1-(1-Math.min(1,j.t*2.6))**3)*(1-.35*up);for(let i=0;i<11;i++){const f=i/10;p.push([j.x+Math.sin(i*2.4)*(.5+.9*f*up*2)*j.h,.4+H*f-up*up*7*f,j.z+Math.cos(i*2.4)*(.5+.9*f*up*2)*j.h,(1.75-1.05*f+.7*up)*j.h,i*2.9+j.x%5,Math.max(0,Math.min(1,up*1.7-.6+.25*f))])}l.push({id:j.id,kind:'smoke',x:0,z:0,y:0,size:1,puffs:p})}
+ // Stern first: she settles and leans, the bow comes up, hangs, and then she slides under all at once in white water.
+ for(const g of going){const u=Math.min(1,g.t/8.4),z=g.size,slow=Math.min(1,u/.68),q=Math.max(0,(u-.68)/.32),e=slow*slow*(3-2*slow),tilt=-(.62*e+.42*q),fx=Math.sin(g.rot),fz=Math.cos(g.rot);
+  l.push({id:g.id,kind:'ship',tint:g.ship,x:g.x-fx*9*z*q,z:g.z-fz*9*z*q,y:0,rot:g.rot,size:z,move:.3,tilt,roll:g.side*(.42*e+.12*q),lift:z*(-2.6*e-27*q*q)});
+  if(q<.75)ablaze(l,g.id,g.x+fx*2*z,3.5*z*(1-q),g.z+fz*2*z,z*(1-.5*q),1-.6*e,g.rot);
+  if(g.t<.95){const w=g.t/.95,p=[];for(let i=0;i<14;i++){const a=i*2.4,h=(i+.5)/14,R=(1.5+7*(1-(1-w)**2)*Math.sqrt(1-h*.6))*z;p.push([g.x+Math.sin(a)*R*.7,(3+h*13*w)*z,g.z+Math.cos(a)*R*.7,(1.6+3*w)*z*(1-.3*h),i*2.1,Math.max(0,w*1.5-.5)])}l.push({id:g.id+'-boom',kind:'smoke',dark:true,x:0,z:0,y:0,size:1,puffs:p},{id:g.id+'-blast',kind:'ember-cast-ribbons',mode:'spark',count:16,x:g.x,z:g.z,y:3*z,size:z*(1.6+3*w),reach:1.7,heading:0,age:g.t,fade:1-w*w});if(g.t<.14)l.push({id:g.id+'-flash',kind:'ember-cast-light',x:g.x,y:6*z,z:g.z,size:8*z,fade:1-g.t/.14})}
+  if(q>0){const p=[];for(let i=0;i<16;i++){const a=i*2.4,h=i%4/4;p.push([g.x-fx*6*z+Math.sin(a)*(2.5+5*q)*z,.5+h*6*Math.sin(q*3.1)*z,g.z-fz*6*z+Math.cos(a)*(2.5+5*q)*z,(1.3+1.1*q)*z*Math.min(1,q*5),i*1.7,Math.max(0,q*1.7-.7)])}l.push({id:g.id+'-white',kind:'smoke',x:0,z:0,y:0,size:1,puffs:p})}}
+ // Hulls that are nearly done burn where they are.
+ for(const e of E)if(e.k.ship&&!e.under&&e.hp>0&&e.hp<=e.max*.55&&P.far(e.x,e.z)<520)ablaze(l,e.id+'-hurt',e.x,4*(e.k.size||1),e.z,(e.k.size||1)*(e.boss?1.2:.85),1-e.hp/e.max*1.6,e.rot);
  for(const b of balls)if(b.t>=0)l.push({id:b.id,kind:'ball',x:b.x,z:b.z,y:b.y,size:1.4});
  for(const k of marks){l.push({id:k.id,kind:'mark',x:k.x,z:k.z,y:1+Math.max(0,P.monsters?.top(k.x,k.z,k.r)||0),size:k.r,fill:k.t,tint:k.bolt?'#fff6a0':'#ff5a3a'});if(k.who&&k.who.k.ship)l.push({id:k.id+'b',kind:'ball',x:k.who.x+(k.x-k.who.x)*k.t,z:k.who.z+(k.z-k.who.z)*k.t,y:5+38*Math.sin(k.t*Math.PI),size:1.5})}
  for(const o of loot)l.push({id:o.id,kind:o.kind,tint:o.tint,x:o.x,z:o.z,y:0,lift:o.rock?-1:.4*Math.sin(P.time*1.6+o.x),rot:o.a!=null?Math.PI/2-o.a:o.x,size:o.size||1.3,move:1});

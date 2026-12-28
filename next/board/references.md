@@ -214,3 +214,30 @@ The user is always the white-haired man; everybody else is somebody he fights.
 | The view over the wheel into a harbour, crew at the rail, town ahead (12) | Camera at the wheel; coming home |
 | A hull over the crest seen from the water, its keel in the air (13) | Camera low at the bow now and then |
 
+## Ships, second set (28 Dec, 17:50, fourteen clips)
+
+| Seen | For us |
+|---|---|
+| A great ship in a hard turn: it leans outward, the stern slides, a broad fan of foam lies on the outer side of the curve (1) | the road widens on the outer side; lean |
+| A gaff schooner seen from above, turning slowly, crew busy at the ropes (2) | fair-weather turn, small wake |
+| Barrels: a white-yellow flash as long as the barrel, then grey smoke straight ahead that eats the picture (3); a gun on a cart jumps back a length, its master thrown off (4) | recoil: back in 0.1 s, rolls home in 0.8 s |
+| A broadside from the bow aft, 0.6 s for the whole side, a flash per port, short white jets (5) | order of our guns |
+| A mast top is all that is left; he steps off onto the quay (6) | **a joke for our game: arriving with a sinking ship** |
+| Burning, stern down, bow up, then an explosion (7); a small boat goes stern first: slow, slow, then gone in white water (8) | **sinking**: about 8 s, two thirds of it slow |
+| Shots along a hull: spiky fire and splinters (9, 11), tall columns of water beside it (11) | misses are columns |
+| A deck torn apart round a man who walks on calmly (10) | a hit on our own deck: planks, dust; big moment for a story |
+| Ships burning at night, everything else a dark shape (12, 13) | burning light on the water and quay |
+| Great arms break a ship in the middle and pull it under (14) | the giant squid's last blow |
+
+## Sea monsters moving (28 Dec, 17:53, seven clips)
+
+| Seen | For us |
+|---|---|
+| A ribbon eel over sand: one wave runs from head to tail, growing on the way; the head hardly swings, the body follows **its own track**, the curves stay where they are in the water (1) | **serpent, storm serpent, finned dragon**: the body goes through the points where the head has been; amplitude small at the neck, large behind |
+| A horned sea dragon behind a cliff: arches of body stand out of the water while the neck between them rises and bends down to look; two small lit eyes (2) | rising: arches first, head last; it looks before it strikes |
+| A thick horned swimmer: neck folds back into an S, a full ring, bubbles where it turns, then it shoots out straight (3) | strike: S-fold 0.7 s, release 0.25 s, then drift |
+| Long jaws and a sail on its back next to a boat, water running off (4); a mouth full of teeth in a sandstorm (4) | size against our ship; water pours off after rising |
+| A wet beast walks out of the surf on two arms, head low, then roars into the camera (5) | a monster that comes ashore |
+| Something with arms and something with a huge mouth: arms spread, wrap, the mouth opens like a sail (6) | giant squid against another monster; squid-shark |
+| A long-necked swimmer with a rider: whole body one slow wave, paddles steer, climbs to the light (7) | **riding a sea beast**; ask the owner |
+

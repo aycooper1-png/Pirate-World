@@ -1948,7 +1948,8 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  const dressRivet=rivetWardrobe(), dressEmber=emberCostume(),dressDusk=emberCostume(true), woundCutout=elementCutout();
  let eightRig=null,shadowPools=null;
  const drawCopperReform=copperReformArt(),dressRime=rimewardCaptain(),dressHighreach=highreachCostume(),sandCostume=driftgrainCostume();
- function render(time,land,yaw,pitch,eyes){
+ // hour: where the sun stands, an island may hold it still. time: what passes, for everything that moves and for the picture's own speed control.
+ function render(hour,land,yaw,pitch,eyes,time=hour){
   dressHighreach();
   sandCostume.restore();
   const play=typeof Play!=='undefined'&&(Play.on||Play.roam);
@@ -1967,8 +1968,8 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const [haze,zenith,veil,rain,density]=fronts[weather]||fronts.clear;
   const squall=play&&!land?Play.sea.storm:0,wet=max(rain*k,squall),polar=weather==='aurora'?k:0;
   if(lighting.compiled)lighting.rain.value=clamp(wet,0,1);
-  const altitude=cos(t*tau/360),n=night.value=smooth((.08-altitude)*2.3),d=dusk.value=smooth(1-abs(altitude-.08)*2.1);
-  const phase=t*tau/360;
+  const altitude=cos(hour/1000*tau/360),n=night.value=smooth((.08-altitude)*2.3),d=dusk.value=smooth(1-abs(altitude-.08)*2.1);
+  const phase=hour/1000*tau/360;
   const sun=atmosphere.solar.value.set(.47-.38*sin(phase),.41*altitude+.044,-.88).normalize();
   const moon=atmosphere.luna.value.set(-.36+.4*sin(phase),-.42*altitude+.03,-.9).normalize();
   light.intensity=(2.32-n*1.16)*(1-wet*.61);
@@ -2270,7 +2271,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   {const own=vessel&&boat.visible&&vessel.aboard&&!trip,list=[],up=swelling?(X,Z)=>swellAt(X,Z,t)*(1+.9*squall)+Play.sea.waveHeight(X,Z,Play.time)+.8:(X,Z)=>swellAt(X,Z,t)*.6;
    if(own){boat.updateMatrixWorld();bowPoint.set(0,0,deckLayout.CUTTER.bow);boat.localToWorld(bowPoint);list.push({id:'own',x:vessel.x,z:vessel.y,a:PI/2-vessel.course,speed:vessel.speed,rough:squall,L:deckLayout.CUTTER.scale*deckLayout.CUTTER.bow,B:deckLayout.CUTTER.scale*2.85,bowY:bowPoint.y})}
    if(play&&!land)for(const e of (Play.sea.list?.()||[]).filter(e=>e.k?.ship&&!e.under).sort((a,b)=>Play.far(a.x,a.z)-Play.far(b.x,b.z)).slice(0,3)){const z=(e.k.size||1)*(e.boss?1.35:1);list.push({id:e.id,x:e.x,z:e.z,a:e.rot,speed:Math.hypot(e.vx||0,e.vz||0)*1.4,L:13*z,B:4.2*z})}
-   if(list.length||hullWater?.ships.size){hullWater||=shipWater(scene,up);hullWater.height=up;hullWater.update(list,t,1-.62*(render.night||0),(X,Z,Y,o,k)=>{for(const s of [-1,1])theater.burst(X+cos(o.a)*s*o.B*.5,Y+1.5,Z-sin(o.a)*s*o.B*.5,Math.round(9+20*k),REAL?'#dfeaee':'#f1fcff',9+9*k,13+15*k,.95)})}}
+   if(list.length||hullWater?.ships.size){hullWater||=shipWater(scene,up);hullWater.height=up;hullWater.update(list,Play.time,1-.62*(render.night||0),(X,Z,Y,o,k)=>{for(const s of [-1,1])theater.burst(X+cos(o.a)*s*o.B*.5,Y+1.5,Z-sin(o.a)*s*o.B*.5,Math.round(9+20*k),REAL?'#dfeaee':'#f1fcff',9+9*k,13+15*k,.95)})}}
   theater.cloudMotion(cloudCue);
   if(halfNow?.body?.wings){const w=Play.cloudkeel?.wing||{},k=cloudCue?.kind;halfNow.body.wings.pose({time:t,air:Play.air.on||w.storm,climb:w.climb||w.storm,dive:w.dive,roll:w.roll||k==='roll',guard:k==='guard',jump:k==='jump',run:walking,strike:k==='strikeHeavy'||k==='strikeQuick'?Math.sin(Math.min(1,cloudCue.phase||0)*Math.PI):w.beat>0?1-w.beat/.4:0,which:k==='strikeQuick'?1:0})}
   if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat},

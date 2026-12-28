@@ -95,7 +95,7 @@ export function coilingSerpentArt(Batch){
   spines.push(fin);group.add(fin);
  }
  const positions=tube.geometry.attributes.position.array,center=new Float32Array((rings+1)*3);
- let last=null,above=0;
+ let last=null,above=0,track=[],gone=0;// where the head has been, in the world: the body swims through the same water
  function advance(o,time){
   const hidden=(o.lift??0)<-1 || !!o.under,wind=Math.max(0,Math.min(1,o.wind||0));
   const target=o.sink?0:hidden?0:1;
@@ -103,8 +103,24 @@ export function coilingSerpentArt(Batch){
   above=last===null?target:above+(target-above)*(1-Math.exp(-dt*(target?6.5:3.6)));
   last=time;
   const hurt=(o.hurt||0)*sin(time*28),drive=wind*wind*above,phase=time*2.3,lower=(1-above)*19;
+  const size=o.size||1,rot=o.rot||0,fx=sin(rot),fz=cos(rot),known=o.x!=null;
+  if(known){const e=track[0],d=e?hypot(o.x-e.x,o.z-e.z):1e9;
+   if(d>90*size)track=Array.from({length:40},(_,i)=>({x:o.x-fx*i*3*size,z:o.z-fz*i*3*size}));
+   else if(d>1.6*size){track.unshift({x:o.x,z:o.z});gone+=d;let sum=0;for(let i=1;i<track.length;i++){sum+=hypot(track[i].x-track[i-1].x,track[i].z-track[i-1].z);if(sum>84*size){track.length=i+1;break}}}}
+  // the point s behind the head, seen from the head
+  const behind=s=>{let x=o.x,z=o.z,left=s*size;for(const p of track){const d=hypot(p.x-x,p.z-z);if(d>=left&&d>0){x+=(p.x-x)*left/d;z+=(p.z-z)*left/d;left=0;break}left-=d;x=p.x;z=p.z}const n=track.length;if(left>0&&n>1){const a=track[n-2],b=track[n-1],d=hypot(b.x-a.x,b.z-a.z)||1;x+=(b.x-a.x)/d*left;z+=(b.z-a.z)/d*left}const dx=(x-o.x)/size,dz=(z-o.z)/size;return [dx*fz-dz*fx,dx*fx+dz*fz]};
+  // before the bite the neck folds back into an S, then it shoots out straight
+  const fold=sin(Math.min(1,wind*1.35)*PI)*above,shoot=drive;
   for(let i=0;i<=rings;i++){
    const u=i/rings,loose=sin(u*PI*.83);
+   if(known){
+    const s=u*68,[bx,bz]=behind(s),travel=gone/size,grow=.10+.90*Math.min(1,u*2.2)**1.4;
+    // One wave from neck to tail, bigger on the way. It stands still in the water, the beast slides through it.
+    const k=(travel-s)*.21-phase*.35,swing=6.4*grow*sin(k)*(1-.5*u),neck=Math.exp(-u*7.5),a=behind(s+2),px=a[0]-bx,pz=a[1]-bz,pl=hypot(px,pz)||1;
+    const S=fold*sin(Math.min(1,u*5.2)*2*PI)*7*(u<.2?1:Math.max(0,1-(u-.2)*9));
+    center.set([bx-pz/pl*(swing+S),-3+(20-3*fold)*above*neck+8.6*loose*sin(k*.62+1.1)*(.55+.45*u)-11*shoot*neck-lower,bz+px/pl*(swing+S)+8+(13*shoot-8*fold)*Math.exp(-u*6)],i*3);
+    continue;
+   }
    const x=loose*(12.1*sin(u*10-phase*.59)+7.6*sin(u*4+phase*.30));
    const z=8+12*drive*Math.exp(-u*6)-u*60+4.2*loose*sin(u*11-phase*.41);
    const coil=sin(PI*u)*sin(11.4*u-1.5+phase*.66)*10.4;
