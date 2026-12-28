@@ -40,7 +40,7 @@ S.push({id:'chokewisp',about:{name:'Chokewisp',site:'Torch Hollow',tint:'#b9b4c4
      if(big){if(!q.pay(30))return false;P.air.fly({speed:33,climb:15,sink:2.6,top:34});P.air.up=true;drift={t:0};P.sound('evade');q.puff(m.x,q.g(m.x,m.z)+2,m.z,40,'#5d5868',7,12,.9);return true}
      const f=q.target(34,.7),a=f?Math.atan2(f.x-m.x,m.z-f.z):yaw;if(!q.pay(13))return false;face(P,a);cast=.35;balls.push({id:++n,x:m.x,z:m.z,y:q.g(m.x,m.z)+3.4,a,t:0,f});P.sound('swing');return true}
     if(big){if(screen>0||!q.pay(28))return false;screen=3.6+.3*k.rank();P.sound('evade');P.cutlassCancel?.();q.puff(m.x,q.g(m.x,m.z)+3,m.z,46,'#5d5868',8,6,.9);return true}
-    if(!q.pay(15))return false;const f=q.target(34),a=f?Math.atan2(f.x-m.x,m.z-f.z):yaw,h=heading(a),aim=P.focus?.point(),d=f?Math.min(26,P.far(f.x,f.z)):aim?P.far(aim.x,aim.z):11;face(P,a);cast=.4;const c={id:++n,x:m.x+h.x*d,z:m.z+h.z*d,t:0,life:5.5+k.rank(),r:8.5};clouds.push(c);if(clouds.length>2)clouds.shift();P.sound('stomp');done('cloud',c.x,c.z);done('cloud',m.x,m.z);return true
+    if(!q.pay(15))return false;const f=q.target(34),a=f?Math.atan2(f.x-m.x,m.z-f.z):yaw,h=heading(a),aim=P.focus?.point(),d=f?Math.min(30,P.far(f.x,f.z)):aim?P.far(aim.x,aim.z):11;face(P,a);cast=.4;const c={id:++n,x:m.x+h.x*d,z:m.z+h.z*d,t:0,life:5.5+k.rank(),r:8.5};clouds.push(c);if(clouds.length>2)clouds.shift();P.sound('stomp');done('cloud',c.x,c.z);done('cloud',m.x,m.z);return true
    },
    strike(){if(screen>0){screen=0;return}},
    meet(f){if(!f||!q.pay(8))return false;const m=q.me();twin=.7;q.hit(f,4,m.x,m.z,6);cough(f,1.3);P.safe=Math.max(P.safe,.7);P.sound('counter');P.ui.note('Meeting · two clouds, and nobody in them',1200);return true},

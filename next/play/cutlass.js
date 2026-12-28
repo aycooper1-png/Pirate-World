@@ -93,11 +93,13 @@ if(clock){
  function aim(){
   const m=P.me(),front=dir,lock=P.focus?.lock,air=jumpHeight()>1.2||!!P.airMotion?.();let best=null;
   // Somebody you locked on to, if a lunge can reach them; else the nearest.
-  if(lock&&lock.hp>0&&!lock.hidden&&lock.state!=='under'&&P.far(lock.x,lock.z)-(lock.size||1)<profile().reach+(air?7:15))return lock;
+  if(lock&&lock.hp>0&&!lock.hidden&&lock.state!=='under'&&P.far(lock.x,lock.z)-(lock.size||1)<profile().reach+(air?7:12))return lock;
   for(const f of P.foes){
    if(f.state==='under'||f.hidden||f.fear>0)continue;
    const distance=P.far(f.x,f.z)-(f.size||1),off=Math.abs(P.turn(front,Math.atan2(f.z-m.z,f.x-m.x)));
-   if(distance>=profile().reach+(air?7:12))continue;
+   if(distance>=profile().reach+(air?7:9))continue;
+   // Who runs away from somebody is not pulled back to them.
+   if(walking&&off>1.75&&distance>profile().reach)continue;
    const v=distance+off*(walking?3.2:1.4);
    if(!best||v<best.v)best={f,v}
   }

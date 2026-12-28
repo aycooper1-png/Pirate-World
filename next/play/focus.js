@@ -19,7 +19,7 @@ F.next=()=>{
  const all=F.threats();if(!all.length){F.lock=null;P.ui.note('Nobody near enough to lock on to.',900);return null}
  round=round.filter(f=>all.includes(f));let f=all.find(q=>q!==F.lock&&!round.includes(q));
  if(!f){round=[];f=all.find(q=>q!==F.lock)||all[0]}
- round.push(f);F.lock=f;P.sound('tap');return f
+ round.push(f);F.lock=f;lost=0;P.sound('tap');return f
 };
 F.release=()=>{if(F.lock)P.sound('tap');F.lock=null;round=[]};
 // For a power: the locked one, else somebody the eye can see, else nobody.
@@ -32,7 +32,7 @@ const line=(r,w=3)=>['line',r,w],cone=(r,w=.5)=>['cone',r,w],spot=(r,w)=>['spot'
 const shapes={
  copperflash:[[line(34),line(40,5)],[line(52),spot(52,11)]],emberwake:[[line(48),spot(52,8)],[self,self]],
  rimeward:[[cone(32),self],[line(48),line(40,4)]],driftgrain:[[line(46),line(36,6)],[line(34,4),self]],
- daylace:[[line(47),line(34,4)],[line(26),spot(33,7.5)]],chokewisp:[[spot(26,8.5),self],[line(34),self]],
+ daylace:[[line(47),line(34,4)],[line(26),spot(33,7.5)]],chokewisp:[[spot(30,8.5),self],[line(34),self]],
  kilnclay:[[line(22,4),cone(16,.6)],[line(32),self]],mossmoth:[[cone(20,.6),self],[line(34),self]],
  crowncarapace:[[self,line(34,5)],[line(32),self]],tackskin:[[line(29),line(22)],[line(46),line(60)]],
  rivetheart:[[self,self],[line(32),self]],knockseed:[[line(24),line(24,6)],[line(14,5),self]],bulwarkhand:[[line(24,6),line(24,8)],[line(18),line(30)]],
@@ -74,7 +74,8 @@ F.aimed=(id,slot,big,cast)=>{
 };
 // ---- The camera
 let quiet=0,button=null,downAt=0,finger=null,let_=false,lost=0;
-F.moment=(f,s=1.1)=>{if(f&&armed())F.frame={f,till:P.time+s}};
+const still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+F.moment=(f,s=1.1)=>{if(f&&!still&&armed())F.frame={f,till:P.time+s}};
 const eye=dt=>{
  if(drag||pinch)quiet=1.1;else quiet=Math.max(0,quiet-dt);
  const m=P.me();let back=0,want=null,rate=0;
