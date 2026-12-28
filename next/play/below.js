@@ -25,9 +25,9 @@ P.enterCave=(b,o)=>{
  };
  vista.stage.enter(map,o.theme||'cave',unit,plan);
  P.cave={b,x:rooms[0].x,z:rooms[0].z,rooms,solid,dark:o.dark,name:o.name,from:{x:player.x,y:player.y},ownShip:!!o.ownShip,plan};
- yaw=0;pitch=.45;dir=-Math.PI/2;P.ui.meter(null);P.ui.tone(o.tone||'',plan?.boarding?.18:o.dark?(P.worn('lantern')?.25:.75):.25);P.ui.title(plan?.boarding?'Across the hooks':b.name,o.name||'Below')
+ yaw=0;pitch=.45;dir=-Math.PI/2;P.ui.meter(null);P.ui.tone(o.tone||'',plan?.boarding?.18:o.dark?.75:.25);P.ui.title(plan?.boarding?'Across the hooks':b.name,o.name||'Below')
 };
-P.leaveCave=()=>{if(!P.cave)return;const c=P.cave;P.cave=null;vista.stage.leave();player.x=c.from.x;player.y=c.from.y;P.foes=[];P.shots=[];const r=P.rule;P.ui.tone(r?.tone||'',r?.dark?(P.worn('lantern')?r.dark*.35:r.dark):0)};
+P.leaveCave=()=>{if(!P.cave)return;const c=P.cave;P.cave=null;vista.stage.leave();player.x=c.from.x;player.y=c.from.y;P.foes=[];P.shots=[];const r=P.rule;P.ui.tone(r?.tone||'',r?.dark?r.dark:0)};
 // 'a','b','c'… the rooms from near to far; 'end' the farthest.
 P.caveSpot=k=>{const r=P.cave.rooms;if(k==='end')return r[r.length-1];if(k==='start')return r[0];const i=typeof k==='string'?k.charCodeAt(0)-96:1;return r[Math.min(r.length-1,Math.max(1,i))]||r[0]};
 }

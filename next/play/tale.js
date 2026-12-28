@@ -63,8 +63,8 @@ S.find=(s,c)=>{
  const n=s.n||3,ps=spots(s,c,n),got=new Set();
  return {bot:()=>ps.find((p,i)=>!got.has(i)),goal:{text:s.text},tick(){let best,bd=1e9;ps.forEach((p,i)=>{if(got.has(i))return;P.settle(p,c.b);const d=P.far(p.x,p.z);if(d<bd){bd=d;best=p}
    if(d<(s.grab?10:6)){const take=()=>{got.add(i);P.sound('find');vista.stage.burst(p.x,P.ground(p.x,p.z)+2,p.z,14,s.tint||'#ffe08a',7,9);if(s.each?.[got.size-1])P.ui.note(s.each[got.size-1]);if(s.trap&&got.size===(s.trap.on||2))for(let k=0;k<(s.trap.n||2);k++)P.spawn(s.trap.foe,p.x+18*Math.sin(k*2+1),p.z+18*Math.cos(k*2+1),{group:'step'});if(got.size===n)c.next()};s.grab?offer(s.grab,take,-1):take()}});
-   if(best){const vague=s.hidden&&!P.worn('lantern');this.goal.x=vague&&bd<70?null:best.x;this.goal.z=best.z;this.goal.count=got.size+' of '+n+(vague&&bd<70?bd<22?' · very close':bd<42?' · close':' · somewhere here':'')}},
-  draw(l){ps.forEach((p,i)=>{if(got.has(i))return;const d=P.far(p.x,p.z);if(s.hidden&&!P.worn('lantern')&&d>26)return;l.push({id:'find'+i,kind:s.prop||'chest',tint:s.tint,tint2:s.tint2,x:p.x,z:p.z,lift:s.float?2+Math.sin(P.time*2+i):0,rot:P.time*.7+i,size:s.size||1});if(!s.hidden&&!P.cave&&d<260)l.push({id:'fb'+i,kind:'beam',x:p.x,z:p.z,tint:s.tint})})}}
+   if(best){const vague=s.hidden;this.goal.x=vague&&bd<70?null:best.x;this.goal.z=best.z;this.goal.count=got.size+' of '+n+(vague&&bd<70?bd<22?' · very close':bd<42?' · close':' · somewhere here':'')}},
+  draw(l){ps.forEach((p,i)=>{if(got.has(i))return;const d=P.far(p.x,p.z);if(s.hidden&&d>26)return;l.push({id:'find'+i,kind:s.prop||'chest',tint:s.tint,tint2:s.tint2,x:p.x,z:p.z,lift:s.float?2+Math.sin(P.time*2+i):0,rot:P.time*.7+i,size:s.size||1});if(!s.hidden&&!P.cave&&d<260)l.push({id:'fb'+i,kind:'beam',x:p.x,z:p.z,tint:s.tint})})}}
 };
 S.fight=(s,c)=>{
  const p=P.at(s.at,c.b);let on=0,all=[],wave=0;const waves=s.waves||1;
@@ -115,8 +115,8 @@ S.sneak=(s,c)=>{
  const goal=P.at(s.at,c.b);let seenBy=0,ws=null;const n=s.n||4;
  return {goal:{text:s.text,x:goal.x,z:goal.z},beam:goal,tick(dt){P.settle(goal,c.b);this.goal.x=goal.x;this.goal.z=goal.z;
   if(!ws&&P.far(goal.x,goal.z)<(P.cave?999:150))ws=Array.from({length:n},(_,i)=>P.cave?{...P.caveSpot(String.fromCharCode(97+i))}:ring(goal,i,n,26+22*(i%2))).map((p,i)=>({...p,a:i*1.7,k:i%2?1:-1}));
-  if(ws){let seen=false;for(const w of ws){w.a+=dt*.62*w.k;const d=P.far(w.x,w.z),m=P.me(),hid=P.worn('shadow')&&!walking;if(d<(P.cave?20:27)&&!hid&&Math.abs(P.turn(w.a,Math.atan2(m.x-w.x,m.z-w.z)))<.5)seen=true}
-   seenBy=Math.max(0,Math.min(1,seenBy+dt*(seen?(P.worn('lantern')?2.2:1.5):-.8)));P.ui.meter(seenBy>.02?'Seen':null,seenBy);
+  if(ws){let seen=false;for(const w of ws){w.a+=dt*.62*w.k;const d=P.far(w.x,w.z),m=P.me();if(d<(P.cave?20:27)&&Math.abs(P.turn(w.a,Math.atan2(m.x-w.x,m.z-w.z)))<.5)seen=true}
+   seenBy=Math.max(0,Math.min(1,seenBy+dt*(seen?1.5:-.8)));P.ui.meter(seenBy>.02?'Seen':null,seenBy);
    if(seenBy>=1){P.ui.meter(null);const m=P.me();P.sound('bell');if(s.foe){P.ui.note(s.caught||'You were seen!');for(let i=0;i<2;i++)P.spawn(s.foe,m.x+18*Math.sin(i*3+1),m.z+18*Math.cos(i*3+1),{group:'step'});seenBy=.2}else return c.fail(s.caught||'You were seen.')}}
   if(near(goal,11)){P.ui.meter(null);c.next()}},
   draw(l){ws?.forEach((w,i)=>{l.push({id:'w'+i,kind:s.eyes||'person',x:w.x,z:w.z,rot:w.a,tint:s.tint,look:s.look||{seed:i+3,coat:'#dfe6e4',hair:'#33262c',armed:1}});l.push({id:'wc'+i,kind:'cone',arc:.5,x:w.x,z:w.z,rot:w.a,size:P.cave?20:27})});if(s.prop)l.push({id:'sg',kind:s.prop,tint:s.tint2,x:goal.x,z:goal.z})}}
@@ -169,7 +169,7 @@ S.turn=(s,c)=>{// Turn mirrors, vanes or statues until each looks the right way.
 };
 S.listen=(s,c)=>{// Hot and cold: the closer, the quicker it beats.
  const at=P.at(s.at,c.b),r=P.seed(c.b.name+'hid'+(s.seed||''));let u=r()*6.28;for(let i=0;i<12&&!P.cave&&islandAt(at.x+Math.sin(u)*(s.range||52)*1.1,at.z+Math.cos(u)*(s.range||52)*1.1)!==c.b;i++)u+=.55;const p=P.cave?{...P.caveSpot(s.hid||'end')}:{x:at.x+Math.sin(u)*(s.range||52),z:at.z+Math.cos(u)*(s.range||52),raw:1};let beat=0,met=0;
- return {bot:()=>met?p:at,goal:{text:s.text,x:at.x,z:at.z},tick(dt){P.settle(p,c.b);const d=P.far(p.x,p.z);if(!met){this.goal.x=at.x;if(P.far(at.x,at.z)<40||P.cave)met=1;else return}this.goal.x=P.worn('lantern')?p.x:null;this.goal.z=p.z;beat-=dt;if(beat<=0){beat=Math.max(.16,Math.min(1.8,d/38));P.sound(s.sound||'tap');const m=P.me();if(d<70)vista.stage.burst(m.x+(p.x-m.x)/d*5,P.ground(m.x,m.z)+3,m.z+(p.z-m.z)/d*5,2,s.tint||'#fff0a8',2,3,.4)}
+ return {bot:()=>met?p:at,goal:{text:s.text,x:at.x,z:at.z},tick(dt){P.settle(p,c.b);const d=P.far(p.x,p.z);if(!met){this.goal.x=at.x;if(P.far(at.x,at.z)<40||P.cave)met=1;else return}this.goal.x=null;this.goal.z=p.z;beat-=dt;if(beat<=0){beat=Math.max(.16,Math.min(1.8,d/38));P.sound(s.sound||'tap');const m=P.me();if(d<70)vista.stage.burst(m.x+(p.x-m.x)/d*5,P.ground(m.x,m.z)+3,m.z+(p.z-m.z)/d*5,2,s.tint||'#fff0a8',2,3,.4)}
   this.goal.count=d<12?'Here!':d<28?'Hot':d<48?'Warm':d<75?'Cool':'Cold';if(d<10)offer(s.label||'Dig here',()=>{P.sound('find');c.next()},-1)},draw(l){if(P.far(p.x,p.z)<13&&s.prop)l.push({id:'hid',kind:s.prop,tint:s.tint,tint2:s.tint2,x:p.x,z:p.z,size:.8,sink:.8})}}
 };
 S.watch=(s,c)=>{// Look at something through your own eyes, for as long as it takes.
@@ -246,20 +246,18 @@ function finish(c){
   rec.done=1;rec.choice=how;P.save.strands++;P.save[how==='tie'?'tied':'loosed'].push(b.name);
   P.sound('strand');P.ui.flash('#ffe9a0',.6);vista.stage.burst(p.x,P.ground(p.x,p.z)+4,p.z,50,'#ffe9a0',14,16,1.6);
   c.step=null;P.goal=null;if(how==='loose'&&!spec.rule?.keep)P.setRule(null,b.name);
-  const pay=spec.pay??40+10*Math.min(8,Math.floor(P.save.strands/8));P.coins(pay);
+  const pay=(spec.pay??40+10*Math.min(8,Math.floor(P.save.strands/8)))+(spec.gift||0);P.coins(pay);
   // Everything the island gives is yours, and saved, before a word of it is shown. What you haven't read yet waits in `unread`.
   const gains=['A strand for your rope ('+P.save.strands+'), and '+pay+' coins.'];
-  if(P.save.strands===12||P.save.strands===45)gains.push('Your rope is long enough for '+(P.save.strands===12?'two':'three')+' knots at once.');
   gains.push(...grant(b,spec));
   P.deed?.('tale',b);P.log(b.name,(how==='tie'?'Tied fast. ':'Let go. ')+(spec.trace?.[how]||''));delete P.save.leads[b.name];
   const more=T.after?.(b)||[];P.save.unread={gains,more};P.keep();
   c.say([].concat(k[how]||(how==='tie'?b.name+' holds.':b.name+' breathes out.')),T.resume,{name:b.name})
  }
 }
-// What an island owes you besides its strand and coins. Giving it twice gives nothing twice. `old`: mending a save; knots spent on the splice stay spent.
-function grant(b,spec,old){
+// What an island owes you besides its strand and coins. Giving it twice gives nothing twice.
+function grant(b,spec){
  const s=P.save,out=[];
- if(spec.knot&&!s.knots.includes(spec.knot)&&!(old&&s.flags.ending==='splice')){s.knots.push(spec.knot);if(s.worn.length<P.slots())s.worn.push(spec.knot);out.push('You learned the '+P.knots[spec.knot].name+'. '+P.knots[spec.knot].gives+' '+P.knots[spec.knot].takes)}
  if(spec.join&&!P.has(spec.join)){s.crew.push(spec.join);out.push(P.crew[spec.join].name+' joins your crew. '+P.crew[spec.join].does)}
  for(const [n,why] of [].concat(spec.lead?(Array.isArray(spec.lead[0])?spec.lead:[spec.lead]):[]))if(!P.done(n)&&!s.leads[n]){s.leads[n]=why;out.push('Heard of: '+n+'. '+why)}
  return out
@@ -269,13 +267,13 @@ T.resume=()=>{
  const u=P.save.unread;if(!u)return P.story?.resume?.();
  P.ui.say({name:'Your log'},u.gains,()=>{const last=()=>{P.save.unread=null;P.keep();P.story?.resume?.()};u.more?.length?P.ui.say({name:'The Ten Rings'},u.more,last):last()})
 };
-// Older saves could lose crew, knots, news or the end of the story when the game was closed at the wrong moment. Put that right, without paying twice.
+// Older saves could lose crew, news or the end of the story when the game was closed at the wrong moment. Put that right, without paying twice.
 T.mend=()=>{
  const s=P.save,gains=[];
  if(!(s.hp>0))s.hp=P.hearts();if(!(s.hull>0))s.hull=P.hullMax();
  for(const [n,rec] of Object.entries(s.tales)){
   const spec=P.tales[n],b=P.isle(n);if(!rec?.done||!rec.choice||!spec||!b)continue;
-  gains.push(...grant(b,spec,1));
+  gains.push(...grant(b,spec));
   if(s.log.length<150&&!s.log.some(l=>l.where===n&&/^(Tied fast|Let go)/.test(l.text)))P.log(n,(rec.choice==='tie'?'Tied fast. ':'Let go. ')+(spec.trace?.[rec.choice]||''))
  }
  const more=P.story?.mend?.()||[];

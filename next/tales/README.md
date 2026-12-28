@@ -14,7 +14,7 @@ tale('Name',{
    idle:['before the end'],tie:'after tying',loose:'after letting go',after:'after either', kind:'cat' (an animal instead), size, gone:true (never drawn)}},
  steps:[…],
  strand:{at,text,lines:[],q,tieSay,looseSay,tieNote,looseNote,tie:[],loose:[]},
- trace:{tie,loose}, pay:60, knot:'gull', join:'bram', lead:[['Other island','why go there']]});
+ trace:{tie,loose}, pay:60, gift:30, join:'bram', lead:[['Other island','why go there']]});
 ```
 Without `body` people look like the island's own people. If the strand is let go, the rule ends too, unless `rule.keep`.
 

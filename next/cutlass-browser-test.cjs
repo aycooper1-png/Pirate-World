@@ -12,7 +12,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     p.on('console',e=>{if(e.type()==='error')errors.push(e.text())});
     await p.addInitScript(()=>{
      window.requestAnimationFrame=()=>0;
-     localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Cutlass test',coins:31,hp:5,hull:6,knots:['gull'],worn:[]}));
+     localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Cutlass test',coins:31,hp:5,hull:6}));
     });
     await p.goto('http://localhost:8765/?look='+look);
     await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&!!vista);
@@ -116,8 +116,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     await p.keyboard.up('x');
     assert.equal(await p.evaluate(()=>Play.cutlassPose()?.index),4);
     assert.deepEqual(errors,[]);
-    assert(await p.evaluate(()=>Play.save.knots.includes('gull')&&!!vista&&!canvas.hidden&&canvas.getContext('webgl2')&&!canvas.getContext('webgl2').isContextLost()));
-    console.log(look,width,height,'touch combo and heavy cut, canceled hold, keyboard hold, parry/roll, saved knot and WebGL pass');
+    assert(await p.evaluate(()=>!!vista&&!canvas.hidden&&canvas.getContext('webgl2')&&!canvas.getContext('webgl2').isContextLost()));
+    console.log(look,width,height,'touch combo and heavy cut, canceled hold, keyboard hold, parry/roll, and WebGL pass');
    }finally{await p.close()}
   }
  }finally{await browser.close()}

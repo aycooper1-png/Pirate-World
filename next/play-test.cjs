@@ -31,11 +31,11 @@ assert.deepEqual(await p.evaluate(()=>[Play.save.coins,Play.save.tales.Copperlig
 await p.waitForFunction(()=>!Play.falling);// nobody falls twice at once
 await p.evaluate(()=>{Play.save.coins=0;Play.safe=0;Play.fading=false;Play.save.hp=1;Play.hurt(3,'Test.',{air:1})});await p.waitForFunction(()=>Play.save.falls===2,{timeout:15000});
 assert.equal(await p.evaluate(()=>Play.save.coins),0,'nobody goes into debt');
-// Knots go on and off freely, never more than the rope allows
-await p.waitForFunction(()=>!Play.fading);
-await p.evaluate(()=>{Play.save.knots=['gull','anchor','tide'];Play.save.worn=[];Play.keep();Play.ui.log('rope')});
-for(const k of ['gull','anchor'])await p.evaluate(k=>document.querySelector('#log [data-knot='+k+']').click(),k);
-assert.deepEqual(await p.evaluate(()=>Play.save.worn),['anchor']);await p.evaluate(()=>document.querySelector('#log [data-knot=anchor]').click());assert.deepEqual(await p.evaluate(()=>Play.save.worn),[]);
+// Knots are gone. An old save gets forty coins for each it had, once, and reads about it once.
+{const k=await p.evaluate(()=>{Play.keep();const s=JSON.parse(localStorage.getItem('pirate-next.play.v1'));s.knots=['gull','anchor'];s.worn=['anchor'];if(s.stray)s.stray.archive={learned:['gull'],worn:[]};s.unread=null;Play.on=false;localStorage.setItem('pirate-next.play.v1',JSON.stringify(s));return s.coins});
+const again=async()=>{await p.reload();await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on);return p.evaluate(()=>{const s=Play.save,r=[s.coins,'knots' in s,'worn' in s,s.log.filter(l=>l.where==='Your rope').length,/undone/.test(JSON.stringify(s.unread)||'')||/undone/.test(document.body.textContent)];Play.keep();return r})};
+assert.deepEqual(await again(),[k+80,false,false,1,true]);assert.equal((await again())[0],k+80)
+await p.evaluate(()=>{Play.save.unread=null;Play.keep();Play.talking=false;document.querySelectorAll('dialog[open]').forEach(d=>d.close());Play.ui.log('rope')});assert(await p.evaluate(()=>/Your power/.test(document.querySelector('#log').textContent)&&!document.querySelector('[data-knot]')))}
 for(const t of ['now','world','crew','ship','you'])await p.evaluate(t=>document.querySelector('#log [data-tab='+t+']').click(),t);
 await p.evaluate(()=>Play.ui.close());
 // Free roam: everything open, and nothing carried over
@@ -47,5 +47,5 @@ await p.evaluate(()=>Play.setMode('voyage'));await p.waitForTimeout(1500);await 
 assert.equal(await p.evaluate(()=>!!Play.save.reached.Mirage),false,'Free roam unlocks nothing');
 assert.equal(await p.evaluate(()=>Play.land()?.name),'Copperlight');
 assert.equal(await p.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith('pirate-world.'))),false,'the real game is left alone');
-assert.deepEqual(errors,[]);console.log('Voyage passed: name, four shortcuts closed, travel to reached islands, reload, losing twice, knots, log, Free roam');await b.close()
+assert.deepEqual(errors,[]);console.log('Voyage passed: name, four shortcuts closed, travel to reached islands, reload, losing twice, no knots, log, Free roam');await b.close()
 })().catch(e=>{console.error(e);process.exit(1)});

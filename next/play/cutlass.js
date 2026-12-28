@@ -156,7 +156,6 @@ if(clock){
   }
   if(!echo){
    if(struck)freeze=index===4?.074:index===2?.056:.039;
-   if(P.worn('echo'))session.echo={index,chainIn,chainOut,time:P.time+.20}
   }
   for(const part of P.parts)if(P.on||part.combat)part.struck?.(origin,P.attackAngle)
  }
@@ -177,10 +176,7 @@ if(clock){
   }
   if(!clock.active&&!guard&&!charge)P.cutlassBalance=Math.min(100,P.cutlassBalance+dt*profile().regen);
   if(freeze>0){freeze=Math.max(0,freeze-dt);return}
-  if(session?.echo&&P.time>=session.echo.time){
-   const e=session.echo;session.echo=null;hit(e.index,e.chainIn,e.chainOut,true)
-  }
-  if(!clock.active){if(session&&!session.echo)session=null;return}
+  if(!clock.active){if(session)session=null;return}
   if(clock.queued&&P.cutlassBalance<costs()[clock.index+1])clock.queued=false;
   const chainIn=clock.chainIn,chainOut=clock.queued;
   for(const e of clock.advance(dt)){

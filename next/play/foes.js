@@ -45,7 +45,7 @@ P.spawn=(kind,x,z,o={})=>{
  P.foes.push(f);P.calm=0;return f
 };
 P.clearFoes=who=>{P.foes=P.foes.filter(f=>who&&f.group!==who)};
-const damage=()=>(1+P.save.gear.blade*.5)*(P.worn('anchor')?1.7:1)*(P.worn('shadow')?.7:1)*(P.has('cass')?1.15:1);
+const damage=()=>(1+P.save.gear.blade*.5)*(P.has('cass')?1.15:1);
 // Read the timing at the press, before the blade's travel time. Only a
 // deliberate stroke gets the opening, never a companion or an echo.
 const runs={charge:[88,.75],pounce:[70,.42],swoop:[78,.42]};
@@ -88,7 +88,7 @@ P.strike=(rise=false)=>{
   }
   for(const p of P.parts)if(P.on||p.combat)p.struck?.(m,face)
  };
- setTimeout(()=>blows(true),70);if(P.worn('echo'))setTimeout(()=>{if(P.busy()||P.dodge)return;const a=P.me();vista.stage.slash(a.x,a.z,face,'#c9a8ff',1,3);blows()},330)
+ setTimeout(()=>blows(true),70);
 };
 P.cutlassWound=(f,index,echo,weapon)=>{
  const spec=P.weaponProfile?.(weapon),poise=spec?.poise[index]??(index===2?1:index===4?2:0),hp=f.hp,heavy=poise>=1,old=f.state;
@@ -153,16 +153,15 @@ P.move=(f,dx,dz,along=true,r=.8)=>{
  return clear
 };
 P.parts.push({combat:true,slow:1,tick(dt){
- const m=P.me(),b=P.land(),hiding=P.worn('shadow')&&!walking&&P.calm>.8;
+ const m=P.me(),b=P.land();
  P.foes=P.foes.filter(f=>{if(P.far(f.x,f.z)<260)return true;if(f.stay)return true;f.lost=1;return false});
  let boss=null;
  for(const f of P.foes){
   const k=f.k,style=fightingStyles[f.kind],d=P.far(f.x,f.z),to=Math.atan2(m.x-f.x,m.z-f.z),v=k.v*(f.quick||1);
   f.t-=dt;f.hurt=Math.max(0,(f.hurt||0)-dt*5);f.safe=Math.max(0,(f.safe||0)-dt);f.born+=dt;f.move=0;f.swing=0;if(f.recoil&&P.time-f.recoil.at>(f.recoil.fall?.64:.31))delete f.recoil;
   if(f.boss&&d<120)boss=f;
-  if(d<70&&!hiding)P.calm=Math.min(P.calm,1);
-  if(f.asleep){if(d<(f.wake||16)&&!hiding){f.asleep=0;P.sound('warn')}else continue}
-  if(hiding){f.wind=0;if(f.state==='wind')f.state='come';P.move(f,Math.sin(f.seed+P.time*.4)*dt*8,Math.cos(f.seed+P.time*.4)*dt*8);f.rot+=dt;continue}
+  if(d<70)P.calm=Math.min(P.calm,1);
+  if(f.asleep){if(d<(f.wake||16)){f.asleep=0;P.sound('warn')}else continue}
   // They walk round houses and trees as you do. Who meets a wall picks the side with room and keeps to it for a moment.
   const go=(a,s)=>{
    const l=s*dt,walks=!P.cave&&b&&!airy.has(f.kind);

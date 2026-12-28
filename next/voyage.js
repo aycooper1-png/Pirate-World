@@ -69,7 +69,7 @@ function takeMotion(kind,aim){
   if(!Play.rollReady?.(tumble,afterBlade)||!Play.cutlassSpend?.(Play.rollCost()))return false;
   return Play.rollStart(tumble?jumpTime:0,afterBlade,aim)
  }
- if(jumpTime||Play.cutlassGuard?.()||Play.worn('anchor')||Play.rule?.heavy)return false;
+ if(jumpTime||Play.cutlassGuard?.()||Play.rule?.heavy)return false;
  if(Play.dodge){
   if(Play.dodge.t<.30||Play.dodge.blocked||!Play.cutlassSpend?.(8))return false;
   const source=Play.dodge;

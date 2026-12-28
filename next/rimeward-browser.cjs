@@ -11,7 +11,7 @@ if(process.env.SHOTS)mkdirSync(process.env.SHOTS,{recursive:true});
    page.on('pageerror',e=>errors.push(e.message));
    await page.addInitScript(()=>{
     window.requestAnimationFrame=()=>0;if(sessionStorage.seed)return;sessionStorage.seed=1;
-    localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',coins:40,hp:5,hull:6,knots:['gull'],worn:['gull']}));
+    localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',coins:40,hp:5,hull:6}));
    });
    const open=async()=>{
     await page.goto('http://localhost:'+(process.env.PORT||8765)+'/?voyage=adventure&look='+look,{timeout:90000});
@@ -50,7 +50,7 @@ if(process.env.SHOTS)mkdirSync(process.env.SHOTS,{recursive:true});
     const P=Play,b=arriveRime('The White Choir'),q=P.rimeward.sites(),s=P.shore(b);
     if(!q)return null;approachRime(q.guide);
     return {names:Object.keys(q),distance:Math.hypot(q.wreck.x-s.x,q.wreck.z-s.y),
-     clear:['guide','receipt','box'].every(key=>!vista.solid(q[key].x,q[key].z,1.2)),old:Play.save.stray.archive.learned.slice()};
+     clear:['guide','receipt','box'].every(key=>!vista.solid(q[key].x,q[key].z,1.2))};
    });
    assert(origin&&origin.distance>=170&&origin.clear&&origin.old.includes('gull'),JSON.stringify(origin));
    await interact('Speak to Sefa');await choose('Look for the wreck.');
@@ -58,7 +58,7 @@ if(process.env.SHOTS)mkdirSync(process.env.SHOTS,{recursive:true});
    await interact('Read the ferry receipt');
    await page.evaluate(()=>approachRime(Play.rimeward.sites().box));
    await shot('discovery');await interact('Take Rimeward');
-   assert.deepEqual(await page.evaluate(()=>[Play.save.stray.id,Play.save.stray.rank,Play.worn('gull')]),['rimeward',1,false]);
+   assert.deepEqual(await page.evaluate(()=>[Play.save.stray.id,Play.save.stray.rank]),['rimeward',1]);
    await tap(page.locator('#copper-action'));await page.evaluate(()=>advanceRime(3));
    assert.equal(await page.evaluate(()=>Play.save.flags.rimewardCool),1);
    await page.evaluate(()=>approachRime(Play.rimeward.sites().guide));

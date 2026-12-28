@@ -9,8 +9,14 @@ const playKeys={adventure:'pirate-next.play.v1',pirate:'pirate-next.play.pirate.
 let playKey=playKeys.adventure;
 function tale(name,spec){Play.tales[name]=spec}
 {
-const P=Play,fresh=()=>({v:1,name:'',coins:20,hp:5,hull:6,strands:0,tied:[],loosed:[],knots:[],worn:[],reached:{},tales:{},crew:[],
+const P=Play,fresh=()=>({v:1,name:'',coins:20,hp:5,hull:6,strands:0,tied:[],loosed:[],reached:{},tales:{},crew:[],
  gear:{heart:0,blade:0,hull:0,sail:0,cannon:0,lamp:0},chapter:0,chapterStep:0,flags:{},log:[],leads:{},items:{},spirits:[],pos:null,mute:false,shown:{},sunk:0,falls:0,secs:0});
+// The old knots are gone from the world. Whoever had learned some gets forty coins for each, once.
+const untie=s=>{
+ const had=new Set([...(s.knots||[]),...(s.stray?.archive?.learned||[])]).size;delete s.knots;delete s.worn;if(s.stray){delete s.stray.archive;delete s.stray.legacyOffer}
+ if(!had)return;s.coins+=40*had;const text='The knots you had learned have come undone, all over the world. Rope buyers gave you '+40*had+' coins for the ends.';
+ s.log.unshift({where:'Your rope',text,day:1+Math.floor(s.secs/360)});const u=s.unread||{gains:[],more:[]};s.unread={gains:[text,...u.gains],more:u.more||[]}
+};
 P.fresh=fresh;P.save=fresh();
 P.load=()=>{
  const q=new URLSearchParams(location.search),chosen=q.get('voyage'),explicit=Object.hasOwn(playKeys,chosen);
@@ -25,7 +31,7 @@ P.load=()=>{
   }
  }catch{}
  playKey=playKeys[door]||playKeys.adventure;
- try{const s=JSON.parse(localStorage.getItem(playKey));if(s&&s.v===1){P.save=Object.assign(fresh(),s);P.save.gear=Object.assign(fresh().gear,s.gear)}}catch{}
+ try{const s=JSON.parse(localStorage.getItem(playKey));if(s&&s.v===1){P.save=Object.assign(fresh(),s);untie(P.save);P.save.gear=Object.assign(fresh().gear,s.gear)}}catch{}
  P.door=Object.hasOwn(playKeys,door)?door:'adventure';P.save.side=P.save.side||P.door;
 };
 P.keep=()=>{
@@ -58,8 +64,6 @@ P.turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 P.pick=(list,r=Math.random)=>list[Math.floor(r()*list.length)];
 P.isle=name=>worlds.find(b=>b.name===name);
 P.done=name=>!!P.save.tales[name]?.done;
-P.worn=k=>P.save.worn.includes(k);
-P.slots=()=>P.save.strands>=45?3:P.save.strands>=12?2:1;
 P.has=who=>P.save.crew.includes(who);
 P.hearts=()=>5+P.save.gear.heart;
 P.hullMax=()=>6+2*P.save.gear.hull;
@@ -92,7 +96,6 @@ P.pace=(foot,length,dt=0)=>{
   if(dt)P.stride=clear&&length>.7?Math.min(1,(P.stride||0)+dt*.85):0;
   const ramp=P.stride||0;
   v=P.cave?1.05:!clear?1.12:length<=.7?1.7:1.12+1.08*Math.min(1,2*ramp)+far*ramp*ramp;
-  if(P.worn('anchor'))v*=.8;if(P.worn('heron'))v=Math.min(v,1.25);
   if(length<=.72&&['run','loud'].includes(P.rule?.meter?.up))v*=1.5;// treading softly is slow enough
   v*=P.ruleSpeed??1;if(P.slow>0)v*=.5
  }else{v=(1+.13*P.save.gear.sail)*(P.has('sol')?1.05:1)*(P.seaSpeed??1)}
@@ -100,21 +103,21 @@ P.pace=(foot,length,dt=0)=>{
 };
 P.steer=v=>{P.effort=Math.min(1,Math.hypot(v[0],v[1]))*(held.has('shift')?.5:1);if(held.has('shift'))v=[v[0]*.5,v[1]*.5];if(P.rule?.flip&&!P.ship?.aboard)return[-v[0],-v[1]];return v};
 P.walkBelow=(vx,vz,dt)=>{const c=P.cave;if(!c.solid(c.x+vx*dt,c.z))c.x+=vx*dt;if(!c.solid(c.x,c.z+vz*dt))c.z+=vz*dt};
-// Light islands and the Gull Knot lift you well above a common jump, but never over the roofs.
-P.jumpScale=()=>Math.min(1.9,(1+.55*(P.rule?.light||0))*(P.worn('gull')?1.45:1));
-P.canJump=()=>!P.ship?.trip&&!P.worn('anchor')&&!P.rule?.heavy&&!P.busy()&&!P.dodge&&!P.cutlassGuard?.();
+// Light islands lift you well above a common jump, but never over the roofs.
+P.jumpScale=()=>Math.min(1.9,(1+.55*(P.rule?.light||0)));
+P.canJump=()=>!P.ship?.trip&&!P.rule?.heavy&&!P.busy()&&!P.dodge&&!P.cutlassGuard?.();
 // ---- Losing: you wash ashore, a little poorer.
 P.hurt=(n,why,o={})=>{
  if(P.safe>0||P.busy()||P.save.hp<=0)return false;
  if(P.rollEvade?.())return false;
  if(P.cutlassBlock?.(n,o.from,o.air))return false;
  if(!o.air&&typeof jumpHeight==='function'&&jumpHeight()>1.2)return false;
- n=Math.max(.5,n*(P.worn('echo')?1.5:1)*(P.has('bram')&&Math.random()<.2?0:1));
+ n=Math.max(.5,n*(P.has('bram')&&Math.random()<.2?0:1));
  P.rollCancel?.();P.cutlassCancel?.();
  if(o.from){const m=P.me(),angle=Math.atan2(o.from.x-m.x,o.from.z-m.z);P.cutlassFlinch={at:P.time,side:Math.sign(P.turn(Math.PI/2-dir,angle))||1}}
  P.save.hp-=n;P.safe=1.1;P.calm=0;P.shake=.9;P.sound('hurt');P.ui.flash('#c4182b');P.ui.stats();
  const m=P.me();vista?.stage.burst(m.x,P.ground(m.x,m.z)+3.4,m.z,9,'#ff5a4a',7,7);
- if(o.from&&!P.worn('anchor')){const a=Math.atan2(m.x-o.from.x,m.z-o.from.z);P.push.x+=Math.sin(a)*46;P.push.z+=Math.cos(a)*46}
+ if(o.from){const a=Math.atan2(m.x-o.from.x,m.z-o.from.z);P.push.x+=Math.sin(a)*46;P.push.z+=Math.cos(a)*46}
  if(P.save.hp<=0)P.fall(why);
  return true
 };
@@ -158,7 +161,7 @@ P.tick=(dt,time)=>{
   if(P.calm>6&&P.save.hp<P.hearts()){P.breath=(P.breath||0)+dt*(P.has('linden')?1.6:1);if(P.breath>5){P.breath=0;P.heal(1)}}
   const s=P.push,d=Math.exp(-dt*5);
   if(Math.abs(s.x)+Math.abs(s.z)>1){P.shove(s.x*dt,s.z*dt)}s.x*=d;s.z*=d;
-  const w=P.worn('heron')&&P.foes.some(f=>f.wind>0&&P.far(f.x,f.z)<16)?.38:P.keel?.slow?.()??1;
+  const w=P.keel?.slow?.()??1;
   P.near=null;
   for(const p of P.parts)if(P.on||p.combat)p.tick?.(dt*(p.slow?w:1));
   P.ship?.prompt();if(P.knockPerch||P.knockFlight)P.near=null

@@ -8,7 +8,7 @@ async function run(){
    const p=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true});
    const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&/WebGLProgram|shader error/i.test(m.text()))errors.push(m.text())});
    await p.addInitScript(()=>{requestAnimationFrame=()=>0;
-    if(!sessionStorage.driftSeed){sessionStorage.driftSeed='1';localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',coins:40,hp:5,hull:6,knots:['gull'],worn:['gull']}))}
+    if(!sessionStorage.driftSeed){sessionStorage.driftSeed='1';localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',coins:40,hp:5,hull:6}))}
    });
    async function open(reload=false){
     if(reload)await p.reload({timeout:90000});else await p.goto('http://localhost:'+(process.env.PORT||8765)+'/?voyage=adventure&look='+look,{timeout:90000});
@@ -58,7 +58,7 @@ async function run(){
    assert(await p.evaluate(()=>driftActors().some(o=>o.id==='driftgrain-gauge')));
    await photo('gauge');
    await prompt('slot','Take Driftgrain');
-   assert.deepEqual(await p.evaluate(()=>[Play.save.stray.id,Play.save.stray.rank,Play.worn('gull'),JSON.stringify(Play.save.tales)]),['driftgrain',1,false,before]);
+   assert.deepEqual(await p.evaluate(()=>[Play.save.stray.id,Play.save.stray.rank,JSON.stringify(Play.save.tales)]),['driftgrain',1,before]);
    const route=await p.evaluate(()=>findDrift());assert(route,'find real dry route');
    // No artificial wind; choose the direction of the game's prevailing wind.
    const place=async()=>p.evaluate(r=>{Play.foes=[];approachDrift(r.q);yaw=r.a;dir=r.a-Math.PI/2;Play.cutlassBalance=100},route);

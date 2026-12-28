@@ -86,12 +86,11 @@ function copperEngine(env){
  };
  return C
 }
-// A single, versioned Stray slot. The former knots remain archived, not silently deleted.
+// A single, versioned Stray slot.
 // Other powers can use this same slot and recovery location when their reviews pass.
 function strayState(save){
  if(save.stray?.v===1)return save.stray;
- const archive={learned:[...(save.knots||[])],worn:[...(save.worn||[])]};
- return save.stray={v:1,id:null,rank:0,uses:0,site:'Petalwind',archive,legacyOffer:!!archive.learned.length};
+ return save.stray={v:1,id:null,rank:0,uses:0,site:'Petalwind'};
 }
 if(typeof Play!=='undefined'){
  const P=Play,baseHurt=P.hurt,fall=P.fall,pace=P.pace,tick=P.tick,strike=P.strike,shove=P.shove,canJump=P.canJump,
@@ -434,7 +433,7 @@ if(typeof Play!=='undefined'){
   const s=state(),q=point(id),k=kinds[id];
   if(!eligible()||s.id||!q||P.far(q.x,q.z)>8)return false;
   const recovered=(s.lostId||'copperflash')===id;
-  s.id=id;s.site=null;s.rank=recovered?Math.max(1,s.rank):1;s.uses=s.rank===2?8:0;s.lostId=null;s.legacyOffer=!!s.legacyOffer;
+  s.id=id;s.site=null;s.rank=recovered?Math.max(1,s.rank):1;s.uses=s.rank===2?8:0;s.lostId=null;
   C.available=id==='copperflash';C.cancel();C.cooldown=0;B?.reset();K?.cancel();E?.reset();R?.cancel();A?.reset(false);V?.reset();H?.reset();D?.reset();L?.reset();M?.reset();reset();P.ui.note(k.name+' · one Stray for this life. Defeat will scatter it.',3500);
   P.sound('find');P.log?.(k.name,id==='bulwarkhand'?'Tap for Set the Step. Hold for the tall Slipwall. At tide-high use a timed press for Crossbrace.':id==='lanternstag'?'Tap to catch a front blow as the captain. Hold for the whole stag and Lantern Run. Hold again to return. A precisely timed Meeting unlocks at rank three.':id==='driftgrain'?'Tap Sill Slip, hold Divide the Lee. Follow dry ground; strong crosswind scatters the sand. Tide-high unlocks Catch the Grit and the quarry Survey.':id==='highreach'?'Tap for Shoulder Brace; hold to grow or shrink. Find open ground before growing. Your giant strides spend Balance.':id==='rivetheart'?'Tap for Hammer Joint. Hold to fit Stove Coat plates. Deep water sheds the plates.':id==='cloudkeel'?'Tap to cycle shapes, hold for flight. In full form, take off into the wind and use Strike with the beak.':id==='rimeward'?'Tap for Rime Wedge or to chill Sefa’s chest. Hold to glide as Cold Keel. Heat shortens the ice.':id==='emberwake'?'Become living fire: tap Cinder Rush to sweep forward and leave hot ground; hold Hearthstorm for three expanding fire fronts. Rain and cold cost more, water extinguishes it.':id==='knockseed'?'Tap to plant a delayed seed, hold for Fivefold. Aim down at your feet to launch yourself, or plant on a nearby hostile hull.':id==='crownback'?'Tap Stray to cycle human, hybrid and whole bear. Strike with claws or paws; hold Stray for Housebreaker Roar.':'A cold copper spark lives in your chest. Tap Stray for an arc; hold for Harbour Circuit. Both spend your combat Balance.');P.keep();return true
  }
@@ -506,9 +505,6 @@ if(typeof Play!=='undefined'){
  function release(id,at=performance.now()){if(heldId!==id)return;const big=at-downAt>=420;reset();cast(big)}
  // Do not replace the existing voyage begin/load, normal combat, or input dispatch.
  P.load=()=>{load();if(P.mode==='voyage'){strayState(P.save);C.available=state().id==='copperflash';B?.reset();K?.cancel();E?.reset();R?.cancel();A?.reset(false);V?.reset();H?.reset();D?.reset();L?.reset();M?.reset();P.knockFlight=P.knockPerch=null}};
- // While other Strays are unfinished, preserve the old knots for unpowered captains.
- // They cannot be combined with the new power, nor can a new power be stacked.
- const worn=P.worn;P.worn=k=>!state()?.id&&worn(k);
  P.strike=(...a)=>{if(P.knockFlight||P.knockPerch||D?.form)return false;if(L?.form)return L.strike();if(A?.form===2)return A.strike();if(A?.flight)return false;if(H?.giant)return highCast(false);if(H?.action)return false;if(B?.form)return bearStrike();if(!C.active&&!E?.active&&!R?.active)return strike(...a)};
  if(press)P.cutlassPress=(...a)=>{if(P.knockFlight||P.knockPerch||D?.form)return false;if(L?.form)return L.strike();if(A?.form===2){A.strike();return false}if(A?.flight)return false;if(H?.giant){highCast(false);return false}if(H?.action)return false;if(B?.form){bearStrike();return false}return !C.active&&!E?.active&&!R?.active&&press(...a)};
  P.pace=(...a)=>C.active||E?.active||R?.active||B?.action?0:pace(...a)*(B?.form===2?.76:B?.form===1?1.18:A?.form===2?.82:1)*(rivetOwned()?V?.speed()??1:1)*(H?.pace()??1)*(D?.pace()??1)*(L?.pace()??1);

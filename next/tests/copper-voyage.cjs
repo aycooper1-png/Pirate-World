@@ -26,7 +26,7 @@ function game(saved,roam=false,crown=false){
  return {P,scope,notes,buttons,listeners,part,acquire,draw,save,storage,chunks,player};
 }
 test('first Stray appears at Petalwind and requires physical interaction',()=>{const a=game();assert(!a.P.copperflash.available);assert.equal(a.draw().filter(o=>o.id==='stray-copper').length,1);a.part.tick(.016);assert(!a.P.save.stray.id);a.acquire();assert.equal(a.P.save.stray.id,'copperflash');assert(a.P.copperflash.available);assert(!a.draw().some(o=>o.id==='stray-copper'));assert.equal(a.save().stray.id,'copperflash')});
-test('normal save, inventory and old learned knots persist',()=>{const a=game();a.P.save.name='Captain';a.P.save.coins=73;a.P.save.crew=['oru'];a.P.save.items={shell:2};a.P.save.knots=['gull'];a.P.save.worn=['gull'];a.P.keep();const b=game(a.save());assert(b.P.worn('gull'));b.acquire();assert(!b.P.worn('gull'));const c=game(b.save());assert(c.P.copperflash.available);assert.equal(c.P.save.name,'Captain');assert.equal(c.P.save.coins,73);assert.equal(c.P.save.items.shell,2);assert.equal(c.P.save.crew[0],'oru');assert.equal(c.P.save.worn[0],'gull')});
+test('normal save and inventory persist, old knots become coins once',()=>{const a=game();a.P.save.name='Captain';a.P.save.coins=73;a.P.save.crew=['oru'];a.P.save.items={shell:2};a.P.save.knots=['gull'];a.P.save.worn=['gull'];a.P.keep();const b=game(a.save());assert(!('knots' in b.P.save));b.acquire();const c=game(b.save());assert(c.P.copperflash.available);assert.equal(c.P.save.name,'Captain');assert.equal(c.P.save.coins,113);assert.equal(c.P.save.items.shell,2);assert.equal(c.P.save.crew[0],'oru')});
 test('a normal reload cannot grant a Stray or change roam storage',()=>{const a=game();const before=a.save();const b=game(before,true);assert(!b.P.copperflash.available);assert(!b.P.save.stray);assert.equal(b.P.roam,true);assert.deepEqual(b.save(),before)});
 test('tap consumes shared Balance, finishes, blocks concurrent roll and guard during cast',()=>{const a=game();a.acquire();a.buttons[0].onclick({detail:0});assert(a.P.copperflash.active);assert.equal(a.P.cutlassBalance,82);assert.equal(a.P.rollStart(),false);assert.equal(a.P.cutlassGuardDown(),false);assert.equal(a.P.canJump(),false);for(let i=0;i<12;i++)a.part.tick(.1);assert(!a.P.copperflash.active);assert(a.P.rollStart())});
 test('busy, ship, cave, air and low balance refuse a cast',()=>{const a=game();a.acquire();for(const x of [{ship:{aboard:true}},{ship:{trip:true}},{cave:{b:{}}},{talking:true},{ride:{}}]){Object.assign(a.P,x);a.buttons[0].onclick({detail:0});assert(!a.P.copperflash.active);for(const k of Object.keys(x))a.P[k]=null}a.P.cutlassBalance=10;a.buttons[0].onclick({detail:0});assert(!a.P.copperflash.active);assert.equal(a.P.cutlassBalance,10)});
@@ -68,9 +68,9 @@ console.log(checks+' checks including swept paths passed');
 
 
 function crownGame(saved){const a=game(saved,false,true);a.player.x=1000;a.player.y=0;return a}
-test('Crownback discovery in Green Cathedral; no simultaneous Copperflash or knots',()=>{
- const a=crownGame();a.P.save.knots=['gull'];a.P.save.worn=['gull'];a.acquire('crown');
- assert.equal(a.save().stray.id,'crownback');assert(!a.P.copperflash.available);assert(!a.P.worn('gull'));
+test('Crownback discovery in Green Cathedral; no simultaneous Copperflash',()=>{
+ const a=crownGame();a.acquire('crown');
+ assert.equal(a.save().stray.id,'crownback');assert(!a.P.copperflash.available);
  assert(!a.draw().some(o=>o.id==='stray-crown'));a.player.x=0;assert(!a.draw().some(o=>o.id==='stray-copper'))
 });
 test('cycle human hybrid whole then human, spending shared Balance only for growth',()=>{

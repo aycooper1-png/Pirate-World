@@ -26,8 +26,7 @@ const settle=async(name,choice,pages,extra={})=>{
  await again(p);const last=await saved(p),again2=await p.evaluate(()=>Play.talking&&Play.speaker==='Your log');await p.context().close();return {before,after,last,open,again2}};
 for(const how of ['tie','loose'])for(const pages of [0,2]){const r=await settle('Petalwind',how,pages);
  ok('Petalwind '+how+', closed on page '+pages,()=>{for(const s of [r.before,r.after,r.last]){assert.equal(s.coins,60);assert.equal(s.strands,1);assert.deepEqual(s.crew,['oru']);assert(Object.keys(s.leads).length);assert.equal(s.log.filter(l=>l.where==='Petalwind').length,1)}assert(!r.last.unread);assert(!r.again2)})}
-{const r=await settle('Wind Harp','tie',0);const k=r.last.knots;ok('A knot island ('+k+')',()=>{assert.equal(k.length,1);assert.deepEqual(r.last.worn,k)})}
-{const r=await settle('Wind Harp','tie',0,{save:{chapter:10,flags:{ending:'splice'},knots:['heron'],worn:['heron'],tales:{Petalwind:{i:7,done:1,choice:'tie',flags:{}}}}});ok('A new knot can be learned after the splice',()=>assert.deepEqual(r.last.knots,['heron','gull']))}
+{const r=await settle('Wind Harp','tie',0);ok('An island that used to teach a knot pays thirty coins more',()=>{assert.equal(r.last.coins,20+40+30);assert(!('knots' in r.last)&&!('worn' in r.last))})}
 {const q=await page({});const rings=await q.evaluate(()=>worlds.filter(w=>/ Ring$/.test(w.name)).map(w=>w.name));await q.context().close();
  const done={};for(const r of rings.slice(1))done[r]={i:99,done:1,choice:'tie',flags:{}};
  for(const pages of [0,2,4]){const r=await settle(rings[0],'tie',pages,{tales:done,save:{strands:9,log:Object.keys(done).map(w=>({where:w,text:'Tied fast. x',day:1}))}});ok('The tenth Ring, closed on page '+pages,()=>{assert.equal(r.last.coins,20+30+200);assert.equal(r.last.flags.rings,1);assert.equal(r.last.log.filter(l=>l.where==='The Ten Rings').length,1);assert.equal(r.last.strands,10)})}}

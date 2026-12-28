@@ -11,7 +11,7 @@ async function run(){
    const errors=[];p.on('pageerror',e=>errors.push(e.message));
    await p.addInitScript(()=>{
     window.requestAnimationFrame=()=>0;
-    if(!sessionStorage.highReachSeed){sessionStorage.highReachSeed='1';localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',coins:20,hp:5,hull:6,knots:['gull'],worn:['gull']}))}
+    if(!sessionStorage.highReachSeed){sessionStorage.highReachSeed='1';localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',coins:20,hp:5,hull:6}))}
    });
    async function open(reload=false){
     if(reload)await p.reload({timeout:90000});
@@ -52,7 +52,7 @@ async function run(){
    await prompt('highreach-brake','Release the hoist brake');
    await prompt('highreach-lever','Wind the salvage hoist');
    await prompt('stray-highreach','Take Highreach');
-   assert.deepEqual(await p.evaluate(()=>[Play.save.stray.id,Play.save.stray.rank,Play.worn('gull')]),['highreach',1,false]);
+   assert.deepEqual(await p.evaluate(()=>[Play.save.stray.id,Play.save.stray.rank]),['highreach',1]);
    const site=await p.evaluate(()=>{
     const P=Play,b=P.land(),base=P.me();
     const dry=q=>islandAt(q.x,q.z)===b&&!P.wade(q.x,q.z)&&!vista.blocked(q.x,q.z);

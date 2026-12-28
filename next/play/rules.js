@@ -8,7 +8,7 @@ const P=Play;let r=null,isle='',m=0,pulse,gust=null,trail=[],havens=[],hx=1e9,hz
 P.setRule=(rule,name)=>{
  r=P.rule=rule||null;isle=name;m=0;pulse=r?.pulse?{t:-(r.pulse.every||14)*.7}:null;gust=null;trail=[];havens=[];hx=1e9;roamT=9;vx=vz=0;
  P.ruleSpeed=r?.speed??1;P.hush=r?.hush?1:0;P.ui.meter(null);
- const c=P.cave;P.ui.tone(r?.tone||'',r?.dark?(P.worn('lantern')?r.dark*.35:r.dark):0)
+ const c=P.cave;P.ui.tone(r?.tone||'',r?.dark?r.dark:0)
 };
 const nearHaven=(d=13)=>havens.some(h=>P.far(h.x,h.z)<d);
 P.haven=nearHaven;P.ruleState=()=>({m,pulse,havens});
@@ -42,13 +42,13 @@ P.parts.push({tick(dt){
   const w=r.wind;
   if(!gust){gust={t:-(w.every||7)*(.5+Math.random()*.6),a:w.dir??Math.random()*7}}
   gust.t+=dt;if(gust.t>-1&&!gust.told){gust.told=1;P.sound('wind')}
-  if(gust.t>0){const k=(w.force||30)*Math.sin(Math.min(1,gust.t/1.8)*Math.PI)*(P.worn('anchor')?0:P.worn('gull')?1.7:1)*(jumpHeight()>0?1.8:1);P.shove(Math.sin(gust.a)*k*dt,Math.cos(gust.a)*k*dt);
+  if(gust.t>0){const k=(w.force||30)*Math.sin(Math.min(1,gust.t/1.8)*Math.PI)*(jumpHeight()>0?1.8:1);P.shove(Math.sin(gust.a)*k*dt,Math.cos(gust.a)*k*dt);
    const a=P.me();if(Math.random()<dt*26){const u=Math.random()*40-20;vista.stage.burst(a.x+u,P.ground(a.x,a.z)+2+Math.random()*7,a.z+Math.random()*40-20,1,w.color||'#ffffff',1,1,.5)}
    if(gust.t>1.8)gust=null}
  }
  if(r.ice){const s=43*(P.lastPace||1);const tx=walking?Math.cos(dir)*s:0,tz=walking?Math.sin(dir)*s:0,k=1-Math.exp(-dt*1.3);vx+=(tx-vx)*k;vz+=(tz-vz)*k;P.shove(vx*dt*.75,vz*dt*.75)}
  if(r.meter){
-  const q=r.meter,rest=['still','watch','listen','repeat','turn'].includes(P.tale.current?.def?.do)&&P.goal?.x!=null&&P.far(P.goal.x,P.goal.z)<30,on=!rest&&test(q.up,b)&&!(q.up==='away'&&P.worn('tide')&&P.ground(P.me().x,P.me().z)<14);
+  const q=r.meter,rest=['still','watch','listen','repeat','turn'].includes(P.tale.current?.def?.do)&&P.goal?.x!=null&&P.far(P.goal.x,P.goal.z)<30,on=!rest&&test(q.up,b);
   m=Math.max(0,Math.min(1.02,m+dt*(on?(P.has('veya')?.75:1)/(q.rate||12):-1/(q.fall||4))));P.ui.meter(m>.04?q.name:null,m);
   if(m>.55&&!told[isle]){told[isle]=1;if(q.warn)P.ui.note(q.warn+(['run','loud'].includes(q.up)&&!P.save.shown.soft?' (Push the stick only a little.)':''));if(['run','loud'].includes(q.up))P.save.shown.soft=1}
   if(m>=1){m=q.foe?.0:.55;if(q.hurt)P.hurt(q.hurt,q.say||'It wore you down.',{air:1});if(q.foe){const a=P.me(),u=Math.random()*7;P.spawn(q.foe,a.x+30*Math.sin(u),a.z+30*Math.cos(u),{group:'rule'});if(q.warn)P.ui.note(q.warn)}}
@@ -83,9 +83,9 @@ P.weatherLook=(w,t)=>{
  // However black the night, you can see where you put your feet.
  if(w.light.intensity<1.1){w.ambient.intensity=Math.max(w.ambient.intensity,.72);w.lantern.intensity=Math.max(w.lantern.intensity,44)}
  if(!r)return;
- if(r.fog)w.fog.density+=r.fog*(P.worn('lantern')?.4:1);
+ if(r.fog)w.fog.density+=r.fog;
  if(r.fogColor)w.fog.color.set(r.fogColor);
  if(r.dread&&!r.dark||r.hour==='night'||r.hour==='dusk'){w.lantern.intensity=Math.max(w.lantern.intensity,58);w.ambient.intensity=Math.max(w.ambient.intensity,.95)}
- if(r.dark){w.light.intensity*=1-.7*r.dark;w.ambient.intensity*=1-.5*r.dark;w.lantern.intensity=Math.max(w.lantern.intensity,60*r.dark*(P.worn('lantern')?2:1))}
+ if(r.dark){w.light.intensity*=1-.7*r.dark;w.ambient.intensity*=1-.5*r.dark;w.lantern.intensity=Math.max(w.lantern.intensity,60*r.dark)}
 };
 }
