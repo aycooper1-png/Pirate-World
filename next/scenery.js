@@ -1897,11 +1897,12 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const eight=play&&land&&Play.save.stray?.id==='eightwake'?Play.eightwake:null;
   const traverse=eight?.getTravel();
   const x=player.x+(traverse?.x||0),z=player.y+(traverse?.z||0),t=time/1000;
-  const wading=land&&Play.wade?.(x,z);
-  const y=traverse?groundAt(land,player.x,player.y)+traverse.lift:wading?-min(1.85,.2-coastDistance(land,x-land.x,z-land.y)*.24):groundAt(land,x,z);
+  const aloft=play&&!!Play.air?.over;// on wide wings between two islands
+  const wading=land&&!aloft&&Play.wade?.(x,z);
+  const y=aloft?0:traverse?groundAt(land,player.x,player.y)+traverse.lift:wading?-min(1.85,.2-coastDistance(land,x-land.x,z-land.y)*.24):groundAt(land,x,z);
 
   // Six-minute solar cycle and a coast-to-offshore blend of the nearest front.
-  const {weather,strength:k,offshore,coast}=land?{weather:land.weather,strength:1}:climateAt(x,z);
+  const {weather,strength:k,offshore,coast}=land&&!aloft?{weather:land.weather,strength:1}:climateAt(x,z);
   const [haze,zenith,veil,rain,density]=fronts[weather]||fronts.clear;
   const squall=play&&!land?Play.sea.storm:0,wet=max(rain*k,squall),polar=weather==='aurora'?k:0;
   if(lighting.compiled)lighting.rain.value=clamp(wet,0,1);

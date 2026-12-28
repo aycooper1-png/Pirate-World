@@ -50,7 +50,7 @@
   }
  }
  S.sync=()=>{
-  if(!vista||P.cave||S.trip)return;
+  if(!vista||P.cave||S.trip||P.air?.on)return;// in the air you are on nobody's deck
   const b=P.footAt(player.x,player.y);
   if(b){
    if(b!==S.island||S.aboard||!S.gangway){

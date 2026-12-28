@@ -15,7 +15,7 @@ S.push({id:'cloudkeel',about:{word:'albatross',label:'Wings',cost:0,ranks:'Tide-
   const hit=(f,d,x,z,k)=>{P.wound(f,(f.boss?.55:1)*d*might(),true);if(f.hp>0){const a=Math.atan2(f.x-x,f.z-z),v=f.boss?k*.2:k/Math.max(1,(f.size||1)*.8);P.move(f,sin(a)*v,cos(a)*v,false);if(!f.boss){f.state='rest';f.wind=0;f.t=Math.max(f.t||0,.7)}}};
   const feathers=(c=22)=>{const m=P.me();vista.stage.burst(m.x,P.ground(m.x,m.z)+2.5+(P.air.on?P.air.h:0),m.z,c,'#f3f0da',11,7,.7)};
   const shape=f=>{A.form=f;P.cutlassCancel?.();P.sound('jump');feathers();P.ui.note(['Human','Hybrid · arms and wings','The whole albatross'][f],1100)};
-  const up=()=>{if(!P.on||P.busy())return false;if(!A.form)A.form=2;P.air.fly({speed:46+rank()*5,climb:17,sink:2.1,top:74});P.sound('jump');P.sound('swing');feathers(34);if(!P.save.shown.wings){P.save.shown.wings=1;P.ui.note('The stick steers. Hold Jump to climb. Tap Wings to land.',4200)}return true};
+  const up=()=>{if(!P.on||P.busy())return false;if(!A.form)A.form=2;P.air.fly({speed:46+rank()*5,climb:17,sink:2.1,top:74,sea:1});P.sound('jump');P.sound('swing');feathers(34);if(!P.save.shown.wings){P.save.shown.wings=1;P.ui.note('The stick steers. Hold Jump to climb. Tap Wings to land.',4200)}return true};
   return {
    cast(big,w){
     const m=P.me();
@@ -34,7 +34,7 @@ S.push({id:'cloudkeel',about:{word:'albatross',label:'Wings',cost:0,ranks:'Tide-
    roll(){if(!P.air.on)return;if(roll>0||!pay(10))return true;roll=.55;P.safe=Math.max(P.safe,.55);const [x,z]=P.rollInput?.()||[sin(yaw),-cos(yaw)];P.air.vx+=x*46;P.air.vz+=z*46;P.sound('swing');return true},
    pace:()=>A.form===2&&!P.air.on?.92:1,
    tick(dt){
-    A.flight=P.air.on?{h:P.air.h,a:Math.atan2(P.air.vx,-P.air.vz),t:.5,duration:1,last:P.air.last||P.me()}:null;if(!P.air.on){P.air.last=null;P.air.dive=false}else{const p={x:player.x,y:player.y};if(vista.free?.(p.x,p.y)??!vista.solid(p.x,p.y,1.2))P.air.last={x:p.x,z:p.y}}
+    A.flight=P.air.on?{h:P.air.h,a:Math.atan2(P.air.vx,-P.air.vz),t:.5,duration:1,last:P.air.last||P.me()}:null;if(!P.air.on){P.air.last=null;P.air.dive=false}else{const p={x:player.x,y:player.y};if(P.air.over&&!P.save.shown.oversea){P.save.shown.oversea=1;P.ui.note('Open sea! The wind carries you. Keep some height: your ship picks you up if you fall in.',5200)}if(vista.free?.(p.x,p.y)??!vista.solid(p.x,p.y,1.2))P.air.last={x:p.x,z:p.y}}
     if((P.cave||P.ship?.aboard||P.ship?.trip)&&A.form)A.form=0;
     roll=Math.max(0,roll-dt);beat=Math.max(0,beat-dt);
     for(const g of gusts){g.t+=dt;g.x+=sin(g.a)*56*dt;g.z-=cos(g.a)*56*dt;for(const f of near(g.x,g.z,5+g.t*5))if(!g.hits.has(f)){g.hits.add(f);hit(f,3.4,g.x-sin(g.a)*8,g.z+cos(g.a)*8,15)}for(const s of P.shots)if(Math.hypot(s.x-g.x,s.z-g.z)<6)s.t=0;if(Math.random()<.8)vista.stage.burst(g.x,Math.max(0,P.ground(g.x,g.z))+2,g.z,4,'#eef7f4',9,4,.5)}gusts=gusts.filter(g=>g.t<.62);

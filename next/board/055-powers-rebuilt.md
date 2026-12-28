@@ -18,3 +18,6 @@ Tests: `powers-test.cjs` (SHOTS, LOOK, ONLY). The old fight parts of the rimewar
 The Blast button keeps its own airborne control while Seed still uses its ground/deck gate. Rivetheart's whole-iron form allows walking and prevents jumps and rolls until the armor expires. A hold is cleared when its target dies or leaves, and the transient parts of a cast end on defeat, including a forgiven first defeat that keeps the Stray.
 
 From `next/`, serve this directory and run `CHROME=/path/to/chromium node second-power-browser.cjs`. The browser fixture uses actual touch events for chained Blast and Step, iron movement, the giant throw and the darkness pit. It also exercises a normal Adventure save and reload during the pit, and the first defeat while the pit is holding an enemy. It can use `PORT` for a local server on a port other than 8765.
+
+# 059 · The albatross over open sea (Claude)
+`P.air.fly({...,sea:1})`: wide wings leave the island. Over water `P.air.over` is true, the wind adds up to 200 speed, `P.land()` stays the last island (no ship, no sea events), saving uses the last safe ground. Above the next island or its shallows `P.air.land` changes and the ship takes a berth there on landing. Falling in: `P.air.splash()`, your ship is under you. Only the albatross has it; bursts and floating stay on their island. `over-sea-test.cjs`.

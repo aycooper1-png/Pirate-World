@@ -1,0 +1,20 @@
+// The albatross from one island to another, falling into the water, saving on the way. SHOTS=folder.
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+let bad=0;const say=(ok,n,i='')=>{if(!ok)bad++;console.log((ok?'ok   ':'FAIL ')+n+' · '+JSON.stringify(i))};
+for(const [look,width,height] of (process.env.LOOK?[[process.env.LOOK,844,390]]:[['painted',844,390],['real',390,844]])){const p=await b.newPage({viewport:{width,height},hasTouch:true,isMobile:true});p.on('pageerror',e=>say(false,look+' page error',e.message+(e.stack||'').split('\n')[1]));
+await p.addInitScript(()=>{window.requestAnimationFrame=()=>0;Element.prototype.setPointerCapture=()=>0});
+await p.goto('http://localhost:8765/?test&look='+look,{timeout:90000});await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&vista,{},{timeout:60000});
+await p.evaluate(()=>{const P=Play;window.ct=2e4;P.fade=m=>m();$('tip').hidden=true;P.save.shown.wings=P.save.shown.oversea=1;window.F=(n,see)=>{for(let i=0;i<n;i++){ct+=33.4;if(see)frame(ct);else{step(1/30,ct);P.tick(1/30,ct)}}};F(3)});
+const E=(f,...a)=>p.evaluate(f,...a),shot=async(n,pt=.25)=>{if(process.env.SHOTS){await E(pt=>{$('wash').style.opacity=0;$('note').classList.remove('on');pitch=pt;F(2,1)},pt);await p.screenshot({path:process.env.SHOTS+'/059-'+look+'-'+n+'.jpg',type:'jpeg',quality:84,timeout:90000})}};
+const plan=await E(()=>{const P=Play,a=P.isle('Test Island'),to=worlds.filter(w=>w.culture&&w!==a&&w.port).sort((u,v)=>Math.hypot(u.x-a.x,u.y-a.y)-Math.hypot(v.x-a.x,v.y-a.y))[0];window.TO=to;P.testing.take('cloudkeel');P.put(a.x+a.port.x+3,a.y+a.port.shore-60);F(4);const g=!!P.ship.gangway||P.ship.island?.name;P.strayPlug().cast(true,0);P.air.up=true;F(60);P.air.up=false;
+ window.FLY=(n,see)=>{for(let i=0;i<n&&P.air.on;i++){const w=Math.atan2(TO.x-player.x,-(TO.y-player.y));yaw=w;held.clear();held.add('w');P.air.up=P.air.h<34;F(1,see)}P.air.up=false};
+ return {to:to.name,d:Math.round(Math.hypot(to.x-a.x,to.y-a.y)),ship:g}});
+await E(()=>{let n=0;while(!Play.air.over&&n++<900)FLY(1);FLY(60)});const mid=await E(()=>{const P=Play;return {over:P.air.over,land:P.land()?.name,aboard:P.ship.aboard,foes:P.sea.list().length}});await shot('leaving');
+await E(()=>FLY(500));const save=await E(()=>{Play.keep();const q=Play.save.pos;return {onLand:!!islandAt(q.x,q.y),v:Math.round(Math.hypot(Play.air.vx,Play.air.vz)),h:Math.round(Play.air.h)}});await shot('open-sea');
+const come=await E(()=>{const P=Play;let n=0;while(P.air.on&&P.air.land!==TO&&n++<9000)FLY(1);return {n:Math.round(n/30),at:P.air.land?.name,on:P.air.on}});await E(()=>FLY(50));await shot('arriving');
+const down=await E(()=>{const P=Play;FLY(110);held.clear();P.strayPlug().cast(false,0);let n=0;while(P.air.on&&n++<900)F(1);F(20);return {land:P.land()?.name,free:!vista.solid(player.x,player.y,.9),aboard:P.ship.aboard,island:P.ship.island?.name,gang:!!P.ship.gangway}});await shot('landed');
+say(mid.over&&!mid.aboard&&mid.land&&save.onLand&&save.v>150&&come.at===plan.to&&come.n<200&&down.land===plan.to&&down.free&&!down.aboard&&down.island===plan.to,look+': from island to island on its own wings; the ship comes round',{plan,mid,save,come,down});
+const fall=await E(()=>{const P=Play;P.strayPlug().cast(true,0);P.air.up=true;F(60);P.air.up=false;let n=0;held.add('s');yaw=0;while(!P.air.over&&n++<1500){P.air.up=P.air.h<30;F(1)}F(40);P.air.up=false;held.clear();P.strayPlug().cast(false,0);n=0;while(P.air.on&&n++<900)F(1);F(10);const o={over:!P.land(),aboard:P.ship.aboard,at:Math.round(Math.hypot(P.ship.x-player.x,P.ship.y-player.y)),hp:P.save.hp,form:P.cloudkeel.form};F(60);o.still=P.ship.aboard;return o});await shot('fished',.3);
+say(fall.over&&fall.aboard&&fall.at<30&&fall.still,look+': fallen in the water, your ship has you',fall);await p.close()}
+await b.close();console.log(bad?bad+' to do':'Over the sea');process.exit(bad?1:0)})().catch(e=>{console.log('FAIL',e.message.split('\n').slice(0,4).join(' '));process.exit(1)});

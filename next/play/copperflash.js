@@ -311,7 +311,8 @@ if(typeof Play!=='undefined'){
  const knockReach=(a,b)=>a.id||b.id?true:C.clear(a,b);
  const resolveSeed=p=>{if(!p.id)return p;const e=P.sea.hullById?.(p.id);return e?{...p,x:e.x,z:e.z}:null};
  P.knockImpacts=[];P.knockFlight=null;P.knockPerch=null;
- P.land=()=>P.knockFlight?.land||A?.flight?.land||land0();
+ // On wide wings out over the water you still belong to the last island you were above.
+ P.land=()=>P.knockFlight?.land||A?.flight?.land||land0()||(P.air?.on&&P.air.wing?.sea?P.air.land:null);
  P.knockCancelFlight=()=>{const f=P.knockFlight||P.knockPerch;if(!f)return false;P.knockFlight=P.knockPerch=null;const safe=f.safe||f.from;P.put(safe.x,safe.z);vista.landAt?.(player);return true};
  function landingClear(q){return !!islandAt(q.x,q.z)&&!vista.solid(q.x,q.z,1.8)&&(!vista.free||vista.free(q.x,q.z))&&!(P.bodies?.()||[]).some(([x,z,r])=>Math.hypot(q.x-x,q.z-z)<r+1.5)}
  function launch(user,p){
