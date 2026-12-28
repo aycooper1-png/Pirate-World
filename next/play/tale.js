@@ -284,7 +284,7 @@ T.land=b=>{
  const rec=spec&&(s.tales[b.name]=s.tales[b.name]||{i:0,flags:{}});
  cur=spec?open(b,spec,rec,true):null;T.now=cur;
  P.setRule(spec?P.strands.rule(b,spec,rec):null,b.name);
- if(first){P.ui.title(b.tradition+' · '+b.ecology,b.name);if(spec?.come)setTimeout(()=>{if(P.land()===b)P.ui.say({name:'You come ashore'},[].concat(spec.come))},2300)}
+ if(first){P.ui.title(b.tradition+' · '+b.ecology,b.name);if(spec?.come)setTimeout(()=>{if(P.land()===b&&!(P.air?.on&&P.air.wing?.sea))P.ui.say({name:'You come ashore'},[].concat(spec.come))},2300)}
  else if(rec?.done&&P.strands.trace(b.name,spec,rec.choice))setTimeout(()=>{if(P.land()===b&&!P.talking)P.ui.note(P.strands.trace(b.name,spec,rec.choice),5200)},2600);
  if(!first)P.ui.title(rec?.done?P.strands.word[rec.choice]||'Again':'Again',b.name);
  // On a pirate's or a marine's voyage their own story comes first, and the island's trouble after it.
@@ -300,6 +300,8 @@ T.leave=()=>{for(const c of [cur,T.side])c?.step?.stop?.();cur=T.side=T.past=T.n
 let was=null,wet=0;
 P.parts.push({tick(dt){
  if(P.cave?.ownShip||P.cave?.plan?.visitor)return;
+ // A passing albatross has not made landfall. Keep the arrival until its feet touch.
+ if(P.air?.on&&P.air.wing?.sea)return;
  const b=P.land(),here=b?.culture?b:null;
  if(here!==was&&(here||!was)){if(was)T.leave();was=here;if(here)T.land(here)}
  else if(!here&&was){// Close inshore the tale goes on: some of it happens on the water.

@@ -6,24 +6,29 @@ const P=Play,A=P.air={on:false,h:0,y:0,v:0,vx:0,vz:0,wing:null,t:0,burst:0,up:fa
 P.airborne=()=>A.on?A.h:0;
 const roof=(x,z)=>{if(!vista.solid(x,z,.8))return 0;vista.measure?.(4);return vista.standing?.(x,z)||17};
 const free=(x,z)=>!vista.solid(x,z,1.2);
+const shoreAt=(x,z)=>(P.footAt||islandAt)(x,z);
 const settle=()=>{// down on the nearest free spot, never inside a wall
  const p={x:player.x,y:player.y};if(!free(p.x,p.y))vista.landAt(p);player.x=p.x;player.y=p.y
 };
 A.start=()=>{if(A.on)return;A.on=true;A.t=0;A.h=typeof jumpHeight==='function'?Math.max(0,jumpHeight()):0;A.y=P.ground(player.x,player.y)+A.h;A.v=A.vx=A.vz=0;A.land=P.land();jumpTime=0;P.rollCancel?.();P.cutlassCancel?.();P.push.x=P.push.z=0};
-A.stop=(soft=true)=>{if(!A.on)return;A.wind=0;A.over=false;if(A.wing?.sea&&!islandAt(player.x,player.y)&&!P.cave){A.splash();return}const fast=A.v<-26;A.on=false;A.wing=null;A.h=0;A.burst=0;settle();const m=P.me();if(fast||!soft){P.sound('stomp');P.shake=Math.max(P.shake,.5)}else P.sound('tap');vista.stage.burst(m.x,P.ground(m.x,m.z)+.2,m.z,10,'#cbb49a',5,3,.4);P.motionMark?.('land')};
+A.cancel=()=>{
+ if(A.wing?.sea&&P.cloudkeel)P.cloudkeel.flight=null;
+ A.on=A.over=A.up=A.dive=false;A.wing=A.last=A.land=null;A.h=A.wind=A.burst=0;
+};
+A.stop=(soft=true)=>{if(!A.on)return;if(A.wing?.sea&&!shoreAt(player.x,player.y)&&!P.cave){A.splash();return}const fast=A.v<-26;A.cancel();settle();const m=P.me();if(fast||!soft){P.sound('stomp');P.shake=Math.max(P.shake,.5)}else P.sound('tap');vista.stage.burst(m.x,P.ground(m.x,m.z)+.2,m.z,10,'#cbb49a',5,3,.4);P.motionMark?.('land')};
 // A burst: speed along a heading (0 = north, like yaw) and a push upwards. Again before you land, and you go higher.
 A.go=({a,speed=62,lift=17,time=.26,hold=24})=>{A.start();A.burst=time;A.lift=lift;A.hold=hold;A.vx=Math.sin(a)*speed;A.vz=-Math.cos(a)*speed;lift*=Math.max(.15,1-Math.max(0,A.h-26)/22);A.lift=lift;A.v=Math.max(Math.min(A.v,lift),lift);A.glide=.7;dir=a-Math.PI/2;P.facing=P.time+.6};
 // Wings: {speed, climb, sink, top}. The stick steers, Jump climbs, letting go of Jump glides.
-A.fly=w=>{A.start();A.wing=w;A.v=w.climb*1.5;A.glide=0};
+A.fly=w=>{A.start();A.wing=w;if(w.sea)A.last=P.me();A.v=w.climb*1.5;A.glide=0};
 // Down in the water: your own ship is there to fish you out.
-A.splash=()=>{const S=P.ship,m=P.me();A.on=false;A.wing=null;A.h=A.burst=0;A.dive=false;A.last=null;vista.stage.burst(m.x,1,m.z,44,'#dffaff',12,14,1);P.sound('splash');
+A.splash=()=>{const S=P.ship,m=P.me();A.cancel();vista.stage.burst(m.x,1,m.z,44,'#dffaff',12,14,1);P.sound('splash');
  if(S){S.aboard=false;S.gangway=S.deck=S.moor=null;S.island=null;S.sync?.();S.speed=20}
  P.ui.note('Your crew was following. They haul you out, laughing.',3000);P.keep()};
 A.advance=(dt,stick)=>{
  if(!A.on)return false;
- const wide=!!A.wing?.sea,here=islandAt(player.x,player.y)||wide&&P.footAt?.(player.x,player.y);// the shallows belong to the island too
+ const wide=!!A.wing?.sea,here=wide?shoreAt(player.x,player.y):islandAt(player.x,player.y);
  if(wide&&here)A.land=here;A.over=wide&&!here;
- const b=A.land;if(P.cave||P.busy()&&P.fading||P.falling||P.land()!==b&&!here){A.stop();return false}
+ const b=A.land;if(P.falling){A.cancel();return false}if(P.cave||P.busy()&&P.fading||P.land()!==b&&!here){A.stop();return false}
  if(P.busy())return true;
  A.t+=dt;const [sx,sz]=stick,len=Math.min(1,Math.hypot(sx,sz)),ux=len?sx/len:0,uz=len?sz/len:0;
  if(A.wing){
@@ -41,11 +46,19 @@ A.advance=(dt,stick)=>{
  for(let i=0;i<n;i++){
   const x=player.x+A.vx*dt/n,z=player.y+A.vz*dt/n;
   const can=(X,Z)=>{const l=islandAt(X,Z);return (l===b||wide)&&A.y>P.ground(X,Z)+(l?roof(X,Z):0)-.4};
-  if(wide){const q=seaPosition(x,z);if(q.crossed){player.x=q.x;player.y=q.y;A.vx*=-1;A.vz*=-1;yaw+=Math.PI;break}if(q.x!==x&&!islandAt(x,z)){player.x=q.x;player.y=q.y;continue}}
+  if(wide){
+   const q=seaPosition(x,z);
+   if(q.crossed||q.x!==x){
+    if(!can(q.x,q.y)){hit=true;A.vx*=.2;A.vz*=.2;break}
+    player.x=q.x;player.y=q.y;
+    if(q.crossed){A.vx*=-1;A.vz*=-1;yaw+=Math.PI;break}
+    continue;
+   }
+  }
   if(can(x,z)){player.x=x;player.y=z}else if(can(x,player.y)){player.x=x;A.vz*=.4}else if(can(player.x,z)){player.y=z;A.vx*=.4}else{hit=true;A.vx*=.2;A.vz*=.2;break}
  }
  if(hit&&!A.wing)A.burst=0;
- A.y+=A.v*dt;const dry=!wide||islandAt(player.x,player.y),floor=dry?P.ground(player.x,player.y):0,top=dry?roof(player.x,player.y):0;A.h=A.y-floor;
+ A.y+=A.v*dt;const dry=!wide||shoreAt(player.x,player.y),floor=dry?P.ground(player.x,player.y):0,top=dry?roof(player.x,player.y):0;A.h=A.y-floor;
  if(len&&!(A.burst>0))dir=Math.atan2(uz,ux);walking=false;dirty=true;P.calm=Math.min(P.calm,8);
  if(!dry&&A.h<=.3&&A.v<=0){A.splash();return true}
  if(A.h<=top+.05&&A.v<=0&&A.t>.12){
