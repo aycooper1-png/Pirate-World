@@ -2,6 +2,9 @@
 // The open water between islands. Mostly it's beautiful. Then something moves.
 {
 const P=Play,A=P.sea={storm:0,slack:0,clearing:0,flash:0};let E=[],balls=[],loot=[],marks=[],n=0,reload=0,event=26,last='',calmFor=0,storm=null,maw=null,patch=null,first=true,ashore=1;
+const guns=A.guns=globalThis.pirateSailDynamics.broadside();
+const gunAlive=id=>id==='captain'?!P.land()&&!P.ship?.trip&&!P.cave:E.some(e=>e.id===id&&e.hp>0&&!e.gone&&P.far(e.x,e.z)<=420);
+const fireDue=dt=>guns.tick(dt,gunAlive);
 const kinds={
  cutter:{ship:'company',hp:5,v:158,keep:105,shot:3.1,pay:14,name:'Company cutter'},raider:{ship:'raider',hp:5,v:172,keep:85,shot:3.4,pay:18,name:'Wreckers'},
  ghost:{ship:'ghost',hp:7,v:128,keep:75,shot:3.6,pay:22,name:'A ship with nobody aboard',scary:1},crown:{ship:'crown',hp:26,v:140,keep:115,shot:2.1,volley:3,pay:90,name:'Flagship'},
@@ -12,12 +15,13 @@ A.kinds=kinds;A.list=()=>E;
 A.dismiss=enemy=>{
  if(!enemy)return;
  const attached=e=>e===enemy||e?.owner===enemy;
+ for(const e of E)if(attached(e))guns.cancel(e.id);
  E=E.filter(e=>!attached(e));
  marks=marks.filter(mark=>!attached(mark.who));
 };
 A.canFire=()=>E.some(e=>!e.k.peaceful&&P.far(e.x,e.z)<320)||loot.some(l=>l.mine&&P.far(l.x,l.z)<200);
 A.danger=()=>E.some(e=>P.far(e.x,e.z)<700)||P.monsters?.s>0||!!storm||!!maw||!!patch;
-A.clear=()=>{P.monsters?.reset();reload=0;E=[];balls=[];marks=[];loot=[];storm=maw=patch=null;A.clearing=A.flash=A.storm=A.slack=0;P.seaSpeed=1;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
+A.clear=()=>{P.monsters?.reset();guns.clear();A.captainBroadside=null;reload=0;E=[];balls=[];marks=[];loot=[];storm=maw=patch=null;A.clearing=A.flash=A.storm=A.slack=0;P.seaSpeed=1;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
 A.add=(kind,x,z,o={})=>{if(P.roam&&!P.wild.enabled)return null;o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));const k=kinds[kind]||kinds.cutter,hp=o.hp||k.hp*(o.boss?1.7:1)*(k.brain?(1+.5*(P.save.gear.cannon||0))/1.75:1);// better guns, tougher beasts: a fight stays a fight
  const e={id:'e'+(++n),k,kind,x,z,rot:Math.random()*6,hp,max:hp,t:1.4+Math.random(),side:Math.random()<.5?1:-1,wind:0,...o};E.push(e);return e};
 const splash=(x,z,c='#dffaff',q=16)=>vista.stage.burst(x,1,z,q,c,9,15,.9);
@@ -30,13 +34,21 @@ A.fire=()=>{
   best={x:m.x+Math.cos(a)*175,z:m.z+Math.sin(a)*175}
  }
  if(!best){P.ui.note('Nothing in range.',900);return}
- reload=1.35-.14*P.save.gear.cannon;P.sound('cannon');P.shake=.5;const v=230,t=bd/v,lead=best.vx!=null?t*.9:0,tx=best.x+(best.vx||0)*lead,tz=best.z+(best.vz||0)*lead,d=Math.hypot(tx-m.x,tz-m.z)||1;
- for(let i=0;i<1+(P.save.gear.cannon>2?1:0);i++){const a=Math.atan2(tx-m.x,tz-m.z)+(i?.05:0);balls.push({id:'b'+(++n),x:m.x+Math.sin(a)*6,z:m.z+Math.cos(a)*6,vx:Math.sin(a)*v,vz:Math.cos(a)*v,t:0,l:d/v})}
- vista.stage.burst(m.x+(tx-m.x)/d*8,4,m.z+(tz-m.z)/d*8,9,'#ffd9a0',7,4,.4)
+ const v=230,t=bd/v,lead=best.vx!=null?t*.9:0,tx=best.x+(best.vx||0)*lead,tz=best.z+(best.vz||0)*lead;
+ const side=Math.sign(-(tx-m.x)*Math.sin(P.ship?.course||0)+(tz-m.z)*Math.cos(P.ship?.course||0))||1;
+ const plan=guns.begin('captain',side,1+(P.save.gear.cannon>2?1:0),event=>{
+  const from=P.me(),d=Math.hypot(tx-from.x,tz-from.z)||1,a=Math.atan2(tx-from.x,tz-from.z)+(event.gun?.05:0);
+  P.sound('cannon');P.shake=Math.max(P.shake||0,.5);
+  balls.push({id:'b'+(++n),x:from.x+Math.sin(a)*6,z:from.z+Math.cos(a)*6,vx:Math.sin(a)*v,vz:Math.cos(a)*v,t:0,l:d/v});
+  vista.stage.burst(from.x+(tx-from.x)/d*8,4,from.z+(tz-from.z)/d*8,9,'#ffd9a0',7,4,.4)
+ });
+ if(!plan)return;
+ A.captainBroadside=plan;reload=1.35-.14*P.save.gear.cannon;fireDue(0)
+
 };
 const lob=(x,z,r,wait,d=1,who,bolt)=>marks.push({id:'k'+(++n),x,z,r,t:0,w:wait,d,who,bolt});
 A.hurt=(d,why)=>{if(P.safe>0||P.busy())return;P.safe=1;P.save.hull-=d*(P.has('della')?.8:1);P.shake=1.2;P.sound('crack');P.ui.flash('#c4182b');P.ui.stats();const m=P.me();vista.stage.burst(m.x,3,m.z,16,'#c98f55',9,10,.8);if(P.save.hull<=0){P.save.hull=0;P.fall(why)}};
-const sunk=e=>{E.splice(E.indexOf(e),1);if(e.k.brain&&!e.owner){P.shake=2;P.sound('roar');splash(e.x,e.z,'#dffaff',70);E=E.filter(a=>a.owner!==e);P.ui.note(e.k.name+' goes down, and the water closes over it.',3600)}if(!e.k.pay){splash(e.x,e.z,'#ffb09a',30);P.sound('hit');return}splash(e.x,e.z,'#ffd9a0',40);P.sound('crack');P.sound('splash');P.save.sunk++;P.deed?.('sink',e);const c=Math.round(e.k.pay*(e.boss?2:1)*(.8+Math.random()*.4));for(let i=0;i<3;i++)loot.push({id:'l'+(++n),kind:'crateSea',x:e.x+20*Math.sin(i*2.1),z:e.z+20*Math.cos(i*2.1),coins:Math.ceil(c/3),t:70});if(e.boss||e.k.ship)P.ui.note(e.boss?'She goes down.':'Down she goes. Pick up what floats.')};
+const sunk=e=>{guns.cancel(e.id);E.splice(E.indexOf(e),1);if(e.k.brain&&!e.owner){P.shake=2;P.sound('roar');splash(e.x,e.z,'#dffaff',70);E=E.filter(a=>a.owner!==e);P.ui.note(e.k.name+' goes down, and the water closes over it.',3600)}if(!e.k.pay){splash(e.x,e.z,'#ffb09a',30);P.sound('hit');return}splash(e.x,e.z,'#ffd9a0',40);P.sound('crack');P.sound('splash');P.save.sunk++;P.deed?.('sink',e);const c=Math.round(e.k.pay*(e.boss?2:1)*(.8+Math.random()*.4));for(let i=0;i<3;i++)loot.push({id:'l'+(++n),kind:'crateSea',x:e.x+20*Math.sin(i*2.1),z:e.z+20*Math.cos(i*2.1),coins:Math.ceil(c/3),t:70});if(e.boss||e.k.ship)P.ui.note(e.boss?'She goes down.':'Down she goes. Pick up what floats.')};
 // Knockseed may attach only to a real nearby hostile vessel, not an arbitrary sea coordinate.
 A.nearHull=()=>E.filter(e=>e.k.ship&&!e.under&&e.hp>0&&P.far(e.x,e.z)<=45).sort((a,b)=>P.far(a.x,a.z)-P.far(b.x,b.z))[0]||null;
 A.hullById=id=>E.find(e=>e.id===id&&e.k.ship&&!e.under&&e.hp>0)||null;
@@ -184,7 +196,7 @@ function ride(m,dt){
 P.parts.push({combat:true,tick(dt){
  A.clearing=P.land()?0:Math.max(0,A.clearing-dt/10);
  if(P.land()){
-  ashore=1;
+  ashore=1;guns.clear();A.captainBroadside=null;
   if(E.length||balls.length||loot.length||marks.length||storm||maw||patch||P.monsters?.s||A.swell||P.monsters?.view>1){
    E=E.filter(e=>e.quest||e.owner?.quest&&E.includes(e.owner));
    loot=[];marks=[];balls=[];storm=maw=patch=null;
@@ -193,7 +205,7 @@ P.parts.push({combat:true,tick(dt){
   }
   P.seaSpeed=1;return
  }
- const m=P.me(),off=climateAt(m.x,m.z).offshore;reload=Math.max(0,reload-dt);
+ const m=P.me(),off=climateAt(m.x,m.z).offshore;reload=Math.max(0,reload-dt);fireDue(dt);
  if(P.on)P.goal=P.goal?.sea?P.goal:P.story?.pointer?.()||null;
  P.sea.t=(P.sea.t||0)+dt;
  // The next thing that happens. Crossings are short: three in four of them have something in them.
@@ -212,7 +224,15 @@ P.parts.push({combat:true,tick(dt){
   }else if(k.ship){
    // Hold a distance, show the broadside, fire where you will be.
    const a=d>k.keep*1.35?to:to+e.side*(Math.PI/2+(d<k.keep?.45:-.1));go(a,k.v*(e.boss?1:.95));
-   if(e.t<=0&&d<230){e.t=k.shot*(.85+Math.random()*.4);const vx=walking?Math.cos(dir)*170:0,vz=walking?Math.sin(dir)*170:0;for(let i=0;i<(k.volley||1);i++)lob(m.x+vx*(.55+i*.35)+(Math.random()-.5)*16,m.z+vz*(.55+i*.35)+(Math.random()-.5)*16,13,1.25+i*.22,1,e);P.sound('cannon')}
+   if(e.t<=0&&d<230){
+    e.t=k.shot*(.85+Math.random()*.4);const vx=walking?Math.cos(dir)*170:0,vz=walking?Math.sin(dir)*170:0;
+    // Preserve the original predicted impact times/total shot count but emit
+    // each gun and its visible impact mark only at its actual firing time.
+    const count=k.volley||1,targets=Array.from({length:count},(_,i)=>({x:m.x+vx*(.55+i*.35)+(Math.random()-.5)*16,z:m.z+vz*(.55+i*.35)+(Math.random()-.5)*16,wait:1.25+i*.22-i*globalThis.pirateSailDynamics.interval}));
+    const side=Math.sign((m.x-e.x)*Math.cos(e.rot)-(m.z-e.z)*Math.sin(e.rot))||1;
+    const plan=guns.begin(e.id,side,count,event=>{const target=targets[event.gun];lob(target.x,target.z,13,target.wait,1,e);P.sound('cannon')});
+    if(plan){e.broadside=plan;fireDue(0)}
+   }
   }else if(k.ram){go(to,e.dash>0?300:k.v);e.dash=(e.dash||0)-dt;if(d<130&&e.t<=0){e.t=3.4;e.dash=1.15;P.sound('warn')}if(d<11){A.hurt(1,'It had teeth.');e.dash=0;go(to+Math.PI,1500);e.t=3}
   }else{
    if(k.lunge){
