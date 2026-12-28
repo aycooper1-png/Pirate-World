@@ -241,3 +241,19 @@ The user is always the white-haired man; everybody else is somebody he fights.
 | Something with arms and something with a huge mouth: arms spread, wrap, the mouth opens like a sail (6) | giant squid against another monster; squid-shark |
 | A long-necked swimmer with a rider: whole body one slow wave, paddles steer, climbs to the light (7) | **riding a sea beast**; ask the owner |
 
+## Villains and monsters shaped like people (28 Dec, 18:05, about sixty figures in twenty pictures)
+
+Many of these are somebody's own figures. **Take only what makes them work, never a design, mask, emblem, name or face.**
+
+- **One shape you know from far away**: a hood with nothing in it, a crown of horns, one arm twice too big, a cloak like folded wings. All of them read as a black shape on a plain ground.
+- **Two colours and one light**: black, a second dark tone, and one bright thing: green eyes, a violet lamp, a glowing blade, embers in the chest.
+- **Quiet is worse than wild**: nearly all of them stand, sit or wait. Hands on a sword, a cane, a pipe. Only two are moving.
+- **Elegant ones**: tailcoat, waistcoat, cane, high collar, a bird's head on a gentleman. Politeness frightens.
+- **Armour that has grown**: horns, thorns, curls in the metal, worn gold on one shoulder; nothing symmetrical.
+- **Beast warriors**: stooped, mane, straps and torn cloth flying behind; the weapon held low.
+- **Ordinary people gone wrong** (the big sheet): apron, nurse's dress, watchman's shirt; arms to the ground, bent backs, heads the wrong way round, one feature too big. Clothes tell who they were.
+- **Roots, threads, tendrils** instead of hair or beard, streaming to one side.
+
+Not for us: open wounds, meat, children as monsters. Our rule stands: no blood.
+
+Proposals are in the owner's list (V6 to V10, and look lines at V1, V3, V5). **Only V1, Mother Hollow, has his Keep.** Build nothing of the others.
