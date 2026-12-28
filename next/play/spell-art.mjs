@@ -3,6 +3,7 @@ import * as T from 'three';
 import {REAL} from '../realism.js';
 import {secondaryModels} from './second-art.mjs';
 import {rimewardPerformanceModels} from './rimeward-performance-art.mjs';
+import {fourModels} from './four-art.mjs';
 import {daylaceModels} from './daylace-art.mjs';
 import {emberPerformanceModels} from './ember-performance-art.mjs';
 import {driftgrainPerformanceModels} from './driftgrain-performance-art.mjs';
@@ -30,6 +31,7 @@ const makers={
  ...secondaryModels,
  ...daylaceModels,
  ...rimewardPerformanceModels,
+ ...fourModels,
  ...emberPerformanceModels,
  ...driftgrainPerformanceModels,
  ...copperPerformanceModels,
