@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Needlefin · Fishing boat</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c242b;color:#fae6b8;font:17px Georgia,serif}
+main{width:min(950px,100%);margin:auto;padding:12px 16px}header{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px}
+h1{margin:0;font-size:clamp(25px,6vw,38px)}header p{margin:2px 0 0;color:#a8c5be;font-size:15px}
+canvas{display:block;width:100%;height:min(60vh,520px);min-height:185px;border:1px solid #698480;border-radius:10px;background:#285158}
+.view{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}button{font:600 14px system-ui;color:#f9ead3;background:#183d45;border:1px solid #a5936a;border-radius:6px;padding:8px 11px;min-height:40px}
+button[aria-pressed=true]{background:#7b562b;color:#fff4d7}output{display:block;min-height:32px;color:#d5e3d9;font-size:16px}
+@media(max-height:480px) and (orientation:landscape){canvas{height:51vh}header{margin-bottom:6px}}
+</style></head>
+<body><main>
+<header><div><h1>Needlefin</h1><p>Inshore fishing boat</p></div></header>
+<canvas id="boat" aria-label="Fishing boat and deck plan"></canvas>
+<div class="view" role="group" aria-label="Boat views"><button data-view="water" aria-pressed="true">Waterline</button><button data-view="deck" aria-pressed="false">Deck</button><button data-view="hold" aria-pressed="false">Cuddy and hold</button><button id="turn">Turn boat</button></div>
+<output id="detail">A low-sided line boat with a short lookout and an open working deck.</output>
+</main><script src="fishing-sketch.js"></script></body></html>
