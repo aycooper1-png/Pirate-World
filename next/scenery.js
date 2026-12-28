@@ -2349,15 +2349,18 @@ let stagModel=null,stagTines=null;
  render.visitors=visitors;
  render.population=b=>[peopleName(b),legend(b)].filter(Boolean).join(' · ');
  render.realm=realm;render.routeNames=routeNames;
- render.shipyardPreview=canvas=>{
-  const view=new T.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:true});
+ // One preview for the whole game. A browser gives a page only a few 3D canvases and drops the oldest when they run out: ours.
+ let yardView=null;
+ render.shipyardPreview=slot=>{
+  if(yardView&&!yardView.lost()){slot.replaceWith(yardView.canvas);return yardView}
+  const canvas=slot,view=new T.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:true});
   view.setPixelRatio(Math.min(devicePixelRatio,1.5));
   const stage=new T.Scene(),camera=new T.PerspectiveCamera(37,1,.5,125);
   stage.background=color('#173d46');
   const keyLight=new T.DirectionalLight(0xffe2b7,2.75);keyLight.position.set(9,16,12);
   stage.add(new T.HemisphereLight(0xe5f3ff,0x75808d,1.65),keyLight);
   let current=null,fitKey=-1,width=0,height=0;
-  return {
+  return yardView={canvas,lost:()=>view.getContext().isContextLost(),
    show(fit,angle,save){
     const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
     if(fit.key!==fitKey){
@@ -2370,7 +2373,7 @@ let stagModel=null,stagTines=null;
     camera.position.set(d*sin(angle),24,d*cos(angle));camera.lookAt(0,9.6,0);
     view.render(stage,camera)
    },
-   close(){if(current)disposeShip(current);view.dispose();view.forceContextLoss()}
+   close(){if(current){stage.remove(current);disposeShip(current)}current=null;fitKey=-1;width=height=0;view.setSize(1,1,false)}
   }
  };
  return render

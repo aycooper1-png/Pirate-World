@@ -54,9 +54,9 @@ function openYard(){
  d.classList.add('shipyard');
  d.onclick=null;
  d.querySelector('#yard-port').textContent=here.name;
- const el=id=>d.querySelector('#yard-'+id),model=el('model');
+ const el=id=>d.querySelector('#yard-'+id);let model=el('model');
  let view;
- try{view=vista.shipyardPreview(model)}catch{
+ try{view=vista.shipyardPreview(model);model=view.canvas}catch{
   el('message').textContent='The 3D preview could not open. Close the yard and try again.';
   el('fit').disabled=el('reset').disabled=el('turn').disabled=el('compare').disabled=true;
   el('close').onclick=()=>P.ui.close();
@@ -113,6 +113,7 @@ document.addEventListener('click',e=>{
  if(e.target.closest('[data-shipyard]'))openYard()
 });
 P.parts.push({tick(){
- if(!P.busy()&&port()&&(!P.near||P.near.d>1))P.near={label:'Shipyard',d:2,fn:openYard}
+ if(!P.busy()&&port()&&(!P.near||P.near.d>2))P.near={label:'Shipyard',d:2.5,// somebody to talk to comes first
+  fn:openYard}
 }});
 }
