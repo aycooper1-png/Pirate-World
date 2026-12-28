@@ -3,7 +3,7 @@
 // A base is one entry in P.watches: {id, name, on(), at() -> {x,z}, inside(u,v), posts, doors, gates, box, out(u,v), done()}; u,v are metres from at().
 // Guards are ordinary opponents who "sleep" until they notice you, so every blade and every power works on them.
 {
-const P=Play,sin=Math.sin,cos=Math.cos,W=P.watch={cur:null,sound:0},list=P.watches=P.watches||[];
+const P=Play,sin=Math.sin,cos=Math.cos,W=P.watch={cur:null,sound:0,view:0},list=P.watches=P.watches||[];
 let w=null;
 const spot=(u,v)=>({x:w.o.x+u,z:w.o.z+v}),me=()=>P.me();
 const rank=()=>P.save.side==='marine'&&P.save.assize!=='break'?(P.save.rank||0):-1;
@@ -71,6 +71,7 @@ function box(dt){
 }
 function take(){w.took=true;P.sound('find');P.ui.note(w.s.box.got||'Got it. Now out, the way you like.',2600);w.s.box.take?.()}
 P.parts.push({combat:true,tick(dt){
+ W.view+=((w&&w.s.over!==false&&w.s.inside(me().x-w.o.x,me().z-w.o.z)&&!welcome(me().x-w.o.x,me().z-w.o.z)?1:0)-W.view)*Math.min(1,dt*2.2);if(W.view<.005)W.view=0;
  const s=P.on&&!P.roam&&!P.cave&&!P.ship?.aboard?list.find(s=>s.on()):null;
  if(!s||w&&w.s!==s){if(w)close();if(!s)return}
  const o=s.at();if(P.far(o.x,o.z)>(s.reach||190)){if(w)close();return}

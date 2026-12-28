@@ -2249,6 +2249,13 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
     const ahead=vessel?.deck?.x!=null?7:17;cam.lookAt(hx+side*cos(yaw)+sin(yaw)*onDeck*ahead,hy+onDeck*1.5,hz+side*sin(yaw)-cos(yaw)*onDeck*ahead)
    }
   }
+  // Inside a guarded base the walls would hide the watch: the camera climbs and looks down over them.
+  const over=play&&land&&!onDeck&&!eyes&&!sailing&&!trip?Play.watch?.view||0:0;
+  if(over>.01){
+   const e=over*over*(3-2*over),high=pitch+(max(pitch,1)-pitch)*e,r=dist*(1+.75*e);
+   cam.position.set(x-sin(yaw)*r*cos(high),y+dy+sin(high)*r,z+cos(yaw)*r*cos(high));
+   cam.lookAt(x+sin(yaw)*5*e,y+dy+dist*.12*(1-e),z-cos(yaw)*5*e)
+  }
   if(play&&Play.tilt)cam.rotateZ(Play.tilt);
   if(play&&Play.lowstar?.action?.mode==='tilt'){
    const a=Play.lowstar.action;cam.rotateZ(Play.lowstar.bank()*Math.sin(PI*a.time/a.duration));
@@ -2376,7 +2383,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  // A wall between two fighters stops a blade; a trunk, a post or a lamp doesn't: only what goes on to both sides counts.
  render.walled=(x,z,r)=>{const b=islandAt(x,z);if(!b)return false;const at=(u,v,q)=>walls.hit(b,u-b.x,v-b.y,q,7,false);
   return fortHit(b,x,z,r)||at(x,z,r)&&[[2.8,0],[2,2],[0,2.8],[-2,2]].some(([u,v])=>at(x+u,z+v,.4)&&at(x-u,z-v,.4))||typeof Play!=='undefined'&&!!Play.bulwark?.block(x,z,r)};
- render.solid=(x,z,r,at)=>{const b=islandAt(x,z);return !!b&&(fortHit(b,x,z,r)||walls.hit(b,x-b.x,z-b.y,r,at)||typeof Play!=='undefined'&&at===undefined&&!!Play.bulwark?.block(x,z,r))};
+ render.solid=(x,z,r,at)=>{const b=islandAt(x,z);return !!b&&(fortHit(b,x,z,r)||walls.hit(b,x-b.x,z-b.y,r,at)||typeof Play!=='undefined'&&(at===undefined&&!!Play.bulwark?.block(x,z,r)||!!Play.watch?.blocked(x,z,Math.min(r,.9))))};
  // Only a real broad, almost horizontal district surface can hold a seed leap.
  // Called on a handful of candidate positions during a cast, not in the render loop.
  const roofRay=new T.Raycaster(),roofNormal=new T.Matrix3(),roofDown=new T.Vector3(0,-1,0),roofV=new T.Vector3();
