@@ -14,3 +14,9 @@ Run `npm run build`, serve `next/` and run `CHROME=/path/to/chromium PORT=8796 n
 The sheets read left to right and top to bottom: raised arm, blade, furrow, palm, released tornado, travel, reform, hand plant, dry cracks, punch cutout, projectile holes, timed Meeting.
 
 [Painted open approach](shots/063d-driftgrain-painted.webp) · [Realistic open approach](shots/063d-driftgrain-real.webp)
+
+## Material revision
+
+The moving sand now uses a pale heart, warm body and ochre shadows. Grain drifts along the ribbons. Broken, partly transparent edges replace the regular dark bands. The standing blade leans forward and sheds material from its trailing edge. Five bands at different speeds wrap a misty funnel with low dust and airborne leaves. Dune is wider and lower. Its costume still reforms on the original timing. Sand holes open one third wider, while the dry terrain colours and Emberwake cutout radius keep their earlier settings.
+
+The phase sheets above show the revised material after joining the approved Emberwake and Daylace sources from main.

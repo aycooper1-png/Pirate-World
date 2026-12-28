@@ -1,8 +1,9 @@
 import * as T from 'three';
 
-const {sin,cos,sqrt,PI}=Math,TAU=PI*2;
+const {sin,cos,PI}=Math,TAU=PI*2;
 const clamp=x=>Math.max(0,Math.min(1,x));
-const sand=new T.Color('#d7c5a1'),loam=new T.Color('#8d6849');
+const originalSand=new T.Color('#d7c5a1'),originalLoam=new T.Color('#8d6849');
+const sand=new T.Color('#f0d9a0'),loam=new T.Color('#b58a4c');
 const random=i=>{const s=sin(i*127.1+41.17)*43758.5453;return s-Math.floor(s)};
 
 function bands(group,count,steps=35,terrain=false){
@@ -10,13 +11,14 @@ function bands(group,count,steps=35,terrain=false){
  const position=new T.BufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage);
  const uv=new T.BufferAttribute(new Float32Array(n*2),2);
  const color=new T.BufferAttribute(new Float32Array(n*3),3);
- const tint=new T.Color();
+ const tint=new T.Color(),dune=new T.Color('#dcb673');
  let k=0;
  for(let i=0;i<count;i++)for(let s=0;s<steps;s++){
   const a=s/steps,b=(s+1)/steps;
   for(const [u,v] of [[a,0],[a,1],[b,0],[b,0],[a,1],[b,1]]){
    uv.setXY(k,u,v);
-   tint.copy(i%2?sand:loam).lerp(i%2?loam:sand,.22+.25*random(i*50+s));
+   if(terrain)tint.copy(i%2?originalSand:originalLoam).lerp(i%2?originalLoam:originalSand,.22+.25*random(i*50+s));
+   else tint.copy(dune).lerp(i%3===0?loam:sand,.32+.18*random(i*50));
    color.setXYZ(k++,tint.r,tint.g,tint.b);
   }
  }
@@ -34,12 +36,25 @@ function bands(group,count,steps=35,terrain=false){
    uniform float opacity,wind;
    float grit(vec2 v){return fract(sin(dot(v,vec2(12.93,81.72)))*43758.5453);}
    void main(){
+    ${terrain ? `
     float specks=grit(floor(vec2((p.x-wind)*232.,p.y*29.)));
     float strip=.78+.22*sin(p.x*135.+6.4*p.y+specks*1.2);
     float fade=smoothstep(0.,.12,p.y)*smoothstep(0.,.12,1.-p.y);
     float tip=smoothstep(0.,.065,p.x)*smoothstep(0.,.085,1.-p.x);
     if(opacity*fade*tip<.012)discard;
     gl_FragColor=vec4(c*(.81+.27*specks)*strip,opacity*fade*tip);
+    ` : `
+    vec2 flow=vec2(p.x-wind*.55,p.y);
+    float streak=grit(floor(flow*vec2(19.,172.)));
+    float grain=grit(floor(flow*vec2(123.,231.)));
+    float edge=min(p.y,1.-p.y);
+    float fade=smoothstep(.012,.17,edge+(streak-.46)*.075+(grain-.5)*.041);
+    float tip=smoothstep(0.,.075,p.x)*smoothstep(0.,.11,1.-p.x);
+    float veil=mix(.54,1.,smoothstep(.05,.31,edge));
+    float alpha=opacity*fade*tip*veil;
+    if(alpha<.018)discard;
+    gl_FragColor=vec4(c*(.89+.12*streak+.15*grain),alpha);
+    `}
     #include <colorspace_fragment>
    }
   `
@@ -61,17 +76,57 @@ function bands(group,count,steps=35,terrain=false){
 }
 function funnel(o){
  const group=new T.Group();group.name=o.id;
- const m=o.palm?6:11,draw=bands(group,m,42);
+ const m=o.palm?6:5,draw=bands(group,m,52);
+ const mistMaterial=o.palm?null:new T.ShaderMaterial({
+  transparent:true,depthWrite:false,side:T.DoubleSide,
+  uniforms:{fade:{value:0},clock:{value:0}},
+  vertexShader:`
+   varying vec3 p,n,v;
+   void main(){p=position;n=normalize(normalMatrix*normal);vec4 w=modelViewMatrix*vec4(position,1.);v=-w.xyz;gl_Position=projectionMatrix*w;}
+  `,
+  fragmentShader:`
+   varying vec3 p,n,v;uniform float fade,clock;
+   void main(){
+    float middle=pow(abs(dot(normalize(n),normalize(v))),1.65);
+    float lift=smoothstep(0.,.38,p.y+.5)*smoothstep(0.,.24,.5-p.y);
+    float drift=.66+.34*sin(p.y*24.+atan(p.x,p.z)*3.-clock*2.8);
+    gl_FragColor=vec4(.89,.70,.40,fade*middle*lift*drift*.20);
+   }
+  `
+ });
+ if(mistMaterial){
+  const mist=new T.Mesh(new T.CylinderGeometry(5.5,.42,12.8,30,10,true),mistMaterial);
+  mist.position.set(1.07,6.45,-.46);mist.renderOrder=6;group.add(mist);
+ }
+ const dust=o.palm?null:bands(group,5,32);
+ const leaves=o.palm?[]:Array.from({length:16},(_,i)=>{
+  const mesh=new T.Mesh(new T.PlaneGeometry(.21+random(i)*.22,.095+random(i+4)*.14),
+   new T.MeshBasicMaterial({color:i%3?'#bda665':'#778649',side:T.DoubleSide,transparent:true,depthWrite:false}));
+  mesh.renderOrder=8;group.add(mesh);return mesh;
+ });
  return {group,tick(o,t){
-  const a=o.age||0;
+  const age=o.age||0,fade=o.fade??1;
   draw((i,u,v)=>{
-   const tier=i/(m-1),angle=t*(o.palm?4:3.4)+i*1.54+u*TAU*.93;
-   const y=.53+tier*(o.palm?9:12)+u*(o.palm?1.3:2.7);
-   const r=(.58+6.0*tier**1.18)*(.88+.12*sin(angle*2-i)) + v*.10;
-   const bias=o.palm?0:tier*2.55;
-   const width=(o.palm?.48:.89)*sin(PI*u)**.67;
-   return [cos(angle)*r+bias*clamp(a*3),y+v*width,sin(angle)*r-.6*bias];
-  },t,o.fade??1);
+   const layer=i/(m-1),speed=o.palm?4:2.45+i*.47;
+   const tier=clamp(layer+(u-.48)*(o.palm?.17:.36));
+   const angle=t*speed+i*2.86+u*TAU*(o.palm?.91:1.13);
+   const y=.12+tier*(o.palm?10:12.6);
+   const r=(.42+5.8*tier**1.16)*(.92+.10*sin(angle*2-i))+v*.12;
+   const bias=o.palm?0:tier*2.5;
+   const width=(o.palm?.54:1.48)*sin(PI*u)**.53;
+   return [cos(angle)*r+bias*clamp(age*3),Math.max(.03,y+v*width),sin(angle)*r-.54*bias];
+  },t,fade);
+  if(mistMaterial){mistMaterial.uniforms.fade.value=fade;mistMaterial.uniforms.clock.value=t}
+  dust?.((i,u,v)=>{
+   const a=t*2.8+i*1.68+u*4.7,r=.75+u*3.6+v*.51;
+   return [cos(a)*r,.11+u*.49+v*.18,sin(a)*r];
+  },t,fade*.54);
+  for(let i=0;i<leaves.length;i++){
+   const l=leaves[i],u=(age*.47+random(i+64))%1,a=t*(2.8+i*.043)+i*2.03,r=.29+4.5*u;
+   l.position.set(cos(a)*r+u*1.9,.1+8.8*u*u,sin(a)*r);
+   l.rotation.set(t*4+i,a,t*2-i);
+   l.material.opacity=fade*clamp(u*10)*clamp((1-u)*4)*.75;
+  }
  }};
 }
 function stream(o){
@@ -85,10 +140,10 @@ function stream(o){
     const y=.68+i*.49+u*.85+v*.31*sin(PI*u);
     return [sin(a)*r,y,cos(a)*r];
    }
-   const a=i*.86+t*3.36+u*5.9,r=.55+sin(PI*u)*.92;
-   const fold=cos(a)*r*.42;
-   const width=.23+sin(PI*u)*.42;
-   return [sin(a)*r+v*width,.17+sin(PI*u)*(.61+i*.47)+fold,2.0-u*6.3+cos(a)*r*.42];
+   const crest=sin(PI*u),offset=(i-3)*.45;
+   const width=(.55+1.36*crest)*(1-i*.046);
+   const fold=.14*sin(t*2.65+u*6.5+i*.83);
+   return [offset+v*width+.33*sin(u*PI*1.28+i*.4),.06+crest*(.95-i*.08)+fold,2.15-u*6.55+i*.12];
   },t,o.fade??1);
  }};
 }
@@ -104,17 +159,19 @@ function lip(o){
 }
 function knife(o){
  const group=new T.Group();group.name=o.id;
- const draw=bands(group,6,35);
+ const sheet=bands(group,2,49),exhaust=bands(group,6,32);
  return {group,tick(o,t){
-  const peak=14.5, form=clamp((o.age-.20)*11);
-  draw((i,u,v)=>{
-   const t=u**.82,tilt=.37*sin(i*1.36+t*2.4);
-   const height=(peak-i*1.12)*t*form;
-   const taper=(1-t)**.73*(.24+.76*sin(PI*u*.92));
-   const x=(i-2.5)*.15*(1-t)+tilt*t+v*taper*(i>1?.62:.45);
-   const z=-i*.35 + t*t*2.62+sin(t*6+i*.73)*.28+v*(1-t)*.21;
-   return [x,height,z];
-  },t,o.fade??1);
+  const rise=clamp((o.age-.20)*11),fade=o.fade??1;
+  sheet((i,u,v)=>{
+   const h=u**.82,tilt=.35*sin(h*3.1),width=(1-h)**.67*(i===0?1.97:1.39);
+   return [v*width+tilt,15*h*rise,(i-.5)*.2+h*h*3.45+v*.21];
+  },t,fade);
+  exhaust((i,u,v)=>{
+   const h=(.96-i*.132)*rise,spread=.23+.48*u;
+   return [Math.sin(i*2.3+t*2.15+u*2.7)*spread+v*.28,
+    Math.max(.08,14.25*h-u*u*(1.6+i*.52)),
+    h*h*3.44-u*(2.2+i*.47)];
+  },t,fade*.75);
  }};
 }
 function scar(o){

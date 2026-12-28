@@ -48,7 +48,7 @@ export function elementCutout(){
           }
           if(w<opened)discard;
           float edge=1.0-smoothstep(opened,opened+0.13,w);
-          vec3 rimLight=elementWoundRim*(grit>0.0?0.88+0.36*sin(w*69.0-grit*11.0):1.6);
+          vec3 rimLight=elementWoundRim*(grit>0.0?1.18+0.32*sin(w*46.0-grit*7.5):1.6);
           outgoingLight=mix(outgoingLight,rimLight,edge);
          }
         }
@@ -73,7 +73,7 @@ export function elementCutout(){
    rig[keys.grit].value[i]=0;
    if(!mark||mark.open<=.008||!bone)continue;
    active++;
-   const radius=Number.isFinite(mark.height)?.31:.48;
+   const radius=(Number.isFinite(mark.height)?.31:.48)*(mark.grain?1.33:1);
    rig[keys.open].value[i]=radius*mark.open;
    rig[keys.grit].value[i]=mark.grain?.01+(mark.age||0):0;
    bone.updateWorldMatrix(true,false);
