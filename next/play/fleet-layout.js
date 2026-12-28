@@ -61,7 +61,19 @@ export function visitorHold(id){const p=vesselProfile(id);if(!p)return null;cons
 }
 // Same radius and nearest-cell computation as P.enterCave, kept separate to regression-test the plan.
 export function visitorCommand(id){if(id!=='crownhold')return null;const cell=4.5,at=(x,z)=>({x:x*cell,z:z*cell}),p=vesselProfile(id),map=['#########','##.....##','#.......#','#.......#','#.......#','#.......#','##.....##','###...###','#########'],fixtures=[{...at(2,3),kind:'shipdesk',w:2.5,d:1.7,tint:'#bccad0'},{...at(6,3),kind:'crate',w:2,d:2,tint:'#b99364'},{...at(4,6),kind:'deckwheel',w:2.5,d:.8,tint:'#d7bb76'}],rooms=[{...at(4,1),d:0,name:'Main-deck stairs'},{...at(4,3.5),d:1,name:'Convoy chart'},{...at(4,5),d:2,name:'Raised command stern'}],people=[{...at(5,4.5),id:'admiral',name:'Commodore Iven Hale',role:'Convoy commander',marine:true,seed:130}];return {cell,map,outline:visitorDeckOutline(map,cell),fixtures,rooms,people,lamps:[at(1.8,2),at(6.2,5)],cutaway:true,boarding:true,visitor:true,visitorCommand:true,flag:id,deckTint:p.deck,hullTint:p.hull,bandTint:p.band,radius:1.12,exit:rooms[0]}}
-export function deckBlocked(plan,x,z){if(!Number.isFinite(x)||!Number.isFinite(z))return true;const r=plan.radius,cell=plan.cell;for(const [u,v] of [[r,0],[-r,0],[0,r],[0,-r]]){const c=plan.map[Math.round((z+v)/cell)]?.[Math.round((x+u)/cell)];if(c==null||c==='#')return true}return plan.fixtures.some(f=>Math.abs(x-f.x)<f.w/2+r&&Math.abs(z-f.z)<f.d/2+r)}
+export function deckBlocked(plan,x,z){
+ if(!Number.isFinite(x)||!Number.isFinite(z))return true;
+ const r=plan.radius,cell=plan.cell;
+ if(plan.outline){
+  if(!plan.outline.contains(x,z,r))return true;
+ }else{
+  for(const [u,v] of [[r,0],[-r,0],[0,r],[0,-r]]){
+   const tile=plan.map[Math.round((z+v)/cell)]?.[Math.round((x+u)/cell)];
+   if(tile==null||tile==='#')return true;
+  }
+ }
+ return plan.fixtures.some(f=>Math.abs(x-f.x)<f.w/2+r&&Math.abs(z-f.z)<f.d/2+r)
+}
 // Relative bearing and velocity: measured alongside, not contact or facing opposite.
 // Caller already knows whether the sea and the current quest allow a social boarding.
 export function alongside(ship,target){

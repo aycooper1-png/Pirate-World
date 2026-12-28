@@ -27,6 +27,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   return {moved:before.x-after.x,gap:after.x-(outline.center-outline.width(after.z)),inside:outline.contains(after.x,after.z,plan.radius)};
  });
  assert(rail.moved>8&&rail.gap>=1.05&&rail.gap<2.6&&rail.inside,JSON.stringify(rail));
+ const difference=await p.evaluate(()=>{
+  const live=Play.cave,plan=live.plan,{center,stern,bow,width}=plan.outline;
+  const tiles={...plan,outline:null};
+  let cases=0,misses=0;
+  for(let z=stern;z<=bow;z+=.25)for(const side of [-1,1])for(let d=-2;d<=2;d+=.5){
+   const x=center+side*(width(z)+d);
+   if(plan.outline.contains(x,z,plan.radius)||pirateFleetLayout.deckBlocked(tiles,x,z))continue;
+   cases++;
+   if(!live.solid(x,z))misses++;
+  }
+  return {cases,misses};
+ });
+ assert(difference.cases>30&&!difference.misses,JSON.stringify(difference));
+ console.log('PASS',look,'collision follows rendered outline at',difference.cases,'legacy-tile-only sample points');
+
 
  const npc=await p.evaluate(()=>Play.cave.plan.people[0]);
  assert.equal(npc.name,'Captain Sabine Vell');
