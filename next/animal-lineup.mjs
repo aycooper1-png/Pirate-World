@@ -86,6 +86,17 @@ function halfBear(g){
  }
  for(const s of [-1,1])mesh(b.chest,new T.SphereGeometry(1,12,8),ivory,[s*.30,.28,.42],[.22,.28,.10]);
 }
+function uprightBear(real){
+ const bear=makeCrownback(!real);poseCrownback(bear,'idle',.2);
+ const g=bear.group;
+ // Start with the whole-bear rig, then stand it on the hindquarters. This
+ // keeps the head, pelt, muzzle and paws identical between half and whole.
+ g.rotation.x=-Math.PI/2;
+ g.scale.setScalar(.74);
+ const marker=new T.Mesh(new T.TorusGeometry(2.4,.13,8,36),cloth);
+ marker.rotation.x=Math.PI/2;marker.position.set(0,2.35,0);g.add(marker);
+ return g;
+}
 function halfAlbatross(g){
  const b=g.userData.bones,feather=clay('#eae8cb'),dark=clay('#243b50'),beak=clay('#bb8458');
  mesh(b.head,new T.SphereGeometry(1,18,14),feather,[0,.20,.50],[.43,.39,.50]);
@@ -135,7 +146,7 @@ export function buildForm(row,form,real){
  if(form===0){g=rest(real);weapon(g)}
  else if(form===1){
   g=rest(real);
-  if(row===0){addCrownbackHybrid(g,!real);halfBear(g);crouch(g,.46);sideWeapon(g,.76)}
+  if(row===0){g=uprightBear(real);sideWeapon({userData:{bones:{hips:g}}},.76)}
   if(row===1){const wings=cloudBird(Batch,true);g.add(wings.group);wings.cloudBird(.35,{airborne:true},{kind:'idle',phase:0},0);halfAlbatross(g);crouch(g,.28);talons(g);sideWeapon(g,.70)}
   if(row===2){halfStagLineup(g,coral);halfStag(g);g.userData.bones.chest.scale.set(1.32,1.22,1.25);g.userData.bones.head.scale.multiplyScalar(1.18);crouch(g,.34);sideWeapon(g,.78)}
   if(row===3){halfArms(g);halfOctopus(g);crouch(g,.24);sideWeapon(g,.70)}

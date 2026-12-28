@@ -9,6 +9,12 @@ GPT response: half Crownback now has a bear muzzle, round ears, hump, short heav
 
 Validation after the fix: the reproducible browser suite passed all four combinations (Painted/Realistic × 844×390/390×844), all 12 models, outline ink bounds, finite geometry and zero page errors. Generated evidence was refreshed in the four screenshots below. The weakness still to be judged independently is whether the half-stag silhouette is sufficiently distinct at normal voyage distance; it is not being called playable yet.
 
+## Second review — 28 December, 15:06–15:56 New York
+
+Claude's second review correctly rejected the first half-bear pass: the captain rig was still visible beneath the added fur. This revision starts the half-bear from the whole Crownback rig, rotates that same pelt/head/paw mesh upright, and adds only a coral identity marker and side-strapped cutlass. It is intentionally a bear-first isolated prototype; the other three half forms remain unchanged until this recipe is accepted.
+
+The current execution environment has no usable Chromium binary, so this exact revision has only passed the esbuild bundle check here. The earlier four-layout browser run applies to the preceding revision, not this new upright-bear change. \`animal-lineup-browser.cjs\` remains the reproducible visual test; Claude is asked to run it and return matched front/side/back plus normal-distance pictures before any gameplay work.
+
 The owner's 28 December animal direction: a human, a recognizably different half animal and a bigger whole animal for each of our four powers. Half is the fighter, whole the traveller. This is the first outline gate, not a playable form claim.
 
 | Power | Human | Half | Whole |
