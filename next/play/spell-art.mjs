@@ -2,6 +2,7 @@
 import * as T from 'three';
 import {REAL} from '../realism.js';
 import {secondaryModels} from './second-art.mjs';
+import {fourModels} from './four-art.mjs';
 import {daylaceModels} from './daylace-art.mjs';
 import {emberPerformanceModels} from './ember-performance-art.mjs';
 const {sin,cos,PI,max,min,abs}=Math,noInk={blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.SrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor};
@@ -26,6 +27,7 @@ const flameMat=(colors)=>living('p.x+=sin(p.y*4.-t*7.+vs*5.)*.13*p.y;',`vec2 q=v
 const makers={
  ...secondaryModels,
  ...daylaceModels,
+ ...fourModels,
  ...emberPerformanceModels,
  // a ball with a white heart, a coloured skin and licking tongues; `sp-fire`
  'sp-fire'(o){
