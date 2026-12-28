@@ -628,7 +628,7 @@ if(typeof Play!=='undefined'){
  P.fall=why=>{
   if(P.falling||P.roam)return P.roam?fall(why):undefined;
   // The first loss of every voyage is forgiven, once.
-  if(anyOwned()&&!P.save.flags.spared){P.save.flags.spared=1;C.cancel();P.log?.(kinds[state().id].name,'You were beaten, and it stayed with you. This once. The next time it will leave.');setTimeout(()=>P.ui.note(kinds[state().id]?.name+' stayed with you. It won’t a second time.',5200),4200)}
+  if(anyOwned()&&!P.save.flags.spared){P.save.flags.spared=1;C.cancel();P.log?.(kinds[state().id].name,'You were beaten, and it stayed with you. This once. The next time it will leave.');const kept=state().id;setTimeout(()=>state().id===kept&&P.ui.note(kinds[kept].name+' stayed with you. It won’t a second time.',5200),4200)}
   else if(anyOwned()){
    const s=state(),here=P.land(),id=s.id;
    // Recovery remains reachable even if the captain has not visited another island.
