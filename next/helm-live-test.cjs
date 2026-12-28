@@ -13,7 +13,7 @@ function create(newHelm=true){
  vm.runInContext(globe,c);
  vm.runInContext(fs.readFileSync('play/ship.js','utf8'),c);
  P.land=()=>P.footAt(player.x,player.y);P.ship.aboard=true;
- if(newHelm)vm.runInContext(fs.readFileSync('play/helm.js','utf8'),c);
+ if(newHelm){vm.runInContext(fs.readFileSync('play/sail-dynamics.js','utf8'),c);vm.runInContext(fs.readFileSync('play/helm.js','utf8'),c);}
  return {P,S:P.ship,c,player,sounds,notes};
 }
 function tick(g,seconds,a,power=1){
