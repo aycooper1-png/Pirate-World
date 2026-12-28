@@ -10,6 +10,19 @@ for(const [look,width,height] of [['painted',844,390],['real',390,844]])for(cons
  const advance=async()=>p.evaluate(()=>{for(let i=0;i<8&&Play.talking&&!$('choices').childElementCount;i++)Play.ui.next(true);return [...$('choices').children].map(b=>b.textContent)});
  const choose=async str=>{const c=p.getByRole('button',{name:str});await c.waitFor({state:'visible'});await p.waitForTimeout(400);const r=await c.boundingBox();await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);await p.evaluate(()=>F(2,true))};
  await open();
+ const town=await p.evaluate(()=>{
+  const x=B.x+S.x,z=B.y+S.z,plots=[];
+  for(const v of [107,130,153,176])for(const [j,u] of [-69,-46,-23,23,46,69].entries()){
+   const k=v+(j%2?2:-2);
+   plots.push(islandAt(x+u,z+k)===B&&vista.solid(x+u,z+k));
+  }
+  const lane=[104,125,150,180].map(v=>islandAt(x,z+v)===B&&!vista.solid(x,z+v));
+  return {plots:plots.filter(Boolean).length,lane};
+ });
+ assert.equal(town.plots,24);assert(town.lane.every(Boolean),JSON.stringify(town));
+ await p.evaluate(()=>go(0,160,0,.03));await screenshot('garrison-lane');
+ const climb=await p.evaluate(()=>walk(0,103,185));
+ assert(Math.abs(climb.u)<2&&climb.v<106&&!climb.vault,JSON.stringify(climb));
  const start=await p.evaluate(()=>{go(0,96,0,.06);const P=Play,s=S,x=B.x+s.x,z=B.y+s.z,solid=(u,v,r=1.2)=>vista.solid(x+u,z+v,r);return {loc:loc(),island:P.land()?.name,gate:solid(0,66),walls:[solid(72,0),solid(0,-66),solid(-72,-20)],yard:solid(0,0),actors:actors().filter(a=>a.id.startsWith('breakwater-')).length}});
  assert(start.island==='Lark Quay'&&start.walls.every(Boolean)&&!start.yard&&start.gate===(side==='pirate')&&start.actors>=11,JSON.stringify(start));await screenshot('gate');
  const gait=await p.evaluate(()=>walk(0,49,170));console.log(look,side,'gate path',gait);
