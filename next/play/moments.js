@@ -68,18 +68,17 @@ S.regatta=(s,c)=>{
  let i=0,on=0,count=0,h=null,hi=0,ang=0,said=0,mine=0,theirs=0,bump=0;
  return {sea:1,gates:ps,rival:()=>h,stop(){line=null},goal:{text:s.text},tick(dt){
   const p=ps[i];this.goal.x=p.x;this.goal.z=p.z;const m=P.me();
-  if(!on){this.goal.count='Go to the start';if(!P.land()&&P.far(p.x,p.z)<120){on=1;count=3.2;line=1;if(sailFast)sail(false);if(P.ship)P.ship.speed=0;const q=ps[1],a=Math.atan2(q.x-p.x,q.z-p.z);h={x:p.x+Math.cos(a)*55,z:p.z-Math.sin(a)*55};ang=a;i=1;P.ui.note(s.shout||'Three. Two. …',3000);P.sound('bell')}return}
-  if(count>0){count-=dt;this.goal.count='Ready…';if(sailFast)sail(false);if(count<=0){line=null;P.sound('cannon');P.ui.note(s.go||'Go!',1400)}else return}
+  if(!on){this.goal.count='Go to the start';if(!P.land()&&P.far(p.x,p.z)<120){on=1;count=3.2;line=1;if(P.ship)P.ship.speed=0;const q=ps[1],a=Math.atan2(q.x-p.x,q.z-p.z);h={x:p.x+Math.cos(a)*55,z:p.z-Math.sin(a)*55};ang=a;i=1;P.ui.note(s.shout||'Three. Two. …',3000);P.sound('bell')}return}
+  if(count>0){count-=dt;this.goal.count='Ready…';if(P.ship)P.ship.speed=0;if(count<=0){line=null;P.sound('cannon');P.ui.note(s.go||'Go!',1400)}else return}
   // She keeps to the wind as you must, and a little slower when far ahead: it should be a race to the last gate.
   mine=way(ps,i-1)+Math.max(0,Math.hypot(ps[i].x-ps[i-1].x,ps[i].z-ps[i-1].z)-P.far(p.x,p.z));theirs=hi<ps.length-1?way(ps,hi)+Math.max(0,Math.hypot(ps[hi+1].x-ps[hi].x,ps[hi+1].z-ps[hi].z)-Math.hypot(ps[hi+1].x-h.x,ps[hi+1].z-h.z)):all;
   const lead=theirs-mine,q=ps[Math.min(hi+1,ps.length-1)],want=Math.atan2(q.x-h.x,q.z-h.z);ang+=P.turn(ang,want)*Math.min(1,dt*1.3);
-  const course=Math.PI/2-ang,wind=P.helm?.windAt?.(h.x,h.z,P.time)||0,rel=P.turn(wind,course),drive=.84+.47*(.53+.29*Math.cos(rel)+.59*Math.sin(rel)**2);
-  const v=(s.v||176)*drive*(lead>320?.80:lead>120?.93:lead<-260?1.10:1);h.x+=Math.sin(ang)*v*dt;h.z+=Math.cos(ang)*v*dt;
+  const course=Math.PI/2-ang,wind=P.helm?.windAt?.(h.x,h.z,P.time)||0,drive=P.helm?.polar(course,wind).driving??1;
+  const v=(s.v||176)*(.22+.78*drive)*(lead>320?.80:lead>120?.93:lead<-260?1.10:1);h.x+=Math.sin(ang)*v*dt;h.z+=Math.cos(ang)*v*dt;
   if(Math.hypot(q.x-h.x,q.z-h.z)<70&&hi<ps.length-1)hi++;
   bump=Math.max(0,bump-dt);if(P.far(h.x,h.z)<34&&!bump){bump=2.5;P.sound('crack');P.shake=.5;P.ui.note(s.touch||'Planks scrape. Somebody laughs.',1800)}
   this.goal.count=(i-1)+' of '+(ps.length-1)+' · '+(Math.abs(lead)<40?'side by side':lead>0?Math.round(lead/10)+' behind':Math.round(-lead/10)+' ahead');
   const part=mine/all,l=s.says||[];if(said<l.length&&part>(said+.6)/(l.length+.6)){P.ui.note(l[said++],4200)}
-  if(sailFast){sail(false);P.ui.note(s.fast||'Fast Sail is for travelling. Not today.',2200)}
   if(P.far(p.x,p.z)<105){P.sound('note',i);vista.stage.burst(p.x,2,p.z,16,'#fff3b0',8,10,.8);if(++i===ps.length){P.sound('win');return c.next()}}
   if(hi===ps.length-1)return c.fail(s.late||'She’s in, with her feet up. Back to the start, if you like.')
  },draw(l){for(let k=i;k<Math.min(ps.length,i+2);k++){l.push({id:'rg'+k,kind:'buoy',tint:k===i?'#ffd257':'#b7c4c9',x:ps[k].x,z:ps[k].z,y:0,size:2.4});if(k===i)l.push({id:'rgb'+k,kind:'beam',x:ps[k].x,z:ps[k].z,y:0,size:3.4})}
@@ -107,7 +106,7 @@ S.board=(s,c)=>{
   this.goal.count=ok?'Hold her there':d<66?wide<=17?'Give her some room':Math.abs(fore)>=38?(fore<0?'Draw level with her':'Let her come up'):along>=.7?'Turn along with her':wide>=64?'A little closer':'Keep moving':Math.round(d/10)+' lengths';P.ui.meter(hold>0?'Hooks':null,hold/need);
   if(ok&&Math.random()<dt*7)vista.stage.burst((h.x+m.x)/2,5,(h.z+m.z)/2,3,'#e9d6a4',5,6,.5);
   const l=s.says||[];if(said<l.length&&t>6+said*9){P.ui.note(l[said++],4000)}
-  if(sailFast)sail(false);
+
   if(hold>=need){inside=1;P.ui.meter(null);P.sound('crack');P.shake=.7;P.sea.clear();const q={x:player.x,y:player.y};P.boarded={x:P.shore(c.b).x,y:P.shore(c.b).y};// closed in her hold, you wake at the quay, and she runs again
    P.fade(()=>{P.enterCave(c.b,{theme:'hold',...s,plan:globalThis.pirateDeckLayout?.boardingPlan(s.ship)});yaw=Math.PI;pitch=.52;dir=Math.PI/2;c.push(s.steps,()=>P.fade(()=>{P.leaveCave();P.boarded=null;player.x=q.x;player.y=q.y;c.next()},s.out?[s.out]:null))},s.over?[s.over]:null)}
  },draw(l){if(inside)return;if(!on){l.push({id:'brd',kind:'beam',x:p.x,z:p.z,y:0,size:4,tint:'#ff8a6a'});return}

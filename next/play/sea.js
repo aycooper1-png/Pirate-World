@@ -11,7 +11,7 @@ const kinds={
 A.canFire=()=>E.some(e=>P.far(e.x,e.z)<320)||loot.some(l=>l.mine&&P.far(l.x,l.z)<200);
 A.danger=()=>E.some(e=>P.far(e.x,e.z)<700)||!!storm||!!maw||!!patch;
 A.clear=()=>{reload=0;E=[];balls=[];marks=[];loot=[];storm=maw=patch=null;A.clearing=A.flash=A.storm=A.slack=0;P.seaSpeed=1;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
-A.add=(kind,x,z,o={})=>{if(P.roam&&!P.wild.enabled)return null;o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));const k=kinds[kind]||kinds.cutter,hp=o.hp||k.hp*(o.boss?1.7:1);const e={id:'e'+(++n),k,kind,x,z,rot:Math.random()*6,hp,max:hp,t:1.4+Math.random(),side:Math.random()<.5?1:-1,wind:0,...o};E.push(e);if(sailFast)sail(false);return e};
+A.add=(kind,x,z,o={})=>{if(P.roam&&!P.wild.enabled)return null;o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));const k=kinds[kind]||kinds.cutter,hp=o.hp||k.hp*(o.boss?1.7:1);const e={id:'e'+(++n),k,kind,x,z,rot:Math.random()*6,hp,max:hp,t:1.4+Math.random(),side:Math.random()<.5?1:-1,wind:0,...o};E.push(e);return e};
 const splash=(x,z,c='#dffaff',q=16)=>vista.stage.burst(x,1,z,q,c,9,15,.9);
 A.fire=()=>{
  if(reload>0)return;
@@ -50,12 +50,12 @@ const events={
   P.ship.speed=Math.min(75,P.ship.speed);
   storm={damage:0,start:P.time,x:m.x,z:m.z,nx:Math.cos(a),nz:Math.sin(a),l:32,
    fronts:[{d:400,h:16},{d:690,h:22},{d:1130,h:54}]};
-  A.storm=.001;P.sound('thunder');P.ui.note('Storm! Face the crests or aim for the dark gaps.',3600);if(sailFast)sail(false);return 1
+  A.storm=.001;P.sound('thunder');P.ui.note('Storm! Face the crests or aim for the dark gaps.',3600);return 1
  },
- maw(){const p=ahead(330,.12);if(!open(p,300))return;maw={id:'maw'+(++n),x:p.x,z:p.z,t:0};P.sound('roar');P.ui.note('A maelstrom. Do not let it take you to the middle.',3600);if(sailFast)sail(false);return 1},
- slack(){if(P.save.flags.ending)return;const m=P.me();patch={t:0,x:m.x,z:m.z,r:P.has('pip')?270:430,at:6};P.hush=1;P.sound('whisper');P.ui.note('No waves. No wind. No sound. This is the Slack: get out of it.',4600);if(sailFast)sail(false);return 1},
- reef(){for(let i=0;i<9;i++){const p=ahead(300+i*70,Math.sin(i*2.4)*.35);if(open(p))loot.push({id:'r'+(++n),kind:/Boreal/.test(regionAt(p.x,p.z))?'berg':'spire',x:p.x,z:p.z,rock:1,t:70,size:1+Math.random()*.6})}P.ui.note(/Boreal/.test(regionAt(player.x,player.y))?'Ice!':'Rocks!');if(sailFast)sail(false);return 1},
- mines(){for(let i=0;i<7;i++){const p=ahead(280+i*55,Math.sin(i*1.9)*.4);if(open(p))loot.push({id:'m'+(++n),kind:'mine',x:p.x,z:p.z,mine:1,hp:1,t:80,tint:'#ff5a3a'})}P.ui.note('Company mines. Shoot them, or thread between.');if(sailFast)sail(false);return 1},
+ maw(){const p=ahead(330,.12);if(!open(p,300))return;maw={id:'maw'+(++n),x:p.x,z:p.z,t:0};P.sound('roar');P.ui.note('A maelstrom. Do not let it take you to the middle.',3600);return 1},
+ slack(){if(P.save.flags.ending)return;const m=P.me();patch={t:0,x:m.x,z:m.z,r:P.has('pip')?270:430,at:6};P.hush=1;P.sound('whisper');P.ui.note('No waves. No wind. No sound. This is the Slack: get out of it.',4600);return 1},
+ reef(){for(let i=0;i<9;i++){const p=ahead(300+i*70,Math.sin(i*2.4)*.35);if(open(p))loot.push({id:'r'+(++n),kind:/Boreal/.test(regionAt(p.x,p.z))?'berg':'spire',x:p.x,z:p.z,rock:1,t:70,size:1+Math.random()*.6})}P.ui.note(/Boreal/.test(regionAt(player.x,player.y))?'Ice!':'Rocks!');return 1},
+ mines(){for(let i=0;i<7;i++){const p=ahead(280+i*55,Math.sin(i*1.9)*.4);if(open(p))loot.push({id:'m'+(++n),kind:'mine',x:p.x,z:p.z,mine:1,hp:1,t:80,tint:'#ff5a3a'})}P.ui.note('Company mines. Shoot them, or thread between.');return 1},
  // Kind ones
  crates(){for(let i=0;i<4;i++){const p=ahead(260+i*40,.3*Math.sin(i*2));if(open(p,60))loot.push({id:'l'+(++n),kind:i%2?'barrel':'crateSea',x:p.x,z:p.z,coins:4+Math.floor(Math.random()*6),t:80,tint:'#e8b04a'})}P.ui.note('Salvage on the water.');return 1},
  wreck(){const p=ahead(330,.3);if(!open(p,90))return;loot.push({id:'l'+(++n),kind:'wreck',x:p.x,z:p.z,wreck:1,t:140,size:1.6});P.ui.note('A wreck, still afloat.');return 1},
@@ -171,7 +171,7 @@ P.parts.push({combat:true,tick(dt){
  P.sea.t=(P.sea.t||0)+dt;
  // The next thing that happens. Crossings are short: three in four of them have something in them.
  if(ashore){ashore=0;event=!P.save.shown.wakes?1.2:Math.random()<.75?1+Math.random()*4:Math.max(event,8)}
- if(P.on&&off>420&&!A.danger()&&(walking||P.ship?.speed>1)){event-=dt*(sailFast?1.5:1);if(event<=0){const k=choose();if(events[k]()){last=k;event=17+Math.random()*20;if(['serpent','arms','slack','ghost'].includes(k))calmFor=1}else event=4}}
+ if(P.on&&off>420&&!A.danger()&&(walking||P.ship?.speed>1)){event-=dt;if(event<=0){const k=choose();if(events[k]()){last=k;event=17+Math.random()*20;if(['serpent','arms','slack','ghost'].includes(k))calmFor=1}else event=4}}
  P.seaSpeed=patch?.45:1;if(P.save.loosed.length+P.save.untied.length>P.save.tied.length+6)P.seaSpeed*=1.12;
  let boss=null;
  for(const e of E.slice()){

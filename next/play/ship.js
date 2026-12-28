@@ -142,8 +142,7 @@
   const rudder=trim?.anchor?anchorTurn:clamp(turn,-2.5*dt,2.5*dt);
   S.course+=rudder;dir=S.course;
   S.heel+=(clamp(rudder/Math.max(.001,dt),-2,2)*.095+(trim?.heel||0)-S.heel)*(1-Math.exp(-5*dt));
-  const fast=sailFast&&!(P.on&&P.sea.danger())?clamp((climateAt(player.x,player.y).offshore-180)/680,0,1):0;
-  const top=202*(1+fast*4)*(P.on?P.pace(null,power,dt):1);
+  const top=258*(P.on?P.pace(null,power,dt):1);
   const target=trim?.anchor?0:power*top*(trim?.drive??1)*(S.scrape>0?.62:1)*Math.max(S.scrape>0?.45:.12,Math.cos(turn));
   S.speed+=(target-S.speed)*(1-Math.exp(-dt*(trim?.anchor?5.2:power?2.8:2.35)));
   if(S.speed<.6&&(!power||trim?.anchor))S.speed=0;

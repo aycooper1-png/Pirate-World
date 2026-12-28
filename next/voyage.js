@@ -430,40 +430,16 @@ for(const surface of [canvas,screenCanvas]){
  };
 }
 canvas.onwheel=e=>{e.preventDefault();changeZoom(e.deltaY<0?1.12:1/1.12)};
-let sailFast=false;
-const sailControl=$('sail');
-function sail(flag){
- sailFast=flag;
- $('fast-option').setAttribute('aria-pressed',String(flag));
-}
-$('fast-option').onclick=()=>sail(!sailFast);
-let trimPress=null;
+const sailControl=$('sail'),sailRange=$('sail-range');
 function paintSail(){
- const label=sailFast?'Fast Sail active':Play.helm.label();
- if(label!==sailControl.getAttribute('aria-label')){
-  sailControl.setAttribute('aria-label',label);
-  sailControl.dataset.trim=sailFast?'fast':String(Play.helm.sail);
- }
+ const helm=Play.helm,label=helm.label();
+ sailRange.value=String(Math.round(helm.sail*50));
+ sailRange.setAttribute('aria-valuetext',label);
+ sailControl.style.setProperty('--best',Math.round(helm.best*50)+'%');
 }
-sailControl.onpointerdown=e=>{
- e.preventDefault();
- if(trimPress||!Play.ship.aboard||Play.ship.trip)return;
- trimPress={id:e.pointerId,at:performance.now()};
- sailControl.setPointerCapture(e.pointerId)
-};
-sailControl.onpointerup=e=>{
- if(trimPress?.id!==e.pointerId)return;
- const longer=performance.now()-trimPress.at>=390;trimPress=null;
- if(sailFast)sail(false);
- Play.helm.trimBy(longer?-1:1);paintSail()
-};
-sailControl.onpointercancel=sailControl.onlostpointercapture=e=>{if(trimPress?.id===e.pointerId)trimPress=null};
-sailControl.onclick=e=>{if(!e.detail&&Play.ship.aboard){if(sailFast)sail(false);Play.helm.trimBy(1);paintSail()}};
-addEventListener('blur',()=>{trimPress=null});
-addEventListener('keydown',e=>{
- if(atlas||e.repeat||sailControl.hidden||e.target?.tagName==='INPUT')return;
- if(e.key.toLowerCase()==='f'){if(e.shiftKey)Play.helm.trimBy(-1);else sail(!sailFast);paintSail()}
-});
+sailRange.oninput=()=>{Play.helm.setSail(Number(sailRange.value)/50);paintSail()};
+sailRange.onpointerdown=e=>e.stopPropagation();
+sailRange.onchange=()=>Play.sound('tap');
 function travelFactor(b,x,y,dx,dy){
  if(Play.wade?.(x,y))return .51;
  planRoads(b);
@@ -513,12 +489,20 @@ function step(dt,time){
  if((Play.on||Play.roam)&&Play.rollAdvance?.(dt))return;
  if(Play.springAdvance?.(dt))return;
  if(Play.on&&(Play.vault||Play.ride)){walking=false;dirty=true;return}
+ if(ship?.aboard&&!ship.deck&&!ship.trip&&pointer===null&&!dx&&!dy){
+  const trim=down('w','arrowup')-down('s','arrowdown'),rudder=down('d','arrowright')-down('a','arrowleft');
+  if(trim)Play.helm.trimBy(trim*dt*.96);
+  const course=ship.course+rudder*1.12;
+  if(rudder&&!drag&&!hold)yaw+=dt*1.65*rudder;
+  ship.sail(dt,Math.cos(course),Math.sin(course),time);
+  return
+ }
  let x=dx+down('d','arrowright')-down('a','arrowleft'),y=dy+down('s','arrowdown')-down('w','arrowup');
  const length=Math.hypot(x,y),turn=Number(held.has('e'))-Number(held.has('q'));
  hold=Math.max(0,hold-dt);
  if(vista&&turn){yaw+=dt*1.85*turn;hold=.45}
  if(!length&&ship?.trip){priorInput=null;ship.plankWalk(dt,0,0);return}
- if(!length&&ship?.aboard){priorInput=null;if(!ship.deckWalk?.(dt,0,0,time))ship.sail(dt,0,0,time);return}
+ if(!length&&ship?.aboard&&ship.deck){priorInput=null;ship.deckWalk?.(dt,0,0,time);return}
  if(!length){Play.stride=Play.effort=0;flatBearing=1;priorInput=null;if(walking){walking=false;save();dirty=true}return}
  if(vista){
   // Reorient on intentional direction changes. A steady thumb keeps
@@ -553,8 +537,7 @@ function step(dt,time){
   Play.walkBelow(x*u,y*u,dt);stride(Play.far(m.x,m.z),dt);return
  }
  if(!vista||!foot)gait+=dt*14*Math.min(1,length);
- const boost=sailFast&&!foot&&!(Play.on&&Play.sea.danger())?clamp((climateAt(player.x,player.y).offshore-180)/680,0,1):0;
- const v=dt*(foot?(vista?43:105)*travelFactor(foot,player.x,player.y,x/length,y/length):(vista?202:330)*(1+boost*4))*pace/Math.max(1,length);
+ const v=dt*(foot?(vista?43:105)*travelFactor(foot,player.x,player.y,x/length,y/length):(vista?202:330))*pace/Math.max(1,length);
  const next=seaPosition(player.x+x*v,player.y+y*v);
  if(ship&&foot&&Play.footAt(next.x,next.y)!==foot){
   ship.edge();walking=false;return
@@ -626,11 +609,10 @@ function scene(){
 }
 $('operate').onclick=()=>{if(vista?.action)vista.operate()};
 function hud(x,y,land){
- sailControl.hidden=!!land||!Play.ship.aboard||!!Play.ship.trip||!!Play.ship.moor;
+ sailControl.hidden=!!land||!Play.ship.aboard||!!Play.ship.trip||!!Play.ship.moor||!!Play.ship.deck||!!Play.cave;
  if(!sailControl.hidden)paintSail();
  $('jump').hidden=!touchGame||!land||!!Play.cave?.ownShip;
  if(!land)jumpTime=0;
- if(land&&sailFast)sail(false);
  const sight=land?.sites.find(s=>Math.hypot(x-land.x-s.x,y-land.y-s.z)<(s.kind==='capital'?290:s.kind==='port'?225:158));
  const belt=!land&&beltAt(y);
  $('location').classList.toggle('still',!!belt);

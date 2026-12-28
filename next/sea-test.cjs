@@ -19,7 +19,7 @@ const r=await p.evaluate(({n,strands})=>{
    let a=Math.atan2(to.y-player.y,to.x-player.x);const L=[];for(const q of Play.parts)if(t%2===0)q.draw?.(L,now/1000);window.L0=t%2===0?L:window.L0;const mk=window.L0.find(o=>o.kind==='mark'&&Math.hypot(o.x-player.x-Math.cos(a)*60,o.z-player.y-Math.sin(a)*60)<o.size+26);if(mk)a+=1.3;
    const rock=window.L0.find(o=>/spire|berg|mine/.test(o.kind)&&Math.hypot(o.x-player.x-Math.cos(a)*40,o.z-player.y-Math.sin(a)*40)<30);if(rock)a+=.8;
    if(islandAt(player.x+Math.cos(a)*300,player.y+Math.sin(a)*300)&&islandAt(player.x+Math.cos(a)*300,player.y+Math.sin(a)*300)!==to)side=1.2;else side*=.98;a+=side;
-   if(!sailFast&&!Play.sea.danger()&&climateAt(player.x,player.y).offshore>150&&!islandAt(player.x,player.y))sail(true);
+   if(!islandAt(player.x,player.y))Play.helm.setSail(Play.helm.best);
    yaw=a+Math.PI/2;priorInput=null;dx=0;dy=-1;last=now;step(.05,now);Play.tick(.05,now);if(Play.sea.canFire())Play.sea.fire();Play.talking=false}
   trips.push(Math.round(t*.05)+(t>=6000?' '+at.name+'>'+to.name+' '+Math.round(Math.hypot(to.x-player.x,to.y-player.y))+' of '+Math.round(Math.hypot(to.x-at.x,to.y-at.y))+' on '+islandAt(player.x,player.y)?.name:''));at=to}
  dx=dy=0;return {trips,ev,hits,falls:Play.save.falls,coins:Play.save.coins,sunk:Play.save.sunk}
