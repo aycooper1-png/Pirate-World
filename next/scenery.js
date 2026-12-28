@@ -2189,7 +2189,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   }else if(stagTines)stagTines.visible=false;
   const bird=play&&Play.cloudkeel?.form===2,flight=play&&Play.cloudkeel?.flight;
   const ice=play&&Play.rimeward?.active,rimeGlide=ice?.mode==='glide';
-  const dist=onDeck?max(18,(24+13*onDeck)/zoom)*(play&&Play.monsters?.view||1):land?giant?max(39,min(75,51/zoom)):form===2?max(50,min(100,(B.action==='roar'?76:64)/zoom)):stag?.form?max(cam.aspect<1?38:31,min(68,36/zoom)):bird?max(41,min(88,53/zoom)):max(12,(form===1?27:rimeGlide?30:play&&Play.ride?30:20.5+6*brawlView)/zoom):42/zoom;
+  const dist=onDeck?max(18,(24+13*onDeck)/zoom)*(play&&Play.monsters?.view||1):land?giant?max(39,min(75,51/zoom)):form===2?max(50,min(100,(B.action==='roar'?76:64)/zoom)):stag?.form?max(cam.aspect<1?38:31,min(68,36/zoom)):bird?max(41,min(88,53/zoom)):max(12,(form===1?27:rimeGlide?30:play&&Play.ride?30:20.5+6*brawlView+9*(play&&Play.focus?.back||0))/zoom):42/zoom;
   const dy=land?(giant?(eyes?17:12):form===2?(eyes?17:13):stag?.form?(eyes?11:8.6):form===1?7:5.5)+lift*(eyes||flight||play&&(Play.air?.on||Play.ride||Play.knockPerch||Play.vault?.wall||high?.action?.mode==='leap')?1:.32):9;
   wake.visible=(walking||!!(vessel?.deck&&vessel.speed>1))&&(!land||!!wading);
   if(wake.visible){

@@ -1,0 +1,114 @@
+'use strict';
+// 073 · Whom you mean. One place decides the target for blade, powers and camera:
+//  · tap Strike or a power: the captain turns to the most fitting enemy by himself;
+//  · the Lock button: tap = the next threat, hold = let go; the camera then keeps them in view;
+//  · slide a finger on a power button: an outline on the ground, and the power goes there.
+{
+const P=Play,PI=Math.PI,sin=Math.sin,cos=Math.cos,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const F=P.focus={lock:null,manual:null,back:0,frame:null};
+const REACH=52,LOSE=64;
+const seen=f=>f&&f.hp>0&&!f.hidden&&f.state!=='under'&&P.foes.includes(f);
+const angle=(m,f)=>Math.atan2(f.x-m.x,m.z-f.z);// 0 = the way the eye looks at yaw 0
+const armed=()=>P.on&&(P.land()||P.cave)&&!P.ship?.aboard&&!P.ride&&!P.busy?.()&&!eyes;
+const winding=f=>f.state==='wind'||f.state==='dash';
+// How pressing somebody is. Small is urgent: near, in view, about to strike, or shooting from far away.
+const weight=(f,m,front=yaw)=>P.far(f.x,f.z)-(f.size||1)+Math.abs(P.turn(front,angle(m,f)))*7-(winding(f)?10:0)-((f.attack||f.ai)==='shoot'?12:0)-(f.boss?8:0)+(f.fear>0?30:0);
+F.threats=(range=REACH)=>{const m=P.me();return P.foes.filter(f=>seen(f)&&!f.asleep&&P.far(f.x,f.z)<range).sort((a,b)=>weight(a,m)-weight(b,m))};
+let round=[];
+F.next=()=>{
+ const all=F.threats();if(!all.length){F.lock=null;P.ui.note('Nobody near enough to lock on to.',900);return null}
+ round=round.filter(f=>all.includes(f));let f=all.find(q=>q!==F.lock&&!round.includes(q));
+ if(!f){round=[];f=all.find(q=>q!==F.lock)||all[0]}
+ round.push(f);F.lock=f;P.sound('tap');return f
+};
+F.release=()=>{if(F.lock)P.sound('tap');F.lock=null;round=[]};
+// For a power: the locked one, else somebody the eye can see, else nobody.
+F.pick=(range=REACH)=>{
+ if(seen(F.lock)&&P.far(F.lock.x,F.lock.z)<range+8)return F.lock;
+ const m=P.me();return F.threats(range).find(f=>P.far(f.x,f.z)<13||Math.abs(P.turn(yaw,angle(m,f)))<1.15)||null
+};
+// ---- What each power draws on the ground: [shape, reach, width]. 'self' = it happens round the captain, nothing to aim.
+const line=(r,w=3)=>['line',r,w],cone=(r,w=.5)=>['cone',r,w],spot=(r,w)=>['spot',r,w],self=['self',0,0];
+const shapes={
+ copperflash:[[line(34),line(40,5)],[line(52),spot(52,11)]],emberwake:[[line(48),spot(52,8)],[self,self]],
+ rimeward:[[cone(32),self],[line(48),line(40,4)]],driftgrain:[[line(46),line(36,6)],[line(34,4),self]],
+ daylace:[[line(47),line(34,4)],[line(26),spot(33,7.5)]],chokewisp:[[spot(26,8.5),self],[line(34),self]],
+ kilnclay:[[line(22,4),cone(16,.6)],[line(32),self]],mossmoth:[[cone(20,.6),self],[line(34),self]],
+ crowncarapace:[[self,line(34,5)],[line(32),self]],tackskin:[[line(29),line(22)],[line(46),line(60)]],
+ rivetheart:[[self,self],[line(32),self]],knockseed:[[line(24),line(24,6)],[line(14,5),self]],bulwarkhand:[[line(24,6),line(24,8)],[line(18),line(30)]],
+ lowstar:[[line(30),line(30,6)],[line(30),self]],duskpool:[[line(32),line(26,8)],[line(30),self]],eightwake:[[line(28),cone(16,.8)],[cone(17,.8),self]],
+ highreach:[[self,self],[self,line(24)]],lanternstag:[[self,self],[cone(46,.4),self]],cloudkeel:[[self,self],[self,self]],crownback:[[self,self],[self,self]]
+};
+F.shape=(id,slot,big)=>shapes[id]?.[slot]?.[big?1:0]||(slot>1?self:line(28));
+// ---- A finger on a power button. dx,dy = how far it slid, in the game's own directions.
+const START=16,FULL=74;
+let hold=null;
+F.press=(id,slot,x,y)=>{hold={id,slot,x,y,quick:null,t:performance.now()};F.manual=null};
+F.slide=(x,y,held)=>{
+ if(!hold)return false;const dx=x-hold.x,dy=y-hold.y,l=Math.hypot(dx,dy);
+ if(!F.manual&&l<START)return false;
+ if(hold.quick===null)hold.quick=held<.42;// slid at once: the quick one, aimed. Held first, then slid: the strong one.
+ // Back on the button: it aims by itself again.
+ if(l<START*.7){F.manual=null;return hold.quick}
+ const s=F.shape(hold.id,hold.slot,!hold.quick);if(s===self){F.manual=null;return false}
+ F.manual={turn:Math.atan2(dx,-dy),far:clamp((l-START)/(FULL-START),.12,1),shape:s};return hold.quick
+};
+F.lift=()=>{hold=null;F.manual=null};
+F.quick=()=>hold?.quick===true;
+F.bearing=()=>yaw+(F.manual?.turn||0);
+F.point=()=>{const g=F.manual;if(!g||g.shape[0]!=='spot')return null;const m=P.me(),a=F.bearing(),d=Math.max(5,g.far*g.shape[1]);return {x:m.x+sin(a)*d,z:m.z-cos(a)*d}};
+// Every power reads the way it goes from the eye. So for the one moment of the cast the eye looks where you mean.
+F.aimed=(id,slot,big,cast)=>{
+ const s=F.shape(id,slot,big),m=P.me(),f=F.manual||s===self||eyes?null:F.pick(s[1]+4);
+ if(!F.manual&&!f)return cast();
+ const old=yaw,a=F.manual?F.bearing():angle(m,f),roll=P.rollInput,input=roll?.(),was=F.manual;
+ F.casting={id,slot,target:f,manual:!!was,angle:a};
+ if(input)P.rollInput=()=>was?[sin(a),-cos(a)]:input;
+ yaw=a;let ok=false;
+ try{ok=cast()}finally{yaw=old;if(roll)P.rollInput=roll;F.casting=null}
+ if(ok&&!P.air?.on){dir=a-PI/2;P.facing=Math.max(P.facing||0,P.time+.45)}
+ return ok
+};
+// ---- The camera
+let quiet=0,button=null,downAt=0,finger=null,let_=false,lost=0;
+F.moment=(f,s=1.1)=>{if(f&&armed())F.frame={f,till:P.time+s}};
+const eye=dt=>{
+ if(drag||pinch)quiet=1.1;else quiet=Math.max(0,quiet-dt);
+ const m=P.me();let back=0,want=null,rate=0;
+ if(F.lock){back=.35;
+  const d=P.far(F.lock.x,F.lock.z);if(d>3){// a little over the shoulder, so that the captain does not stand in front of them
+   const a=angle(m,F.lock),side=P.turn(a,yaw)<0?-1:1;want=a+side*Math.min(.3,3.4/d);rate=5}
+ }else if(F.frame){if(P.time>F.frame.till||!P.foes.includes(F.frame.f))F.frame=null;else{back=.6;const a=angle(m,F.frame.f),side=P.turn(a,yaw)<0?-1:1;want=a+side*.5;rate=2.6}}
+ // Somebody at your side or back: the eye steps back so that they come into the picture.
+ let near=0;for(const f of P.foes)if(seen(f)&&!f.asleep&&P.far(f.x,f.z)<24&&Math.abs(P.turn(yaw,angle(m,f)))>.75)near+=winding(f)?1:.5;
+ back=Math.min(1,back+near*.35);if(!armed())back=0;
+ F.back+=(back-F.back)*Math.min(1,dt*(back>F.back?3.2:1.3));
+ if(want!==null&&!quiet&&!P.air?.on&&!F.manual&&armed()){const q=P.turn(yaw,want);if(Math.abs(q)>.03)yaw+=clamp(q*(1-Math.exp(-rate*dt)),-3.4*dt,3.4*dt)}
+};
+const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Lock</span>';
+const begin=P.begin;P.begin=()=>{begin();if(!P.on||button)return;
+ button=document.createElement('button');button.id='lock';button.hidden=true;button.innerHTML=icon;button.title='Tap: next enemy. Hold: let go (Tab)';button.setAttribute('aria-label','Lock on: tap for the next enemy, hold to let go');document.body.append(button);
+ button.onpointerdown=e=>{e.preventDefault();if(finger!==null)return;finger=e.pointerId;downAt=performance.now();let_=false;button.setPointerCapture(e.pointerId)};
+ const up=e=>{if(finger!==e.pointerId)return;finger=null;if(!let_&&e.type==='pointerup')F.next()};
+ button.onpointerup=button.onpointercancel=button.onlostpointercapture=up;
+ button.onclick=e=>{if(!e.detail&&!e.pointerType)F.next()};
+ addEventListener('keydown',e=>{if(e.key!=='Tab'||e.repeat||!armed()||!F.threats().length&&!F.lock)return;e.preventDefault();if(e.shiftKey)F.release();else F.next()})
+};
+P.parts.push({combat:true,tick(dt){
+ if(finger!==null&&!let_&&performance.now()-downAt>=380){let_=true;F.release()}
+ if(F.lock){
+  const f=F.lock;
+  if(!armed()||P.far(f.x,f.z)>LOSE||!P.foes.includes(f)&&!(f.hp<=0)){F.lock=null}
+  else if(f.hp<=0||!P.foes.includes(f)){F.lock=F.threats(30)[0]||null;round=F.lock?[F.lock]:[]}
+  else if(!seen(f)){lost+=dt;if(lost>2.5)F.lock=null}else lost=0
+ }
+ eye(dt);
+ if(button){button.hidden=!armed()||!F.lock&&!F.threats().length;button.classList.toggle('on',!!F.lock)}
+},draw(l){
+ const f=F.lock,m=P.me();
+ if(seen(f))l.push({id:'focus-lock',kind:'sp-lock',x:f.x,z:f.z,y:Math.max(0,P.ground(f.x,f.z)),size:1.5+(f.size||1),tint:'#ffd257'});
+ const g=F.manual;if(!g)return;const a=F.bearing(),[k,r,w]=g.shape,at=Math.max(0,P.ground(m.x,m.z));
+ if(k==='spot'){const p=F.point();l.push({id:'focus-range',kind:'sp-aim',shape:'ring',x:m.x,z:m.z,y:at,reach:r,width:.35,rot:0,tint:'#bfeaff'},{id:'focus-spot',kind:'sp-aim',shape:'spot',x:p.x,z:p.z,y:Math.max(0,P.ground(p.x,p.z)),reach:w,width:w,rot:0,tint:'#ffe08a'})}
+ else l.push({id:'focus-'+k,kind:'sp-aim',shape:k,x:m.x,z:m.z,y:at,reach:r,width:w,rot:a,tint:'#ffe08a'})
+}});
+}

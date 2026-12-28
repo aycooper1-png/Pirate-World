@@ -510,12 +510,15 @@ function step(dt,time){
   const input=Math.atan2(y,x);
   const joystick=pointer!==null;
   const change=priorInput===null?0:Math.abs(angleDelta(input-priorInput));
-  if(priorInput===null||change>(joystick?.24:0)||(!joystick&&(turn||drag))){
+  // Locked on: the stick is always meant from where the eye looks now, so sideways walks a circle round the enemy.
+  const locked=!!Play.focus?.lock;
+  if(locked){heading=yaw;priorInput=input}
+  else if(priorInput===null||change>(joystick?.24:0)||(!joystick&&(turn||drag))){
    heading=yaw;priorInput=input;
    if(joystick&&change>.24)hold=Math.max(hold,.16)
   }
   [x,y]=[x*Math.cos(heading)-y*Math.sin(heading),x*Math.sin(heading)+y*Math.cos(heading)];
-  if(!drag&&!hold&&!turn){
+  if(!drag&&!hold&&!turn&&!locked){
    const delta=angleDelta(Math.atan2(x,-y)-yaw);
    const cap=dt*2.25*Math.min(1,length*2);
    yaw+=clamp(delta*(1-Math.exp(-1.85*dt)),-cap,cap)

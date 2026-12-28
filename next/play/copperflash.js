@@ -420,7 +420,7 @@ if(typeof Play!=='undefined'){
  const strayEngines={lowstar:G,duskpool:S,eightwake:U,bulwarkhand:M,lanternstag:L,driftgrain:D,copperflash:C,crownback:B,knockseed:K,emberwake:E,rimeward:R,cloudkeel:A,rivetheart:V,highreach:H};
  for(const f of strayFiles)try{(f.more?mores:plugs)[f.id]=f.make({P,cast:big=>cast(big,0),wet:()=>/rain|storm|sleet|drizzle/.test(P.land()?.weather||'')||!!P.wade?.(player.x,player.y),owned:()=>P.on&&state()?.id===f.id,eligible,ready:()=>P.on&&state()?.id===f.id&&(eligible()||f.about.air&&jumping())&&!P.falling&&!P.wade?.(player.x,player.y),
   bearing:()=>yaw,spend:spendRime,rank:()=>state()?.rank||1,balance:()=>P.cutlassBalance,targets:env.targets,clear:(a,b)=>C.clear(a,b),pass:env.pass,cargo:localBarrels,push:(x,z)=>shove(x,z),// P.shove stands still while a power moves the captain; this one doesn't
-  ahead:(range,arc=1)=>{const m=P.me();return env.targets().filter(q=>{const d=Math.hypot(q.x-m.x,q.z-m.z);return d<range&&Math.abs(P.turn(yaw,Math.atan2(q.x-m.x,m.z-q.z)))<arc&&C.clear(m,q)}).sort((u,v)=>P.far(u.x,u.z)-P.far(v.x,v.z))}})}
+  ahead:(range,arc=1)=>{const m=P.me(),aim=P.focus?.casting;if(aim?.manual)arc=Math.min(arc,.24);const list=env.targets().filter(q=>{const d=Math.hypot(q.x-m.x,q.z-m.z);return d<range&&Math.abs(P.turn(yaw,Math.atan2(q.x-m.x,m.z-q.z)))<arc&&C.clear(m,q)}).sort((u,v)=>P.far(u.x,u.z)-P.far(v.x,v.z)),i=list.indexOf(aim?.target);if(i>0)list.unshift(...list.splice(i,1));return list}})}
  catch(e){console.error('[Strays] '+f.id,e);if(!f.more&&!strayEngines[f.id])delete kinds[f.id]}
  P.strayOrigin=origin;
  P.strayPlug=plug;P.strayMore=more;P.strayBusy=()=>!!extra()?.busy?.();P.strayPose=()=>extra()?.pose?.(heldId!==null&&which===1?Math.max(.001,(performance.now()-downHandledAt)/1000):0)||null;
@@ -440,7 +440,7 @@ if(typeof Play!=='undefined'){
  // Existing tests run Copperflash in isolation, so a missing Crownback script
  // never breaks an old save. The real page always loads it before this file.
  let button,heldId=null,downAt=0,downHandledAt=0,sitePoints=new Map(),siteIsland=null;
- const reset=kept=>{if(heldId!==null&&kept!==true)extra()?.let?.();heldId=null;C.charge=0;C.marks=[]};
+ const reset=kept=>{if(heldId!==null&&kept!==true){extra()?.let?.();P.focus?.lift()}heldId=null;C.charge=0;C.marks=[]};
  function point(id='copperflash'){
   const s=state(),b=P.land();
   if(!s||s.id||!b?.culture||b.name!==kindSite(id,s)||P.cave||P.ship?.aboard||P.ship?.trip||id==='crownback'&&!B||id==='knockseed'&&!K||id==='emberwake'&&!E||id==='rimeward'&&!R||id==='cloudkeel'&&!A||id==='rivetheart'&&!V||id==='highreach'&&!H||id==='driftgrain'&&!D||id==='lanternstag'&&!L||id==='bulwarkhand'&&!M||id==='duskpool'&&!S||id==='eightwake'&&!U||id==='lowstar'&&!G)return null;
@@ -557,7 +557,9 @@ if(typeof Play!=='undefined'){
   C.marks=[];return cast
  }
  let which=0;const buttons=[];
- function release(id,at=performance.now()){if(heldId!==id)return;const long=at-downAt,big=long>=420,w=which;reset(true);cast(big,w,long/1000)}
+ function release(id,at=performance.now()){if(heldId!==id)return;const F=P.focus,quick=F?.quick(),long=quick?0:at-downAt,big=long>=420,w=which,held=long/1000;reset(true);F?F.aimed(state()?.id,w,big,()=>cast(big,w,held)):cast(big,w,held);F?.lift()}
+ // The finger slides while it is down: that aims.
+ const aimPress=(e,slot)=>{const g=gamePoint(e);P.focus?.press(state()?.id,slot,g.clientX,g.clientY)},slide=e=>{if(heldId!==e.pointerId||!P.focus)return;const g=gamePoint(e);if(P.focus.slide(g.clientX,g.clientY,(performance.now()-downHandledAt)/1000))extra()?.let?.()}
  // Do not replace the existing voyage begin/load, normal combat, or input dispatch.
  P.load=()=>{load();if(P.mode==='voyage'){strayState(P.save);C.available=state().id==='copperflash';B?.reset();K?.cancel();E?.reset();R?.cancel();A?.reset(false);V?.reset();H?.reset();D?.reset();L?.reset();M?.reset();S?.reset();U?.reset();G?.reset();plugsOff();P.knockFlight=P.knockPerch=null}};
  P.strike=(...a)=>{if(extra()?.strike&&!P.busy()){const k=extra().strike();if(k!==undefined)return k}if(P.air?.on||lowMoving()||S?.action||U?.action||P.knockFlight||P.knockPerch||D?.form)return false;if(L?.form)return L.strike();if(A?.form===2)return A.strike();if(A?.flight)return false;if(H?.giant)return highCast(false);if(H?.action)return false;if(B?.form)return bearStrike();if(!C.active&&!E?.active&&!R?.active)return strike(...a)};
@@ -690,7 +692,7 @@ if(typeof Play!=='undefined'){
  let healed=0;
  P.parts.push({tick(dt){
   origin?.tick();cliff?.tick();service?.tick();hoist?.tick();drift?.origin.tick();trail?.tick();masonry?.tick();M?.tick(dt);nightwatch?.tick(dt);salvage?.tick(dt);plumbyard?.tick(dt);extra()?.tick?.(dt);
-  if(heldId!==null)extra()?.hold?.((performance.now()-downAt)/1000,which);
+  if(heldId!==null&&!P.focus?.quick())extra()?.hold?.((performance.now()-downAt)/1000,which);
   if(P.air?.on)P.near=null;
   if(beast()&&P.save.hp>0&&P.save.hp<P.hearts()&&(healed+=dt)>(P.calm>4?7:13)){healed=0;P.heal(.5)}
   if(anyOwned()){
@@ -776,11 +778,11 @@ if(typeof Play!=='undefined'){
   button=document.createElement('button');button.id='copper-action';button.hidden=true;button.textContent='Stray';button.setAttribute('aria-label','Copperflash: tap arc, hold circuit');document.body.append(button);
   buttons[0]=button;
   for(let i=1;i<3;i++){const e=buttons[i]=document.createElement('button');e.id='copper-action-'+(i+1);e.className='stray-more';e.hidden=true;document.body.append(e);
-   e.onpointerdown=v=>{v.preventDefault();if(heldId!==null||!actionReady(i))return;which=i;heldId=v.pointerId;downHandledAt=performance.now();downAt=v.timeStamp??downHandledAt;e.setPointerCapture(v.pointerId)};
+   e.onpointerdown=v=>{v.preventDefault();if(heldId!==null||!actionReady(i))return;which=i;heldId=v.pointerId;downHandledAt=performance.now();downAt=v.timeStamp??downHandledAt;e.setPointerCapture(v.pointerId);aimPress(v,i)};e.onpointermove=slide;
    e.onpointerup=v=>{v.preventDefault();release(v.pointerId,v.timeStamp)};e.onpointercancel=e.onlostpointercapture=()=>{if(which===i)reset()};
    e.onclick=v=>{if(!v.detail&&!v.pointerType&&heldId===null&&actionReady(i))cast(false,i)}}
   button.onpointerdown=e=>{e.preventDefault();if(heldId!==null||!actionReady())return;which=0;heldId=e.pointerId;downHandledAt=performance.now();downAt=e.timeStamp??downHandledAt;// the press's own time: a stuttering picture must not turn a tap into a hold
-   button.setPointerCapture(e.pointerId)};
+   button.setPointerCapture(e.pointerId);aimPress(e,0)};button.onpointermove=slide;
   button.onpointerup=e=>{e.preventDefault();release(e.pointerId,e.timeStamp)};
   button.onpointercancel=button.onlostpointercapture=reset;
   button.onclick=e=>{if(!e.detail&&!e.pointerType&&heldId===null)cast(false)};

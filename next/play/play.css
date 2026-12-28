@@ -124,3 +124,9 @@ dialog.log::backdrop{background:#02111ea8}
 }
 .shipyard button[aria-pressed="true"]{background:#81501e;border-color:#ffe0a5;color:#fff5dc}
 .sideways dialog.log.shipyard{transform:translate(-50%,-50%);width:min(800px,94vw);max-width:94vw;max-height:90dvh}
+
+/* 073 · Lock on: above Strike, where the right thumb already is. */
+#lock{position:absolute;right:calc(var(--edge) + clamp(68px,21vmin,94px) + 27px);bottom:calc(var(--bottom) + clamp(70px,22vmin,98px) + 19px);width:clamp(46px,13vmin,56px);aspect-ratio:1;min-height:0;padding:2px;z-index:5;touch-action:none;border-radius:50%;flex-direction:column;gap:0;font-size:11px;color:#fff3cf;background:radial-gradient(circle at 45% 22%,#6b5a35,#2d2618 72%)}
+#lock svg{width:21px;height:21px}#lock.on{outline:2px solid #ffd257;outline-offset:2px}
+#lock[hidden]{display:none}.atlas #lock,.talking #lock{display:none!important}
+@media (max-width:570px) and (orientation:portrait){#lock{right:var(--edge);bottom:calc(var(--bottom) + clamp(70px,22vmin,98px) + 27px)}}

@@ -139,8 +139,8 @@ const distance = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
    return true;
   }
   function aimRain(m,a){
-   const near = k.ahead(47,.18)[0];
-   const reach=near?distance(m,near):Math.max(10,Math.min(33,29-pitch*16));
+   const point=P.focus?.point?.(), near = point?null:k.ahead(47,.18)[0];
+   const reach=point?Math.max(7,distance(m,point)):near?distance(m,near):Math.max(10,Math.min(33,29-pitch*16));
    const end=trace({...m,y:m.y+4},a,reach,3);
    if(distance(m,end)<6)return null;
    return end;

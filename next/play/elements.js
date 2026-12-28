@@ -11,9 +11,9 @@ function element(k,{tint,name,weak}){
   me:()=>P.me(),g:(x,z)=>Math.max(0,P.ground(x,z)),
   to:a=>({x:sin(a),z:-cos(a)}),
   // where you push the stick, else where you look; a little help towards somebody in front of you
-  way(range=0,arc=.45){const [x,z]=P.rollInput?.()||[sin(yaw),-cos(yaw)],a=walking||P.air.on&&P.effort>.2?Math.atan2(x,-z):yaw;if(!range)return a;
+  way(range=0,arc=.45){const [x,z]=P.rollInput?.()||[sin(yaw),-cos(yaw)],a=P.focus?.casting?.manual?yaw:walking||P.air.on&&P.effort>.2?Math.atan2(x,-z):yaw;if(!range)return a;
    const m=P.me(),f=k.targets().filter(f=>P.far(f.x,f.z)<range&&Math.abs(P.turn(a,Math.atan2(f.x-m.x,m.z-f.z)))<arc).sort((u,v)=>P.far(u.x,u.z)-P.far(v.x,v.z))[0];return f?Math.atan2(f.x-m.x,m.z-f.z):a},
-  target(range,arc=.6){const a=yaw,m=P.me();return k.targets().filter(f=>P.far(f.x,f.z)<range&&Math.abs(P.turn(a,Math.atan2(f.x-m.x,m.z-f.z)))<arc&&(P.air.on||k.clear(m,f))).sort((u,v)=>P.far(u.x,u.z)-P.far(v.x,v.z))[0]},
+  target(range,arc=.6){const a=yaw,m=P.me(),c=P.focus?.casting,t=c?.target;if(c?.manual){if(P.focus.point())return;arc=Math.min(arc,.2)}else if(t?.hp>0&&P.far(t.x,t.z)<range&&(P.air.on||k.clear(m,t)))return t;return k.targets().filter(f=>P.far(f.x,f.z)<range&&Math.abs(P.turn(a,Math.atan2(f.x-m.x,m.z-f.z)))<arc&&(P.air.on||k.clear(m,f))).sort((u,v)=>P.far(u.x,u.z)-P.far(v.x,v.z))[0]},
   pay(n){if(k.balance()<n){P.ui.note('Out of breath: wait for your Balance.',900);return false}k.spend(n);return true},
   might:()=>.8+.1*k.rank(),
   near:(x,z,r)=>k.targets().filter(f=>Math.hypot(f.x-x,f.z-z)<r+(f.size||1)*.8),
@@ -74,7 +74,7 @@ S.push({id:'copperflash',about:{word:'lightning',air:true,label:'Flash',cost:14,
    if(f){shock(f,5.5,s.x,s.z,6);let from=e;for(const o of k.targets().filter(o=>o!==f&&Math.hypot(o.x-f.x,o.z-f.z)<15).slice(0,2)){const u={x:o.x,z:o.z,y:P.ground(o.x,o.z)+2};strike(from,u,{size:.7,life:.28,forks:1});shock(o,3,f.x,f.z,3);from=u}}return true
   }
   function call(sec){
-   if(!q.pay(38))return false;const f=q.target(60,.7),m=q.me(),d=26,p=f?{x:f.x,z:f.z}:{x:m.x+sin(yaw)*d,z:m.z-cos(yaw)*d};
+   if(!q.pay(38))return false;const f=q.target(60,.7),m=q.me(),d=26,p=f?{x:f.x,z:f.z}:P.focus?.point()||{x:m.x+sin(yaw)*d,z:m.z-cos(yaw)*d};
    sky={...p,f,t:0,r:10+Math.min(5,sec*2.2),d:11+Math.min(7,sec*3),done:0};performance?.start('sky',p);P.sound('charge');return true
   }
   return {
@@ -129,7 +129,7 @@ S.push({id:'emberwake',about:{word:'fire',air:true,label:'Fireball',cost:13,icon
   const size=sec=>.85+Math.min(1,Math.max(0,sec-.2)/2)*4.4;
   function launch(sec){
    const big=sec>=.42,s=big?size(sec):.85;if(!q.pay(wetCost(big?Math.round(16+s*5):13)))return false;
-   const h=hand(),f=q.target(big?60:48),a=f?Math.atan2(f.x-h.x,h.z-f.z):yaw,y=h.y+(big?6+s*1.35:3.4),D=f?P.far(f.x,f.z):big?34:44,v=big?46:62;
+   const h=hand(),f=q.target(big?60:48),a=f?Math.atan2(f.x-h.x,h.z-f.z):yaw,y=h.y+(big?6+s*1.35:3.4),aim=P.focus?.point(),D=f?P.far(f.x,f.z):aim?Math.max(8,P.far(aim.x,aim.z)):big?34:44,v=big?46:62;
    balls.push({id:++n,x:h.x+sin(a)*2,z:h.z-cos(a)*2,y,a,v,s,big,t:0,fall:(y-q.g(h.x+sin(a)*D,h.z-cos(a)*D)-1.6)/(D/v),life:big?1.6:1.1,d:4+s*2.6,r:big?4+s*1.9:3.6});
    show?.start(big?'release':'throw',a);dir=a-Math.PI/2;P.facing=P.time+.5;P.sound(big?'cannon':'swing');P.sound('emberWake');P.shake=Math.max(P.shake,big?.8:.15);return true
   }

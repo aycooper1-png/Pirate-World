@@ -82,7 +82,7 @@ P.cutlassBlock=(damage,source,air)=>{
  source.dodged=true;
  if(parry){
   source.state='rest';source.wind=0;source.open=Math.max(source.open||0,.68);
-  source.t=Math.max(source.t||0,.68);freeze=.044
+  source.t=Math.max(source.t||0,.68);freeze=.044;P.focus?.moment(source,.9)
  }
  P.sound(parry?'counter':'tap');
  vista.stage.burst(m.x,P.ground(m.x,m.z)+3.2,m.z,parry?9:5,'#ffe5a7',6,6,.28);
@@ -91,11 +91,13 @@ P.cutlassBlock=(damage,source,air)=>{
 if(clock){
  // Whom a cut is meant for: the nearest, but rather somebody the captain is already turned to than somebody behind.
  function aim(){
-  const m=P.me(),front=dir;let best=null;
+  const m=P.me(),front=dir,lock=P.focus?.lock,air=jumpHeight()>1.2||!!P.airMotion?.();let best=null;
+  // Somebody you locked on to, if a lunge can reach them; else the nearest.
+  if(lock&&lock.hp>0&&!lock.hidden&&lock.state!=='under'&&P.far(lock.x,lock.z)-(lock.size||1)<profile().reach+(air?7:15))return lock;
   for(const f of P.foes){
    if(f.state==='under'||f.hidden||f.fear>0)continue;
    const distance=P.far(f.x,f.z)-(f.size||1),off=Math.abs(P.turn(front,Math.atan2(f.z-m.z,f.x-m.x)));
-   if(distance>=profile().reach+7)continue;
+   if(distance>=profile().reach+(air?7:12))continue;
    const v=distance+off*(walking?3.2:1.4);
    if(!best||v<best.v)best={f,v}
   }
@@ -107,7 +109,7 @@ if(clock){
   const f=session?.target;if(!f||f.hp<=0||f.hidden||session.mode==='rise'||clock.hit)return;
   const m=P.me(),d=P.far(f.x,f.z),gap=d-(f.size||1)-4.4;
   dir=Math.atan2(f.z-m.z,f.x-m.x);P.attackAngle=Math.PI/2-dir;
-  if(!session.air&&gap>0&&d<profile().reach+9+(f.size||1)){const s=Math.min(gap,(clock.index===4?34:58)*dt);P.shove(Math.cos(dir)*s,Math.sin(dir)*s)}
+  if(!session.air&&gap>0&&d<profile().reach+17+(f.size||1)){const s=Math.min(gap,(clock.index===4?gap>9?64:34:gap>7?104:58)*dt);P.shove(Math.cos(dir)*s,Math.sin(dir)*s)}
  }
  function place(mode,air){
   const best=mode==='rise'?null:aim(),m=P.me();
@@ -227,7 +229,7 @@ if(clock){
   for(const e of clock.advance(dt)){
    if(e.type==='impact')hit(e.index,chainIn,chainOut);
    if(!session)break;
-   if(e.type==='start'){cut(e.index);P.sound('swing');P.wait=clock.attacks[e.index].seconds;session.rise=false;session.mode=null;session.air=false;session.struck=new Set();session.target=aim();P.facing=P.time+Math.max(.53,clock.attacks[e.index].seconds)}
+   if(e.type==='start'){cut(e.index);if(e.index===2)P.focus?.moment(session.target,.8);P.sound('swing');P.wait=clock.attacks[e.index].seconds;session.rise=false;session.mode=null;session.air=false;session.struck=new Set();session.target=aim();P.facing=P.time+Math.max(.53,clock.attacks[e.index].seconds)}
    if(e.type==='finish'&&!clock.active){P.wait=0;if(session.mode)P.motionMark?.('recover')}
   }
   if(session&&clock.active&&clock.hit&&clock.phase<clock.attacks[clock.index].impact+.26)late();
