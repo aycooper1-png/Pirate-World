@@ -83,6 +83,10 @@ function takeMotion(kind,aim){
 }
 Play.requestMotion=kind=>{
  if(!motionSpace())return false;
+ if(kind==='jump'&&Play.highreach?.giant){
+  bufferedMotion=null;
+  return Play.highreach.leap(walking?dir+PI/2:yaw);
+ }
  // One pending action. A later press supersedes an earlier one.
  bufferedMotion=null;
  const aim=kind==='roll'?Play.rollInput(jumpTime>0):null;
@@ -106,6 +110,7 @@ function jump(){
  if(!atlas&&!book.open&&!jumpTime&&islandAt(player.x,player.y))beginJump()
 }
 function jumpHeight(){
+ if(Play.highreach?.action?.mode==='leap')return Play.highreach.leapHeight();
  if(Play.cloudkeel?.flight)return Play.cloudkeel.flight.h;
  if(Play.knockFlight)return Play.knockFlight.h||0;
  if(Play.knockPerch)return Play.knockPerch.y-Play.ground(player.x,player.y);
@@ -477,7 +482,7 @@ function step(dt,time){
  Play.wallStop=false;
  if(atlas)return;
  if(Play.knockAdvance?.(dt)||Play.cloudAdvance?.(dt))return;
- if(Play.driftgrain?.form){walking=false;return}
+ if(Play.driftgrain?.form||Play.highreach?.action?.mode==='leap'){walking=false;dirty=true;return}
  if((Play.on||Play.roam)&&Play.busy()){bufferedMotion=Play.motion=null;Play.rollCancel?.();Play.springCancel?.();walking=false;return}
  if(!vista&&!drag&&(peekX||peekY)){
   peekX*=Math.exp(-dt*8);peekY*=Math.exp(-dt*8);
