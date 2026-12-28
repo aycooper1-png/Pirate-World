@@ -25,7 +25,7 @@ W.close=close;W.restart=()=>{if(w){const s=w.s;close();open(s)}};
 // ---- What a guard sees: a cone, shorter at night, stopped by walls. What he hears: running and fighting, also behind him.
 const night=()=>P.hour==='night'||P.hour==='dusk'?.62:1;
 W.range=f=>(f.post.range||27)*night()*(w.alarm>0?1.35:1);
-const sight=(f,x,z)=>{const dx=x-f.x,dz=z-f.z,d=Math.hypot(dx,dz),R=W.range(f);if(d>R)return 0;const a=Math.abs(P.turn(f.rot,Math.atan2(dx,dz)));if(a>(f.post.arc||.62)&&d>3.2)return 0;
+const sight=(f,x,z)=>{const dx=x-f.x,dz=z-f.z,d=Math.hypot(dx,dz),R=W.range(f);if(d>R||Math.abs(P.ground(x,z)-P.ground(f.x,f.z))>18)return 0;const a=Math.abs(P.turn(f.rot,Math.atan2(dx,dz)));if(a>(f.post.arc||.62)&&d>3.2)return 0;
  const n=Math.ceil(d/1.4);for(let i=1;i<n;i++)if(vista.solid(f.x+dx*i/n,f.z+dz*i/n,.2,2))return 0;return 1-.72*d/R};
 function notice(f,dt){
  const m=me(),d=P.far(f.x,f.z),u=m.x-w.o.x,v=m.z-w.o.z;
@@ -111,8 +111,8 @@ P.parts.push({combat:true,tick(dt){
  for(const f of w.guards)if(f.asleep&&P.foes.includes(f)&&P.far(f.x,f.z)<95&&!welcome(me().x-w.o.x,me().z-w.o.z)){const s=f.see;l.push({id:f.id+'eye'+(s>.6?2:s>.3?1:0),kind:'cone',x:f.x,z:f.z,rot:f.rot,size:W.range(f),arc:f.post.arc||.62,tint:s>.6?'#ff5a3a':s>.3?'#ffb03a':'#fff0b0'});
   if(s>.05)l.push({id:f.id+'see',kind:'mark',x:f.x,z:f.z,lift:7.6,size:1.1,tint:s>.6?'#ff5a3a':'#ffb03a',fill:s})}
  for(const [i,q] of w.down.entries())if(!q.hidden)l.push({id:'watch-down'+i,kind:'person',x:q.x,z:q.z,rot:q.rot,look:q.look,watchPose:'watch-down'});
- for(const d of w.s.doors||[])if(d.kind)l.push({id:'watch-door-'+d.id,kind:d.kind,...spot(d.u,d.v),size:d.size||1,rot:d.rot||0,lift:shut(d)?0:d.lift??7.3});
+ for(const d of w.s.doors||[])if(d.kind&&(shut(d)||!d.gone))l.push({id:'watch-door-'+d.id,kind:d.kind,...spot(d.u,d.v),size:d.size||1,rot:d.rot||0,lift:shut(d)?0:d.lift??7.3});
  for(const [i,q] of (w.s.lamps||[]).entries())l.push({id:'watch-lamp'+i,kind:'watch-lantern',...spot(...q)});
- const b=w.s.box;if(b&&!w.took&&!b.had?.())l.push({id:'watch-box',kind:b.kind||'watch-strongbox',...spot(b.u,b.v),size:b.size||1.3,rot:b.rot||0})
+ const b=w.s.box;if(b&&!w.took&&!b.had?.())l.push({id:'watch-box',kind:b.kind||'watch-strongbox',...spot(b.u,b.v),size:b.size||1.3,rot:b.rot||0,lift:b.lift||0})
 }})
 }

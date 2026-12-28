@@ -110,7 +110,9 @@ const baseBodies=P.bodies;P.bodies=()=>{const a=baseBodies();if(!F.active)return
 const inside=()=>{const m=P.me();return Math.abs(m.x-F.x)<69&&Math.abs(m.z-F.z)<63};
 const watchPath=[[-48,48],[-48,17],[-34,17],[-34,48]];
 let rooms;import('./garrison-room-layout.js').then(m=>rooms=m);
-const room=id=>{const plan=rooms?.breakwaterRoomPlan(id);if(!plan||P.busy())return;plan.station=id;P.fade(()=>P.enterCave(P.land(),{name:plan.rooms[0].name,theme:'temple',plan}))};
+const room=P.stationRoom=(id,face=Math.PI)=>{const plan=rooms?.breakwaterRoomPlan(id);if(!plan||P.busy())return;plan.station=id;plan.face=face;P.fade(()=>P.enterCave(P.land(),{name:plan.rooms[0].name,theme:'temple',plan}))};
+// A house of the Marines for a Marine: by rank.
+P.stationDoor=(x,z,id,label,need,face)=>{const d=P.far(x,z),ok=(P.save.rank||0)>=need;if(d<7&&(!P.near||P.near.d>d*.1))P.near={label:(ok?'Go into ':'Try ')+label,d:d*.1,fn:()=>ok?room(id,face):P.ui.note(P.ranks[need]+'s and above. Come back with more on your sleeve.',2200)}};
 // Marines use the same two houses by the door: the armoury is for everybody, the command house from lieutenant up.
 function housesFor(){if(!marine())return;for(const [id,u,label,need] of [['stores',-43,'the armoury',0],['command',47,'the command house',3]])offer(u,-21.2,(P.save.rank||0)>=need?'Go into '+label:'Try '+label,()=>(P.save.rank||0)>=need?room(id):P.ui.note('Lieutenants and above. Come back with more on your sleeve.',2200),7)}
 // The real watch, play/watch.js, walks for pirates who are neither under Fenwick's word nor leading Ivo out.
@@ -137,7 +139,7 @@ function activate(){
 }
 P.parts.push({combat:true,tick(dt){
  const out=P.cave?.plan?.station&&P.cave.plan.exit;
- if(out&&!P.busy()&&Math.hypot(P.me().x-out.x,P.me().z-out.z)<3.4)P.near={label:'Go out into the court',d:-2,fn:()=>P.fade(()=>{P.leaveCave();yaw=Math.PI;dir=yaw-Math.PI/2;P.keep()})};
+ if(out&&!P.busy()&&Math.hypot(P.me().x-out.x,P.me().z-out.z)<3.4)P.near={label:'Go out into the court',d:-2,fn:()=>P.fade(()=>{const f=P.cave?.plan.face??Math.PI;P.leaveCave();yaw=f;dir=yaw-Math.PI/2;P.keep()})};
  if(!activate()||!P.on||P.roam)return;
  offer(0,76,'Speak to gate watch',gate,12);
  offer(25,-10,'Talk to Commander Fenwick',commanderTalk,11);
