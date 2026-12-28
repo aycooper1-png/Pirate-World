@@ -538,7 +538,7 @@ if(typeof Play!=='undefined'){
   if(B.attack(false)){mastery();return true}
   return false
  }
- P.strayFootClear=(x,z)=>(!B?.form||clearForm({x,z},B.radius(),true))&&(!H||H.clear(x,z))&&(!L||L.clear(x,z));
+ P.strayFootClear=(x,z)=>!P.watch?.blocked(x,z,.9)&&(!B?.form||clearForm({x,z},B.radius(),true))&&(!H||H.clear(x,z))&&(!L||L.clear(x,z));
  // Make three short-lived grounding points on actual open land. Aim orders them, just
  // as the tested pilot did; it is still the swept route, not a teleport loophole.
  function mark(){

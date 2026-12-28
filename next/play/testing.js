@@ -38,6 +38,7 @@ function lay(){
  places.forEach(([k,n,t,fn],i)=>pad('go-'+k,dock.x-1+(i%2?6:-6),dock.z-24-(i>1?9:0),n,'go there · '+t,'#8ff0e4',fn,null,i>1?4.6:0));
  // The creatures of the sea stand along the beach: each sign takes you out on your ship, to it.
  (P.monsters?.list||[]).forEach(([k,n],i)=>pad('m-'+k,dock.x+(i%2?17:-19)+(i%2?1:-1)*(i>3?11:0),dock.z-20-(i>>1)%2*13,n,'sail out to it','#7fd8ff',()=>T.sea(k),null,(i>>1)%2*3.2));
+ pad('sneak',f.x+16,f.z+88,'Break in','guards, doors, strongbox','#ffb45e',()=>{T.sneak=!T.sneak;P.watch?.close();P.sound('tap');P.ui.note(T.sneak?'You are a pirate here now. The gate is shut: over the wall, through the west yard, or straight on. The orders are in the box by the bell.':'The fortress is quiet.',5600)},()=>!!T.sneak);
  pad('back1',s.x+44,s.z+34,'The castle','try it on enemies','#8ff0e4',places[1][3]);pad('back2',c.x+22,c.z+44,'The stage','another power','#8ff0e4',places[0][3]);pad('back3',c.x-22,c.z+44,'The dock','go there','#8ff0e4',go(dock.x,dock.z));
  // Enemies: four rows of ten along the front of the hall; the middle stays free as a fighting ground.
  foes.forEach(([,list],j)=>list.forEach(([kind,name],i)=>{const side=j<2?-1:1,row=j%2;pad('e-'+kind,c.x+side*(53-row*13),c.z-42+i*8.6,name,['animal','small','monster','person'][j],['#8fc46a','#7fc8d8','#c08ae0','#ff9a6a'][j],()=>T.spawn(kind),null,(1-row)*3.2)}));
@@ -70,6 +71,13 @@ P.parts.push({combat:true,tick(){
  for(const p of pads){const q=P.far(p.x,p.z);if(q>190)continue;const on=!!p.on();l.push({id:p.id,kind:'testpad',label:p.label,sub:p.sub,x:p.x,z:p.z,tint:on?'#fff3a0':p.tint,on,up:p.up,size:1,rot:0})}
  const s=ship();if(P.far(s.x,s.z)<1100)l.push({id:'test-crownhold',kind:'ship',tint:'crownhold',x:s.x,z:s.z,y:0,rot:0,size:1.8,move:0})
 }});
+// The fortress as a place to break into: play/watch.js with one round of everything.
+(P.watches=P.watches||[]).push({id:'test-fort',on:()=>T.sneak&&P.land()===isle(),at:()=>site('fort'),reach:210,
+ inside:(u,v)=>Math.abs(u)<71&&v>-65&&v<66,
+ posts:[{path:[[-48,48],[-48,17],[-34,17],[-34,48]]},{path:[[40,48],[40,14],[12,14],[12,48]]},{path:[[-20,-14],[18,-14]],speed:7},{path:[[-63,-26],[-63,40]],speed:7,stop:2.4},{path:[[30,-6]],rot:-.6,rank:2,kind:'duelist',name:'The duty officer',key:1,range:22}],
+ doors:[{id:'gate',u:0,v:66,w:14,rank:0,label:'the gate',kind:'fortgate',lift:15.4,key:false}],
+ gates:[[0,58],[-62,-55],[62,-15]],box:{u:27,v:-16,label:'the strongbox',kind:'chest',pins:4,got:'Sealed orders. Now out, the way you like.'},
+ done(){P.coins(40);P.ui.note('Out, with the orders under your arm. Nobody will believe you.',4200)}});
 T.start=()=>{
  const a=document.createElement('a');a.id='leaveTest';a.href='title.html';a.textContent='Main menu';a.style.cssText='position:fixed;left:50%;bottom:max(6px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;padding:7px 14px;border-radius:9px;background:#0a2335d9;color:#ffe6af;border:1px solid #cfac70;font:600 13px Georgia;text-decoration:none';
  document.body.append(a);P.ui.title('Test your powers','Test Island');
