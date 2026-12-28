@@ -10,6 +10,8 @@ From the owner's list, 28 December. What is written here is cleared to build. Wh
 - **Bodies**: what the power always does depends on the power itself.
 - Lightning and fire fly by chaining. Rolling as the element means becoming it.
 - **The animations must be massively better.** Dramatic: the captain raises a hand over the head and the fireball grows until it is let go. The body does it, the ground answers, something is left behind.
+- **28 December, 11:03: this holds for ALL abilities of ALL powers**, not only the second buttons: first button and second, tap and hold, well-timed answer, roll, change of shape, and how a power ends. Nothing in the game counts as finished because it was there before.
+- His own references for the abilities are coming. They go before our taste. Until then: anticipation, peak, aftermath; the whole body acts; the ground and the light react.
 - One power for life; whoever is defeated loses it (the first loss in each story is forgiven). Every power exists once.
 - Every new power gets its button on the stage of the test island before it goes into the game.
 - Our own shapes, names and signature moves. The feeling may be that of the great pirate comics, never a copied move, name or figure.
@@ -74,6 +76,8 @@ These five belong to nobody in the story, so nothing has to wait for a decision.
 * Stage and place: idea
 
 ## In the game: improve the look by these words
+
+Every line of every power below, one power at a time and complete: tap, hold, second tap, second hold, well-timed. Order: Copperflash, Emberwake, Rimeward, Driftgrain; then the beasts (bear, albatross, octopus, stag); then the bodies and Duskpool. For the four whose second buttons are done (Rivetheart, Knockseed, Bulwarkhand, Lowstar) the first button is still to do.
 
 The first four are the owner's own text and come before everything we thought of ourselves.
 
