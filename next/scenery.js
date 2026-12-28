@@ -11,7 +11,8 @@ import {fleetModel} from './play/fleet-model.js';
 globalThis.pirateFleetLayout=fleetLayout;
 import {knockseed,KNOCKSEED} from './play/knockseed.js';
 import {knockseedImpact} from './play/knockseed-fx.js';
-import {addCrownbackHybrid,makeCrownback,poseCrownback,hybridMotion,crownbackImpact} from './play/crownback-mesh.js';
+import {halfBeast} from './play/half-beast.mjs';
+import {makeCrownback,poseCrownback,hybridMotion,crownbackImpact} from './play/crownback-mesh.js';
 import {duskpoolShadow} from './play/duskpool-shadow.mjs';
 import {makeEightwakeArms} from './play/eightwake-art.mjs';
 import {driftgrainCostume} from './play/driftgrain-body.js';
@@ -2148,7 +2149,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const high=play&&land&&!sailing&&!trip?Play.highreach:null,giant=!!high?.giant;
   const B=play&&land&&!sailing&&!trip?Play.crownback:null,form=B?.form||0;
   if(bearWas&&(!form||bearHero!==hero.group)){bearHybrid?.show(false);bearWas=false}
-  if(form===1&&bearHero!==hero.group){bearHero=hero.group;bearHybrid=addCrownbackHybrid(hero.group,!REAL);bearWas=true}
+  if(form===1&&bearHero!==hero.group){bearHero=hero.group;bearHybrid=halfBeast(hero.group,'bear',!REAL);bearWas=true}
   if(form===1&&!bearWas){bearHybrid.show(true);bearWas=true}
   if(form!==1&&bearWas){bearHybrid.show(false);bearWas=false}
   if(form===2&&!bearModel){bearModel=makeCrownback(!REAL);scene.add(bearModel.group)}

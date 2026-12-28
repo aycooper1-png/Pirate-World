@@ -1,0 +1,114 @@
+// 084 · Half animal: a body of its own on the captain's skeleton, so that every walk, roll and cut of the captain works for it.
+// Sculpted from soft forms that melt into each other, skinned to the same bones; hat and colours of the clothes come from the captain.
+// halfBeast(figure, kind, painted) → {show(on)}.   kinds: bear
+import {BufferGeometry,Float32BufferAttribute,Uint16BufferAttribute,SkinnedMesh,Skeleton,Matrix4,Vector3,Color,MeshLambertMaterial,DoubleSide} from 'three';
+const {min,max,sqrt,abs,exp,sin,cos,floor,hypot,PI}=Math,mix=(a,b,t)=>a+(b-a)*t,sat=t=>max(0,min(1,t));
+const hash=(x,y,z)=>{const s=sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-floor(s)};
+const noise=(x,y,z)=>{const X=floor(x),Y=floor(y),Z=floor(z),f=t=>t*t*(3-2*t),u=f(x-X),v=f(y-Y),w=f(z-Z),h=(i,j,k)=>hash(X+i,Y+j,Z+k);return mix(mix(mix(h(0,0,0),h(1,0,0),u),mix(h(0,1,0),h(1,1,0),u),v),mix(mix(h(0,0,1),h(1,0,1),u),mix(h(0,1,1),h(1,1,1),u),v),w)};
+// ---- Soft forms: ball(bone,colour,centre,radii) and limb(bone,colour,from,to,r1,r2). k = how far it melts into its neighbours.
+const ball=(bone,col,c,r,k=.28)=>({bone,col,k,d:(x,y,z)=>{const a=(x-c[0])/r[0],b=(y-c[1])/r[1],e=(z-c[2])/r[2],l=hypot(a,b,e),g=hypot(a/r[0],b/r[1],e/r[2]);return g<1e-6?-min(...r):l*(l-1)/g}});
+const limb=(bone,col,a,b,r1,r2,k=.28)=>{const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=u[0]**2+u[1]**2+u[2]**2;return {bone,col,k,d:(x,y,z)=>{const t=sat(((x-a[0])*u[0]+(y-a[1])*u[1]+(z-a[2])*u[2])/L);return hypot(x-a[0]-u[0]*t,y-a[1]-u[1]*t,z-a[2]-u[2]*t)-mix(r1,r2,t)}}};
+const both=f=>[-1,1].flatMap(s=>f(s,s<0?'-':'+'));
+
+const kinds={
+ bear:{scale:1.42,lean:.12,box:[[-3,-.05,-2.1],[3,7.3,2.9]],cell:.125,
+  // where the joints of this body are, in the captain's rest pose
+  joints:{'upper-':[-1.42,4.85,0],'upper+':[1.42,4.85,0],'forearm-':[-1.95,3.62,-.05],'forearm+':[1.95,3.62,-.05],'hand-':[-2.1,2.35,.22],'hand+':[2.1,2.35,.22],'thigh-':[-.72,3.06,0],'thigh+':[.72,3.06,0],head:[0,5.45,.35]},
+  fur:{pelt:'#a4643f',light:'#d79a62',dark:'#6b4334',belly:'#e3b27c',nose:'#241a1c',ear:'#a8646a'},
+  forms:[
+   ball('chest','pelt',[0,4.62,-.02],[1.62,1.2,1.08],.5),ball('chest','light',[0,5.5,-.6],[1.18,.78,.8],.5),ball('hips','pelt',[0,3.42,.02],[1.42,1.12,1.08],.5),ball('hips','belly',[0,3.55,.48],[1.0,.98,.74],.3),ball('chest','belly',[0,4.62,.62],[.98,.78,.56],.3),
+   limb('chest','pelt',[0,5.15,.0],[0,5.55,.85],1.06,.9,.45),
+   ball('head','pelt',[0,5.72,1.12],[.88,.76,.84],.35),limb('head','light',[0,5.56,1.72],[0,5.5,2.34],.45,.33,.2),ball('head','nose',[0,5.72,2.62],[.22,.15,.14],.05),
+   ball('head','nose',[0,5.27,2.1],[.27,.1,.42],.04),limb('head','light',[0,5.16,1.55],[0,5.1,2.22],.3,.2,.1),
+   ...both(s=>[ball('head','pelt',[s*.6,5.42,1.12],[.42,.5,.52],.25),limb('head','dark',[s*.12,5.98,1.93],[s*.62,6.24,1.62],.13,.15,.1),ball('head','dark',[s*.72,6.36,.78],[.3,.3,.15],.12),ball('head','ear',[s*.72,6.36,.92],[.17,.18,.08],.04)]),
+   ...both((s,k)=>[
+    ball('upper'+k,'pelt',[s*1.6,4.95,-.05],[.84,.82,.84],.45),limb('upper'+k,'pelt',[s*1.72,4.7,-.02],[s*2.0,3.66,-.08],.7,.5,.25),
+    ball('forearm'+k,'pelt',[s*2.06,3.2,.0],[.68,.66,.7],.3),limb('forearm'+k,'dark',[s*2.06,3.1,.02],[s*2.14,2.36,.24],.62,.55,.3),ball('hand'+k,'dark',[s*2.14,1.98,.36],[.56,.46,.56],.25),ball('hand'+k,'ear',[s*2.1,1.82,.62],[.3,.22,.3],.06),
+    limb('thigh'+k,'pelt',[s*.7,2.9,.02],[s*.8,1.75,.2],.86,.66,.4),limb('shin'+k,'dark',[s*.8,1.6,.2],[s*.8,.55,.02],.55,.44,.3),ball('foot'+k,'dark',[s*.82,.26,.36],[.5,.3,.78],.2)]),
+   ball('hips','pelt',[0,2.95,-1.1],[.34,.32,.34],.15)],
+  claws:both((s,k)=>[...[-1.5,-.5,.5,1.5].map(i=>['hand'+k,[s*2.14+i*.23,1.72,.78],[0,-.55,.5],.1,.42]),...[-1,0,1].map(i=>['foot'+k,[s*.82+i*.28,.2,1.06],[0,-.12,1],.1,.32])]),
+  tufts:[['chest','light',[0,5.3,-.6],1.3,.8,18,.62],...both((s,k)=>[['forearm'+k,'pelt',[s*2.05,3.2,-.1],.55,.6,9,.42],['head','light',[s*.72,5.3,1.0],.4,.55,7,.42],['upper'+k,'pelt',[s*1.75,5.0,-.3],.75,.6,9,.5]])],
+  eyes:[[.35,5.9,1.86],.115],band:[6.22,1.0,.93,.9],teeth:both(s=>[[[s*.17,5.4,2.42],[0,-1,.1],.055,.2],[[s*.15,5.2,2.3],[0,1,.1],.05,.17]]),hat:{at:[0,6.38,.86],size:1.14,tilt:-.02},scarf:{at:[0,5.0,.36],r:1.26,tube:.19,tilt:.62}}
+};
+// ---- The surface: one point per cell that the skin passes through, joined to a net (surface nets).
+function sculpt(spec){
+ const [lo,hi]=spec.box,h=spec.cell,n=[0,1,2].map(i=>Math.ceil((hi[i]-lo[i])/h)+1),[X,Y,Z]=n,F=new Float32Array(X*Y*Z),forms=spec.forms;
+ const field=(x,y,z)=>{let d=1e3;for(const f of forms){const e=f.d(x,y,z),k=f.k,q=max(k-abs(d-e),0)/k;d=min(d,e)-q*q*k*.25}return d};
+ // Coarse first: where the skin is far away, its cells are not looked at one by one.
+ const S=4;F.fill(1);
+ for(let k=0;k<Z;k+=S)for(let j=0;j<Y;j+=S)for(let i=0;i<X;i+=S){const c=field(lo[0]+(i+S/2)*h,lo[1]+(j+S/2)*h,lo[2]+(k+S/2)*h),far=abs(c)>S*h*1.15;for(let c3=k;c3<min(Z,k+S);c3++)for(let b=j;b<min(Y,j+S);b++)for(let a=i;a<min(X,i+S);a++)F[a+X*(b+Y*c3)]=far?c:field(lo[0]+a*h,lo[1]+b*h,lo[2]+c3*h)}
+ const at=new Int32Array(X*Y*Z).fill(-1),pos=[],idx=[],E=[[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]];
+ for(let k=0;k<Z-1;k++)for(let j=0;j<Y-1;j++)for(let i=0;i<X-1;i++){const g=[];let m=0;for(let c=0;c<8;c++){const v=F[i+(c&1)+X*(j+(c>>1&1)+Y*(k+(c>>2)))];g.push(v);if(v<0)m|=1<<c}if(!m||m===255)continue;let x=0,y=0,z=0,q=0;for(const [a,b] of E){if((g[a]<0)===(g[b]<0))continue;const t=g[a]/(g[a]-g[b]);x+=mix(a&1,b&1,t);y+=mix(a>>1&1,b>>1&1,t);z+=mix(a>>2,b>>2,t);q++}at[i+X*(j+Y*k)]=pos.length/3;pos.push(lo[0]+(i+x/q)*h,lo[1]+(j+y/q)*h,lo[2]+(k+z/q)*h)}
+ const V=(i,j,k)=>at[i+X*(j+Y*k)],quad=(a,b,c,d,flip)=>{if(min(a,b,c,d)<0)return;flip?idx.push(a,c,b,a,d,c):idx.push(a,b,c,a,c,d)};
+ for(let k=1;k<Z-1;k++)for(let j=1;j<Y-1;j++)for(let i=1;i<X-1;i++){const o=F[i+X*(j+Y*k)]<0;if((F[i+1+X*(j+Y*k)]<0)!==o)quad(V(i,j-1,k-1),V(i,j,k-1),V(i,j,k),V(i,j-1,k),!o);if((F[i+X*(j+1+Y*k)]<0)!==o)quad(V(i-1,j,k-1),V(i-1,j,k),V(i,j,k),V(i,j,k-1),!o);if((F[i+X*(j+Y*(k+1))]<0)!==o)quad(V(i-1,j-1,k),V(i,j-1,k),V(i,j,k),V(i-1,j,k),!o)}
+ return {pos,idx,field}
+}
+const normalAt=(f,x,y,z,e=.04)=>{const a=f(x+e,y,z)-f(x-e,y,z),b=f(x,y+e,z)-f(x,y-e,z),c=f(x,y,z+e)-f(x,y,z-e),l=hypot(a,b,c)||1;return [a/l,b/l,c/l]};
+const ready=new Map();
+// Everything that doesn't depend on whose skeleton it is, made once per kind.
+function form(kind,cloth){
+ const id=kind+JSON.stringify(cloth);if(ready.has(id))return ready.get(id);
+ const spec=kinds[kind],{pos,idx,field}=sculpt(spec),C=Object.fromEntries(Object.entries({...spec.fur,...cloth}).map(([k,v])=>[k,new Color(v)])),P=[],N=[],K=[],B=[],W=[],I=[];
+ const put=(p,n,c,w)=>{P.push(...p);N.push(...n);K.push(c.r,c.g,c.b);const l=w.sort((a,b)=>b[1]-a[1]).slice(0,4);while(l.length<4)l.push([l[0][0],0]);const s=l.reduce((a,q)=>a+q[1],0);for(const [b,v] of l){B.push(b);W.push(v/s)}return P.length/3-1};
+ const col=new Color(),dressed=spec.dress||dressBear;
+ for(let v=0;v<pos.length;v+=3){let [x,y,z]=[pos[v],pos[v+1],pos[v+2]];const n=normalAt(field,x,y,z),near=spec.forms.map(f=>[f,f.d(x,y,z)]).sort((a,b)=>a[1]-b[1]),w=new Map();
+  for(const [f,d] of near.slice(0,7)){const q=exp(-max(0,d-near[0][1])*5.5);if(q>.02)w.set(f.bone,max(w.get(f.bone)||0,q))}
+  // colour: the nearest forms, melted a little, with strands that hang down
+  col.setRGB(0,0,0);let s=0;for(const [f,d] of near.slice(0,4)){const q=exp(-max(0,d-near[0][1])*13);col.r+=C[f.col].r*q;col.g+=C[f.col].g*q;col.b+=C[f.col].b*q;s+=q}col.multiplyScalar(1/s);
+  const bare=/nose|ear/.test(near[0][0].col),wear=dressed(x,y,z,n,near[0][0],C);let bump=0;
+  if(wear){col.copy(wear.col);bump=wear.up||0;col.multiplyScalar(.93+.14*noise(x*5,y*5,z*5))}
+  else if(!bare){const strand=noise(x*7,y*2.1,z*7),clump=noise(x*2.6+9,y*1.6,z*2.6);col.multiplyScalar(.62+.5*strand+.28*clump-.12*sat(-n[1]));bump=.1*(strand-.4)+.08*(clump-.5)}
+  put([x+n[0]*bump,y+n[1]*bump,z+n[2]*bump],n,col,[...w])}
+ I.push(...idx);
+ const spike=(bone,c,a,dir,r,len,sides=5)=>{const l=hypot(...dir)||1,d=dir.map(v=>v/l),u=abs(d[1])<.9?[d[2],0,-d[0]]:[1,0,0],ul=hypot(...u),U=u.map(v=>v/ul),V=[d[1]*U[2]-d[2]*U[1],d[2]*U[0]-d[0]*U[2],d[0]*U[1]-d[1]*U[0]],o=[];for(let i=0;i<sides;i++){const g=i/sides*2*PI,q=[0,1,2].map(j=>U[j]*cos(g)+V[j]*sin(g));o.push(put([0,1,2].map(j=>a[j]+q[j]*r),q,c,[[bone,1]]))}const t=put([0,1,2].map(j=>a[j]+d[j]*len),d,c,[[bone,1]]);for(let i=0;i<sides;i++)I.push(o[i],o[(i+1)%sides],t)};
+ const ivory=new Color('#efe2c4');for(const [bone,a,d,r,l] of spec.claws)spike(bone,ivory,a,d,r,l);for(const [a,d,r,l] of spec.teeth||[])spike('head',ivory,a,d,r,l,4);
+ // tufts: pointed locks that lie along the skin and break its outline
+ for(const [bone,c,at,spread,len,n,r] of spec.tufts)for(let i=0;i<n;i++){const a=i/n*2*PI,b=hash(i,n,len),p=[at[0]+cos(a)*spread*(.6+.6*b),at[1]+sin(a)*spread*.55,at[2]-.2+.5*sin(a*2+b)*spread];for(let s=0;s<6;s++){const d=field(...p),q=normalAt(field,...p);for(let j=0;j<3;j++)p[j]-=q[j]*d}const q=normalAt(field,...p);if(q[2]>.75)continue;spike(bone,C[c].clone().multiplyScalar(.8+.35*b),p.map((v,j)=>v-q[j]*.2),[q[0]*.62,q[1]*.4-1,q[2]*.62-.12],r*.62,len*(.8+.6*b),5)}
+ // eyes
+ const orb=(bone,c,a,r)=>{const s=[];for(let j=0;j<=5;j++)for(let i=0;i<8;i++){const f=j/5*PI,g=i/8*2*PI,q=[sin(f)*cos(g),cos(f),sin(f)*sin(g)];s.push(put(a.map((v,k)=>v+q[k]*r),q,c,[[bone,1]]))}for(let j=0;j<5;j++)for(let i=0;i<8;i++){const a=s[j*8+i],b=s[j*8+(i+1)%8],d=s[j*8+8+i],e=s[j*8+8+(i+1)%8];I.push(a,b,d,b,e,d)}};
+ const [[ex,ey,ez],er]=spec.eyes;for(const s of [-1,1]){orb('head',new Color('#f2b52e'),[s*ex,ey,ez],er);orb('head',new Color('#1a1214'),[s*ex*1.0,ey-.005,ez+er*.62],er*.62)}
+ // the red scarf, thrown round a thick neck
+ const sc=spec.scarf,red=C.scarf,ring=[];for(let i=0;i<22;i++)for(let j=0;j<7;j++){const a=i/22*2*PI,b=j/7*2*PI,R=sc.r+sc.tube*cos(b)*1.0,q=[cos(a)*cos(b),sin(b),sin(a)*cos(b)],x=cos(a)*R,z=sin(a)*R*.92,y=sin(b)*sc.tube*1.35-z*sin(sc.tilt)*.55;ring.push(put([sc.at[0]+x,sc.at[1]+y,sc.at[2]+z],q,red.clone().multiplyScalar(.82+.3*hash(i,1,1)),[['chest',1]]))}
+ for(let i=0;i<22;i++)for(let j=0;j<7;j++){const a=ring[i*7+j],b=ring[(i+1)%22*7+j],c=ring[i*7+(j+1)%7],d=ring[(i+1)%22*7+(j+1)%7];I.push(a,c,b,b,c,d)}
+ for(const [k,l] of [[0,1.5],[1,1.15]]){const m=[];for(let i=0;i<=6;i++)for(const s of [-1,1]){const u=i/6;m.push(put([-.55-.25*k+s*(.16+.1*u),5.25-l*u*.75,-1.0-.35*u-l*u*.55],[0,.3,-1],red.clone().multiplyScalar(.95-.2*k),[[u<.45?'scarf':'tip',1]]))}for(let i=0;i<6;i++)I.push(m[i*2],m[i*2+2],m[i*2+1],m[i*2+1],m[i*2+2],m[i*2+3])}
+ // belt
+ const bt=[],core=spec.forms.filter(f=>/hips|chest|thigh/.test(f.bone)),trunk=(x,y,z)=>min(...core.map(f=>f.d(x,y,z)));if(spec.belt!==false){const br=new Color('#4a2c1f');for(let i=0;i<30;i++){const a=i/30*2*PI;let r=1.2;for(let s=0;s<14;s++)r-=trunk(cos(a)*r,2.92,sin(a)*r+.02)*.8;for(const [o,y] of [[.13,2.77],[.21,2.92],[.13,3.07]])bt.push(put([cos(a)*(r+o),y,sin(a)*(r+o)+.02],[cos(a),0,sin(a)],br,[['hips',1]]))}for(let i=0;i<30;i++)for(let j=0;j<2;j++){const a=bt[i*3+j],b=bt[(i+1)%30*3+j],c=a+1,d=b+1;I.push(a,c,b,b,c,d)}let z=1;for(let s=0;s<14;s++)z-=trunk(0,2.92,z)*.8;orb('hips',new Color('#d8ad52'),[0,2.92,z+.17],.2)}
+ const out={spec,P,N,K,B,W,I};ready.set(id,out);return out
+}
+// What is left of the captain's clothes on a bear: a waistcoat torn open at the front and the shoulders, breeches torn at the knee.
+function dressBear(x,y,z,n,f,C){
+ const rag=.16*(noise(x*3.1,1,z*3.1)-.5)+.1*sin(x*11+z*7),ax=abs(x);
+ if(/thigh|shin/.test(f.bone)&&y>1.28+rag&&y<2.95||f.bone==='hips'&&y<2.92&&f.col!=='belly'&&z>-1.05)return z<-.92&&f.bone==='hips'?null:{col:C.breeches,up:.05};
+ if(/chest|hips|upper/.test(f.bone)&&y>2.9&&y<5.18-.25*sat(z)+rag&&ax<1.72+rag){const open=.62+.16*(y-3)+rag*.6;if(z<.25||ax>open){const edge=z>=.25&&ax<open+.13||y>5.02-.25*sat(z)+rag;return {col:edge?C.trim:C.coat,up:.07}}}
+ return null
+}
+const lower=(g,name)=>{const c=new Color();return '#'+c.setRGB(...name).getHexString()};
+// The colours the captain is wearing, read from the captain's own body.
+function clothesOf(mesh,bones){
+ const g=mesh.geometry,a=g.attributes,names=mesh.skeleton.bones.map(b=>Object.keys(bones).find(k=>bones[k]===b)),pick=(re,lo,hi,want)=>{const l=[];for(let i=0;i<a.position.count;i+=3){let m=0;for(let j=1;j<4;j++)if(a.skinWeight.getComponent(i,j)>a.skinWeight.getComponent(i,m))m=j;const y=a.position.getY(i);if(!re.test(names[a.skinIndex.getComponent(i,m)])||y<lo||y>hi||!a.color)continue;const c=[a.color.getX(i),a.color.getY(i),a.color.getZ(i)];if(want(c))l.push(c)}if(!l.length)return null;l.sort((p,q)=>p[0]+p[1]+p[2]-q[0]-q[1]-q[2]);return lower(0,l[l.length>>1])};
+ const blue=c=>max(...c)<.55;const lift=(c,k)=>'#'+new Color(c).multiplyScalar(k).lerp(new Color('#ffffff'),.03).getHexString();return {coat:lift(pick(/chest|upper/,3.6,5,blue)||'#1f3f6e',1.25),breeches:lift(pick(/thigh/,1.8,2.9,blue)||'#2a3350',1.25),scarf:'#c23a32',trim:'#d6a94e'}
+}
+// Fur drinks light: a part of its own colour shines back, so that a dark back still reads as fur in the shade.
+const skinOf=painted=>{const m=new MeshLambertMaterial({vertexColors:true,side:DoubleSide});m.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=vColor.rgb*'+(painted?'.40':'.24')+';')};m.customProgramCacheKey=()=>'half'+painted;return m};
+export function halfBeast(figure,kind,painted,wear){
+ const bones=figure.userData.bones;let body=null;figure.traverse(o=>{if(!body&&o.isSkinnedMesh)body=o});if(!body||!kinds[kind])return null;
+ const cloth=wear||clothesOf(body,bones),{spec,P,N,K,B,W,I}=form(kind,cloth),names=Object.keys(bones),list=names.map(k=>bones[k]);
+ // Rest places of the joints: the captain's own, but wider where this body is wider.
+ const own=new Map(body.skeleton.bones.map((b,i)=>[b,new Vector3().setFromMatrixPosition(body.skeleton.boneInverses[i].clone().invert())])),want=k=>spec.joints[k]?new Vector3(...spec.joints[k]):null,rest=new Map();
+ const place=b=>{if(rest.has(b))return rest.get(b);const k=names.find(q=>bones[q]===b),p=own.has(b.parent)?place(b.parent):null,v=want(k)||(p?p.clone().add(own.get(b).clone().sub(own.get(b.parent))):own.get(b).clone());rest.set(b,v);return v};list.forEach(place);
+ const inv=list.map(b=>new Matrix4().makeTranslation(...rest.get(b).toArray()).invert()),moved=list.filter(b=>own.has(b.parent)).map(b=>({b,was:b.position.clone(),to:rest.get(b).clone().sub(rest.get(b.parent))}));
+ const g=new BufferGeometry(),order=B.map(k=>names.indexOf(k));g.setAttribute('position',new Float32BufferAttribute(P,3));g.setAttribute('normal',new Float32BufferAttribute(N,3));g.setAttribute('color',new Float32BufferAttribute(K,3));g.setAttribute('skinIndex',new Uint16BufferAttribute(order,4));g.setAttribute('skinWeight',new Float32BufferAttribute(W,4));g.setIndex(I);g.computeBoundingSphere();
+ const m=new SkinnedMesh(g,skinOf(painted));m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.name='half-'+kind;
+ const skeleton=new Skeleton(list,inv);m.bindMode='detached';m.bind(skeleton,new Matrix4());body.parent.add(m);
+ // The captain's hat goes along.
+ const a=body.geometry.attributes,ix=body.geometry.index,cnt=ix?ix.count:a.position.count,headI=body.skeleton.bones.indexOf(bones.head),keep=[],H=own.get(bones.head).y,line=H+1.02,isHat=i=>{let q=0;for(let j=0;j<4;j++)if(a.skinIndex.getComponent(i,j)===headI)q+=a.skinWeight.getComponent(i,j);return q>.6&&a.position.getY(i)>line};
+ for(let i=0;i<cnt;i+=3){const t=[0,1,2].map(j=>ix?ix.getX(i+j):i+j);if(t.every(isHat))keep.push(...t)}
+ let hat=null;if(keep.length>1800){const h=body.geometry.clone();h.morphAttributes={};h.setIndex(keep);const p=h.attributes.position=a.position.clone(),o=own.get(bones.head),s=spec.hat,to=rest.get(bones.head),v=new Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const x=(v.x-o.x)*s.size,y=(v.y-line)*s.size,z=(v.z-o.z)*s.size,c=cos(s.tilt),q=sin(s.tilt);p.setXYZ(i,s.at[0]+x,s.at[1]+y*c-z*q,s.at[2]+y*q+z*c)}
+  const inv2=body.skeleton.bones.map(b=>new Matrix4().makeTranslation(...rest.get(b).toArray()).invert());hat=new SkinnedMesh(h,body.material);hat.frustumCulled=false;hat.castShadow=true;hat.name='half-hat';body.parent.add(hat);hat.bind(new Skeleton(body.skeleton.bones,inv2),new Matrix4())}
+ if(!hat&&spec.band){const q=[],nn=[],c=[],si=[],sw=[],ii=[],red=new Color(cloth.scarf),[y,z,rx,rz]=spec.band,hi=names.indexOf('head');for(let i=0;i<=26;i++)for(const [dy,o] of [[-.13,0],[0,.05],[.13,0]]){const u=i/26*2*PI;q.push(sin(u)*(rx+o),y+dy+.16*cos(u),z+cos(u)*(rz+o));nn.push(sin(u),0,cos(u));c.push(red.r,red.g,red.b);si.push(hi,0,0,0);sw.push(1,0,0,0)}for(let i=0;i<26;i++)for(let j=0;j<2;j++){const k=i*3+j;ii.push(k,k+3,k+1,k+1,k+3,k+4)}const b=new BufferGeometry();b.setAttribute('position',new Float32BufferAttribute(q,3));b.setAttribute('normal',new Float32BufferAttribute(nn,3));b.setAttribute('color',new Float32BufferAttribute(c,3));b.setAttribute('skinIndex',new Uint16BufferAttribute(si,4));b.setAttribute('skinWeight',new Float32BufferAttribute(sw,4));b.setIndex(ii);hat=new SkinnedMesh(b,m.material);hat.frustumCulled=false;body.parent.add(hat);hat.bind(skeleton,new Matrix4());hat.bindMatrix.identity()}
+ m.bindMode='attached';m.bindMatrix.identity();
+ const size=figure.scale.clone();let on=false;
+ const show=v=>{v=!!v;m.visible=v;if(hat)hat.visible=v;body.visible=!v;if(v===on)return;on=v;figure.scale.copy(size);if(v)figure.scale.multiplyScalar(spec.scale);for(const q of moved)q.b.position.copy(v?q.to:q.was)};
+ m.visible=false;if(hat)hat.visible=false;show(true);
+ return {show,mesh:m,hat,spec,triangles:I.length/3}
+}
