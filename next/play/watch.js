@@ -18,6 +18,8 @@ function guard(p,i){
 function open(s){w={s,o:s.at(),t:0,guards:[],down:[],alarm:0,whistle:0,calm:0,waves:0,next:0,doors:{},took:false,out:false};W.cur=w;s.posts.forEach((p,i)=>{const f=guard(p,i);if(f)w.guards.push(f)})}
 // Out of the walls with the box in your arms counts, also when they are still after you.
 function paid(){if(w&&w.took&&!w.out){w.out=true;P.sound('win');w.s.done?.(w)}}
+// Beaten: the box goes back before the fade, while nothing else is counted.
+const fall=P.fall;P.fall=why=>{if(w){w.took=false;w.out=true;close()}return fall(why)};
 function close(){if(!w)return;P.foes=P.foes.filter(f=>f.group!=='watch');P.ui.bar(null);w=W.cur=null}
 W.close=close;W.restart=()=>{if(w){const s=w.s;close();open(s)}};
 // ---- What a guard sees: a cone, shorter at night, stopped by walls. What he hears: running and fighting, also behind him.
@@ -82,12 +84,11 @@ function box(dt){
 function take(){w.took=true;P.sound('find');P.ui.note(w.s.box.got||'Got it. Now out, the way you like.',2600);w.s.box.take?.()}
 P.parts.push({combat:true,tick(dt){
  if(P.cave)W.view=0;W.view+=((w&&!P.cave&&w.s.over!==false&&w.s.inside(me().x-w.o.x,me().z-w.o.z)&&!welcome(me().x-w.o.x,me().z-w.o.z)?1:0)-W.view)*Math.min(1,dt*2.2);if(W.view<.005)W.view=0;
- if(w&&(P.falling||P.save.hp<=0)&&w.took&&!w.out){w.took=false;P.ui.note('They took it back off you.',2200)}
  if(w&&P.cave&&w.room&&!P.falling){w.away=1;inRoom();return}
  if(w?.away){w.away=0;w.room=null;for(const f of w.guards)if(!P.foes.includes(f))P.foes.push(f)}
  const s=P.on&&!P.roam&&!P.cave&&!P.ship?.aboard?list.find(s=>s.on()):null;
  if(!s||w&&w.s!==s){if(w){if(!P.falling)paid();close()}if(!s)return}
- const o=s.at();if(P.far(o.x,o.z)>(s.reach||190)){if(w){if(!sailing||w.took&&!P.falling)paid();close()}return}
+ const o=s.at();if(P.far(o.x,o.z)>(s.reach||190)){if(w){if(!P.falling)paid();close()}return}
  if(!w)open(s);if(P.busy()||P.falling)return;
  w.t+=dt;const m=me(),u=m.x-w.o.x,v=m.z-w.o.z,inn=s.inside(u,v);
  for(const f of w.guards.slice()){
