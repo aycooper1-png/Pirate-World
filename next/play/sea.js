@@ -198,6 +198,7 @@ P.parts.push({combat:true,tick(dt){
  A.clearing=P.land()?0:Math.max(0,A.clearing-dt/10);
  if(P.land()){
   ashore=1;
+  smokes=[];going=[];jets=[];// only pictures: nothing of a fight waits at sea until you come back
   if(E.length||balls.length||loot.length||marks.length||storm||maw||patch||P.monsters?.s||A.swell||P.monsters?.view>1){
    E=E.filter(e=>e.quest||e.owner?.quest&&E.includes(e.owner));
    loot=[];marks=[];balls=[];storm=maw=patch=null;
