@@ -6,7 +6,7 @@ const clamp=x=>Math.max(0,Math.min(1,x));
 const fragments=`
  varying vec2 flameUV;
  varying float flameSeed;
- uniform float clock,fade,softEdge,paleness;
+ uniform float clock,fade,softEdge,paleness,dark,pull;
  float random2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
  float noise2(vec2 p){
   vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
@@ -15,7 +15,7 @@ const fragments=`
  }
  void main(){
   float h=flameUV.y,x=flameUV.x*2.0-1.0;
-  float t=floor(clock*12.0)/12.0;
+  float t=floor(clock*12.0)/12.0*(1.0-2.0*pull);
   vec2 p=vec2(x*2.2+flameSeed*9.0,h*3.0-t*4.4);
   float bend=(noise2(vec2(flameSeed*3.0,h*3.0-t*3.0))-.5)*1.37*h*h;
   float belly=.64+.30*sin(h*3.141593)-.83*pow(h,1.55);
@@ -31,6 +31,13 @@ const fragments=`
   vec3 fire=mix(vec3(.62,.025,.03),vec3(1.0,.265,.025),mid);
   fire=mix(fire,vec3(1.0,.87,.43),hot);
   fire=mix(fire,vec3(1.,.69,.205),paleness*.50);
+  if(dark>.5){// the same tongues in black: a thin violet edge, a pitch black body, a few cold streaks that run along it
+   float body=smoothstep(.29,.29+max(softEdge*2.0,.07),field);
+   float vein=smoothstep(.70,.80,noise2(vec2(x*5.0+flameSeed*21.0,h*2.3-t*3.1)))*smoothstep(.42,.60,field);
+   fire=mix(vec3(.115,.085,.23),vec3(.0035,.003,.009),body);
+   fire=mix(fire,vec3(.20,.19,.33),vein*.62);
+   a=min(1.0,a*1.25);
+  }
   gl_FragColor=vec4(fire,a);
   #include <colorspace_fragment>
  }`;
@@ -52,7 +59,7 @@ const vertex=`
   gl_Position=projectionMatrix*eye;
  }`;
 
-export function flameRibbons(count){
+export function flameRibbons(count,dark=false){
  const steps=17,n=count*steps*6,group=new T.Group(),geometry=new T.BufferGeometry();
  const pos=new T.BufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage);
  const tan=new T.BufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage);
@@ -67,7 +74,7 @@ export function flameRibbons(count){
  geometry.setAttribute('uv',uv);geometry.setAttribute('seed',seed);
  const material=new T.ShaderMaterial({
   transparent:true,depthWrite:false,side:T.DoubleSide,
-  uniforms:{clock:{value:0},fade:{value:1},softEdge:{value:REAL?.060:0},paleness:{value:0}},
+  uniforms:{clock:{value:0},fade:{value:1},softEdge:{value:REAL?.060:0},paleness:{value:0},dark:{value:dark?1:0},pull:{value:0}},
   vertexShader:vertex,fragmentShader:fragments
  });
  const mesh=new T.Mesh(geometry,material);
@@ -103,13 +110,14 @@ export function flameRibbons(count){
    return [sin(aim)*len+cos(aim)*sway,h,-cos(aim)*len+sin(aim)*sway, (dash?1.29:tail?1.03:.82)+.25*sin(salt)**2];
   }
   let k=0;
-  for(let i=0;i<count;i++)for(let j=0;j<steps;j++){
-   const a=j/steps,b=(j+1)/steps,A=line(i,a),B=line(i,b);
-   const dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],l=Math.hypot(dx,dy,dz)||1;
-   for(const p of [A,A,B,B,A,B]){pos.setXYZ(k,p[0],p[1],p[2]);tan.setXYZ(k,dx/l,dy/l,dz/l);width.setX(k++,p[3]);}
+  // One direction per point, shared by the pieces on both sides of it: else a bent tongue gets teeth like a comb.
+  for(let i=0;i<count;i++){
+   const at=[];for(let j=0;j<=steps;j++)at.push(line(i,j/steps));
+   const way=at.map((_,j)=>{const A=at[Math.max(0,j-1)],B=at[Math.min(steps,j+1)],dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],l=Math.hypot(dx,dy,dz)||1;return [dx/l,dy/l,dz/l]});
+   for(let j=0;j<steps;j++)for(const h of [j,j,j+1,j+1,j,j+1]){const p=at[h],d=way[h];pos.setXYZ(k,p[0],p[1],p[2]);tan.setXYZ(k,d[0],d[1],d[2]);width.setX(k++,p[3]);}
   }
   pos.needsUpdate=tan.needsUpdate=width.needsUpdate=true;
-  material.uniforms.clock.value=time+age*.53;
+  material.uniforms.clock.value=time+age*.53;material.uniforms.pull.value=q.pull?1:0;
   material.uniforms.fade.value=clamp(q.fade??1);
   material.uniforms.paleness.value=bed?.62:q.pale||0;
  }

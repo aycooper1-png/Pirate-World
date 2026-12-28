@@ -7,7 +7,7 @@ export function duskpoolShadow(scene){
   uv.push(i/side,j/side);
   if(i<side&&j<side){const p=j*grid+i;indices.push(p,p+grid,p+1,p+1,p+grid,p+grid+1)}
  }
- const pools=Array.from({length:4},()=>{
+ const pools=Array.from({length:5},()=>{
   const geometry=new T.BufferGeometry(),position=new T.BufferAttribute(new Float32Array(grid*grid*3),3);
   position.setUsage(T.DynamicDrawUsage);
   geometry.setAttribute('position',position);
@@ -61,7 +61,8 @@ export function duskpoolShadow(scene){
  }
  return {
   hide(){for(const p of pools)p.mesh.visible=false},
-  update(engine,ground,t){
+  update(engine,ground,t,pit){
+   if(pit)draw(4,pit,pit,pit.r*1.12,1,pit.k,t*1.6,ground);else pools[4].mesh.visible=false;
    const a=engine?.action,initial=a?Math.min(1,a.elapsed/.14):0;
    if(a){
     draw(0,a.from,a.from,4.6,.43+.48*initial,a.moved?.58:.96,t*2,ground);

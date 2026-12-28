@@ -1924,7 +1924,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   cam.aspect=(globalThis.pirateViewport?.width||innerWidth)/(globalThis.pirateViewport?.height||innerHeight);cam.fov=cam.aspect<.8?74:60;cam.updateProjectionMatrix()
  }
  resize();addEventListener('resize',resize);
- const dressRivet=rivetWardrobe(), dressEmber=emberCostume(), woundCutout=elementCutout();
+ const dressRivet=rivetWardrobe(), dressEmber=emberCostume(),dressDusk=emberCostume(true), woundCutout=elementCutout();
  let eightRig=null,shadowPools=null;
  const drawCopperReform=copperReformArt(),dressRime=rimewardCaptain(),dressHighreach=highreachCostume(),sandCostume=driftgrainCostume();
  function render(time,land,yaw,pitch,eyes){
@@ -2149,14 +2149,13 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   }
   const high=play&&land&&!sailing&&!trip?Play.highreach:null,giant=!!high?.giant;
   const B=play&&land&&!sailing&&!trip?Play.crownback:null,form=B?.form||0;
-  if(bearWas&&(!form||bearHero!==hero.group)){bearHybrid?.show(false);bearWas=false}
+  // One body at a time: whatever is worn goes off before the next one is built or shown, for a body measures the captain as he stands.
+  const wantHalf=play&&land&&!sailing&&!trip&&({cloudkeel:Play.cloudkeel?.form===1&&'albatross',lanternstag:Play.halfShapes?.lanternstag?.on&&!Play.lanternstag?.form&&'stag',eightwake:Play.halfShapes?.eightwake?.on&&'octopus'})[Play.save.stray?.id]||null;
+  if(halfNow&&(halfNow.kind!==wantHalf||halfNow.hero!==hero.group)){halfNow.body?.show(false);halfNow=null}
+  if(bearWas&&(form!==1||bearHero!==hero.group)){bearHybrid?.show(false);bearWas=false}
   if(form===1&&bearHero!==hero.group){bearHero=hero.group;bearHybrid=halfBeast(hero.group,'bear',!REAL);bearWas=true}
   if(form===1&&!bearWas){bearHybrid.show(true);bearWas=true}
-  if(form!==1&&bearWas){bearHybrid.show(false);bearWas=false}
-  // Other half animals: the same body-swap, by the power that is on.
-  {const want=play&&land&&!sailing&&!trip&&({cloudkeel:Play.cloudkeel?.form===1&&'albatross',lanternstag:Play.halfShapes?.lanternstag?.on&&!Play.lanternstag?.form&&'stag',eightwake:Play.halfShapes?.eightwake?.on&&'octopus'})[Play.save.stray?.id]||null;
-   if(halfNow&&(halfNow.kind!==want||halfNow.hero!==hero.group)){halfNow.body?.show(false);halfNow=null}
-   if(want&&!halfNow){const map=hero.group.userData.halves||={};map[want]||=halfBeast(hero.group,want,!REAL);map[want]?.show(true);halfNow={kind:want,hero:hero.group,body:map[want]}}}
+  if(wantHalf&&!halfNow&&!bearWas){const map=hero.group.userData.halves||={};map[wantHalf]||=halfBeast(hero.group,wantHalf,!REAL);map[wantHalf]?.show(true);halfNow={kind:wantHalf,hero:hero.group,body:map[wantHalf]}}
   if(form===2&&!bearModel){bearModel=makeCrownback(!REAL);scene.add(bearModel.group)}
   if(bearModel)bearModel.group.visible=form===2&&!eyes;
   const bearPose=form?beastPerformance(Play,{walking,speed:groundSpeed,time:t,lift,form,previous:bearTransition}):null;
@@ -2217,15 +2216,16 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const strayPose=play&&land&&Play.strayPose?.();
   if(strayPose){hero.group.position.y+=strayPose.lift||0;hero.group.rotation.set(strayPose.tilt||0,strayPose.turn??lastAngle,strayPose.roll||0,'YXZ');if(strayPose.hide)hero.group.visible=false;if(strayPose.arms&&hero.group.userData.bones){const o=hero.group.userData.bones;for(const [k,q] of [['-',strayPose.arms[0]],['+',strayPose.arms[1]]])if(q){o['upper'+k]?.rotation.set(q[0],q[1]||0,q[2]||0);o['forearm'+k]?.rotation.set(q[3]||0,0,0)}}}
   if(strayPose?.legs)for(const [i,angle] of strayPose.legs.entries())hero.legs[i].rotation.x=angle;
-  const emberEngine=play&&land&&Play.strayPlug?.(),emberCue=emberEngine?.emberCue?.();
+  const emberEngine=play&&land&&Play.strayPlug?.(),emberCue=emberEngine?.emberCue?.(),duskCue=play&&land?Play.strayMore?.()?.duskCue?.():null;
   render.copperSplit=emberEngine?.copperReform?.()||0;
   drawCopperReform(hero.group,render.copperSplit);
   const sandWounds=emberEngine?.sandWounds?.(),iceWound=emberEngine?.iceWound?.();
-  render.elementHoles=woundCutout(hero.group,sandWounds?.length?sandWounds:emberCue?.wound||iceWound);
+  render.elementHoles=woundCutout(hero.group,sandWounds?.length?sandWounds:emberCue?.wound||duskCue?.wound||iceWound);
   render.elementHole=!!render.elementHoles;
   dressRime(hero.group,play&&land&&Play.save.stray?.id==='rimeward',t);
   const emberCostumeFrame=dressEmber(hero.group,emberCue,t);
   emberEngine?.emberSource?.(emberCostumeFrame.source);
+  dressDusk(hero.group,duskCue,t);
   render.emberFlamePieces=emberCostumeFrame.parts;
   render.emberRaisedHand=emberCostumeFrame.source?.raise||0;
   render.rivetArmorPieces=dressRivet(hero.group,play&&land&&Play.strayMore?.()?.armor?.());
@@ -2256,14 +2256,15 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(strayPose?.sand)sandCostume.apply(hero.group,strayPose.phase);
   else if(sand)sandCostume.apply(hero.group,sand.distance/sand.reach);
   const shadow=play&&land&&!sailing&&!trip?Play.duskpool:null;
-  const shadowDim=shadow?.lightFade?.()||0;
+  const shadowDim=Math.max(shadow?.lightFade?.()||0,play&&Play.strayMore?.()?.dim?.()||0);
+  const pit=shadow&&Play.strayMore?.()?.pit?.();if(pit&&!shadowPools)shadowPools=duskpoolShadow(scene);
   if(shadow?.action){
    const depth=shadow.visualDepth?.()??shadow.sink();
    hero.group.position.y-=depth*6.5;
    if(depth>=.99)hero.group.visible=false;
    if(!shadowPools)shadowPools=duskpoolShadow(scene);
   }
-  shadowPools?.update(shadow,(x,z)=>islandAt(x,z)===land?groundAt(land,x,z):null,t);
+  shadowPools?.update(shadow,(x,z)=>islandAt(x,z)===land?groundAt(land,x,z):null,t,pit);
   const copperCastLight=emberEngine?.copperLight?.();
   const castLight=copperCastLight||play&&land&&Play.strayMore?.()?.light?.();
   if(castLight){

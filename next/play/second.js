@@ -148,21 +148,37 @@ add('lowstar',{label:'Weight',icon:I.down,cost:16,how:'tap: one enemy becomes so
 },true);
 
 add('duskpool',{label:'Hand',icon:I.grab,cost:15,how:'tap: a hand of darkness drags one enemy to you; hold: the ground turns black and swallows everybody near'},(k,q)=>{
- const {P}=k,el=globalThis.strayElement?.(k,{tint:'#6a5fd0',name:'Darkness',weak:/light|lamp|sun|flash/i});let hand=null,pit=null;
+ const {P}=k,el=globalThis.strayElement?.(k,{tint:'#171226',name:'Darkness',weak:/light|lamp|sun|flash/i});let hand=null,pit=null,burn=0,steps=[],from=null,n=0,burst=null;
+ // Darkness is fire's black twin: the same tongues, hands and shoulders alight, the same torn wound; but what it takes, it pulls in.
+ const feet=()=>{const m=P.me();return {x:m.x,z:m.z,y:P.air.on?P.air.y:P.walkHeight(m.x,m.z)}},show=globalThis.emberPerformance?.({P,feet});if(el)el.passCue=show?.mend;
  return {
-  cast(big){const m=P.me();if(big){if(pit||!q.pay(36))return false;pit={x:m.x,z:m.z,t:0,in:[]};P.sound('charge');P.shake=.8;return true}
-   if(hand)return false;const f=q.one(44);if(!f||!q.pay(15))return false;hand={f,t:0,heavy:f.boss||(f.size||1)>1.8};q.face(f);q.hold(f,1.5);P.sound('swing');return true},
+  hold(sec,w){show?.hold(sec,w)},let(){show?.release()},
+  duskCue(){const c=show?.cue(burn);if(!c)return null;c.blade=0;if(c.wound)c.wound.rim='#6a5fd0';if(hand){c.hand=1;c.forearm=1;c.side='both'}return c},
+  pit:()=>pit&&{x:pit.x,z:pit.z,r:Math.max(.5,Math.min(13.5,pit.t*42)),k:Math.min(1,pit.t*8,(2.2-pit.t)*3)},
+  dim:()=>pit?.72*Math.min(1,pit.t*4,Math.max(0,2.2-pit.t)*3):hand?.22*Math.min(1,hand.t*6):0,
+  cast(big){const m=P.me();show?.release();if(big){if(pit||!q.pay(36))return false;burn=4;show?.start('barrier');P.sound('emberWake');pit={x:m.x,z:m.z,t:0,in:[]};P.sound('charge');P.shake=.8;return true}
+   if(hand)return false;const f=q.one(44);if(!f||!q.pay(15))return false;burn=3;hand={f,t:0,heavy:f.boss||(f.size||1)>1.8};q.face(f);q.hold(f,1.5);P.sound('swing');return true},
   blow:(n,o,w)=>el?.blow(n,o,w),
-  tick(dt){el?.tick(dt);const m=P.me();
+  tick(dt){el?.tick(dt);show?.tick(dt);burn=Math.max(0,burn-dt);const m=P.me(),A=P.duskpool?.action;
+   if(A&&A.from!==from){from=A.from;burn=Math.max(burn,2.4);steps.push({x:A.from.x,z:A.from.z,t:0,id:++n},{x:A.to.x,z:A.to.z,t:-.2,id:++n})}if(!A)from=null;for(const e of steps)e.t+=dt;steps=steps.filter(e=>e.t<.75);if(burst&&(burst.t+=dt)>.7)burst=null;
    if(hand){const s=hand,f=s.f;s.t+=dt;if(!(f.hp>0)||s.t>1.1)hand=null;else if(s.t>.2){const d=P.far(f.x,f.z),gap=4.5+(f.size||1);if(d>gap&&!s.done){const v=Math.min(d-gap,dt*(s.heavy?12:52));P.move(f,(m.x-f.x)/d*v,(m.z-f.z)/d*v,false)}else if(!s.done){s.done=1;q.hit(f,4.6,m.x,m.z,0);P.sound('hit');P.shake=.6}}}
    if(pit){const p=pit;p.t+=dt;if(p.t>.35&&!p.took){p.took=1;p.in=q.near(p.x,p.z,13).filter(f=>!P.airy?.has(f.kind));for(const f of p.in)q.hold(f,1.6)}
-    if(p.took&&!p.out){for(const f of p.in)if(!f.boss&&f.hp>0){f.sunk=1;const d=Math.hypot(f.x-p.x,f.z-p.z)||1;if(d>3)P.move(f,(p.x-f.x)/d*dt*7,(p.z-f.z)/d*dt*7,false)}if(p.t>1.7){p.out=1;P.sound('cannon');P.shake=1.8;for(const f of p.in)if(f.hp>0){f.sunk=0;q.hit(f,8,p.x,p.z,13)}vista.stage.burst(p.x,q.g(p.x,p.z)+1,p.z,60,'#6a5fd0',18,14,1)}}
+    if(p.took&&!p.out){for(const f of p.in)if(!f.boss&&f.hp>0){f.sunk=1;const d=Math.hypot(f.x-p.x,f.z-p.z)||1;if(d>3)P.move(f,(p.x-f.x)/d*dt*7,(p.z-f.z)/d*dt*7,false)}if(p.t>1.7){p.out=1;burst={x:p.x,z:p.z,t:0};P.sound('cannon');P.shake=1.8;for(const f of p.in)if(f.hp>0){f.sunk=0;q.hit(f,8,p.x,p.z,13)}vista.stage.burst(p.x,q.g(p.x,p.z)+1,p.z,60,'#171226',18,14,1)}}
     if(p.t>2.2)pit=null}},
-  pose:()=>hand?{arms:[null,[-1.6,0,0]],tilt:.12}:pit&&pit.t<1.7?{arms:[[-.9,0,-.7],[-.9,0,.7]],tilt:.35}:el?.poseBlow()||null,
-  draw(l,t){const m=P.me();if(hand){const s=hand,f=s.f,u=Math.min(1,s.t/.2),y=q.g(m.x,m.z)+3.4;for(let i=1;i<=6;i++){const v=i/6*u;l.push({id:'dp-h'+i,kind:'sp-cloud',x:m.x+(f.x-m.x)*v+sin(t*9+i)*.35,z:m.z+(f.z-m.z)*v,y:y+sin(v*PI)*1.4-.7*v,size:i===6?2.2:.55+.16*i})}}
-   if(pit){const p=pit,r=Math.min(13.5,p.t*42)*Math.min(1,(2.2-p.t)*3);l.push({id:'dp-p',kind:'mark',x:p.x,z:p.z,size:r,tint:'#0b0a24',fill:1},{id:'dp-w',kind:'sp-wave',x:p.x,z:p.z,ring:Math.max(1,r),tint:'#17143a',tint2:'#6a5fd0',high:1.1,fade:.9});for(let i=0;i<7;i++){const a=i*2.4+t*.5,d=r*.72*Math.sqrt((i+1)/7);l.push({id:'dp-c'+i,kind:'sp-cloud',x:p.x+sin(a)*d,z:p.z+cos(a)*d,lift:.7+.4*sin(t*3+i),size:1.2+.35*(i%3)})}}
+  pose:()=>hand?{arms:[null,[-1.6,0,0]],tilt:.12}:pit&&pit.t<1.7?{arms:[[-.9,0,-.7],[-.9,0,.7]],tilt:.35}:show?.pose(P.air.on,null)||el?.poseBlow()||null,
+  draw(l,t){const m=P.me(),h=feet(),L=[],add=(id,p,o)=>L.push({...p,id,kind:'ember-cast-ribbons',...o}),end=pit?Math.max(0,Math.min(1,(2.2-pit.t)*3)):0;
+   show?.draw(L,{grow:0,size:()=>1,blaze:burn,dash:null,ring:pit,balls:[],booms:[],patches:[]});
+   if(pit)for(const o of L)if(o.id.startsWith('ember-barrier-')||o.id==='ember-banked-barrier'){if(o.id==='ember-banked-barrier'){o.fade=1;o.reach=8;o.size=1.62;o.count=30}if(o.id==='ember-barrier-bed'){o.fade=1;o.reach=8.2;o.size=1.5}o.fade*=end;o.pull=pit.t<1.7}
+   for(const e of steps)if(e.t>0)add('dusk-step-'+e.id,{x:e.x,z:e.z,y:P.ground(e.x,e.z)+.1},{mode:'spark',reach:1.7,size:1.25,heading:e.id,age:e.t,fade:Math.min(1,e.t*9,(.75-e.t)*3)});
+   if(hand){const s=hand,f=s.f,u=Math.min(1,s.t/.18),a=Math.atan2(f.x-m.x,m.z-f.z),H={x:h.x+sin(a)*1.5,z:h.z-cos(a)*1.5,y:h.y+3.5},go=Math.min(1,(1.1-s.t)*5),z=f.size||1,d=[(f.x-H.x)*u,(P.ground(f.x,f.z)+2.4*z-H.y)*u,(f.z-H.z)*u];
+    add('dusk-pull',H,{mode:'feed',count:7,source:d,age:s.t,fade:go,pull:s.t>.2});L.push({...H,id:'dusk-palm',kind:'ember-live-coal',size:.62*u*go,hot:.8,heading:a});L.push({...H,id:'dusk-palm-light',kind:'dusk-streaks',reach:2.6,fade:go});
+    if(u===1)add('dusk-grip',{x:f.x,z:f.z,y:P.ground(f.x,f.z)+1.1*z},{mode:'wound',size:.62*z,reach:2.2,heading:a+PI,age:s.t,fade:go})}
+   if(pit){const p=pit,r=Math.min(13.5,p.t*42)*end,y=q.g(p.x,p.z);L.push({id:'dusk-in',kind:'dusk-streaks',x:p.x,z:p.z,y:y+.3,reach:13.5,rise:3.2,fade:end*(p.t<1.7?1:0)});
+    if(p.took&&!p.out)for(const f of p.in)if(f.hp>0)add('dusk-sink-'+f.id,{x:f.x,z:f.z,y:P.ground(f.x,f.z)+.1},{mode:'spark',reach:1.1*(f.size||1),size:1,heading:0,age:p.t,fade:.95,pull:1})}
+   if(burst){const p=burst,y=q.g(p.x,p.z)+.2,k=Math.min(1,(.7-p.t)*3);add('dusk-erupt',{x:p.x,z:p.z,y},{mode:'front',reach:3+p.t*15,size:2.1,heading:0,age:p.t,fade:k});add('dusk-erupt-heart',{x:p.x,z:p.z,y},{mode:'spark',count:14,reach:2+p.t*5,size:2.6,heading:1,age:p.t,fade:k})}
+   for(const o of L){o.id=o.id.replace('ember-','dusk-');if(o.kind.startsWith('ember-'))o.dark=true;l.push(o)}
    for(const o of l){const f=P.foes.find(f=>f.id===o.id);if(f?.sunk)o.sink=Math.min(5,(pit?.t-.35)*5)}},
-  cancel(){},reset(){hand=pit=null}}
+  cancel(){show?.release()},reset(){hand=pit=burst=from=null;burn=0;steps=[];show?.reset()}}
 });
 
 add('eightwake',[{label:'Whip',icon:I.whip,cost:12,how:'tap: two arms strike like whips; hold: a cloud of ink, and you slip away'},{label:'Shape',icon:shapeIcon,cost:0,how:'tap: half octopus and back'}],(k,q)=>{

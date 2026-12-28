@@ -36,7 +36,7 @@ S.push({id:'cloudkeel',about:{word:'albatross',label:'Wings',cost:0,ranks:'Tide-
    tick(dt){
     A.flight=P.air.on?{h:P.air.h,a:Math.atan2(P.air.vx,-P.air.vz),t:.5,duration:1,last:P.air.last||P.me()}:null;if(!P.air.on){P.air.last=null;P.air.dive=false}else if(P.air.over&&!P.save.shown.oversea){P.save.shown.oversea=1;P.ui.note('Open sea! The wind carries you. Keep some height: your ship picks you up if you fall in.',5200)}
     if((P.cave||P.ship?.aboard||P.ship?.trip)&&A.form)A.form=0;
-    roll=Math.max(0,roll-dt);beat=Math.max(0,beat-dt);A.wing={beat,storm:!!storm,dive:!!(claw&&!claw.done)||P.air.dive,climb:P.air.on&&(P.air.v>4||P.air.h<5),roll:roll>0};
+    roll=Math.max(0,roll-dt);beat=Math.max(0,beat-dt);lean(dt);A.wing={beat,storm:!!storm,dive:!!(claw&&!claw.done)||P.air.dive,climb:P.air.on&&(P.air.v>4||P.air.h<5),roll:roll>0};
     for(const g of gusts){g.t+=dt;g.x+=sin(g.a)*56*dt;g.z-=cos(g.a)*56*dt;for(const f of near(g.x,g.z,5+g.t*5))if(!g.hits.has(f)){g.hits.add(f);hit(f,3.4,g.x-sin(g.a)*8,g.z+cos(g.a)*8,15)}for(const s of P.shots)if(Math.hypot(s.x-g.x,s.z-g.z)<6)s.t=0;if(Math.random()<.8)vista.stage.burst(g.x,Math.max(0,P.ground(g.x,g.z))+2,g.z,4,'#eef7f4',9,4,.5)}gusts=gusts.filter(g=>g.t<.62);
     if(storm){const s=storm,m=P.me();s.t+=dt;s.x=m.x;s.z=m.z;if((s.at-=dt)<=0){s.at=.28;P.sound('swing');for(const f of near(s.x,s.z,12))hit(f,1.9,s.x,s.z,f.boss?0:3)}for(const f of near(s.x,s.z,12)){const a=Math.atan2(f.x-s.x,f.z-s.z);if(!f.boss)P.move(f,cos(a)*22*dt,-sin(a)*22*dt,false)}for(const o of P.shots)if(P.far(o.x,o.z)<11)o.t=0;if(s.t>2.1){for(const f of near(s.x,s.z,13))hit(f,3,s.x,s.z,16);storm=null}}
     if(claw){const c=claw,m=P.me();c.t+=dt;
@@ -47,19 +47,19 @@ S.push({id:'cloudkeel',about:{word:'albatross',label:'Wings',cost:0,ranks:'Tide-
    },
    pose(){
     const fly=P.air.on,A1=A.form===1;if(!A.form)return null;const flap=sin(P.time*9);
-    if(fly&&A1)return {tilt:claw?-.6:1.05-Math.max(-.5,Math.min(.5,P.air.v*.02)),roll:roll>0?(.55-roll)/.55*Math.PI*2:-lean(),arms:[[.25,0,-1.35+.25*flap],[.25,0,1.35-.25*flap]]};
+    if(fly&&A1)return {tilt:claw?-.6:1.05-Math.max(-.5,Math.min(.5,P.air.v*.02)),roll:roll>0?(.55-roll)/.55*Math.PI*2:-(A.leaned||0),arms:[[.25,0,-1.35+.25*flap],[.25,0,1.35-.25*flap]]};
     if(storm)return {turn:P.time*16,arms:[[0,0,-1.5],[0,0,1.5]]};if(beat>0)return {tilt:-.2,arms:[[-1.5+beat*3,0,-1],[-1.5+beat*3,0,1]]};return null},
    blow:()=>roll>0||claw?.f&&!claw.done?false:undefined,
    draw(l,t){
     if(A.form&&!eyes){const m=P.me(),fly=P.air.on,going=Math.hypot(P.air.vx,P.air.vz)>4,rot=fly&&going?Math.atan2(P.air.vx,P.air.vz):storm?P.time*16:Math.PI/2-dir,d=P.dodge;
      l.push({id:'cloudkeel-player',kind:A.form===2?'cloudbird':'cloudwings',x:m.x,z:m.z,rot:d?Math.PI/2-d.a:rot,y:fly?P.air.y:P.walkHeight(m.x,m.z),airborne:fly||beat>0||!!storm,size:A.form===2?2.08:.72,
-      roll:roll>0?(.55-roll)/.55*Math.PI*2:fly?-lean():0,tilt:fly?(A.form===1&&!eyes?1:0)+Math.max(-.7,Math.min(.6,-P.air.v*.022)):claw?.ground?.4*sin(Math.min(1,claw.t/.42)*Math.PI):0})}
+      roll:roll>0?(.55-roll)/.55*Math.PI*2:fly?-(A.leaned||0):0,tilt:fly?(A.form===1&&!eyes?1:0)+Math.max(-.7,Math.min(.6,-P.air.v*.022)):claw?.ground?.4*sin(Math.min(1,claw.t/.42)*Math.PI):0})}
     for(const g of gusts)for(let i=0;i<3;i++)l.push({id:'ck-g'+g.id+i,kind:'sp-twister',x:g.x+cos(g.a)*(i-1)*4,z:g.z+sin(g.a)*(i-1)*4,lift:g.y,size:.42+g.t*.4,tint:'#eef7f4',tint2:'#b9d9d6'});
     if(storm)l.push({id:'ck-s',kind:'sp-twister',x:storm.x,z:storm.z,size:1.5*Math.min(1,storm.t*4,(2.2-storm.t)*5),tint:'#eef7f4',tint2:'#a9cfd0'})
    },
-   cancel(){},reset(){A.form=0;A.flight=null;gusts=[];storm=claw=null;roll=beat=0;if(P.air.on)P.air.stop()}
+   cancel(){},reset(){A.form=0;A.leaned=0;A.flight=null;gusts=[];storm=claw=null;roll=beat=0;if(P.air.on)P.air.stop()}
   };
-  function lean(){const to=.98*Math.max(-1,Math.min(1,bank()));return A.leaned=(A.leaned||0)+(to-(A.leaned||0))*.12}
+  function lean(dt){const to=P.air.on?.98*Math.max(-1,Math.min(1,bank())):0;A.leaned=(A.leaned||0)+(to-(A.leaned||0))*(1-Math.exp(-dt*7))}
   function bank(){const [x,z]=P.rollInput?.()||[0,0],a=Math.atan2(P.air.vx,-P.air.vz);return P.effort>.2||walking?P.turn(a,Math.atan2(x,-z)):0}
  }});
 
