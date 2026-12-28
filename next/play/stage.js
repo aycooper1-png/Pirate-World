@@ -318,7 +318,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   console.warn('Unknown actor',o.kind);return buildProp('crate')
  }
  // People carry a painted face each: let go of it too.
- function drop(a){group.remove(a.group);if(a.driftArt)a.group.traverse(m=>{m.material?.dispose();if(m.isPoints)m.geometry.dispose()});if(a.flame){const materials=new Set();a.group.traverse(m=>{if(m.isMesh)for(const v of [].concat(m.material))materials.add(v)});for(const m of materials)m.dispose()}if(a.rime)for(const m of a.group.children){m.material.dispose();if(m.isLineSegments)m.geometry.dispose()}if(a.lane||a.keel)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
+ function drop(a){group.remove(a.group);a.water?.dispose();if(a.driftArt)a.group.traverse(m=>{m.material?.dispose();if(m.isPoints)m.geometry.dispose()});if(a.flame){const materials=new Set();a.group.traverse(m=>{if(m.isMesh)for(const v of [].concat(m.material))materials.add(v)});for(const m of materials)m.dispose()}if(a.rime)for(const m of a.group.children){m.material.dispose();if(m.isLineSegments)m.geometry.dispose()}if(a.lane||a.keel)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
  const height=(x,z)=>groundAt(islandAt(x,z),x,z);
  let below=null;
  // A beam is for finding somebody. Close by it steps aside, so that you can see them.
@@ -343,7 +343,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    g.position.set(o.x,y,o.z);if(a.flame)g.userData.tick(t,o.heat);
    g.rotation.set(o.tilt||0,o.rot||0,a.ship?.05*sin(u):o.roll||0,'YXZ');
    g.scale.set(s*(1+.25*(o.hurt||0)),s*(1-.22*(o.hurt||0)+wind*.1),s*(1+.25*(o.hurt||0)));
-   if(a.bulwark)g.scale.y*=o.drawRise;
+   if(a.bulwark){g.scale.y*=o.drawRise;a.water?.update(t)}
    if(a.trailFlame){
     a.trailFlame.visible=o.lit;
     a.trailFlame.scale.y=.34+.05*sin(t*7+u);
