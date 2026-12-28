@@ -8,6 +8,7 @@ const foes=[
  ['Animals',[['hound','Hound'],['boar','Boar'],['cat','Big cat'],['bull','Bull'],['stag','Stag'],['rat','Rat'],['lizard','Lizard'],['snake','Snake'],['crab','Crab'],['rimehorn','Rimehorn']]],
  ['Flying, water and small',[['crow','Crow'],['bat','Bat'],['moth','Moth'],['wasp','Wasp'],['ray','Sky ray'],['jelly','Jelly'],['eel','Eel'],['beetle','Beetle'],['spider','Spider'],['urchin','Urchin']]],
  ['Monsters',[['slime','Slime'],['golem','Golem'],['brass','Brass giant'],['ice','Ice giant'],['mossman','Moss man'],['worm','Worm'],['cap','Spore cap'],['shade','Shade'],['drowned','Drowned'],['bride','Hollow bride']]],
+ ['The Stooped',[['stooplong','The long one'],['stoopheavy','The heavy one'],['stoopback','Walks backwards']]],
  ['People',[['cutter','Cutter'],['gunner','Gunner'],['wrecker','Wrecker'],['brute','Brute'],['duelist','Duelist'],['guard','Guard'],['monk','Monk'],['hunter','Hunter'],['puppet','Puppet'],['scarecrow','Scarecrow']]]
 ];
 let pads=null,night=false,boss=false,back=null;

@@ -19,6 +19,7 @@ import {rimeBody} from './rime-art.js';
 import {makeRimeCapture} from './rimeward-capture.mjs';
 import {cloudBird} from './cloudkeel-art.js';
 import {makeBird,poseBird} from './whole-beast.mjs';
+import {makeStooped,poseStooped,stooped} from './stooped-art.mjs';
 import {rollBeast} from './beast-performance.js';
 import {REAL} from '../realism.js';
 import {bulwarkArt} from './bulwark-art.js';
@@ -353,6 +354,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    const m=new T.Mesh(new T.CylinderGeometry(.2,.2,1,6),new T.MeshBasicMaterial({color:o.tint||'#ffe08a'}));const g=new T.Group();g.add(m);return {group:g,line:m}
   }
   if(props[o.kind])return buildProp(o.kind,o.tint,o.tint2);
+  if(stooped.includes(o.kind)){const s=makeStooped(o.kind,!REAL),group=new T.Group();s.root.scale.setScalar(1.06);group.add(s.root);return {group,seaMonster:(o,t)=>poseStooped(s,o,t),pad:s.free}}
   if(beasts[o.kind])return buildBeast(o.kind,o.tint,o.tint2,o.eye);
   console.warn('Unknown actor',o.kind);return buildProp('crate')
  }

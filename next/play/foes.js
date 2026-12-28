@@ -16,6 +16,8 @@ const kinds=P.foeKinds={
  scarecrow:{hp:4,v:55,r:8,d:1,w:.6,s:1.2,ai:'shy',scary:1},puppet:{hp:3,v:30,r:7,d:1,w:.4,s:.8,ai:'rush',scary:1},mossman:{hp:8,v:16,r:13,d:1.5,w:1,s:1.6,ai:'slam',size:1.2},
  snake:{hp:3,v:26,r:14,d:1,w:.5,s:1.4,ai:'pounce'},eel:{hp:3,v:30,r:16,d:1,w:.5,s:1.4,ai:'pounce'},worm:{hp:6,v:24,r:12,d:1.5,w:.9,s:2,ai:'lurk',size:1.4},
  slime:{hp:4,v:18,r:7,d:.5,w:.6,s:1.1,ai:'split'},cap:{hp:3,v:20,r:9,d:1,w:.7,s:1.3,ai:'burst'},urchin:{hp:3,v:12,r:30,d:1,w:.9,s:1.9,ai:'shoot',shot:'#ffb0d0'},
+ // The Stooped (V10): in the dark, one or two at a time. The long one leaps, the heavy one slams, the one who walks backwards moves only while nobody looks.
+ stooplong:{hp:5,v:19,r:21,d:1,w:.75,s:1.7,ai:'pounce',scary:1},stoopheavy:{hp:11,v:14,r:14,d:1.5,w:1.05,s:1.8,ai:'slam',scary:1},stoopback:{hp:5,v:52,r:7,d:1.5,w:.6,s:1.4,ai:'shy',scary:1},
  // People who draw on you. Company cutters are tidy; wreckers are not.
  cutter:{hp:4,v:30,r:8,d:1,w:.6,s:1.2,ai:'guard',man:{coat:'#dfe6e4',hair:'#2c3440'}},gunner:{hp:3,v:22,r:46,d:1,w:.9,s:2.1,ai:'shoot',shot:'#ffe9a0',man:{coat:'#b9c9ca',hair:'#6b4a2c'}},
  wrecker:{hp:4,v:34,r:8,d:1,w:.55,s:1.1,ai:'rush',man:{coat:'#7a3340',hair:'#1c1620'}},brute:{hp:9,v:20,r:12,d:2,w:1,s:1.6,ai:'slam',size:1.25,man:{coat:'#4a3229',hair:'#a5432c'}},
