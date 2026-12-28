@@ -4,6 +4,7 @@
 {
 const P=Play,S=P.ship;
 const Hm=P.helm={sail:1,anchor:false,angle:0,trim:1,load:0,catchFor:0,turnFor:0,luff:false,best:1.4,catches:0,pivot:0,lastTurn:0};
+Hm.rig=globalThis.pirateSailDynamics.rig(Hm.sail/2);
 const settings=['Furled sail','Half sail','Full sail'];
 const clamp01=n=>Math.min(1,Math.max(0,n));
 const approach=(from,to,dt)=>from+(to-from)*(1-Math.exp(-dt*5));
@@ -52,7 +53,10 @@ Hm.update=(dt,power,turn)=>{
  const working=power>.15&&!Hm.anchor;
  Hm.best=best;
  if(Hm.crew&&working&&Hm.load<.5)Hm.sail+=(Math.min(1.62,best*.86)-Hm.sail)*Math.min(1,dt*.9);
- const opening=Hm.sail/Hm.best;
+ const commanded=Hm.sail/Hm.best;
+ const airflowLuff=working&&Hm.sail>.08&&(driving<.28||commanded>1.20||Hm.luff&&(driving<.39||commanded>1.12));
+ globalThis.pirateSailDynamics.advance(Hm.rig,dt,{target:Hm.sail/2,side,wet,luff:airflowLuff,working});
+ const opening=Hm.rig.deployed*2/Hm.best;
  const caught=clamp01(opening)*Math.max(.58,1-.47*Math.max(0,opening-1));
  Hm.lastTurn=approach(Hm.lastTurn,turn,dt);
  cool=Math.max(0,cool-dt);
@@ -74,7 +78,7 @@ Hm.update=(dt,power,turn)=>{
   if(Hm.catches%3===0)P.ui?.note?.('Three clean catches.',900)
  }
  Hm.luff=luff;
- Hm.trim=Hm.sail<=.001?0:caught*driving;
+ Hm.trim=Hm.rig.deployed<=.001?0:caught*driving;
  const hard=working&&S.speed>105&&Math.abs(turn)>.77;
  if(hard){
   Hm.turnFor=.22;
@@ -93,7 +97,7 @@ Hm.update=(dt,power,turn)=>{
  }
  const slip=Hm.pivot?-.24*Math.sign(Hm.lastTurn):hard?-.17*Math.sign(turn):0;
  return {anchor:Hm.anchor,pivot:Hm.anchor&&Hm.pivot>0,slip,
-  heel:working?side*(.05+wet*.10)*(Hm.sail/2):0,
+  heel:Hm.rig.heel,
   drive:Hm.trim*(1+(Hm.catchFor>0?.14:0))}
 };
 // Short streaks near the helm share the actual wind bearing. Each line is
