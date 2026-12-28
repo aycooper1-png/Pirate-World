@@ -18,6 +18,9 @@ import {giantSquidArt} from './giant-squid-art.js';
 import {rimeBody} from './rime-art.js';
 import {makeRimeCapture} from './rimeward-capture.mjs';
 import {cloudBird} from './cloudkeel-art.js';
+import {makeBird,poseBird} from './whole-beast.mjs';
+import {rollBeast} from './beast-performance.js';
+import {REAL} from '../realism.js';
 import {bulwarkArt} from './bulwark-art.js';
 import {lanternTrailArt} from './lanternstag-art.js';
 import {driftgrainArt} from './driftgrain-art.js';
@@ -187,7 +190,8 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    return {group}
   }
   if(o.kind?.startsWith('keel-'))return keelArt(o.kind);
-  if(o.kind==='cloudbird'||o.kind==='cloudwings')return cloudBird(Batch,o.kind==='cloudwings');
+  if(o.kind==='cloudbird'){const bird=makeBird(!REAL),group=new T.Group();bird.root.scale.setScalar(1/2.08);group.add(bird.root);return {group,cloudBird:(t,o,pose,ground)=>{poseBird(bird,t,!!o.airborne,pose);if(pose?.kind==='roll')rollBeast(group,pose,ground)}}}
+  if(o.kind==='cloudwings')return cloudBird(Batch,true);
   if(o.kind==='rimebody')return rimeBody();
   if(o.kind==='person')return buildPerson(o);
   if(o.kind==='looseblade'){const g=new T.Group();g.add(blade());return {group:g}};

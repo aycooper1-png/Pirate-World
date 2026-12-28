@@ -358,7 +358,7 @@ const distance = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
     if(parted){
      const age=parted.t,fade=1-age/.45;
      const face=offset(m,parted.a,.3);
-     list.push({id:'daylace-parting-body',kind:'daylace-image',...face,y:m.y,rot:Math.PI+parted.a,tint:IVORY,fade});
+     list.push({id:'daylace-parting-body',kind:'daylace-image',...face,y:m.y,rot:Math.PI-parted.a,tint:IVORY,fade});
      for(let i=0;i<4;i++){
       const a=parted.a+i*Math.PI*.5,p=offset(m,a,1.1+age*8.7);
       drawRibbon('daylace-part-'+i,{...m,y:m.y+2.5+i*.51},{...p,y:m.y+1.8+i*.63},
@@ -389,7 +389,7 @@ const distance = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
     }
     if(double)for(const side of [-1,1]){
      const p=offset(double.m,double.a+Math.PI*side/2,1.1+double.t*6);
-     list.push({id:'daylace-image-'+side,kind:'daylace-image',...p,y:double.m.y,rot:Math.PI+double.a,
+     list.push({id:'daylace-image-'+side,kind:'daylace-image',...p,y:double.m.y,rot:Math.PI-double.a,
       tint:EDGE[side===1?1:0],fade:1-double.t/.46});
     }
    }

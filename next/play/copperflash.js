@@ -737,14 +737,14 @@ if(typeof Play!=='undefined'){
    if(V.plates>=3)l.push({id:'rivet-shoulders',kind:'rivetshoulders',...p,rot});
   }
   if(cloudOwned()&&A?.form&&!eyes){
-   const m=P.me(),rot=A.flight?Math.PI+A.flight.a:Math.PI/2-dir;
+   const m=P.me(),rot=A.flight?Math.PI-A.flight.a:Math.PI/2-dir;
    l.push({id:'cloudkeel-player',kind:A.form===2?'cloudbird':'cloudwings',x:m.x,z:m.z,rot,lift:A.flight?.h||0,y:P.walkHeight(m.x,m.z),
     airborne:!!A.flight,size:A.form===2?2.08:.72,roll:A.flight?Math.sin(Math.PI*A.flight.t/A.flight.duration)*.22:0})
   }
   if(rimeOwned()&&R){
-   if(R.active&&!eyes){const m=P.me();l.push({id:'rimeward-body',kind:'rimebody',x:m.x,z:m.z,rot:R.active.a+Math.PI,size:1.15})}
-   if(R.wedge)l.push({id:'rimeward-wedge',kind:'rimebody',...R.wedge.at,rot:R.wedge.a+Math.PI,size:.43});
-   for(const frost of R.trail)l.push({id:'rime-track-'+frost.serial,kind:'rimeskid',x:frost.x,z:frost.z,rot:frost.a,fade:frost.life/frost.max});
+   if(R.active&&!eyes){const m=P.me();l.push({id:'rimeward-body',kind:'rimebody',x:m.x,z:m.z,rot:Math.PI-R.active.a,size:1.15})}
+   if(R.wedge)l.push({id:'rimeward-wedge',kind:'rimebody',...R.wedge.at,rot:Math.PI-R.wedge.a,size:.43});
+   for(const frost of R.trail)l.push({id:'rime-track-'+frost.serial,kind:'rimeskid',x:frost.x,z:frost.z,rot:-frost.a,fade:frost.life/frost.max});
   }
   for(const [id,k] of Object.entries(kinds)){const q=point(id);if(q){const key=plugs[id]?'stray-'+id:id==='lowstar'?'stray-low':id==='duskpool'?'stray-dusk':id==='eightwake'?'stray-eight':id==='lanternstag'?'stray-stag':id==='copperflash'?'stray-copper':id==='crownback'?'stray-crown':id==='emberwake'?'stray-ember':id==='rimeward'?'stray-rime':id==='cloudkeel'?'stray-cloud':id==='rivetheart'?'stray-rivet':id==='highreach'?'stray-highreach':id==='driftgrain'?'stray-driftgrain':'stray-knock';l.push({id:key,kind:k.prop,x:q.x,z:q.z,lift:1.1+Math.sin(t*2)*.3,tint:k.tint,tint2:k.rim,size:1.1,rot:t*.5});l.push({id:key+'-beam',kind:'beam',x:q.x,z:q.z,tint:k.tint})}}
   if(bearOwned())for(const f of P.foes)if(f.crownDrop>P.time){l.push({id:'drop-'+f.id,kind:'looseblade',x:f.x+1.7,z:f.z+1.4,size:.85,rot:1.6,lift:.14,tint:'#d5c9b8'})}

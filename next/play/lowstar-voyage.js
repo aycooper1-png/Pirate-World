@@ -132,7 +132,7 @@ function lowstarVoyage(P,{owned,eligible,bearing,spend,cargo}){
    }
    const a=owned()&&G.action;if(!a)return;
    if(a.mode==='tilt'){
-    list.push({id:'lowstar-sidefall',kind:'lane',...a.center,rot:a.bearing+Math.PI,width:6,size:14,tint:'#ffce91'});
+    list.push({id:'lowstar-sidefall',kind:'lane',...a.center,rot:Math.PI-a.bearing,width:6,size:14,tint:'#ffce91'});
    }else list.push({id:'lowstar-plumb-circle',kind:'mark',...a.center,size:a.radius,tint:'#deca9c',fill:.34+(a.active?.29:0)});
   }
  }

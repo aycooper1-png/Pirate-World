@@ -13,7 +13,7 @@ function plumage(list,side){
  }
  const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(P,3));g.setAttribute('normal',new Float32BufferAttribute(N,3));g.setAttribute('color',new Float32BufferAttribute(K,3));g.setIndex(I);return g
 }
-export function featherWings({colours,material,span=1}){
+export function featherWings({colours,material,span=1,hang=1.5,tight=0}){
  const C=Object.fromEntries(Object.entries(colours).map(([k,v])=>[k,new Color(v)])),pair=[-1,1].map(side=>{
   const arm=new Group(),fore=new Group(),hand=new Group(),A=1.45*span,B=2.05*span,H=1.0*span;arm.rotation.order=fore.rotation.order=hand.rotation.order='ZYX';fore.position.set(A*side,0,0);hand.position.set(B*side,0,0);arm.add(fore);fore.add(hand);
   const row=(n,f)=>Array.from({length:n},(_,i)=>f(i/(n-1),i)),vary=i=>.93+.12*((i*37%10)/10);
@@ -33,8 +33,8 @@ export function featherWings({colours,material,span=1}){
   power=go(power,s.air?(s.climb?1:.16):0,4);beat+=dt*(s.air?(s.climb?8.6:3.7):0);
   for(const w of pair){const d=w.side,open=1-fold,down=sin(beat),up=max(0,cos(beat)),lag=sin(beat-.75),tip=sin(beat-1.45),run=s.run&&!s.air?.07*sin(t*13+(d>0?1.2:0)):0,breath=.03*sin(t*2.1);
    const hit=strike&&(s.which??1)*d>=0?sin(min(1,strike)*PI):0;
-   w.arm.rotation.set(-.12*fold+(s.guard?.5:0),d*(fold*1.22-hit*1.5-(s.guard?.75:0)),d*(mix(.1+power*.62*down,-1.5+run+breath,sat(fold))+hit*.5+(s.guard?-.35:0)));
-   w.arm.children.find(q=>q.isMesh).scale.z=1-.72*sat(fold);
+   w.arm.rotation.set(-.12*fold+(s.guard?.5:0),d*(fold*1.22-hit*1.5-(s.guard?.75:0)),d*(mix(.1+power*.62*down,-hang+run+breath,sat(fold))+hit*.5+(s.guard?-.35:0)));
+   w.arm.children.find(q=>q.isMesh).scale.z=1-.72*sat(fold);if(tight){w.fore.children.find(q=>q.isMesh).scale.z=1-tight*sat(fold);w.hand.children.find(q=>q.isMesh).scale.x=1-.45*sat(fold)}
    w.fore.rotation.set(0,-d*(fold*2.42+open*(.12+.42*power*up)),d*open*(.05+power*.3*lag));
    w.hand.rotation.set(0,d*(fold*2.5+open*(.2+.85*power*up)),d*open*(-.12+power*.42*tip));
   }

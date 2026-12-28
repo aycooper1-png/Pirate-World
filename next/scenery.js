@@ -16,7 +16,8 @@ import {makeCrownback,poseCrownback,hybridMotion,crownbackImpact} from './play/c
 import {duskpoolShadow} from './play/duskpool-shadow.mjs';
 import {makeEightwakeArms} from './play/eightwake-art.mjs';
 import {driftgrainCostume} from './play/driftgrain-body.js';
-import {lanternTines,makeLanternstag,poseLanternstag} from './play/lanternstag-art.js';
+import {lanternTines} from './play/lanternstag-art.js';
+import {makeStag,poseStag} from './play/whole-beast.mjs';
 import {beastPerformance,rollBeast} from './play/beast-performance.js';
 import {highreachCostume} from './play/highreach-pose.js';
 import {copperLight} from './copper-light.js';
@@ -2175,14 +2176,14 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    hybridMotion(hero.group,walking&&groundSpeed>25,B.action?B.phase:B.gait,B.action,bearPose);
   }
   const stag=play&&land&&!sailing&&!trip?Play.lanternstag:null;
-  if(stag?.form&&!stagModel){stagModel=makeLanternstag();scene.add(stagModel.root)}
+  if(stag?.form&&!stagModel){stagModel=makeStag(!REAL);scene.add(stagModel.root)}
   if(stagModel)stagModel.root.visible=!!stag?.form&&!eyes;
   if(stag?.form){
    hero.group.visible=false;
    const pose=beastPerformance(Play,{walking,speed:groundSpeed,time:t,lift,form:1,previous:stagTransition});
    stagModel.root.position.set(x,y+lift,z);
-   stagModel.root.rotation.set(0,stag.action?stag.action.bearing+PI:lastAngle,0);
-   poseLanternstag(stagModel,t,walking,stag.action,pose);
+   stagModel.root.rotation.set(0,stag.action?PI-stag.action.bearing:lastAngle,0);
+   poseStag(stagModel,t,walking,stag.action,pose);
    if(pose.kind==='roll')rollBeast(stagModel.root,pose,y);
   }else stagTransition.form=0;
   const head=hero.group.userData.bones?.head;
@@ -2243,6 +2244,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const cloudCue=cloudForm?beastPerformance(Play,{walking,speed:groundSpeed,time:t,lift,form:cloudForm,previous:cloudTransition}):null;
   if(!cloudForm)cloudTransition.form=0;
   if(cloudForm===1&&Play.dodge&&land&&!sailing&&!trip)drawRoll(x,y,z,lift);
+  if(cloudCue)cloudCue.wing=Play.cloudkeel?.wing;
   theater.cloudMotion(cloudCue);
   if(halfNow?.body?.wings){const w=Play.cloudkeel?.wing||{},k=cloudCue?.kind;halfNow.body.wings.pose({time:t,air:Play.air.on||w.storm,climb:w.climb||w.storm,dive:w.dive,roll:w.roll||k==='roll',guard:k==='guard',jump:k==='jump',run:walking,strike:k==='strikeHeavy'||k==='strikeQuick'?Math.sin(Math.min(1,cloudCue.phase||0)*Math.PI):w.beat>0?1-w.beat/.4:0,which:k==='strikeQuick'?1:0})}
   if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat},
