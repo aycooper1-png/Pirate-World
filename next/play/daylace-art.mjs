@@ -7,13 +7,13 @@ const material=(color,opacity,add=false)=>new T.MeshBasicMaterial({
 });
 
 function ribbon(o){
- const group=new T.Group(),segments=16,strips=3;
+ const group=new T.Group(),segments=o.rain?8:20,strips=o.rain?1:3;
  group.name=o.id;
- const pieces=[['#ae9afd',.35,1.34],['#ffb987',.85,.73],[ivory,.98,.32]].map(([color,opacity,width])=>{
+ const pieces=[['#b5e7ff',.18,1.18],['#ffc292',.56,.88],[ivory,.99,.68]].map(([color,opacity,width])=>{
   const geometry=new T.BufferGeometry();
   const attribute=new T.BufferAttribute(new Float32Array(segments*strips*18),3).setUsage(T.DynamicDrawUsage);
   geometry.setAttribute('position',attribute);
-  const mesh=new T.Mesh(geometry,material(color,opacity));
+  const mesh=new T.Mesh(geometry,material(color,opacity,width!==.68));
   mesh.renderOrder=7;mesh.frustumCulled=false;group.add(mesh);
   return {mesh,attribute,opacity,width};
  });
@@ -30,13 +30,13 @@ function ribbon(o){
   };
   for(const [layer,{mesh,attribute,opacity,width}] of pieces.entries()){
    mesh.material.opacity=opacity*(o.fade??1);
-   if(layer!==2)mesh.material.color.set(layer?o.tint:'#aa9cf7');
+   if(layer!==2)mesh.material.color.set(layer?(o.tint||'#ffd0a6'):'#b6e1ff');
    let cursor=0;
-   for(let lane=-1;lane<=1;lane++)for(let i=0;i<segments;i++){
+   for(let lane=o.rain?0:-1;lane<=(o.rain?0:1);lane++)for(let i=0;i<segments;i++){
     const u=i/segments,v=(i+1)/segments,A=point(u,lane),B=point(v,lane);
-    const twist=u*6.9+t*4.3+lane*1.7;
+    const twist=u*2.6+t*1.35+lane*1.7;
     const across=side.clone().multiplyScalar(Math.cos(twist)).addScaledVector(up,Math.sin(twist));
-    const w=s=>(o.width||1)*width*(.13+.87*Math.sin(Math.PI*s)**.66)*(lane===0?1:.36);
+    const w=s=>(o.width||1)*width*(.13+.87*Math.sin(Math.PI*s)**.66)*(lane===0?1:.25);
     const a=A.clone().addScaledVector(across,w(u)),b=A.clone().addScaledVector(across,-w(u));
     const c=B.clone().addScaledVector(across,w(v)),d=B.clone().addScaledVector(across,-w(v));
     for(const p of [a,b,c,c,b,d])attribute.setXYZ(cursor++,p.x,p.y,p.z);
@@ -57,17 +57,29 @@ function flare(o){
   const ring=new T.Mesh(geo,material(i%2?o.tint:ivory,.52,true));
   ring.rotation.set(i*.64,i*.91,i*.35);skirts.add(ring);
  }
- const local=new T.PointLight(o.tint,58,16,2);group.add(local);
+ const local=new T.PointLight(o.spot?'#fff6dc':o.tint,o.spot?37:58,o.spot?13:16,2);if(!o.rain)group.add(local);
  return {group,tick(q,t){
   group.scale.setScalar(q.size||1);
   center.rotation.y=t*7;skirts.rotation.set(t*3.7,t*4.5,0);
   const fade=q.fade??1;
-  local.intensity=58*fade;
+  local.intensity=(o.spot?37:58)*fade;
   center.material.opacity=.85*fade;
   for(const r of skirts.children)r.material.opacity=.62*fade;
  }};
 }
 
+function splash(o){
+ const group=new T.Group();group.name=o.id;
+ const ring=new T.Mesh(new T.RingGeometry(.78,1,28),material(o.tint||ivory,.8,true));
+ const glow=new T.Mesh(new T.CircleGeometry(.81,28),material(ivory,.58,true));
+ ring.rotation.x=glow.rotation.x=-Math.PI/2;ring.position.y=.045;glow.position.y=.04;
+ group.add(ring,glow);
+ return {group,tick(q){
+  const r=.3+q.age*3.5;
+  ring.scale.setScalar(r);glow.scale.setScalar(r*.74);
+  ring.material.opacity=q.fade*.67;glow.material.opacity=q.fade*.35;
+ }};
+}
 function prism(o){
  const group=new T.Group();
  group.name=o.id;
@@ -103,6 +115,7 @@ function image(o){
 export const daylaceModels={
  'daylace-ribbon':ribbon,
  'daylace-flare':flare,
+ 'daylace-splash':splash,
  'daylace-prism':prism,
  'daylace-image':image
 };

@@ -26,7 +26,7 @@ const {chromium}=require('playwright');
     await page.waitForTimeout(time);
     await client.send('Input.dispatchTouchEvent',{type:'touchEnd',...(clock?{timestamp:timestamp+(time+(hold?320:0))/1000}:{}),touchPoints:[]});
    }
-   await page.evaluate(()=>{
+   await page.evaluate(open=>{
     const P=Play, b=P.isle('Test Island'), c=b.sites.find(q=>q.kind==='castle');
     let t=20000;
     window.F=(n=0,draw=false)=>{
@@ -35,7 +35,7 @@ const {chromium}=require('playwright');
     };
     window.setup=(z=36)=>{
      P.testing.take('daylace');P.tale.leave();P.foes=[];P.shots=[];P.talking=P.panel=false;P.near=null;
-     P.put(b.x+c.x,b.y+c.z+z);vista.landAt(player);yaw=0;pitch=.19;zoom=1.31;
+     P.put(b.x+c.x,b.y+c.z+z+(open?82:0));vista.landAt(player);yaw=0;pitch=.19;zoom=1.31;
      F(25,true);P.cutlassBalance=100;P.safe=0;P.save.hp=P.hearts();
     };
     window.target=(x,z,props={})=>{
@@ -44,7 +44,7 @@ const {chromium}=require('playwright');
     };
     window.effects=(prefix)=>vista.stage.group.children.filter(e=>e.visible&&e.name.startsWith(prefix)).length;
     setup();
-   });
+   },!!process.env.OPEN);
    const testPad=await page.evaluate(()=>{
     const P=Play,b=P.isle('Test Island'),s=b.sites.find(q=>q.kind==='stage');
     P.testing.take(null);
@@ -108,9 +108,16 @@ const {chromium}=require('playwright');
     await page.waitForTimeout(240);await page.evaluate(()=>F(1,true));
     await shot('gather');
    });
-   const rain=await page.evaluate(()=>{F(19,true);return {hp:rained.hp,ribbons:effects('daylace-ribbon')}});
-   assert(rain.hp<50&&rain.ribbons>=4,JSON.stringify(rain));
+   const rain=await page.evaluate(()=>{F(19,true);return {hp:rained.hp,ribbons:effects('daylace-ribbon'),splashes:effects('daylace-splash')}});
+   assert(rain.hp<50&&rain.ribbons>=6&&rain.splashes>=6,JSON.stringify(rain));
    await shot('rain');
+   const split=await page.evaluate(()=>{
+    const P=Play;setup();P.hour='noon';P.rule=null;const f=target(0,-5),hp=P.save.hp;
+    P.hurt(1,'Swing',{from:f});F(2,true);
+    return {protected:P.save.hp===hp,ribbons:effects('daylace-part-'),image:effects('daylace-parting-body')};
+   });
+   assert(split.protected&&split.ribbons>=3&&split.image===1,JSON.stringify(split));
+   await shot('pass');
 
    const defense=await page.evaluate(()=>{
     const P=Play;
