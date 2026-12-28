@@ -186,3 +186,31 @@ Four clips and one sheet, described and not stored. Times read from the clips (t
 
 As always: we take the way, never one of these figures.
 
+## Smoke (28 Dec, 16:52, five clips)
+
+The user is always the white-haired man; everybody else is somebody he fights.
+
+- **Thick, never see-through.** Round heaps with a hard edge between near-white and pale blue, a white rim. It rolls out along the ground on both sides of him first and climbs behind him after.
+- **Half of him stays.** From the waist down he is smoke and rides on it, chest and arms are his own. An arm becomes a jet with the fist at the end.
+- **It takes hold of people**: a ball of smoke round body and arms, the head looks out; the heap lifts them.
+- When it hits rock it bursts into heaps with stones flying out of it.
+
+## Darkness (28 Dec, 16:55, six clips): "in a lot of ways, similar to the fire power"
+
+- **Black fire**: thin tongues climb off shoulders, sleeve and open palm, first a few, then the whole chest. Same shapes and same places as our fire.
+- **It pulls instead of pushing**: black arms wind in towards an open hand; the enemy flies to the palm. The ground turns into a black pool that people sink into.
+- Pale crescents circle inwards round the middle; the rest of the picture goes dark. One clip has long pale ribbons floating round a quiet figure.
+
+## Ships in motion (28 Dec, 17:03, thirteen clips)
+
+| Seen | For us |
+|---|---|
+| A big ship in a thunderstorm; the bow drives into a wave and white water flies as high as the deck (1, 8, 11) | **Storm**: the hull climbs, hangs, falls; spray bursts from the bow at the fall, runs along the sides |
+| A dark three-master growing towards us at sunset; men in the rigging (2) | Rigging as a dense net against the light, small crew on the yards |
+| Two lines of ships firing; smoke lies between them and stays (3), a broadside at close range, gun deck inside, smoke, splinters (4) | **Broadside**: guns one after another, flash, a bank of smoke that drifts with the wind; splinters at the hit |
+| Men on a yard let the sail fall, it fills from the middle (6); a sail pulled up a stay (9) | **Setting sail**: drop, flap, belly out. About 1 to 2 s |
+| A small ship thrown about by waves higher than itself (7) | Waves as walls; the ship tips nose up, then nose down, broken wood round it |
+| Our own gun in front, the other ship over the crest, only in sight between two waves (10) | Fights in a storm: the enemy disappears behind waves; fire at the top |
+| The view over the wheel into a harbour, crew at the rail, town ahead (12) | Camera at the wheel; coming home |
+| A hull over the crest seen from the water, its keel in the air (13) | Camera low at the bow now and then |
+
