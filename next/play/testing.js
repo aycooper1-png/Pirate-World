@@ -46,7 +46,8 @@ const ship=()=>{const b=isle(),p=b.port;return {x:b.x+p.x-62,z:b.y+p.shore+58,at
 // Losing costs nothing here: same power, back on the dock.
 const fall=P.fall;let again=null;P.fall=why=>{again=P.save.stray?.id||null;P.foes=[];const r=fall(why);if(again)P.save.stray.id=null;return r};
 P.parts.push({combat:true,tick(){
- const b=isle();if(!P.on||!b)return;if(!pads)lay();P.hour=night?'night':'noon';P.save.coins=Math.max(P.save.coins,500);
+ const b=isle();if(!P.on||!b)return;if(!pads){lay();night=P.save.stray?.id==='duskpool'}// opened again with darkness in hand: still night
+ P.hour=night?'night':'noon';P.save.coins=Math.max(P.save.coins,500);
  if(again&&!P.falling&&!P.fading){P.giveStray(again);again=null}
  // Back from the flagship you stand on the dock, not at your own wheel.
  if(back&&!P.cave&&!P.fading&&!P.fleet.active){player.x=back.x;player.y=back.z;back=null;P.ship.aboard=false;P.ship.island=null;P.goal=null;vista.landAt(player)}
