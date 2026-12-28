@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Shipyard · Pirate World</title>
+<style>
+*{box-sizing:border-box}
+:root{color:#f1e7cc;background:#132023;font-family:system-ui,sans-serif}
+body{margin:0}
+.shell{width:min(1060px,100%);margin:auto;padding:clamp(10px,2.5vw,26px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+h1,h2,p{margin:0}
+h1{font:700 clamp(24px,5vw,38px)/1.1 Georgia,serif;letter-spacing:-.5px}
+h2{font:700 22px/1.2 Georgia,serif}
+label{display:flex;align-items:center;gap:8px;color:#c9d7cc;font-size:.84rem}
+select,button{font:inherit;color:inherit;min-height:39px;border-radius:6px;border:1px solid #496263;background:#1c3336;padding:6px 10px}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #f4c582;outline-offset:2px}
+.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:14px}
+.view{position:relative;overflow:hidden;border:1px solid #557278;border-radius:10px;align-self:start;height:clamp(315px,56vh,540px);background:#244348}
+canvas{width:100%;height:100%;position:absolute;inset:0;display:block;touch-action:pan-y}
+.views{position:absolute;left:8px;bottom:8px;display:flex;gap:6px;flex-wrap:wrap}
+.views button{background:#102b2ddc}
+.panel{border:1px solid #40595c;border-radius:10px;padding:12px;background:#1b2d30}
+.parts,.options,.actions{display:flex;flex-wrap:wrap;gap:6px}
+.parts{margin-bottom:12px}
+.parts button{flex:1 1 auto}
+.options{margin-top:8px}
+.option{flex:1 1 110px;text-align:left;min-height:48px}
+.option small{display:block;color:#a7c8bd}
+button[aria-pressed=true]{border-color:#efc588;background:#435048}
+.options button[aria-pressed=true]{box-shadow:inset 3px 0 #efc588}
+.description{margin-top:6px;min-height:37px;color:#cbd8ce;font-size:.86rem;line-height:1.3}
+.footer{border-top:1px solid #3e5353;margin-top:10px;padding-top:9px}
+.totals{display:flex;justify-content:space-between;gap:6px;font-size:.82rem;color:#c5d3c9;margin-bottom:7px;flex-wrap:wrap}
+.totals strong{color:#f5cf95}
+.actions{justify-content:space-between}
+#apply{background:#eac48c;border-color:#eac48c;color:#1e2a2a;font-weight:700}
+#apply:disabled{opacity:.57;cursor:default}
+#message{min-height:34px;margin-top:6px;font-size:.82rem;color:#c5d3c9}
+@media(max-width:620px){.layout{grid-template-columns:1fr;gap:9px}.view{height:295px}.panel{padding:9px}.description{min-height:33px}}
+@media(max-height:490px) and (min-width:621px){header{margin-bottom:7px}.shell{padding:8px 14px}.view{height:calc(100svh - 61px);min-height:280px}.panel{padding:9px}.parts{margin-bottom:6px}.parts button{font-size:.80rem;padding:5px 7px;min-height:31px}.option{font-size:.87rem;min-height:42px}.description{min-height:24px}.footer{margin-top:6px;padding-top:6px}.actions button{min-height:34px}#message{min-height:24px}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header><h1>Shipyard</h1><label for="port">Port <select id="port"><option>Copperlight</option><option>Nacre Key</option><option>Ravenport</option></select></label></header>
+<div class="layout">
+ <section class="view" aria-label="Ship preview"><canvas id="ship" aria-label="Preview of your ship"></canvas>
+ <div class="views"><button id="turn" type="button">Turn ship</button><button id="compare" type="button" aria-pressed="false">Compare current</button></div></section>
+ <section class="panel" aria-label="Ship alterations">
+ <div id="parts" class="parts" aria-label="Parts"></div>
+ <h2 id="part-name"></h2><div id="options" class="options"></div><p id="description" class="description"></p>
+ <div class="footer">
+  <div class="totals"><span>Coins <strong id="wallet"></strong></span><span>Refit <strong id="cost"></strong></span><span>After refit <strong id="remaining"></strong></span></div>
+  <div class="actions"><button id="undo" type="button">Reset preview</button><button id="apply" type="button">Fit changes</button></div>
+  <p id="message" aria-live="polite"></p>
+ </div></section>
+</div>
+</main>
+<script src="shipyard-sketch.js"></script>
+</body>
+</html>
