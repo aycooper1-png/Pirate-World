@@ -20,7 +20,7 @@ export function outfit(o){
  cargo(M,o);
  const map=visage(M,o);
  millinery(M,o);
- if(o.marine){marineCoat(M,o);marineCap(M,o)}
+ if(o.marine){marineCoat(M,o,true);marineCap(M,o)}
  folk(M,o);
  const geometry=M.finish();
  if(!hero&&job==='gardener'){
