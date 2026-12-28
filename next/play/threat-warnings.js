@@ -4,7 +4,7 @@
 {
  const runs={charge:[88,.75],pounce:[70,.42],swoop:[78,.42]};
  const finite=Number.isFinite,clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),turn=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
- const rules=Object.freeze({limit:2,range:72,edge:26,windLead:.8,sameMark:48});
+ const rules=Object.freeze({limit:2,range:72,edge:26,windLead:.8,sameMark:52,clearance:26});
  function attack(f,m,blocked){
   if(!f||!(f.hp>0)||f.hidden||f.asleep||f.fear>0||f.dodged||f.lowstarFloat||f.leap||f.recoil?.fall||!finite(f.x)||!finite(f.z))return null;
   const dx=m.x-f.x,dz=m.z-f.z,d=Math.hypot(dx,dz),ai=f.attack||f.ai,k=f.k||{},s=f.size||1,to=Math.atan2(dx,dz);
@@ -40,40 +40,83 @@
  }
  // Projection is normalized camera x/y (up-positive). A fully visible enemy
  // gets no duplicate warning; a behind-camera foe has a signed, rearward direction.
- function place(p,w,h){
-  if(!p||p.visible||!finite(p.x)||!finite(p.y)||!(w>150&&h>150))return null;
-  let x=p.x*w/2,y=-p.y*h/2;
-  if(Math.hypot(x,y)<1)y=h/2;
-  const dx=x,dy=y,side=Math.abs(x)/(w/2-rules.edge),vertical=Math.abs(y)/(h/2-26),edge=side>=vertical?'side':'vertical';
-  const top=Math.min(102,h*.29),bottom=h-Math.min(94,h*.27);
-  let px,py;
-  if(edge==='side'){
-   px=w/2+Math.sign(x)*(w/2-rules.edge);
-   py=clamp(h/2+y/Math.max(side,.001),top,bottom)
-  }else{
-   px=clamp(w/2+x/Math.max(vertical,.001),w*.29,w*.71);
-   py=y<0?top:bottom
-  }
-  return {x:px,y:py,angle:Math.atan2(dy,dx),edge}
+ // Convert physical client rectangles into the body's logical game coordinates.
+ // Sideways is a clockwise 90 degree rotation about the body's top left.
+ function logicalRect(rect,root,sideways){
+  return sideways?{left:rect.top-root.top,right:rect.bottom-root.top,top:root.right-rect.right,bottom:root.right-rect.left}:
+   {left:rect.left-root.left,right:rect.right-root.left,top:rect.top-root.top,bottom:rect.bottom-root.top}
  }
- function select(foes,m,project,w,h,blocked=()=>false){
+ function clearAt(x,y,rects,used){
+  const r=rules.clearance;
+  return rects.every(b=>x+r<=b.left||x-r>=b.right||y+r<=b.top||y-r>=b.bottom)&&
+   used.every(b=>Math.hypot(x-b.x,y-b.y)>=rules.sameMark)
+ }
+ function place(p,w,h,rects=[],used=[]){
+  if(!p||p.visible||!finite(p.x)||!finite(p.y)||!(w>150&&h>150))return null;
+  const e=rules.edge;let x=p.x*w/2,y=-p.y*h/2;
+  if(Math.hypot(x,y)<1)y=h/2;
+  const side=Math.abs(x)/(w/2-e),vertical=Math.abs(y)/(h/2-e),scale=Math.max(side,vertical,.001);
+  const px=clamp(w/2+x/scale,e,w-e),py=clamp(h/2+y/scale,e,h-e);
+  const first=side>=vertical?(x<0?'left':'right'):(y<0?'top':'bottom');
+  if(clearAt(px,py,rects,used))return {x:px,y:py,angle:Math.atan2(y,x),edge:first,anchorX:px,anchorY:py};
+  const opts=[];
+  function row(edge,span){
+   const side=edge==='left'||edge==='right';
+   const at=clamp(side?py:px,e,span-e);
+   const add=q=>{
+    const xx=side?(edge==='left'?e:w-e):q,yy=side?q:(edge==='top'?e:h-e);
+    if(clearAt(xx,yy,rects,used))opts.push({x:xx,y:yy,edge,score:Math.hypot(xx-px,yy-py)+(edge===first?0:Math.min(w,h)*.12)})
+   };
+   add(at);
+   // Include exact corner endpoints and both sides of every control, so even
+   // narrow clear gaps can be chosen without a coarse sampling blind spot.
+   add(e);add(span-e);
+   for(const b of rects){add(clamp((side?b.top:b.left)-rules.clearance,e,span-e));add(clamp((side?b.bottom:b.right)+rules.clearance,e,span-e))}
+   for(let q=e;q<=span-e;q+=12)add(q);
+  }
+  for(const edge of ['left','right','top','bottom'])row(edge,(edge==='left'||edge==='right')?h:w);
+  opts.sort((a,b)=>a.score-b.score);
+  if(!opts.length)return null;
+  const best=opts[0];
+  return {x:best.x,y:best.y,angle:Math.atan2(y,x),edge:best.edge,anchorX:px,anchorY:py}
+ }
+ function select(foes,m,project,w,h,blocked=()=>false,clearance=[]){
   const list=[];
   for(const f of foes||[]){
    const a=attack(f,m,blocked);if(!a)continue;
-   const p=place(project(f),w,h);if(p)list.push({...p,...a,id:f.id})
+   const projection=project(f),p=place(projection,w,h);
+   if(p)list.push({projection,...p,...a,id:f.id})
   }
   list.sort((a,b)=>a.time-b.time||a.d-b.d||String(a.id).localeCompare(String(b.id)));
-  const out=[];
-  for(const q of list){if(out.every(p=>Math.hypot(q.x-p.x,q.y-p.y)>=rules.sameMark))out.push(q);if(out.length>=rules.limit)break}
+  const out=[],rects=typeof clearance==='function'?(list.length?clearance():[]):clearance;
+  for(const q of list){
+   // Preserve one warning for essentially the same bearing, rather than
+   // scattering a pack's marks around the HUD.
+   if(out.some(p=>Math.hypot(q.anchorX-p.anchorX,q.anchorY-p.anchorY)<rules.sameMark))continue;
+   const at=place(q.projection,w,h,rects,out);if(!at)continue;
+   const {projection,...rest}=q;out.push({...rest,...at});if(out.length>=rules.limit)break
+  }
   return out
  }
- globalThis.pirateThreatWarnings={rules,attack,place,select};
+ function hudRects(doc){
+  if(!doc?.querySelectorAll||!doc.body?.getBoundingClientRect)return [];
+  const root=doc.body.getBoundingClientRect(),sideways=doc.body.classList.contains('sideways'),out=[];
+  for(const el of doc.querySelectorAll('button,a[href],select,input,[role="button"],#pad')){
+   if(el.hidden||el.closest?.('[hidden]')||!el.getClientRects?.().length)continue;
+   const style=doc.defaultView?.getComputedStyle(el);
+   if(style&&(style.visibility==='hidden'||style.visibility==='collapse'||style.display==='none'||Number(style.opacity)===0))continue;
+   const r=el.getBoundingClientRect();
+   if(r.width>0&&r.height>0)out.push(logicalRect(r,root,sideways));
+  }
+  return out
+ }
+ globalThis.pirateThreatWarnings={rules,attack,place,select,logicalRect,hudRects};
  if(typeof Play!=='undefined'){
   const P=Play,marks=[];
   function hide(){for(const m of marks)m.hidden=true}
   P.threatWarnings={hide,paint(project,w,h){
    if(!P.on||P.busy?.()||!(P.land()||P.cave)||P.ride||P.ship?.trip||P.ship?.aboard&&!P.cave?.plan?.boarding){hide();return []}
-   const me=P.me(),items=select(P.foes,me,project,w,h,f=>!P.airy?.has(f.kind)&&P.wallBetween?.(me,f));
+   const me=P.me(),items=select(P.foes,me,project,w,h,f=>!P.airy?.has(f.kind)&&P.wallBetween?.(me,f),()=>hudRects(document));
    while(marks.length<items.length){
     const e=document.createElement('div');e.className='threat-warning';e.setAttribute('aria-hidden','true');
     e.innerHTML='<span class="threat-arrow"><svg viewBox="0 0 32 32" focusable="false"><path d="M7 5 27 16 7 27 12 16Z"/><path class="threat-stroke" d="M12 16h8"/></svg></span><b>!</b>';
