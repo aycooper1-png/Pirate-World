@@ -627,7 +627,9 @@ function hud(x,y,land){
    if(button.textContent!==vista.action)button.textContent=vista.action;
    $('tip').hidden=true
   }
-  const voice=$('voice'),line=vista.visitor&&!Play.fighting?.()&&vista.visitors.current?.line;
+  const voice=$('voice');let line=vista.visitor&&!Play.fighting?.()&&vista.visitors.current?.line;
+  // On a voyage nobody repeats himself all day: a line stands for as long as it takes to read, and comes again after a minute.
+  if(Play.on&&line){const now=performance.now(),h=Play.heard||={};let q=h[line];if(!q||now-q>60000)q=h[line]=now;if(now-q>3200+line.length*45||Play.foes?.some(f=>!f.asleep&&Play.far(f.x,f.z)<40))line=''}
   if(line&&voice.textContent!==line)voice.textContent=line;
   if(voice.hidden===!!line)voice.hidden=!line;
   if(line)$('tip').hidden=true
