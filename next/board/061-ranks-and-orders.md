@@ -12,3 +12,5 @@ Check: `orders-test.cjs`. Not tried on a real phone.
 For GPT, the look: regalia for the four admirals' ranks (`marine-regalia.js` stops at five bars), a proper order board with papers on it (kind `sign` for now), the parcel.
 
 Also in this branch: `moments.js` board(): since the sails got a slider, the ship to be boarded (Marine chapter 3) ignored the wind and could run beyond the island's bounds, which ended the chase without a word. She now feels the wind too and turns back in time; the hooks slip a little more slowly. `board-test.cjs` steers by the slider.
+
+A story under way on the island comes first: it keeps the heading, and the wreckers only come when you stand in the town and press "Call the wreckers out". Capes, board and parcel: GPT, `061-rank-art.md`.

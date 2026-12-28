@@ -67,11 +67,14 @@ P.parts.push({tick(dt){
   if(q.k==='sweep'||q.k==='hunt'&&climateAt(player.x,player.y).offshore>900){if((wait-=dt)<=0){wait=9;if(q.k==='sweep')P.sea.events.raider?.();else if(!P.sea.events[q.foe]?.()){const a=P.sea.ahead(380,.5);if(P.sea.open(a))P.sea.add(q.foe,a.x,a.z)}}}
  }
  if(q.k==='patrol'&&b&&!P.ship?.aboard&&q.isles.includes(b.name)){q.isles=q.isles.filter(n=>n!==b.name);q.got=(q.got||0)+1;P.sound('find');P.ui.note(b.name+' has seen the coat. '+(q.isles.length?q.isles.length+' to go.':''),2600);if(!q.isles.length)finish(q)}
- if(q.k==='arrest'&&b?.name===q.isle&&!P.ship?.aboard&&!P.cave&&!['fight','sneak','race','guard','boss'].includes(P.tale?.current?.def?.do)&&!P.foes.length&&!P.busy()){
-  const t=P.at('town',b);if(t&&P.far(t.x,t.z)<46){P.settle(t,b);let n=0;for(let i=0;i<=q.crew;i++)for(let k=0;k<12;k++){const a=i*1.9+k*.6,x=t.x+Math.sin(a)*(9+k),z=t.z+Math.cos(a)*(9+k);if(islandAt(x,z)!==b||!vista.free?.(x,z))continue;P.spawn(i?'wrecker':'duelist',x,z,{group:'order',...(i?{}:{boss:'The wreckers’ captain',epithet:'pays nobody, least of all his crew',hp:8+rank()*2})});n++;break}if(n)P.ui.note('“White coat! Up, up, all of you!”',2600)}
+ if(q.k==='arrest'&&b?.name===q.isle&&!P.ship?.aboard&&!P.cave&&!P.foes.length&&!P.busy()){
+  const t=P.at('town',b),story=!!P.tale?.current?.step,close=t&&P.far(t.x,t.z)<(story?26:46);
+  // A story that is under way here comes first: its people are left alone until you ask for the wreckers yourself.
+  if(close&&story&&!q.focus&&(!P.near||P.near.d>4))P.near={label:'Call the wreckers out',d:4,fn(){q.focus=1;P.sound('tap')}};
+  if(close&&(!story||q.focus)){q.focus=0;P.settle(t,b);let n=0;for(let i=0;i<=q.crew;i++)for(let k=0;k<12;k++){const a=i*1.9+k*.6,x=t.x+Math.sin(a)*(9+k),z=t.z+Math.cos(a)*(9+k);if(islandAt(x,z)!==b||!vista.free?.(x,z))continue;P.spawn(i?'wrecker':'duelist',x,z,{group:'order',...(i?{}:{boss:'The wreckers’ captain',epithet:'pays nobody, least of all his crew',hp:8+rank()*2})});n++;break}if(n)P.ui.note('“White coat! Up, up, all of you!”',2600)}
  }
  // Their heading, when no story asks for the place.
- if(!P.goal||P.goal.order||q.k==='arrest'&&b?.name===q.isle){const to=q.k==='patrol'?P.isle(q.isles.slice().sort((x,y)=>P.far(P.isle(x).x,P.isle(x).y)-P.far(P.isle(y).x,P.isle(y).y))[0]):q.k==='arrest'?P.isle(q.isle):null,t=to&&(b===to?P.at('town',to):{x:to.x+(to.port?.x||0),z:to.y+(to.port?.shore||0)});
+ if(!P.goal||P.goal.order){const to=q.k==='patrol'?P.isle(q.isles.slice().sort((x,y)=>P.far(P.isle(x).x,P.isle(x).y)-P.far(P.isle(y).x,P.isle(y).y))[0]):q.k==='arrest'?P.isle(q.isle):null,t=to&&(b===to?P.at('town',to):{x:to.x+(to.port?.x||0),z:to.y+(to.port?.shore||0)});
   P.goal={order:1,text:q.k==='patrol'?q.goal+' '+(to?.name||''):q.goal,count:q.n>1?(q.got||0)+' of '+q.n:'',x:t?.x??player.x,z:t?.z??player.y}}
-},draw(l){if(!marine()||P.test||(P.save.arc?.ch||0)<1&&!P.save.rank)return;const p=board();if(p&&P.far(p.x,p.z)<220)l.push({id:'order-board',kind:'sign',x:p.x,z:p.z,tint:'#edf0e6',tint2:'#183a52',size:1.5,rot:Math.PI})}});
+},draw(l){if(!marine()||P.test||(P.save.arc?.ch||0)<1&&!P.save.rank)return;const p=board();if(p&&P.far(p.x,p.z)<220){l.push({id:'order-board',kind:'marine-order-board',x:p.x,z:p.z,size:1,rot:Math.PI});if(O.ready())l.push({id:'order-parcel',kind:'marine-order-parcel',x:p.x+3.4,z:p.z+1.2,size:1,rot:.4})}}});
 }

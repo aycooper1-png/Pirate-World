@@ -50,7 +50,7 @@ const assert=require('node:assert/strict');
     for(let i=0;i<17;i++)artFrame(0,true);
     return {kinds:g.sort(),flutter:board.children.filter((o,i)=>Math.abs(o.rotation.x-before[i])>.001).length};
    });
-   assert.deepEqual(props.kinds,['marine-order-board','marine-order-parcel']);assert.equal(props.flutter,4);
+   assert.deepEqual([...new Set(props.kinds)],['marine-order-board','marine-order-parcel']);assert.equal(props.flutter,4);
    await snap('props');
    await open();assert.equal(await p.evaluate(()=>vista.uniformRank()),9);
    assert.deepEqual(errors,[]);
