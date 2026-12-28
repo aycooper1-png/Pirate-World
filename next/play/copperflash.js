@@ -425,7 +425,7 @@ if(typeof Play!=='undefined'){
  P.strayOrigin=origin;
  P.strayPlug=plug;P.strayMore=more;P.strayBusy=()=>!!extra()?.busy?.();P.strayPose=()=>extra()?.pose?.(heldId!==null&&which===1?Math.max(.001,(performance.now()-downHandledAt)/1000):0)||null;
  // What a power always does, without any button. Elements let blows through; beasts are quicker, stronger, and heal.
- const beasts=new Set(['crownback','cloudkeel','eightwake','lanternstag']),beast=()=>P.on&&beasts.has(state()?.id);
+ const beasts=new Set(['crownback','cloudkeel','eightwake','lanternstag',...strayFiles.filter(f=>f.about?.beast).map(f=>f.id)]),beast=()=>P.on&&beasts.has(state()?.id);
  P.strayMight=()=>(beast()?1.15:1)*(extra()?.might?.()||1);
  const plugsOff=()=>{if(P.air?.on)P.air.stop();for(const o of [plugs,mores])for(const k in o)o[k].reset?.()};
  for(const [id,engine] of Object.entries(strayEngines))if(!engine)console.warn(`[Strays] ${id} engine missing. Load its script before play/copperflash.js; its saved ownership is preserved.`);
