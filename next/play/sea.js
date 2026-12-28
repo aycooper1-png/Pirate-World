@@ -22,8 +22,8 @@ A.add=(kind,x,z,o={})=>{if(P.roam&&!P.wild.enabled)return null;o=Object.fromEntr
  const e={id:'e'+(++n),k,kind,x,z,rot:Math.random()*6,hp,max:hp,t:1.4+Math.random(),side:Math.random()<.5?1:-1,wind:0,...o};E.push(e);return e};
 const splash=(x,z,c='#dffaff',q=16)=>vista.stage.burst(x,1,z,q,c,9,15,.9);
 // 086 · A gun goes off: a flash, a bank of smoke that stays and drifts with the wind. A sinking ship takes her time.
-const gun=(x,z,a,y=5,wait=0,s=1)=>{smokes.push({id:'gs'+(++n),x,z,y,a,t:-wait,s});if(smokes.length>14)smokes.shift()};
-const guns=(ship,a,count,L,B)=>{const fx=Math.sin(ship.a),fz=Math.cos(ship.a),sd=Math.sign(Math.sin(P.turn(ship.a,a)))||1,sx=Math.cos(ship.a)*sd,sz=-Math.sin(ship.a)*sd;for(let i=0;i<count;i++){const u=count>1?.5-i/(count-1):0;/* from the bow aft, one after another */gun(ship.x+fx*u*L+sx*B,ship.z+fz*u*L+sz*B,Math.atan2(sx,sz)+.35*P.turn(Math.atan2(sx,sz),a),5,i*.11,ship.s||1)}return {sd,sx,sz}};
+const gun=(x,z,a,y=5,wait=0,s=1,from)=>{smokes.push({id:'gs'+(++n),x,z,y,a,t:-wait,s,...from});if(smokes.length>14)smokes.shift()};
+const guns=(ship,a,count,L,B)=>{const fx=Math.sin(ship.a),fz=Math.cos(ship.a),sd=Math.sign(Math.sin(P.turn(ship.a,a)))||1,sx=Math.cos(ship.a)*sd,sz=-Math.sin(ship.a)*sd;for(let i=0;i<count;i++){const u=count>1?.5-i/(count-1):0;/* from the bow aft, one after another */gun(ship.x+fx*u*L+sx*B,ship.z+fz*u*L+sz*B,Math.atan2(sx,sz)+.35*P.turn(Math.atan2(sx,sz),a),5,i*.11,ship.s||1,ship.own&&{own:1,side:sd,gun:i})}return {sd,sx,sz}};
 // A shot that misses throws up a column of water, tall and thin, that falls back on itself.
 const column=(x,z,h=1)=>{jets.push({id:'wc'+(++n),x,z,h,t:0});if(jets.length>8)jets.shift()};
 // Black smoke and flames on a hull that has taken too much. k: 0..1 how badly.
@@ -42,7 +42,7 @@ A.fire=()=>{
  if(!best){P.ui.note('Nothing in range.',900);return}
  reload=1.35-.14*P.save.gear.cannon;P.sound('cannon');P.shake=.5;const v=230,t=bd/v,lead=best.vx!=null?t*.9:0,tx=best.x+(best.vx||0)*lead,tz=best.z+(best.vz||0)*lead,d=Math.hypot(tx-m.x,tz-m.z)||1;
  for(let i=0;i<1+(P.save.gear.cannon>2?1:0);i++){const a=Math.atan2(tx-m.x,tz-m.z)+(i?.05:0);balls.push({id:'b'+(++n),x:m.x+Math.sin(a)*6,z:m.z+Math.cos(a)*6,vx:Math.sin(a)*v,vz:Math.cos(a)*v,t:0,l:d/v})}
- const aim=Math.atan2(tx-m.x,tz-m.z),own=P.ship?.aboard?Math.PI/2-P.ship.course:aim+Math.PI/2,side=guns({x:m.x,z:m.z,a:own},aim,3,22,8);
+ const aim=Math.atan2(tx-m.x,tz-m.z),own=P.ship?.aboard?Math.PI/2-P.ship.course:aim+Math.PI/2,side=guns({x:m.x,z:m.z,a:own,own:1},aim,3,22,8);
  if(P.ship?.aboard)P.ship.heel-=side.sd*.085;
  // The two guns beside the one that counts: their shot falls round the target.
  for(const i of [1,2]){const w=aim+(i-1.5)*.07;balls.push({id:'b'+(++n),fake:1,x:m.x+side.sx*8,z:m.z+side.sz*8,vx:Math.sin(w)*v,vz:Math.cos(w)*v,t:-i*.11,l:d/v*(1+(i-1.5)*.12)})}

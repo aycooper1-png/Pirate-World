@@ -307,6 +307,7 @@ export function ship(Batch,T,own=false,fit={},preview=false){
  const rig=own?new Batch():B;
  const canvas=own?new Batch():B,foreCanvas=own?new Batch():B;
  const sightCloth=[];
+ const broadside=[];group.userData.broadside=broadside;
  if(own)group.add(yard);
  // Width, freeboard and sheer vary independently along the keel.
  const ribs=[[-8.6,2.25,3.1],[-7,3.1,2.5],[-4.5,3.65,2],[-1,3.88,1.85],[2.9,3.7,1.96],[5.7,2.83,2.42],[8,1.35,3.18],[9,0,3.85]];
@@ -377,9 +378,12 @@ export function ship(Batch,T,own=false,fit={},preview=false){
   for(const i of [0,1,2]){
    const z=-2.8+i*2.45;
    if(fit.cannons)B.part('box','#a74841',s*3.75,2.87,z,.16,.78,1.35);
-   B.part('box',oak,s*3.2,2.5,z,1.35,.63,1.12);
-   B.bar(ink,[s*3.05,3.06,z],[s*(fit.cannons?4.98:4.58),3.06,z],fit.cannons ? .44 : .33);
-   B.bar(gold,[s*4.37,3.06,z],[s*4.5,3.06,z],.37)
+   // Each gun is a piece of its own on the captain's ship, so that it can kick back when it fires.
+   const G=own?new Batch():B;
+   G.part('box',oak,s*3.2,2.5,z,1.35,.63,1.12);
+   G.bar(ink,[s*3.05,3.06,z],[s*(fit.cannons?4.98:4.58),3.06,z],fit.cannons ? .44 : .33);
+   G.bar(gold,[s*4.37,3.06,z],[s*4.5,3.06,z],.37);
+   if(own){const mesh=G.finish();mesh.userData={side:s,gun:2-i};broadside.push(mesh);group.add(mesh)}
   }
   B.bar(blue,[s*2.65,5.46,-8.53],[s*2.65,7.78,-8.53],.095);
   B.part('cylinder',gold,s*2.65,7.55,-8.53,.45,.93,.45);
@@ -459,6 +463,7 @@ export function ship(Batch,T,own=false,fit={},preview=false){
   const mesh=piece.finish();mesh.visible=false;(kind==='sail'?yard:group).add(mesh);fittings.push({mesh,kind,level});
   if(kind==='sail')sightCloth.push(mesh)
  }
+ group.userData.studding=fittings.filter(f=>f.kind==='sail');
  group.userData.fit=gear=>{for(const f of fittings)f.mesh.visible=gear[f.kind]>=f.level};
  }else B.part('roof',teal,0,5.93,-6.58,4.02,1.36,3.47);
  for(const s of [-1,1]){
@@ -635,25 +640,36 @@ export function ship(Batch,T,own=false,fit={},preview=false){
    group.userData.sightCloth=sightCloth
   }
   group.userData.paintColours=save=>colours?.(save,0,false,0,0,false);
-  let reef=.68;
+  let reef=.68,full=1,push=0,then=0;
+  const studding=group.userData.studding;
   group.userData.tick=(t,walking)=>{
    flagTick(t,walking);
    if(!group.visible||typeof Play==='undefined'||!Play.helm||!Play.ship)return;
    const {helm,ship}=Play;
    const bearing=helm.windAt(ship.x,ship.y,Play.time);
    const relative=ship.course-bearing;
-   const target=.14+.86*Math.pow(helm.sail/2,.73);
-   reef+=(target-reef)*.17;
+   // The cloth falls first and hangs slack, the wind fills it after that, and it gives a little too far before it settles.
+   const set=helm.rig.deployed,catching=Math.max(0,Math.min(1.2,helm.rig.fill/Math.max(.04,(set-.14)/.86)));
+   reef=.14+.86*Math.pow(set,.73);
+   const dt=Math.max(0,Math.min(.05,t-then));then=t;
+   push+=((.10+.90*catching-full)*70-push*7.5)*dt;full+=push*dt;
+   const slack=Math.max(0,1-full),flat=y=>(1-full)*(.36+2.34*sin(Math.max(0,Math.min(1,(y-5.44)/9))*PI));
+   for(const f of studding)f.mesh.scale.z=full;
+   for(const g of broadside){
+    let kick=0;
+    for(const s of Play.sea?.guns?.()||[])if(s.own&&s.side===g.userData.side&&s.gun===g.userData.gun)kick=Math.max(kick,pirateSailDynamics.gunRecoil(s.t));
+    g.position.x=-g.userData.side*1.05*kick;g.position.y=.05*kick
+   }
    yard.scale.y=reef;yard.position.y=14.41*(1-reef);
    yard.rotation.y=sin(relative)*.66;
    pennant.rotation.y=PI/2+relative;
-   const ripple=helm.luff?.51:.11+Math.min(.16,ship.speed/1300);
+   const ripple=(helm.luff?.51:.11+Math.min(.16,ship.speed/1300))+.55*slack;
    for(let i=0;i<cloth.count;i++){
     const x=rest[i*3],y=rest[i*3+1],z=rest[i*3+2];
     const belly=Math.max(0,Math.min(1,(14.4-y)/8.96));
-    cloth.setXYZ(i,x,y,z+ripple*belly*sin(t*(helm.luff?13:5)+x*.7-belly*5))
+    cloth.setXYZ(i,x,y,z-flat(y)+ripple*belly*sin(t*(helm.luff?13:5)+x*.7-belly*5))
    }
-   cloth.needsUpdate=true;main.geometry.computeVertexNormals();colours?.(Play.save,t,walking,relative,ripple,helm.luff)
+   cloth.needsUpdate=true;main.geometry.computeVertexNormals();colours?.(Play.save,t,walking,relative,ripple,helm.luff,flat)
   }
  }
  return group
