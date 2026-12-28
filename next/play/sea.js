@@ -116,6 +116,13 @@ function height(x,z,t,vertices,index){
  return h*fade
 }
 A.waveHeight=height;
+// A following breaker propels the hull even when the sails are reefed.
+A.sternCarry=course=>{
+ if(!storm?.followingUntil)return 0;
+ const remaining=storm.followingUntil-P.time;
+ const alignment=-Math.cos(course)*storm.nx-Math.sin(course)*storm.nz;
+ return 36*ease(remaining/1.45)*ease((alignment-.38)/.62)
+};
 A.wave=(x,z,t)=>({h:height(x,z,t),sx:height(x+.5,z,t)-height(x-.5,z,t),sz:height(x,z+.5,t)-height(x,z-.5,t)});
 function ride(m,dt){
  const s=storm,age=P.time-s.start;
@@ -141,7 +148,7 @@ function ride(m,dt){
   if(approach>.68){s.ride=f;P.sound('splash')}
   else if(approach<-.70){
    // Running with the crest carries the stern round unless the helm counters.
-   s.surge=2.4;s.swing=1.45*Math.sign(Math.sin(ship.course)*s.nx-Math.cos(ship.course)*s.nz||1);
+   s.surge=2.4;s.followingUntil=P.time+2.4;s.swing=1.45*Math.sign(Math.sin(ship.course)*s.nx-Math.cos(ship.course)*s.nz||1);
    P.sound('splash')
   }
   else{
