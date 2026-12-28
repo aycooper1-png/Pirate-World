@@ -12,3 +12,9 @@ Tests: `powers-test.cjs` (SHOTS, LOOK, ONLY). The old fight parts of the rimewar
 
 # 057 · Second buttons for the other nine (Claude)
 `play/second.js`, one `add(id,button,engine)` each: iron (flying fist, all iron), bombs (hand blast, blast jump), walls (steps, cage), gravity (kneel, float), darkness (hand, black ground; blows go through), octopus (whips, ink), stag (flames, blinding ring), giant (stamp, throw an enemy), and Tackskin in its own file (glue shot, gum rope). Enemies held or lifted are always let go again. New shapes in `spell-art.mjs`: `sp-cloud`, `sp-slab`. The looks are plain on purpose: GPT betters them.
+
+## 057 independent follow-up (GPT)
+
+The Blast button keeps its own airborne control while Seed still uses its ground/deck gate. Rivetheart's whole-iron form allows walking and prevents jumps and rolls until the armor expires. A hold is cleared when its target dies or leaves, and the transient parts of a cast end on defeat, including a forgiven first defeat that keeps the Stray.
+
+From `next/`, serve this directory and run `CHROME=/path/to/chromium node second-power-browser.cjs`. The browser fixture uses actual touch events for chained Blast and Step, iron movement, the giant throw and the darkness pit. It also exercises a normal Adventure save and reload during the pit, and the first defeat while the pit is holding an enemy. It can use `PORT` for a local server on a port other than 8765.

@@ -3,15 +3,16 @@
 {
 const S=globalThis.strayPowers??=[],sin=Math.sin,cos=Math.cos,PI=Math.PI;
 const add=(id,button,make,air=false)=>S.push({id,more:true,about:{air,buttons:[button]},make(k){
- const {P}=k,q={
+ const {P}=k,held=new Set(),q={
   g:(x,z)=>Math.max(0,P.ground(x,z)),h:()=>P.air.on?P.air.h:0,
   pay(n){if(k.balance()<n){P.ui.note('Out of breath: wait for your Balance.',900);return false}k.spend(n);return true},
   near:(x,z,r)=>k.targets().filter(f=>Math.hypot(f.x-x,f.z-z)<r+(f.size||1)*.8),
   one(range=30,arc=.8){const f=k.ahead(range,arc)[0];if(!f)P.ui.note('Nobody in front of you.',900);return f},
   hit(f,d,x,z,push=0){P.wound(f,(f.boss?.55:1)*d*(.8+.1*k.rank()),true);if(push&&f.hp>0){const a=Math.atan2(f.x-x,f.z-z),n=f.boss?push*.2:push/Math.max(1,(f.size||1)*.8);P.move(f,sin(a)*n,cos(a)*n,false)}},
   daze(f,s){if(f.boss)s*=.35;f.state='rest';f.wind=0;f.leap=null;f.t=Math.max(f.t||0,s);f.open=Math.max(f.open||0,s)},
-  hold(f,s){if(f.boss)s*=.3;f.lowstarFloat=true;f.heldTill=P.time+s;q.daze(f,s)},
-  free(all){for(const f of P.foes)if(f.heldTill&&(all||P.time>f.heldTill)){f.lowstarFloat=false;f.lowstarLift=0;f.heldTill=0}},
+  hold(f,s){if(f.boss)s*=.3;held.add(f);f.lowstarFloat=true;f.heldTill=P.time+s;q.daze(f,s)},
+  release(f){if(!held.delete(f))return;f.lowstarFloat=false;f.lowstarLift=0;f.heldTill=0;if(f.sunk)f.sunk=0},
+  free(all){for(const f of held)if(all||!(f.hp>0)||!P.foes.includes(f)||P.time>f.heldTill)q.release(f)},
   dust:(x,z,n,c='#cbb49a',v=9,u=6)=>vista.stage.burst(x,q.g(x,z)+.6,z,n,c,v,u,.7),
   ring(l,id,x,z,t,o={}){if(t<.5)l.push({id,kind:'sp-wave',x,z,ring:1.5+t*(o.v||34),tint:o.a||'#9a7a52',tint2:o.b||'#e0c49a',high:o.high||.8,fade:1-t/.5})},
   face(f){const m=P.me();dir=Math.atan2(f.z-m.z,f.x-m.x);P.facing=P.time+.4}
@@ -28,7 +29,7 @@ add('rivetheart',{label:'Fist',icon:I.fist,cost:14,how:'tap: your fist flies off
  return {
   cast(big){if(big){if(iron>0){iron=0;return true}if(!q.pay(34))return false;iron=5+k.rank();P.sound('stomp');P.sound('counter');P.ui.note('Iron, all of you',1200);const m=P.me();vista.stage.burst(m.x,q.g(m.x,m.z)+3,m.z,30,'#ffb46a',9,6,.6);return true}
    if(fist)return false;const f=q.one(38);if(!f||!q.pay(14))return false;fist={f,t:0,d:P.far(f.x,f.z)};q.face(f);P.sound('swing');return true},
-  blow:()=>{if(iron>0){P.sound('tap');P.safe=Math.max(P.safe,.2);return false}},pace:()=>iron>0?.5:1,might:()=>iron>0?1.4:1,roll:()=>iron>0,
+  blow:()=>{if(iron>0){P.sound('tap');P.safe=Math.max(P.safe,.2);return false}},pace:()=>iron>0?.5:1,might:()=>iron>0?1.4:1,walkOnly:()=>iron>0,
   tick(dt){iron=Math.max(0,iron-dt);if(fist){const s=fist;s.t+=dt;if(!s.hit&&s.t>.24){s.hit=1;const m=P.me();if(s.f.hp>0){q.hit(s.f,6.5,m.x,m.z,9);q.daze(s.f,.8)}P.sound('cannon');P.shake=.9;vista.stage.burst(s.f.x,q.g(s.f.x,s.f.z)+3,s.f.z,24,'#ffb46a',12,7,.6)}if(s.t>.5)fist=null}},
   pose:()=>fist?{arms:[null,[-1.55,0,0]],tilt:.15}:null,
   draw(l){const m=P.me(),y=q.g(m.x,m.z)+3.6;if(fist){const s=fist,u=s.t<.24?s.t/.24:Math.max(0,1-(s.t-.24)/.26),a=dir,x=m.x+cos(a)*s.d*u,z=m.z+sin(a)*s.d*u;l.push({id:'rv-chain',kind:'line',x:m.x,z:m.z,y,x2:x,z2:z,y2:y,size:1.3,tint:'#8d99a3'},{id:'rv-fist',kind:'gum',x,z,y:y-.6,size:1.25,tint:'#78838d'},{id:'rv-knuckle',kind:'gum',x:x+cos(a)*.7,z:z+sin(a)*.7,y:y-.4,size:.75,tint:'#ffb46a'})}
@@ -87,7 +88,7 @@ add('duskpool',{label:'Hand',icon:I.grab,cost:15,how:'tap: a hand of darkness dr
   draw(l,t){const m=P.me();if(hand){const s=hand,f=s.f,u=Math.min(1,s.t/.2),y=q.g(m.x,m.z)+3.4;for(let i=1;i<=6;i++){const v=i/6*u;l.push({id:'dp-h'+i,kind:'sp-cloud',x:m.x+(f.x-m.x)*v+sin(t*9+i)*.35,z:m.z+(f.z-m.z)*v,y:y+sin(v*PI)*1.4-.7*v,size:i===6?2.2:.55+.16*i})}}
    if(pit){const p=pit,r=Math.min(13.5,p.t*42)*Math.min(1,(2.2-p.t)*3);l.push({id:'dp-p',kind:'mark',x:p.x,z:p.z,size:r,tint:'#0b0a24',fill:1},{id:'dp-w',kind:'sp-wave',x:p.x,z:p.z,ring:Math.max(1,r),tint:'#17143a',tint2:'#6a5fd0',high:1.1,fade:.9});for(let i=0;i<7;i++){const a=i*2.4+t*.5,d=r*.72*Math.sqrt((i+1)/7);l.push({id:'dp-c'+i,kind:'sp-cloud',x:p.x+sin(a)*d,z:p.z+cos(a)*d,lift:.7+.4*sin(t*3+i),size:1.2+.35*(i%3)})}}
    for(const o of l){const f=P.foes.find(f=>f.id===o.id);if(f?.sunk)o.sink=Math.min(5,(pit?.t-.35)*5)}},
-  cancel(){},reset(){hand=pit=null;for(const f of P.foes)f.sunk=0}}
+  cancel(){},reset(){hand=pit=null}}
 });
 
 add('eightwake',{label:'Whip',icon:I.whip,cost:12,how:'tap: two arms strike like whips; hold: a cloud of ink, and you slip away'},(k,q)=>{
@@ -127,7 +128,7 @@ add('highreach',{label:'Stamp',icon:I.foot,cost:15,how:'tap: stamp, and the grou
   tick(dt){if(stamp){const s=stamp;s.t+=dt;if(!s.hit&&s.t>.3){s.hit=1;P.sound('cannon');P.shake=1.1*s.s;for(let i=0;i<8;i++){const a=i*PI/4;q.dust(s.x+sin(a)*4*s.s,s.z+cos(a)*4*s.s,8)}for(const f of q.near(s.x,s.z,9.5*s.s))if(!P.airy?.has(f.kind)){q.hit(f,3.6*(s.s>1?1.8:1),s.x,s.z,5);q.daze(f,1.4);f.hopT=P.time+.5}}if(s.t>.85)stamp=null}
    if(grab){const s=grab,f=s.f,m=P.me();s.t+=dt;if(!(f.hp>0)){grab=null;return}
     if(s.t<.45){const u=s.t/.45;f.lowstarLift=11*u;const d=P.far(f.x,f.z);if(d>4)P.move(f,(m.x-f.x)/d*dt*30,(m.z-f.z)/d*dt*30,false)}
-    else if(s.t>.6){const v=62*dt;f.lowstarLift=Math.max(0,11-((s.t-.6)/.65)**2*11);P.move(f,sin(s.a)*v,-cos(s.a)*v,false);if(s.t>1.25){f.lowstarLift=0;f.lowstarFloat=false;f.heldTill=0;P.sound('cannon');P.shake=1.4;q.dust(f.x,f.z,34);const x=f.x,z=f.z;for(const o of q.near(x,z,7))q.hit(o,o===f?10:5,x+(o===f?1:0),z,o===f?0:9);grab=null}}}},
+    else if(s.t>.6){const v=62*dt;f.lowstarLift=Math.max(0,11-((s.t-.6)/.65)**2*11);P.move(f,sin(s.a)*v,-cos(s.a)*v,false);if(s.t>1.25){q.release(f);P.sound('cannon');P.shake=1.4;q.dust(f.x,f.z,34);const x=f.x,z=f.z;for(const o of q.near(x,z,7))q.hit(o,o===f?10:5,x+(o===f?1:0),z,o===f?0:9);grab=null}}}},
   pose:()=>stamp&&stamp.t<.45?{lift:1.2*sin(Math.min(1,stamp.t/.3)*PI)*stamp.s,tilt:stamp.t<.3?-.12:.22}:grab?{arms:grab.t<.45?[null,[-1.2-1.6*grab.t/.45,0,0]]:[null,[-2.8+Math.min(1.8,(grab.t-.45)*7),0,0]]}:null,
   draw(l,t){if(stamp?.hit)q.ring(l,'hr-r',stamp.x,stamp.z,stamp.t-.3,{v:30*stamp.s});for(const o of l){const f=P.foes.find(f=>f.id===o.id);if(!f)continue;if(f.hopT>P.time)o.lift=(o.lift||0)+4*sin((f.hopT-P.time)/.5*PI);if(grab?.f===f)o.lift=(o.lift||0)+(f.lowstarLift||0)}},
   cancel(){stamp=null},reset(){stamp=grab=null;for(const f of P.foes)f.lowstarLift=0}}
