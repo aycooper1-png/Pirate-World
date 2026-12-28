@@ -19,20 +19,21 @@ function clothMesh(map,texture,cols=12,rows=12){
  const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(p,3));g.setAttribute('uv',new Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
  const mesh=new Mesh(g,new MeshBasicMaterial({map:texture,side:DoubleSide}));mesh.frustumCulled=false;mesh.visible=false;return {mesh,rest:g.attributes.position.array.slice()};
 }
-export function shipColours(group,yard,cloth,pennant){
+export function shipColours(group,yard,cloth,pennant,customFlag=false,preview=false){
  if(typeof document==='undefined')return null;
  const texture=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const t=new CanvasTexture(c);t.colorSpace=SRGBColorSpace;return {c,t}};
  const s=texture(192,192),f=texture(196,76),sails=[-.24,.34].map(offset=>clothMesh((u,v)=>cloth(-3.5+7*u,6.42+7.06*v,offset),s.t));
  for(const m of sails)yard.add(m.mesh);
  const flag=clothMesh((u,v)=>[-6*u,16.63+(2*v-1)*(.95-.32*u)+.16*Math.sin(5*u),.035],f.t,20,5);group.add(flag.mesh);
+ group.userData.flagTextures=[s.t,f.t];
  let last='',flagKey='',flagImage='';
- globalThis.pirateFlagLikeness=label=>{
+ if(!preview)globalThis.pirateFlagLikeness=label=>{
   const kind=variants[label];if(!kind)return '';
   if(flagKey!==kind){const c=document.createElement('canvas');c.width=196;c.height=76;paint(c,kind);flagImage=c.toDataURL('image/png');flagKey=kind}return flagImage
  };
  const deform=(o,fn)=>{const p=o.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const k=i*3;p.setXYZ(i,...fn(o.rest[k],o.rest[k+1],o.rest[k+2]))}p.needsUpdate=true};
  return (save,t,walking,relative,ripple,luff)=>{
-  const kind=save?.side==='marine'?save.assize==='break'?'':'marine':save?.side==='pirate'?variants[save.colours]||'':'';if(kind!==last){last=kind;if(kind){paint(s.c,kind);paint(f.c,kind);s.t.needsUpdate=f.t.needsUpdate=true}pennant.visible=!kind;for(const m of [...sails,flag])m.mesh.visible=!!kind}
+  const kind=save?.side==='marine'?save.assize==='break'?'':'marine':save?.side==='pirate'?variants[save.colours]||'':'';if(kind!==last){last=kind;if(kind){paint(s.c,kind);paint(f.c,kind);s.t.needsUpdate=f.t.needsUpdate=true}pennant.visible=customFlag||!kind;for(const m of sails)m.mesh.visible=!!kind;flag.mesh.visible=!!kind&&!customFlag}
   if(!kind)return;
   for(const m of sails)deform(m,(x,y,z)=>{const belly=Math.max(0,Math.min(1,(14.4-y)/8.96));return [x,y,z+ripple*belly*Math.sin(t*(luff?13:5)+x*.7-belly*5)]});
   flag.mesh.rotation.y=Math.PI/2+relative;deform(flag,(x,y,z)=>{const u=-x/6,w=Math.sin(t*(walking?8:4)-6*u)*u;return [x,y+.24*w,z+.73*w]});
