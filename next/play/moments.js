@@ -96,7 +96,7 @@ S.board=(s,c)=>{
   // She runs out to sea, and jinks when you come close. Round the island rather than into it.
   if(turn<0){turn=2.6+1.8*Math.abs(Math.sin(t*3.1));want=Math.atan2(h.x-m.x,h.z-m.z)+(Math.sin(t*7.7)>0?1:-1)*(hold>.5?.18:d<160?.6:.25);const out=Math.atan2(h.x-c.b.x,h.z-c.b.y),far=Math.abs(h.x-c.b.x)>c.b.w*1.1+700||Math.abs(h.z-c.b.y)>c.b.h*1.1+700;if(far)want=out+Math.PI*.72}
   ang+=P.turn(ang,want)*Math.min(1,dt*.95);// The wind that slows you slows her too, a little more: whoever steers well catches her on any course.
-  const wind=P.helm?.polar(Math.PI/2-ang,P.helm.windAt(h.x,h.z,P.time||0)).driving??.9,v=(s.v||128)*(.16+1.12*wind)*(d>420?.45:d>230?.75:hold>0?.86:1),x=h.x+Math.sin(ang)*v*dt,z=h.z+Math.cos(ang)*v*dt;
+  const wind=P.helm?.polar(Math.PI/2-ang,P.helm.windAt(h.x,h.z,P.time||0)).driving??.9,v=(s.v||128)*.92*(.16+1.12*wind)*(d>420?.45:d>230?.75:hold>0?.86:1),x=h.x+Math.sin(ang)*v*dt,z=h.z+Math.cos(ang)*v*dt;
   if(!islandAt(x+Math.sin(ang)*60,z+Math.cos(ang)*60)){h.x=x;h.z=z}else{want=ang+1.4;ang+=dt*2.4}
   this.goal.x=h.x;this.goal.z=h.z;
   // Alongside: water between the two hulls, neither ahead nor astern, going the same way, and really going. Ramming her doesn't count.

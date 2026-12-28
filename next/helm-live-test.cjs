@@ -32,7 +32,7 @@ for(let i=0;i<60;i++){
 const g=create(),f=g.P.helm;
 assert(Math.abs(f.windAt(-20,27000,30)-f.windAt(W-20,27000,30))<1e-10);
 f.windAt=()=>0;
-tick(g,3,0);const half=g.S.speed;
+f.setSail(1);tick(g,3,0);const half=g.S.speed;
 f.setSail(f.best);tick(g,4,0);assert(g.S.speed>half*1.5);
 f.setSail(0);tick(g,5,0);assert(g.S.speed<.1);
 f.setSail(2);tick(g,3,0);g.P.helm.lastTurn=1;

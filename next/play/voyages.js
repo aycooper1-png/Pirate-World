@@ -271,14 +271,15 @@ function wash(){
   P.ship.aboard=false;P.ashore(dawn());P.log('The burning cutter',n?'You went back for '+['','one of them','two of them','all three'][n]+'.':'You got away with a wheel and nothing else.');P.save.leads['Lark Quay']='You were washed up there.';P.keep()
  },['The sea has you for a while.']))
 }
-const slow=P.pace;P.pace=(...a)=>F.on?slow(...a)*(F.t>0?.95-.4*(1-F.t/52):0):slow(...a);
+const slow=P.pace;P.pace=(...a)=>F.on?slow(...a)*(F.t>0?1.6-.5*(1-F.t/52):0):slow(...a);
 const away=P.mayTravel;P.mayTravel=(...a)=>{if(F.on){P.ui.note('You are chained to a wheel.');return false}return away(...a)};
 P.parts.push({tick(dt){
  if(!F.on){// a pirate who closed the game on the burning ship wakes up on it again
   if(P.on&&side()==='pirate'&&P.save.name&&!P.save.arc?.ch&&!P.busy()&&!P.panel)burn();return}
  P.goal={sea:1,text:F.t>0?'She’s burning. What do you save?':'',count:F.t>0?Math.ceil(F.t)+' s · '+F.got.size+' of 3':''};P.hour='night';P.calm=0;
  const next=F.list.filter(f=>!F.got.has(f.id)).sort((a,b)=>P.far(a.x,a.z)-P.far(b.x,b.z))[0];if(next&&F.t>0){P.goal.x=next.x;P.goal.z=next.z}// the needle shows the nearest light; which one you steer for is yours
- if(F.t<=0)return;F.t-=dt;F.k=(F.k||0)-dt;if(F.k<0){F.k=9;P.sea.clear();P.sound('crack')}
+ if(F.t<=0)return;if(P.helm)P.helm.sail=Math.max(P.helm.sail,P.helm.best);// nobody has struck her sails: she runs, whatever the wind
+ F.t-=dt;F.k=(F.k||0)-dt;if(F.k<0){F.k=9;P.sea.clear();P.sound('crack')}
  for(const f of F.list)if(!F.got.has(f.id)){const d=P.far(f.x,f.z);if(d<62){F.got.add(f.id);P.sound('win');P.shake=.3;vista.stage.burst(f.x,2,f.z,26,'#dffaff',8,12,1);P.ui.note(f.got[0],4400)}else if(d<330&&!f.said){f.said=1;P.ui.note(f.text,2600)}}
  const heat=1-F.t/52,c=Math.cos(P.ship.course),z=Math.sin(P.ship.course),u=(Math.random()-.5)*(10+26*heat),v=(Math.random()-.5)*9;
  if(Math.random()<dt*(14+26*heat)){vista.stage.burst(player.x+c*u*1.7-z*v,14+Math.random()*(6+26*heat),player.y+z*u+c*v,5,Math.random()<.35?'#3a3432':Math.random()<.5?'#ff8a2a':'#ffd257',9,17,1.3)}

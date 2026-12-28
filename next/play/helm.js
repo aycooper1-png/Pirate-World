@@ -11,14 +11,18 @@ let cool=0,sprayAt=0,wakeAt=0;
 const wake=[];
 Hm.label=()=>Math.round(Hm.sail*50)+'% sail';
 Hm.setSail=amount=>{
+ Hm.crew=false;
  const next=Math.max(0,Math.min(2,Number(amount)));
  if(!Number.isFinite(next)||next===Hm.sail)return false;
  Hm.sail=next;
  return true
 };
 Hm.trimBy=amount=>Hm.setSail(Hm.sail+amount);
+// Until you touch the sail yourself the crew trims it, well but not perfectly: your own hand on the gold mark is always faster.
+Hm.crew=true;
 Hm.release=()=>{Hm.anchor=false;Hm.pivot=0;Hm.lastTurn=0};
 Hm.atWheel=()=>{
+ Hm.crew=true;
  if(!P.on||P.save.shown.helm)return;
  P.save.shown.helm=1;
  P.ui.note('Raise sail on the right. The gold mark shows the best trim. Steer with the stick, or A/D; trim with W/S.',4800)
@@ -47,6 +51,7 @@ Hm.update=(dt,power,turn)=>{
  const {side,driving,best}=Hm.polar(S.course,Hm.angle,wet);
  const working=power>.15&&!Hm.anchor;
  Hm.best=best;
+ if(Hm.crew&&working&&Hm.load<.5)Hm.sail+=(Math.min(1.62,best*.86)-Hm.sail)*Math.min(1,dt*.9);
  const opening=Hm.sail/Hm.best;
  const caught=clamp01(opening)*Math.max(.58,1-.47*Math.max(0,opening-1));
  Hm.lastTurn=approach(Hm.lastTurn,turn,dt);
@@ -57,7 +62,7 @@ Hm.update=(dt,power,turn)=>{
  if(working&&Hm.sail>1.65)Hm.load=clamp01(Hm.load+dt*(wet*(.25+.75*Math.abs(side))-.28)*.62);
  else Hm.load=Math.max(0,Hm.load-dt*.72);
  if(Hm.load>=1){
-  Hm.setSail(1);Hm.load=.48;
+  Hm.sail=1;Hm.load=.48;
   P.sound('crack');
   P.ui?.note?.('The main sail dropped to Half.',1400)
  }

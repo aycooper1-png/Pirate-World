@@ -57,7 +57,7 @@ const { chromium } = require('playwright');
       const quickDrag=await p.evaluate(()=>({kind:Play.focus.manual?.shape[0],quick:Play.focus.quick()}));
       assert.equal(quickDrag.kind,'line',look+' immediate drag '+JSON.stringify(quickDrag));
       await send('touchMove',action);
-      assert(await p.evaluate(()=>Play.focus.off()));
+      await p.waitForFunction(()=>Play.focus.off(),{},{timeout:4000,polling:50}); // a move can arrive a frame later
       await send('touchEnd');
       const canceled=await p.evaluate(()=>({balance:Play.cutlassBalance,manual:Play.focus.manual}));
       assert.deepEqual(canceled,{balance:100,manual:null});
