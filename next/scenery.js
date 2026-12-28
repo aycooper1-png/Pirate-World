@@ -2117,6 +2117,17 @@ let stagModel=null,stagTines=null;
   if(play&&land&&(Play.cloudkeel?.form===2||Play.rimeward?.active))hero.group.visible=false;
   const sand=play&&land?Play.driftgrain?.form:null;
   if(sand)sandCostume.apply(hero.group,sand.distance/sand.reach);
+  const shadow=play&&land&&!sailing&&!trip?Play.duskpool:null;
+  if(shadow?.action){
+   const depth=shadow.sink(),dark=.36+.52*depth;
+   hero.group.position.y-=depth*6.2;
+   if(depth>.92)hero.group.visible=false;
+   ambient.color.lerp(tint(0x6e64ac),dark);
+   ambient.intensity*=1-dark*.57;
+   light.intensity*=1-dark*.65;
+   lantern.intensity*=1-dark*.91;
+   lanterns.visible=false;
+  }
  if(play&&land&&Play.emberwake?.active){hero.group.visible=false;lantern.position.set(x,y+3.5,z);lantern.color.set(0xff8a39);lantern.intensity=160;lantern.distance=26}
   const wildLight=play&&Play.wild?.light();
   if(wildLight){
