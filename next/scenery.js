@@ -34,6 +34,7 @@ import {specimen} from './wild-plants.js';
 import {photoTree,photoCrown,photoGrass,foliage} from './photo-trees.js';
 import {pageant} from './pageant.js';
 import {bestiary,legend} from './bestiary.js';
+import {skyMantaSchool} from './play/manta-art.js';
 import {peopleName,resident} from './waterfront.js';
 import {berth,streetLife,population} from './waterfront.js';
 import {solidWorld,readGrove} from './solids.js';
@@ -1203,23 +1204,7 @@ varying vec3 world;
 void main(){world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 // One moving cast, reused as the player crosses climates.
 function wildlife(scene){
- const ray=new T.Group(),wings=[],back=new ActorBatch();
- back.part('round','#167281',0,0,0,4,1.8,8);
- back.part('round','#ffeabb',0,-.76,0,3.9,1.35,7.8);
- back.bar('#184978',[0,0,5],[0,1,20],.28);
- back.part('ball','#ffc361',0,1,20,.73,.73,1.6);
- for(const s of [-1,1]){
-  back.part('round','#10263d',s*2.2,.3,-5.8,.64,.71,.83);
-  back.part('ball','#fffacc',s*2.3,.57,-6.5,.26,.25,.22);
-  back.bar('#ffae40',[s*2,0,-5],[s*4,2,-10],.57);
-  const wing=new ActorBatch();
-  wing.tri([0,0,-6],[17*s,.4,1],[0,0,6],'#25a8b7');
-  wing.tri([0,0,-6],[17*s,.4,1],[13*s,.5,-3],'#ffb23e');
-  wing.tri([0,0,6],[17*s,.4,1],[7*s,.2,6],'#154771');
-  for(let i=0;i<5;i++)wing.part('ball','#ffe69e',(3+2*i)*s,.11*i,-2+.5*i,.63,.26,1.2);
-  const m=wing.finish();m.position.x=1.4*s;ray.add(m);wings.push(m)
- }
- ray.add(back.finish());scene.add(ray);
+ const mantas=skyMantaSchool(scene);
  const grazer=new T.Group(),body=new ActorBatch(),neck=new ActorBatch();
  body.part('round','#47a085',0,7,0,7.4,5,4.3);
  body.part('round','#f8d58e',0,5.6,0,6.8,3.8,4.4);
@@ -1238,7 +1223,7 @@ function wildlife(scene){
  }
  const head=neck.finish();head.position.set(-4,8,0);grazer.add(body.finish(),head);scene.add(grazer);
  const animalPaint=castMaterial.clone();
- for(const group of [grazer,ray])group.traverse(o=>{if(o.isMesh)o.material=animalPaint});
+ grazer.traverse(o=>{if(o.isMesh)o.material=animalPaint});
  const seeds=rand(4841),count=430,flakes=new T.BufferGeometry(),coords=new T.BufferAttribute(new Float32Array(3*count),3);
  const motes=Array.from({length:count},()=>[seeds()*86,seeds()*48,seeds()*86]);
  flakes.setAttribute('position',coords);
@@ -1274,9 +1259,9 @@ function wildlife(scene){
   const ground=islandAt(X,Z);
   const clearance=1-smooth((hypot(X-x,Z-z)-58)/48);
   const h=seaLevel?4+8*sin(2*a)+clearance*(y+52):y+55+13*sin(a);
-  ray.position.set(X,max(h,ground?elevation(ground,X-ground.x,Z-ground.y)+35:0),Z);
-  ray.rotation.set(.09*cos(2*a),-PI/2-a,.17*sin(a),'YXZ');
-  wings[0].rotation.z=sin(t*2)*.39;wings[1].rotation.z=-wings[0].rotation.z;
+  mantas.group.position.set(X,max(h+15,ground?elevation(ground,X-ground.x,Z-ground.y)+47:15),Z);
+  mantas.group.rotation.set(.05*cos(2*a),-PI/2-a,.09*sin(a),'YXZ');
+  mantas.update(t,(x,z)=>{const island=islandAt(x,z);return island?elevation(island,x-island.x,z-island.y)+35:4});
   dust.visible=!!palette[type]||power>.015;if(!dust.visible)return;
   dust.material.opacity=palette[type]?.84:power*.83;
   dust.material.size=.33+.24*m.magic*influence;
