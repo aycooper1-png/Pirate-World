@@ -61,7 +61,8 @@ const mist=new Set(['slack','shade','drowned','bride','wisp','jelly','slime']);
 K.iron=index=>{const d=K.depth('hold');return !d||!foot()?0:index===4||index===2&&d>1||d>2?d:0};
 const wound=P.cutlassWound;if(wound)P.cutlassWound=(f,index,echo,weapon)=>{
  const d=K.iron(index);if(!d||!(f.hp>0))return wound(f,index,echo,weapon);
- const was=f.hp;f.guarded=9;const y=wound(f,index,echo,weapon),lost=was-f.hp;
+ const was=f.hp,guard=f.guarded;f.guarded=9;const y=wound(f,index,echo,weapon),lost=was-f.hp;
+ if(!(lost>0)){f.guarded=guard;return y}// a blow that did nothing leaves the guard as it was
  if(y){const more=lost*((mist.has(f.kind)?.5:0)+[0,.1,.2,.35][d]);if(f.hp>0&&more>0){f.safe=0;P.wound(f,more,false)}
   const y0=P.ground(f.x,f.z);vista.stage.burst(f.x,y0+3,f.z,9+4*d,'#ffb45e',12,7,.4);P.sound('counter');shine=P.time;if(index===4&&f.hp>0&&!f.boss)f.t=Math.max(f.t||0,1)}
  return y
