@@ -25,26 +25,36 @@ const I={fist:'<path d="M6 10h9a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3H9l-3-4ZM3 6h4m3 0h
  whip:'<path d="M3 20C5 8 9 16 12 10S18 3 21 5M3 20c8-1 12-1 18-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',flame:'<path d="M12 3c1 4 6 5 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 3-5Z" fill="currentColor"/>',foot:'<path d="M7 3h6v9l6 4v4H7ZM3 21h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'};
 
 add('rivetheart',{label:'Fist',icon:I.fist,cost:14,how:'tap: your fist flies off on a chain; hold: turn wholly into iron, nothing hurts you but you only walk'},(k,q)=>{
- const {P}=k;let fist=null,iron=0;
+ const {P}=k;let fist=null,iron=0,armoredAt=0;
  return {
-  cast(big){if(big){if(iron>0){iron=0;return true}if(!q.pay(34))return false;iron=5+k.rank();P.sound('stomp');P.sound('counter');P.ui.note('Iron, all of you',1200);const m=P.me();vista.stage.burst(m.x,q.g(m.x,m.z)+3,m.z,30,'#ffb46a',9,6,.6);return true}
-   if(fist)return false;const f=q.one(38);if(!f||!q.pay(14))return false;fist={f,t:0,d:P.far(f.x,f.z)};q.face(f);P.sound('swing');return true},
+  cast(big){if(big){if(iron>0){iron=0;return true}if(!q.pay(34))return false;iron=5+k.rank();armoredAt=P.time;P.sound('stomp');P.sound('counter');P.ui.note('Iron, all of you',1200);const m=P.me();vista.stage.burst(m.x,q.g(m.x,m.z)+3,m.z,30,'#ffb46a',9,6,.6);return true}
+   if(fist)return false;const f=q.one(38);if(!f||!q.pay(14))return false;fist={f,t:0};q.face(f);P.sound('swing');return true},
   blow:()=>{if(iron>0){P.sound('tap');P.safe=Math.max(P.safe,.2);return false}},pace:()=>iron>0?.5:1,might:()=>iron>0?1.4:1,walkOnly:()=>iron>0,
   tick(dt){iron=Math.max(0,iron-dt);if(fist){const s=fist;s.t+=dt;if(!s.hit&&s.t>.24){s.hit=1;const m=P.me();if(s.f.hp>0){q.hit(s.f,6.5,m.x,m.z,9);q.daze(s.f,.8)}P.sound('cannon');P.shake=.9;vista.stage.burst(s.f.x,q.g(s.f.x,s.f.z)+3,s.f.z,24,'#ffb46a',12,7,.6)}if(s.t>.5)fist=null}},
   pose:()=>fist?{arms:[null,[-1.55,0,0]],tilt:.15}:null,
-  draw(l){const m=P.me(),y=q.g(m.x,m.z)+3.6;if(fist){const s=fist,u=s.t<.24?s.t/.24:Math.max(0,1-(s.t-.24)/.26),a=dir,x=m.x+cos(a)*s.d*u,z=m.z+sin(a)*s.d*u;l.push({id:'rv-chain',kind:'line',x:m.x,z:m.z,y,x2:x,z2:z,y2:y,size:1.3,tint:'#8d99a3'},{id:'rv-fist',kind:'gum',x,z,y:y-.6,size:1.25,tint:'#78838d'},{id:'rv-knuckle',kind:'gum',x:x+cos(a)*.7,z:z+sin(a)*.7,y:y-.4,size:.75,tint:'#ffb46a'})}
+  draw(l){const m=P.me(),y=q.g(m.x,m.z)+3.6;
+   if(fist){
+    const s=fist,u=s.t<.24?s.t/.24:Math.max(0,1-(s.t-.24)/.26);
+    const dx=s.f.x-m.x,dz=s.f.z-m.z,a=Math.atan2(dz,dx);
+    const x=m.x+dx*u,z=m.z+dz*u,endY=y+(q.g(s.f.x,s.f.z)-q.g(m.x,m.z)-.15)*u;
+    l.push({id:'rv-chain',kind:'sp-rivet-links',x:m.x,z:m.z,y,x2:x,z2:z,y2:endY},
+     {id:'rv-fist',kind:'sp-rivet-hand',x,z,y:endY,rot:PI/2-a,size:1.32,phase:s.t/.5})
+   }
+   const age=P.time-armoredAt;
+   if(iron>0&&age<.66)l.push({id:'rv-locking',kind:'sp-rivet-bands',x:m.x,z:m.z,phase:age/.66});
    if(iron>0&&!eyes){const rot=PI/2-dir;for(const k of ['rivetarms','rivetcoat','rivetshoulders'])l.push({id:'rv-'+k,kind:k,x:m.x,z:m.z,rot})}},
-  cancel(){},reset(){fist=null;iron=0}}
+  cancel(){},reset(){fist=null;iron=0;armoredAt=0}}
 });
 
 add('knockseed',{label:'Blast',icon:I.blast,cost:11,how:'tap: a quick blast from your hand; hold: a blast under your feet throws you over the roofs, and again in the air'},(k,q)=>{
- const {P}=k;let pops=[],n=0;const pop=(x,z,y,r)=>pops.push({id:++n,x,z,y,r,t:0});
+ const {P}=k;let pops=[],n=0;const pop=(x,z,y,r,mode,rot)=>pops.push({id:++n,x,z,y,r,mode,rot,t:0});
  return {
-  cast(big){const m=P.me();if(big){if(!q.pay(18))return false;pop(m.x,m.z,q.g(m.x,m.z)+q.h()+.5,4.5);const [x,z]=P.rollInput?.()||[sin(yaw),-cos(yaw)];for(const f of q.near(m.x,m.z,6))if(!P.air.on)q.hit(f,4,m.x,m.z,9);P.air.go({a:Math.atan2(x,-z),speed:34,lift:27,time:.24,hold:26});P.sound('cannon');P.shake=1.3;q.dust(m.x,m.z,30,'#ffb46a',14,5);return true}
-   if(!q.pay(11))return false;const a=yaw,x=m.x+sin(a)*5,z=m.z-cos(a)*5;pop(x,z,q.g(x,z)+q.h()+2.4,3.6);dir=a-PI/2;P.facing=P.time+.35;P.sound('cannon');P.shake=.6;for(const f of q.near(x,z,5.2))q.hit(f,4.4,m.x,m.z,8);return true},
+  cast(big){const m=P.me();if(big){if(!q.pay(18))return false;pop(m.x,m.z,q.g(m.x,m.z)+q.h()+.5,4.5,'launch',0);const [x,z]=P.rollInput?.()||[sin(yaw),-cos(yaw)];for(const f of q.near(m.x,m.z,6))if(!P.air.on)q.hit(f,4,m.x,m.z,9);P.air.go({a:Math.atan2(x,-z),speed:34,lift:27,time:.24,hold:26});P.sound('cannon');P.shake=1.3;q.dust(m.x,m.z,30,'#ffb46a',14,5);return true}
+   if(!q.pay(11))return false;const a=yaw,x=m.x+sin(a)*5,z=m.z-cos(a)*5;pop(x,z,q.g(x,z)+q.h()+2.4,3.6,'hand',PI-a);dir=a-PI/2;P.facing=P.time+.35;P.sound('cannon');P.shake=.6;for(const f of q.near(x,z,5.2))q.hit(f,4.4,m.x,m.z,8);return true},
   tick(dt){for(const p of pops)p.t+=dt;pops=pops.filter(p=>p.t<.42)},
   pose:()=>P.air.on?{tilt:.35,arms:[[-2.4,0,-.4],[-2.4,0,.4]]}:pops.length&&pops[0].t<.2?{arms:[null,[-1.5,0,0]]}:null,
-  draw(l){for(const p of pops)l.push({id:'kn-'+p.id,kind:'sp-fire',x:p.x,z:p.z,y:p.y,size:p.r*sin(Math.min(1,p.t/.42)*PI*.85+.3)*.8,fade:Math.min(1,(.42-p.t)*5)},{id:'kn-w'+p.id,kind:'sp-wave',x:p.x,z:p.z,y:p.y-1,ring:1+p.t*20,tint:'#ff8a3c',tint2:'#ffe0a0',high:.5,fade:1-p.t/.42})},
+  draw(l){for(const p of pops)l.push({id:'kn-'+p.id,kind:'sp-seed-compression',x:p.x,z:p.z,y:p.y,rot:p.rot,
+   size:p.r*.71,mode:p.mode,phase:p.t/.42})},
   cancel(){},reset(){pops=[]}}
 },true);
 
@@ -55,8 +65,8 @@ add('bulwarkhand',{label:'Step',icon:I.step,cost:9,how:'tap: a step shoots up un
    if(!q.pay(9))return false;const [x,z]=P.rollInput?.()||[sin(yaw),-cos(yaw)],h=q.h();steps.push({id:++n,x:m.x,z:m.z,t:0,h:h+.5,rot:Math.atan2(x,z)});P.air.go({a:Math.atan2(x,-z),speed:30,lift:17,time:.18,hold:22});P.sound('stomp');q.dust(m.x,m.z,12,'#8fcabb',6,5);return true},
   tick(dt){for(const s of steps)s.t+=dt;steps=steps.filter(s=>s.t<1.6);if(cage){cage.t+=dt;if(cage.t>cage.life||!(cage.f.hp>0)){if(cage.f.hp>0){q.hit(cage.f,5,cage.x+1,cage.z,0);P.sound('cannon')}q.dust(cage.x,cage.z,34,'#8fcabb',12,7);cage=null}}},
   pose:()=>P.air.on?{tilt:.15,arms:[[-.6,0,-.9],[-.6,0,.9]]}:null,
-  draw(l){for(const s of steps)l.push({id:'bw-s'+s.id,kind:'sp-slab',x:s.x,z:s.z,rot:s.rot,high:Math.max(.6,s.h),grown:Math.min(1,s.t*9,(1.6-s.t)*3)});
-   if(cage)for(let i=0;i<4;i++){const a=i*PI/2;l.push({id:'bw-c'+i,kind:'sp-slab',x:cage.x+sin(a)*cage.r,z:cage.z+cos(a)*cage.r,rot:a,size:cage.r*.44,high:6.5/(cage.r*.44),grown:Math.min(1,cage.t*8,(cage.life-cage.t)*5)})}},
+  draw(l){for(const s of steps)l.push({id:'bw-s'+s.id,kind:'sp-cleft-slab',mode:'step',x:s.x,z:s.z,rot:s.rot,high:Math.max(.6,s.h),grown:Math.min(1,s.t*9,(1.6-s.t)*3)});
+   if(cage)for(let i=0;i<4;i++){const a=i*PI/2;l.push({id:'bw-c'+i,kind:'sp-cleft-slab',mode:'cage',x:cage.x+sin(a)*cage.r,z:cage.z+cos(a)*cage.r,rot:a,size:cage.r*.44,high:6.5/(cage.r*.44),grown:Math.min(1,cage.t*8,(cage.life-cage.t)*5)})}},
   cancel(){},reset(){steps=[];cage=null}}
 },true);
 
