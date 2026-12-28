@@ -1850,6 +1850,25 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  render.cutlassReaches=(m,foe,edges)=>bladeContact(m,foe,edges,
   (x,z)=>Play.cave?Play.cave.solid(x,z):render.walled(x,z,.23),Play.ground,Play.airy?.has(foe.kind));
  render.plankUp=()=>{const u=new T.Vector3(0,1,0).applyQuaternion(plank.quaternion),r=new T.Vector3(1,0,0).applyQuaternion(plank.quaternion);return {y:u.y,tilt:r.y}};
+ // Project with the actual rendered camera, not yaw alone. For a point
+ // behind the eye, use the rear hemisphere's signed ground bearing instead
+ // of the inverted perspective projection.
+ const threatPoint=new T.Vector3(),threatView=new T.Vector3();
+ render.threatProjection=(f,heading)=>{
+  const m=Play.me(),base=Play.ground(f.x,f.z)+(f.lowstarLift||0),r=Math.max(.8,f.size||1),points=[];
+  cam.updateMatrixWorld();
+  for(const lift of [0,2.6*r,5.6*r]){
+   threatPoint.set(f.x,base+lift,f.z);threatView.copy(threatPoint).applyMatrix4(cam.matrixWorldInverse);
+   if(threatView.z>=-.1)continue;
+   threatPoint.project(cam);points.push({x:threatPoint.x,y:threatPoint.y})
+  }
+  if(!points.length){
+   const a=Play.turn(heading,Math.atan2(f.x-m.x,m.z-f.z));
+   return {x:1.4*sin(a),y:-1.4*Math.max(.35,-cos(a)),visible:false}
+  }
+  const p=points[Math.floor(points.length/2)],left=Math.min(...points.map(q=>q.x)),right=Math.max(...points.map(q=>q.x)),low=Math.min(...points.map(q=>q.y)),high=Math.max(...points.map(q=>q.y));
+  return {...p,visible:left<=1.06&&right>=-1.06&&low<=1.06&&high>=-1.06}
+ };
  render.sharpness=()=>[ratio,sharp];
  render.deckHeight=()=>hero.group.position.y;
  render.deckLocal=()=>boat.worldToLocal(hero.group.getWorldPosition(new T.Vector3())).toArray();

@@ -920,9 +920,9 @@ function frame(time){
  if(!atlas&&!Play.cave)record(islandAt(player.x,player.y));
  if(vista&&!atlas){
   const land=Play.land();
-  try{vista(Play.clock(time+shift,land),land,yaw,pitch,eyes);hud(player.x,player.y,land)}
-  catch(err){console.error(err);fallback()}
- }else if(dirty){dirty=false;c.setTransform(pixel,0,0,pixel,0,0);if(atlas){chart();if(Play.on)Play.chartMarks()}else scene()}
+  try{vista(Play.clock(time+shift,land),land,yaw,pitch,eyes);hud(player.x,player.y,land);if(vista.threatProjection)Play.threatWarnings?.paint(f=>vista.threatProjection(f,yaw),width,height);else Play.threatWarnings?.hide()}
+  catch(err){Play.threatWarnings?.hide();console.error(err);fallback()}
+ }else{Play.threatWarnings?.hide();if(dirty){dirty=false;c.setTransform(pixel,0,0,pixel,0,0);if(atlas){chart();if(Play.on)Play.chartMarks()}else scene()}}
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);
