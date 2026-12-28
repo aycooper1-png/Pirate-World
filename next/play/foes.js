@@ -108,6 +108,7 @@ P.cutlassWound=(f,index,echo,weapon)=>{
  if(weapon==='greatblade'&&poise>=2&&!f.boss&&f.k.man&&f.state==='wind'&&!(f.safe>0)&&f.hp>0){f.state='rest';f.t=Math.max(f.t||0,.48);f.wind=0;f.open=Math.max(f.open||0,.38)}
  P.wound(f,damage()*multiplier,heavy,!echo&&opening(f));
  if(f.hp>=hp)return false;
+ if(hp>0&&f.hp<=0&&!echo)P.focus?.moment(f,'finish');
  if(f.k.man){
   const a=P.me(),side=Math.sign(P.turn(f.rot,Math.atan2(a.x-f.x,a.z-f.z)))||1;
   f.recoil={at:P.time,side,fall:heavy&&!f.boss&&f.hp>0};
