@@ -1,5 +1,7 @@
 // Model-space deck collision and fixed cutaway plan for our cutter.
-// The boat is uniformly scaled 2.12 in scenery; these coordinates describe its own mesh.
+// The waterline is 8.6 units aft and 9 units forward of the pivot.
+// Each world unit represents 0.4 metres in the approved ship lineup.
+export const CUTTER=Object.freeze({scale:20/(.4*17.6),stern:8.6,bow:9});
 export const WHEEL=Object.freeze({x:0,z:-6.15});
 export const HATCH=Object.freeze({x:-1.55,z:2.7});
 export const LADDER=Object.freeze({x:0,z:-1.10});

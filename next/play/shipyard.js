@@ -6,7 +6,7 @@ const parts=[
  ['sails','Sails','Cream gaff','Twin teal sails',28,'Teal canvas and a second sail on the foremast.'],
  ['cannons','Cannons','Bronze guns','Plated battery',34,'Heavier barrels and red plating at the gun ports.'],
  ['rudder','Rudder','Straight rudder','Fan rudder',21,'A broad timber blade reinforced with brass.'],
- ['figurehead','Figurehead','Flying fish','Brass lantern',15,'A caged lantern at the end of the bowsprit.'],
+ ['figurehead','Figurehead','Carved wader','Brass lantern',15,'A caged lantern at the end of the bowsprit.'],
  ['colours','Colours','Cedar and ink','Wine and cream',0,'Wine-red planks and a pale rail.'],
  ['flag','Flag','Voyage colours','Chevron',0,'Ivory chevrons on a red pennant.']
 ];

@@ -50,6 +50,7 @@ const {createHash}=require('node:crypto');
    await tap('Shipyard');
    await page.locator('#yard-model').waitFor();
    assert(await page.locator('#yard-model').evaluate(c=>c.width>=150&&c.height>=120));
+   if(process.env.SHOTS)await page.locator('#yard-model').screenshot({path:process.env.SHOTS+'/'+look+'-cutter.png'});
    const original=await pic();
    for(const [part,choice] of [['Hull','Trade hull'],['Sails','Twin teal sails'],['Cannons','Plated battery'],['Rudder','Fan rudder'],['Figurehead','Brass lantern'],['Colours','Wine and cream'],['Flag','Chevron']]){
     await tap(part);const before=await pic();await option(choice);assert.notEqual(await pic(),before,part+' preview geometry or paint');
@@ -78,7 +79,12 @@ const {createHash}=require('node:crypto');
    await tap('Shipyard');assert.equal(await page.locator('#yard-wallet').textContent(),'17');
    assert.equal(await page.evaluate(()=>Play.shipyard.fit().key),123);
    await tap('Close shipyard');await page.waitForFunction(()=>!Play.panel,{},{polling:50});
-   const many=await page.evaluate(async()=>{const here=Play.land().name;for(let i=0;i<20;i++){atYard(here);for(let k=0;k<9&&Play.near?.label!=="Shipyard";k++){Play.near=null;tickN()}Play.act();await new Promise(r=>setTimeout(r,40));if(!Play.panel)return 'shut at '+i+' '+Play.near?.label+' '+Play.talking+Play.fading+Play.foes.length;Play.ui.close();await new Promise(r=>setTimeout(r,40))}
+   const many=await page.evaluate(async()=>{const here=Play.land().name,dialog=document.querySelector('#log');for(let i=0;i<20;i++){
+    atYard(here);for(let k=0;k<9&&Play.near?.label!=="Shipyard";k++){Play.near=null;tickN()}
+    Play.act();if(!dialog.open||!Play.panel)return 'shut at '+i+' '+Play.near?.label;
+    const closed=new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}));
+    Play.ui.close();await closed;
+   }
     Play.near=null;tickN();Play.act();const c=document.querySelector('#yard-model'),g=c.getContext('webgl2'),q=new Uint8Array(4*c.width*c.height);g.readPixels(0,0,c.width,c.height,g.RGBA,g.UNSIGNED_BYTE,q);const colours=new Set();for(let i=0;i<q.length;i+=64)colours.add(q[i]+','+q[i+1]+','+q[i+2]);Play.ui.close();return [!!vista,!vista?.lost&&c.width>100,colours.size>20]});
    assert.deepEqual(many,[true,true,true],'opening the yard twenty times keeps the world and the preview');
    await page.waitForFunction(()=>!Play.panel,{},{polling:50});

@@ -5,6 +5,9 @@
  const P=Play,S=P.ship={x:0,y:0,aboard:false,course:0,speed:0,heel:0};
  const point=(p,a,r)=>({x:p.x+r*Math.cos(a),y:p.y+r*Math.sin(a)});
  const at=p=>islandAt(p.x,p.y),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const hull=()=>globalThis.pirateDeckLayout?.CUTTER;
+ const sternReach=()=>hull()?hull().stern*hull().scale:18.23;
+ const bowReach=()=>hull()?hull().bow*hull().scale:19.08;
  // Inside the original shoreline, tidal channels can be crossed on foot.
  // Keep islandAt unchanged for the mesh, map and open-water checks.
  const rivers=worlds.filter(b=>b.channels?.length);
@@ -26,7 +29,7 @@
    const from=i===0&&port?base:player;
    let r=from===base?-55:0;
    for(;r<Math.min(score,2*Math.max(b.w,b.h)+150)&&P.footAt(from.x+Math.cos(a)*r,from.y+Math.sin(a)*r)===b;r+=10){}
-   const hull=point(from,a,r+22);
+   const hull=point(from,a,r+Math.ceil(sternReach()+4));
    if(P.footAt(hull.x,hull.y))continue;
    for(let j=13;j<=72;j+=4){
     const g=point(from,a,r-j);
@@ -91,7 +94,7 @@
  };
  S.plankWalk=(dt,x,y)=>{
   const c=S.trip,u=unit(c.start,c.end),along=clamp(x*u.x+y*u.y,-1,1);
-  c.t=clamp(c.t+along*dt*16/Math.max(12,u.l-17),0,1);
+  c.t=clamp(c.t+along*dt*16/Math.max(12,u.l-sternReach()),0,1);
   walking=Math.abs(along)>.08;if(walking){dir=Math.atan2(u.y,u.x)+(along<0?Math.PI:0);gait+=dt*9*Math.abs(along)}
   const k=Math.max(0,1-c.t*7);player.x=c.start.x+(c.end.x-c.start.x)*c.t+c.off.x*k;player.y=c.start.y+(c.end.y-c.start.y)*c.t+c.off.y*k;dirty=true;
   if(c.t>=1){// On her deck, behind the wheel. She stays where she lies until somebody takes it.
@@ -106,7 +109,8 @@
  // She swings her stern to the shore by herself, and the plank goes out.
  S.moorAt=g=>{
   if(S.trip||S.moor)return false;const base=Math.atan2(S.y-g.y,S.x-g.x);let to=null;
-  for(let k=0;k<13&&!to;k++){const a=base+Math.ceil(k/2)*(k%2?1:-1)*Math.PI/13;for(const d of [25,30,36,43]){const h=point(g,a,d),bow=point(g,a,d+19);if(!P.footAt(h.x,h.y)&&!P.footAt(bow.x,bow.y)){to={...h,course:a};break}}}
+  const nearest=Math.ceil(sternReach()+6);
+  for(let k=0;k<13&&!to;k++){const a=base+Math.ceil(k/2)*(k%2?1:-1)*Math.PI/13;for(const d of [nearest,nearest+5,nearest+11,nearest+18]){const h=point(g,a,d),bow=point(h,a,bowReach());if(!P.footAt(h.x,h.y)&&!P.footAt(bow.x,bow.y)){to={...h,course:a};break}}}
   to=to||{x:S.x,y:S.y,course:base};
   let dry=false;for(let i=1;i<=12;i++)dry=dry||!!P.footAt(S.x+(to.x-S.x)*i/12,S.y+(to.y-S.y)*i/12);
   S.speed=0;P.near=null;stop();S.gangway={...g};S.moor={g:{...g},...to,from:{x:S.x,y:S.y,course:S.course},t:dry?.999:0};
