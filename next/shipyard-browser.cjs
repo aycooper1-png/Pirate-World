@@ -78,7 +78,7 @@ const {createHash}=require('node:crypto');
    await tap('Shipyard');assert.equal(await page.locator('#yard-wallet').textContent(),'17');
    assert.equal(await page.evaluate(()=>Play.shipyard.fit().key),123);
    await tap('Close shipyard');await page.waitForFunction(()=>!Play.panel,{},{polling:50});
-   const many=await page.evaluate(async()=>{for(let i=0;i<20;i++){Play.near=null;tickN();Play.act();await new Promise(r=>setTimeout(r,5));if(!Play.panel)return 'shut at '+i;Play.ui.close();await new Promise(r=>setTimeout(r,5))}
+   const many=await page.evaluate(async()=>{const here=Play.land().name;for(let i=0;i<20;i++){atYard(here);Play.near=null;tickN();Play.act();await new Promise(r=>setTimeout(r,5));if(!Play.panel)return 'shut at '+i;Play.ui.close();await new Promise(r=>setTimeout(r,5))}
     Play.near=null;tickN();Play.act();const c=document.querySelector('#yard-model'),g=c.getContext('webgl2'),q=new Uint8Array(4*c.width*c.height);g.readPixels(0,0,c.width,c.height,g.RGBA,g.UNSIGNED_BYTE,q);const colours=new Set();for(let i=0;i<q.length;i+=64)colours.add(q[i]+','+q[i+1]+','+q[i+2]);Play.ui.close();return [!!vista,!vista?.lost&&c.width>100,colours.size>20]});
    assert.deepEqual(many,[true,true,true],'opening the yard twenty times keeps the world and the preview');
    await page.waitForFunction(()=>!Play.panel,{},{polling:50});
