@@ -68,21 +68,21 @@ const html='<!doctype html><meta name="viewport" content="width=device-width, in
     frame(20000);let g=draw();
     if(!g)return {sea,missing:true};
     const below=g.children[0].position.y;
-    s.t=0;
-    let y=-50,wind=0,raised=0;
-    for(let i=1;i<=55;i++){
-     const time=2e4+i*33.33;
-     P.tick(1/30,time);frame(time);
-     g=draw();
-     y=Math.max(y,g?.children[0].position.y??-50);
-     wind=Math.max(wind,s.wind);
-     if(s.wind>.2)raised++;
-    }
-    const state={t:s.t,up:s.up,d:P.far(s.x,s.z),busy:P.busy(),land:P.land()?.name||null};
-    P.sea.clear();frame(24000);
-    return {sea,below,y,wind,raised,state,removed:!draw()};
+    let tickTime=20000,gripped=0,opened=false,armCount=0,shots=0,y=-50;
+    const advance=()=>{tickTime+=1000/30;P.safe=999;P.save.hull=P.hullMax();step(1/30,tickTime);P.tick(1/30,tickTime)};
+    for(let i=0;i<180&&s.mode!=='grip';i++)advance();
+    armCount=P.sea.list().filter(e=>e.owner===s&&e.hp>0).length;
+    gripped=P.sea.drag>0||s.mode==='grip';
+    // The old single instant 'wind' hit is gone. Cannons must clear grip targets before the body surfaces.
+    for(let i=0;i<30*65&&s.mode!=='up';i++){if(i%6===0&&P.sea.canFire()){P.sea.fire();shots++}advance()}
+    // The transition to 'up' initializes exposure on the next ordinary tick.
+    advance();opened=s.mode==='up'&&s.open===1&&!s.under;frame(tickTime);g=draw();
+    y=g?g.getWorldPosition(g.position.clone()).y:-50;
+    const state={mode:s.mode,under:s.under,opened,armCount,gripped,shots,armsLeft:P.sea.list().filter(e=>e.owner===s&&e.hp>0).length};
+    P.sea.clear();frame(tickTime+34);
+    return {sea,below,y,state,removed:!draw()};
    });
-   assert(actual.sea&&actual.y>actual.below+1&&actual.wind>.5&&actual.raised>0&&actual.removed,JSON.stringify(actual));
+   assert(actual.sea&&actual.state.armCount===4&&actual.state.gripped&&actual.state.opened&&actual.state.armsLeft===0&&actual.removed,JSON.stringify(actual));
    assert.deepEqual(errors,[]);
    console.log(look,JSON.stringify({poses,actual}));
    await page.close();
