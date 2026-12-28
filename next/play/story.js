@@ -224,8 +224,8 @@ St.settled=b=>{const k=K.find(c=>c.at===b?.name);if(k)for(const p of Object.valu
 const mate=b=>{const s=P.save;return s.strands>=20&&K.find(c=>c.at===b?.name&&P.has(c.crew)&&!s.crewDone?.[c.crew]?.done&&P.done(b.name))};
 const due=()=>{const s=P.save;return s.flags.ending||s.flags.over?null:B.find(c=>s.chapter>=c.from&&s.chapter<=c.to&&s.strands>=c.need&&!s.between?.[c.id]?.done)};
 St.finale=()=>{
- const s=P.save,both=s.tied.length>=5&&s.loosed.length>=5;
- P.ui.say({name:'The Great Knot'},['Every strand you ever touched is in here. '+s.tied.length+' you tied. '+s.loosed.length+' you let go. You can feel both kinds, and they feel like the same hand.','What do you do, Captain {name}?'],null,[
+ const s=P.save,free=s.loosed.length+s.untied.length,both=s.tied.length>=5&&free>=5;
+ P.ui.say({name:'The Great Knot'},['Every strand you ever touched is in here. '+s.tied.length+' you tied. '+free+' you untied or let go. You can feel both kinds, and they feel like the same hand.'+(s.destroyed.length?' And there are '+s.destroyed.length+' places where there is nothing to feel.':''),'What do you do, Captain {name}?'],null,[
   {say:'Tie it. For good.',note:'No one drifts away again. The year stays where it is.',then:()=>St.ending('tie')},
   {say:'Cut it. All of it.',note:'The year comes home. The seas go where they like.',then:()=>St.ending('cut')},
   {say:'Splice it. With slack in it.',note:both?'Let it stretch. It will cost you your own rope.':'You would need to have tied five islands and let five go, to know how both feel.',off:!both,then:()=>St.ending('splice')}])

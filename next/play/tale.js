@@ -238,21 +238,18 @@ function finish(c){
  const k=spec.strand||{},p=P.at(k.at||(b.sites.find(s=>s.kind!=='town'&&s.kind!=='port'&&s.kind!=='center'&&s.kind!=='manor'&&s.kind!=='farm')?.kind)||'center',b);
  c.def=null;c.step={goal:{text:k.text||'The strand of '+b.name,x:p.x,z:p.z},beam:p,tick(){P.settle(p,b);this.goal.x=p.x;this.goal.z=p.z;if(near(p,11))offer('Take the rope end',()=>{
   c.say([].concat(k.lines||['A loose end of the Long Rope, humming under your hand. It could be tied fast again. It could also be let go.']),null,{name:'The strand of '+b.name});
-  P.ui.say({name:'The strand of '+b.name},[k.q||'What do you do with it?'],null,[
-   {say:k.tieSay||'Tie it fast',note:k.tieNote||b.name+' stays where it is.',then:()=>settle('tie')},
-   {say:k.looseSay||'Let it go',note:k.looseNote||b.name+' may drift.',then:()=>settle('loose')},
-   {say:'Not yet'}])},-1)},draw(l){l.push({id:'strand',kind:'strand',tint:k.tint||'#ffe08a',tint2:k.tint2||'#7fe0e8',x:p.x,z:p.z,rot:P.time*.6,size:1.3})}};
+  P.strands.ask(b,spec,settle)},-1)},draw(l){l.push({id:'strand',kind:'strand',tint:k.tint||'#ffe08a',tint2:k.tint2||'#7fe0e8',x:p.x,z:p.z,rot:P.time*.6,size:1.3})}};
  function settle(how){
-  rec.done=1;rec.choice=how;P.save.strands++;P.save[how==='tie'?'tied':'loosed'].push(b.name);
-  P.sound('strand');P.ui.flash('#ffe9a0',.6);vista.stage.burst(p.x,P.ground(p.x,p.z)+4,p.z,50,'#ffe9a0',14,16,1.6);
-  c.step=null;P.goal=null;if(how==='loose'&&!spec.rule?.keep)P.setRule(null,b.name);
-  const pay=(spec.pay??40+10*Math.min(8,Math.floor(P.save.strands/8)))+(spec.gift||0);P.coins(pay);
+  rec.done=1;rec.choice=how;rec.at=P.save.secs;P.save.strands++;P.save[P.strands.lists[how]].push(b.name);
+  P.sound(how==='destroy'?'breaker':'strand');P.ui.flash(how==='destroy'?'#5a0f22':'#ffe9a0',.6);vista.stage.burst(p.x,P.ground(p.x,p.z)+4,p.z,50,'#ffe9a0',14,16,1.6);
+  c.step=null;P.goal=null;P.setRule(P.strands.rule(b,spec,rec),b.name);
+  const pay=(spec.pay??40+10*Math.min(8,Math.floor(P.save.strands/8)))*(how==='destroy'?3:1)+(spec.gift||0);P.coins(pay);
   // Everything the island gives is yours, and saved, before a word of it is shown. What you haven't read yet waits in `unread`.
-  const gains=['A strand for your rope ('+P.save.strands+'), and '+pay+' coins.'];
+  const gains=[(how==='destroy'?'Strand '+P.save.strands+', and all that’s left of it is ash. ':'A strand for your rope ('+P.save.strands+'), and ')+pay+' coins.'];
   gains.push(...grant(b,spec));
-  P.deed?.('tale',b);P.log(b.name,(how==='tie'?'Tied fast. ':'Let go. ')+(spec.trace?.[how]||''));delete P.save.leads[b.name];
+  P.deed?.('tale',b);P.log(b.name,P.strands.word[how]+'. '+P.strands.trace(b.name,spec,how));delete P.save.leads[b.name];
   const more=T.after?.(b)||[];P.save.unread={gains,more};P.keep();
-  c.say([].concat(k[how]||(how==='tie'?b.name+' holds.':b.name+' breathes out.')),T.resume,{name:b.name})
+  c.say(P.strands.said(b.name,spec,how),T.resume,{name:b.name})
  }
 }
 // What an island owes you besides its strand and coins. Giving it twice gives nothing twice.
@@ -274,7 +271,7 @@ T.mend=()=>{
  for(const [n,rec] of Object.entries(s.tales)){
   const spec=P.tales[n],b=P.isle(n);if(!rec?.done||!rec.choice||!spec||!b)continue;
   gains.push(...grant(b,spec));
-  if(s.log.length<150&&!s.log.some(l=>l.where===n&&/^(Tied fast|Let go)/.test(l.text)))P.log(n,(rec.choice==='tie'?'Tied fast. ':'Let go. ')+(spec.trace?.[rec.choice]||''))
+  if(s.log.length<150&&!s.log.some(l=>l.where===n&&/^(Tied fast|Let go|Untied|Destroyed)/.test(l.text)))P.log(n,P.strands.word[rec.choice]+'. '+P.strands.trace(n,spec,rec.choice))
  }
  const more=P.story?.mend?.()||[];
  if(gains.length||more.length){const u=s.unread||{gains:[],more:[]};s.unread={gains:u.gains.concat(gains.length||u.gains.length?gains:['Something was still owed to you.']),more:u.more.concat(more)}}
@@ -286,10 +283,10 @@ T.land=b=>{
  const spec=P.tales[b.name],s=P.save,first=!s.reached[b.name];s.reached[b.name]=1;s.last=b.name;s.hull=P.hullMax();P.ui.stats();P.hour=null;
  const rec=spec&&(s.tales[b.name]=s.tales[b.name]||{i:0,flags:{}});
  cur=spec?open(b,spec,rec,true):null;T.now=cur;
- P.setRule(spec&&!(rec.choice==='loose'&&!spec.rule?.keep)?spec.rule:null,b.name);
+ P.setRule(spec?P.strands.rule(b,spec,rec):null,b.name);
  if(first){P.ui.title(b.tradition+' · '+b.ecology,b.name);if(spec?.come)setTimeout(()=>{if(P.land()===b)P.ui.say({name:'You come ashore'},[].concat(spec.come))},2300)}
- else if(rec?.done&&spec.trace?.[rec.choice])setTimeout(()=>{if(P.land()===b&&!P.talking)P.ui.note(spec.trace[rec.choice],5200)},2600);
- if(!first)P.ui.title(rec?.done?rec.choice==='tie'?'Tied fast':'Let go':'Again',b.name);
+ else if(rec?.done&&P.strands.trace(b.name,spec,rec.choice))setTimeout(()=>{if(P.land()===b&&!P.talking)P.ui.note(P.strands.trace(b.name,spec,rec.choice),5200)},2600);
+ if(!first)P.ui.title(rec?.done?P.strands.word[rec.choice]||'Again':'Again',b.name);
  // On a pirate's or a marine's voyage their own story comes first, and the island's trouble after it.
  const ours=P.story?.goesFirst?.(b);
  if(cur&&!rec.done&&!ours)begin(cur);
@@ -319,7 +316,7 @@ P.parts.push({tick(dt){
  // People you know keep their places, and have something to say for as long as you ask.
  for(const o of [cur,T.past,T.side?.over?T.side:null])if(o&&!P.cave)for(const p of Object.values(o.people)){
   if(p.busy||p.gone||p.from&&o.rec.i<p.from||p.till&&o.rec.i>=p.till||(o===cur||o===T.past)&&twin(p,o))continue;if(P.far(p.x,p.z)<300)P.settle(p,b);
-  if(near(p,10)&&!(active?.def?.do==='talk'&&active.def.who===p.key)){const r=o.rec,l=o!==cur?p.after||p.idle:r.done?p[r.choice]||p.after||p.idle:p.idle;if(l)offer('Talk to '+P.short(p.name),()=>{const a=[].concat(l);p.n=(p.n||0);P.ui.say(p,[a[p.n++%a.length]])},2)}
+  if(near(p,10)&&!(active?.def?.do==='talk'&&active.def.who===p.key)){const r=o.rec,l=o!==cur?p.after||p.idle:r.done?P.strands.lines(p,b,r):p.idle;if(l)offer('Talk to '+P.short(p.name),()=>{const a=[].concat(l);p.n=(p.n||0);P.ui.say(p,[a[p.n++%a.length]])},2)}
  }
 },draw(list,t){
  if(P.cave?.ownShip||P.cave?.plan?.visitor)return;

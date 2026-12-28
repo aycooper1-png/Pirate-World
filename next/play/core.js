@@ -9,7 +9,7 @@ const playKeys={adventure:'pirate-next.play.v1',pirate:'pirate-next.play.pirate.
 let playKey=playKeys.adventure;
 function tale(name,spec){Play.tales[name]=spec}
 {
-const P=Play,fresh=()=>({v:1,name:'',coins:20,hp:5,hull:6,strands:0,tied:[],loosed:[],reached:{},tales:{},crew:[],
+const P=Play,fresh=()=>({v:1,name:'',coins:20,hp:5,hull:6,strands:0,tied:[],untied:[],loosed:[],destroyed:[],reached:{},tales:{},crew:[],
  gear:{heart:0,blade:0,hull:0,sail:0,cannon:0,lamp:0},chapter:0,chapterStep:0,flags:{},log:[],leads:{},items:{},spirits:[],pos:null,mute:false,shown:{},sunk:0,falls:0,secs:0});
 // The old knots are gone from the world. Whoever had learned some gets forty coins for each, once.
 const untie=s=>{

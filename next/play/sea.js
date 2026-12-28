@@ -71,7 +71,7 @@ A.events=events;
 const choose=()=>{
  const s=P.save.strands,reg=regionAt(player.x,player.y),belt=!!beltAt(player.y),b=[...worlds].filter(w=>w.culture).sort((u,v)=>Math.hypot(u.x-player.x,u.y-player.y)-Math.hypot(v.x-player.x,v.y-player.y))[0];
  // Tied islands calm the water about them; islands let go stir it, and quicken it.
- const wild=P.save.loosed.includes(b?.name)?1.5:P.save.tied.includes(b?.name)?.55:1,bad=calmFor?.0:(.42+Math.min(.26,s*.005))*wild;calmFor=0;
+ const wild={tie:.55,untie:1.7,loose:1.25,destroy:1.8}[P.strands.how(b?.name)]||1,bad=calmFor?.0:(.42+Math.min(.26,s*.005))*wild;calmFor=0;
  if(first&&!P.save.shown.wakes){P.save.shown.wakes=1;first=false;return 'wakes'}
  const kind=Math.random()>bad;
  let bag=kind?['crates','crates','bottle','whale','trader','raft','wreck',...(s>2?['marinevisit','salvagevisit']:[]),...(s>5?['flagshipvisit']:[])]:['fins','raider','reef','storm',...(s>2?['cutter','cutter','maw']:[]),...(s>5?['serpent','ghost','slack']:[]),...(s>12?['arms','mines','slack','serpent']:[])];
@@ -172,7 +172,7 @@ P.parts.push({combat:true,tick(dt){
  // The next thing that happens. Crossings are short: three in four of them have something in them.
  if(ashore){ashore=0;event=!P.save.shown.wakes?1.2:Math.random()<.75?1+Math.random()*4:Math.max(event,8)}
  if(P.on&&off>420&&!A.danger()&&(walking||P.ship?.speed>1)){event-=dt*(sailFast?1.5:1);if(event<=0){const k=choose();if(events[k]()){last=k;event=17+Math.random()*20;if(['serpent','arms','slack','ghost'].includes(k))calmFor=1}else event=4}}
- P.seaSpeed=patch?.45:1;if(P.save.loosed.length>P.save.tied.length+6)P.seaSpeed*=1.12;
+ P.seaSpeed=patch?.45:1;if(P.save.loosed.length+P.save.untied.length>P.save.tied.length+6)P.seaSpeed*=1.12;
  let boss=null;
  for(const e of E.slice()){
   const k=e.k,d=P.far(e.x,e.z),to=Math.atan2(m.x-e.x,m.z-e.z),ox=e.x,oz=e.z;e.t-=dt;e.hurt=Math.max(0,(e.hurt||0)-dt*4);if(k.scary&&d<300)P.calm=Math.min(P.calm,1);if(d<500)P.calm=Math.min(P.calm,2);

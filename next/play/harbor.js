@@ -24,7 +24,7 @@ const all=()=>worlds.filter(b=>b.culture);
 P.pages={
  now(){
   const s=P.save,g=P.goal,c=P.tale.now,st=P.story;let h=P.poster?.(esc)||'';
-  if(c&&!P.land()===false){h+='<h2>'+esc(c.b.name)+'</h2>'+(c.spec.rule?.say?'<p><i>'+esc(c.spec.rule.say)+'</i></p>':'')+(c.rec.done?'<p class="dim">'+(c.rec.choice==='tie'?'You tied it fast.':'You let it go.')+' '+esc(c.spec.trace?.[c.rec.choice]||'')+'</p>':g?'<p>'+esc(g.text)+(g.count?' <span class="dim">('+esc(g.count)+')</span>':'')+'</p>':'')}
+  if(c&&!P.land()===false){h+='<h2>'+esc(c.b.name)+'</h2>'+(c.spec.rule?.say?'<p><i>'+esc(c.spec.rule.say)+'</i></p>':'')+(c.rec.done?'<p class="dim">'+({tie:'You tied it fast.',untie:'You untied it.',destroy:'You destroyed it.'}[c.rec.choice]||'You let it go.')+' '+esc(P.strands.trace(c.b.name,c.spec,c.rec.choice))+'</p>':g?'<p>'+esc(g.text)+(g.count?' <span class="dim">('+esc(g.count)+')</span>':'')+'</p>':'')}
   else if(g)h+='<h2>On the water</h2><p>'+esc(g.text)+'</p>';
   if(st&&st.summary())h+='<h4>'+(st.title?.()||'The Long Rope')+'</h4><p>'+esc(st.summary())+'</p>';
   const leads=Object.entries(s.leads).filter(([n])=>!P.done(n)&&!s.reached[n]);
@@ -32,7 +32,7 @@ P.pages={
   h+='<h4>Lately</h4>'+(s.log.length?s.log.slice(0,14).map(l=>'<p><b>'+esc(l.where)+'</b> <span class="dim">day '+l.day+'</span><br>'+esc(l.text)+'</p>').join(''):'<p class="dim">Nothing yet. The pages smell of salt.</p>');return h
  },
  world(){const s=P.save,l=all(),done=l.filter(b=>P.done(b.name)),by={};for(const b of l){const r=regionAt(b.x,b.y);(by[r]=by[r]||[]).push(b)}
-  return '<h2>'+done.length+' of '+l.length+' islands</h2><p class="dim">Tied fast: '+s.tied.length+' · Let go: '+s.loosed.length+' · Reached: '+Object.keys(s.reached).length+'</p>'+Object.entries(by).map(([r,bs])=>'<h4>'+esc(r)+' · '+bs.filter(b=>P.done(b.name)).length+' of '+bs.length+'</h4><p>'+bs.map(b=>P.done(b.name)?'<b>'+(s.tied.includes(b.name)?'⚓ ':'≈ ')+esc(b.name)+'</b>':s.reached[b.name]?esc(b.name):'<span class="dim">'+(s.leads[b.name]?esc(b.name)+'?':'· · ·')+'</span>').join(', ')+'</p>').join('')},
+  return '<h2>'+done.length+' of '+l.length+' islands</h2><p class="dim">Tied fast: '+s.tied.length+' · Untied: '+s.untied.length+' · Let go: '+s.loosed.length+(s.destroyed.length?' · Destroyed: '+s.destroyed.length:'')+' · Reached: '+Object.keys(s.reached).length+'</p>'+Object.entries(by).map(([r,bs])=>'<h4>'+esc(r)+' · '+bs.filter(b=>P.done(b.name)).length+' of '+bs.length+'</h4><p>'+bs.map(b=>P.done(b.name)?'<b>'+P.strands.mark[P.strands.how(b.name)]+esc(b.name)+'</b>':s.reached[b.name]?esc(b.name):'<span class="dim">'+(s.leads[b.name]?esc(b.name)+'?':'· · ·')+'</span>').join(', ')+'</p>').join('')},
  rope(){const s=P.save,stray=P.strayStatus?.();return '<h2>Your power</h2>'+(s.stray?.id&&stray?'<p>'+esc(stray)+'</p>':'<p>You carry no power yet. Each lies somewhere on the islands, and somebody there knows about it. One power is all a captain can hold, for as long as nobody beats them.</p>'+(stray?'<p class="dim">'+esc(stray)+'</p>':''))+'<h2>'+s.strands+' strands</h2><p class="dim">The rope of this voyage: a strand from every island you settle.</p>'},
  crew(){const s=P.save;return '<h2>'+(s.crew.length?s.crew.length+' aboard':'Only you, so far')+'</h2>'+(s.crew.length?s.crew.map(k=>{const c=P.crew[k];return '<div class="row"><div><b>'+c.name+'</b><small>'+c.role+', from '+c.from+'. '+c.does+'</small></div><button data-talk="'+k+'">Talk</button></div>'}).join(''):'<p class="dim">Ten people on ten islands would come along, if you gave them a reason.</p>')},
  ship(){return '<h2>Your ship</h2><p class="dim">Any harbour can do the work.'+(atPort()?'':' You are not in one now.')+'</p><button class="wide" data-tab="arms">Open the armory</button>'+shop()},
@@ -80,7 +80,7 @@ P.chartMarks=()=>{
  for(const {b,u,v} of marks){
   if(!b.culture||seenAt.has(b.id)||u<4||v<62||u>width-4||v>height-46)continue;seenAt.add(b.id);
   const done=P.done(b.name);
-  if(done){c.beginPath();c.arc(u,v,7,0,TAU);c.lineWidth=3;c.strokeStyle=s.tied.includes(b.name)?'#ffd257':'#8ff0e4';c.stroke();c.lineWidth=1;c.strokeStyle='#1c2430';c.stroke()}
+  if(done){c.beginPath();c.arc(u,v,7,0,TAU);c.lineWidth=3;c.strokeStyle=P.strands.colour[P.strands.how(b.name)];c.stroke();c.lineWidth=1;c.strokeStyle='#1c2430';c.stroke()}
   else if(s.reached[b.name]){oval(u,v,5,5,'#1c2430');oval(u,v,3.6,3.6,'#fffbe8')}
   else if(s.leads[b.name]){c.font='bold 15px Georgia';c.textAlign='center';c.textBaseline='middle';c.lineWidth=3.5;c.strokeStyle='#1c2430';c.strokeText('?',u,v);c.fillStyle='#ffd257';c.fillText('?',u,v)}
   if(b.name===aim){c.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?6:14;c.lineTo(u+r*Math.cos(a),v-20+r*Math.sin(a))}c.closePath();c.fillStyle='#ff5a3a';c.fill();c.lineWidth=1.5;c.strokeStyle='#fff3cf';c.stroke()}

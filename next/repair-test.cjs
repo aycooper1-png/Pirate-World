@@ -20,7 +20,7 @@ const settle=async(name,choice,pages,extra={})=>{
  await p.waitForFunction(()=>Play.tale.current?.step?.beam);
  await p.evaluate(()=>{const g=Play.tale.current.step.beam;Play.put(g.x,g.z)});await p.waitForFunction(()=>Play.near?.label==='Take the rope end');await p.evaluate(()=>Play.act());
  for(let i=0;i<30&&!await p.evaluate(()=>document.querySelector('#choices').childElementCount);i++)await next(p);
- await p.waitForTimeout(400);await p.locator('#choices button').nth(choice==='tie'?0:1).click();for(let i=0;i<pages;i++)await next(p);
+ await p.waitForTimeout(400);await p.locator('#choices button').nth(choice==='tie'?0:2).click();for(let i=0;i<pages;i++)await next(p);
  const before=await saved(p);await again(p);const after=await saved(p),open=await p.evaluate(()=>Play.talking);
  for(let i=0;i<40&&await p.evaluate(()=>Play.talking);i++){await next(p);await p.waitForTimeout(20)}
  await again(p);const last=await saved(p),again2=await p.evaluate(()=>Play.talking&&Play.speaker==='Your log');await p.context().close();return {before,after,last,open,again2}};
