@@ -3,6 +3,7 @@ import * as T from 'three';
 import {REAL} from '../realism.js';
 import {secondaryModels} from './second-art.mjs';
 import {daylaceModels} from './daylace-art.mjs';
+import {emberPerformanceModels} from './ember-performance-art.mjs';
 const {sin,cos,PI,max,min,abs}=Math,noInk={blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.SrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor};
 const add=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,...noInk,blendDst:T.OneFactor,fog:false,side:T.DoubleSide}),
  flat=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,fog:true,side:T.DoubleSide}),lit=(color,opacity=1)=>new T.MeshLambertMaterial({color,transparent:opacity<1,opacity,flatShading:true,side:T.DoubleSide});
@@ -25,6 +26,7 @@ const flameMat=(colors)=>living('p.x+=sin(p.y*4.-t*7.+vs*5.)*.13*p.y;',`vec2 q=v
 const makers={
  ...secondaryModels,
  ...daylaceModels,
+ ...emberPerformanceModels,
  // a ball with a white heart, a coloured skin and licking tongues; `sp-fire`
  'sp-fire'(o){
   const g=new T.Group(),lick='float n=fbm(p*1.7+vec3(vs,-t*2.4,t*.7));p*=1.+(n-.45)*.55;p.y+=max(0.,p.y)*(n*.75);',

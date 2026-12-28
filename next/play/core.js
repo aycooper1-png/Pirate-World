@@ -179,14 +179,14 @@ P.tick=(dt,time)=>{
  if(!P.keepAt||time>P.keepAt){P.keepAt=time+4000;P.keep()}
  P.ui.tick(dt)
 };
-P.pose=(t,stage,world)=>{
+P.pose=(t,stage,world,{stow=false,weaponGlow=false}={})=>{
  const list=[];
  for(const p of P.parts)if(P.on||p.combat)p.draw?.(list,t);
  P.things=list.filter(o=>o.kind!=='person'&&!o.lift).map(o=>[o.kind,o.x,o.z,o.size]);
  stage.sync(list,t);stage.tick(t);
  const land=P.land();
  stage.iron?.(P.keel?.shine?.()||0);
- stage.sword(!P.crownback?.form&&!!land&&(P.calm<4||P.swing>0||P.foes.length>0||P.dodge||P.cutlassGuard?.()),P.swing,P.dodge);
+ stage.sword(!stow&&!P.crownback?.form&&!!land&&(weaponGlow||P.calm<4||P.swing>0||P.foes.length>0||P.dodge||P.cutlassGuard?.()),P.swing,P.dodge);
  P.on&&world&&P.weatherLook?.(world,t)
 };
 // Push against a wall or a hedge for a moment, and the captain climbs over it. Nobody should have to hunt for a gap with a thumb.
