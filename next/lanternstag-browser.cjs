@@ -108,6 +108,7 @@ const {chromium}=require('playwright');
    const running=await snapshot();
    assert(running.distance>7,running.distance);
    if(shots){
+    await page.screenshot({path:shots+'/'+look+'-stag-rear.png',timeout:90000});
     await page.evaluate(()=>{yaw+=1.21;advance(1,true)});
     await page.screenshot({path:shots+'/'+look+'-stag.png',timeout:90000});
    }

@@ -1,15 +1,15 @@
 import * as T from 'three';
 
 const colors = {
-  coat:'#252f3b', dorsal:'#445263', dark:'#182333', ash:'#576474',
-  silver:'#c9dde0', tine:'#edf1df', amber:'#ffd480', eye:'#182124',
+  coat:'#283d55', dorsal:'#4a6887', dark:'#192f47', ash:'#7388a0', rump:'#e8d4a5',
+  silver:'#c9dde0', tine:'#edf1df', amber:'#ffd480', litTine:'#ffba4d', eye:'#182124',
 };
 const materials = new Map();
 function mat(color) {
   if(!materials.has(color)){
-    const glow=color===colors.amber;
+    const glow=color===colors.amber||color===colors.litTine;
     materials.set(color,glow?new T.MeshBasicMaterial({color,toneMapped:false}):
-      new T.MeshStandardMaterial({color,roughness:.72,flatShading:true,emissive:color,emissiveIntensity:color===colors.silver||color===colors.tine?.25:.085}));
+      new T.MeshStandardMaterial({color,roughness:.72,flatShading:true,emissive:color,emissiveIntensity:color===colors.silver||color===colors.tine?.25:color===colors.rump?.32:color===colors.dorsal?.19:.13}));
   }
   return materials.get(color);
 }
@@ -42,11 +42,12 @@ function joint(parent,x,y,z) {
 function crown(head,size,lightOnly=false) {
   const crownGroup=joint(head,0,.35*size,-.10*size);
   const flames=[];
-  const metal=lightOnly?colors.amber:colors.silver,tip=lightOnly?colors.amber:colors.tine;
+  const metal=lightOnly?colors.litTine:colors.silver,tip=lightOnly?colors.amber:colors.tine;
+  const span=lightOnly?1.22:2,rise=lightOnly?1.18:2;
   for (const sign of [-1,1]) {
     const main=[[.24,0,0],[.45,.49,-.15],[.81,.89,-.39],[1.19,1.26,-.43],[1.58,1.43,-.37],[1.82,1.15,-.17],[2.00,1.36,-.06]];
-    const thick=lightOnly?.34:1;
-    const point=([x,y,z])=>[x*sign*size,y*size,z*size];
+    const thick=lightOnly?.79:1.21;
+    const point=([x,y,z])=>[x*sign*size*span,y*size*rise,z*size];
     for(let i=1;i<main.length;i++){
       bone(crownGroup,metal,point(main[i-1]),point(main[i]),(.12-(i-1)*.014)*size*thick,(.12-i*.014)*size*thick);
     }
@@ -61,9 +62,9 @@ function crown(head,size,lightOnly=false) {
       bone(crownGroup,tip,point(b),point(c),.045*size*thick,.018*size*thick);
       if(!lightOnly){
         const p=point(c),flame=joint(crownGroup,...p);
-        const outer=mesh(flame,new T.ConeGeometry(.102,.36,6),'#ff7f37',[0,.16,0]);
-        outer.material=new T.MeshBasicMaterial({color:'#ff7f37',toneMapped:false});
-        const center=mesh(flame,new T.ConeGeometry(.066,.24,6),colors.amber,[0,.09,.018]);
+        const outer=mesh(flame,new T.ConeGeometry(.235,.68,7),'#ff9128',[0,.29,0]);
+        outer.material=new T.MeshBasicMaterial({color:'#ff9128',toneMapped:false});
+        const center=mesh(flame,new T.ConeGeometry(.134,.47,7),colors.amber,[0,.19,.025]);
         for(const m of [outer,center]){m.castShadow=false;m.receiveShadow=false}
         flames.push(flame);
       }
@@ -106,12 +107,12 @@ export function makeLanternstag() {
   ellipsoid(body,colors.dorsal,[0,3.52,-.48],[.71,.58,1.36]);
   ellipsoid(body,colors.dorsal,[0,3.00,-1.46],[.73,.74,.77]);
   ellipsoid(body,colors.dark,[0,3.22,.93],[.88,1.02,.83]);
-  const neck=ellipsoid(body,colors.dark,[0,3.98,1.35],[.62,1.15,.63]);
+  const neck=ellipsoid(body,colors.coat,[0,3.91,1.30],[.82,1.22,.82]);
   neck.rotation.x=.51;
-  const mane=ellipsoid(body,colors.dark,[0,3.42,1.41],[.62,.91,.49]);
+  const mane=ellipsoid(body,colors.dark,[0,3.51,1.60],[.77,1.02,.54]);
   mane.rotation.x=.31;
-  ellipsoid(body,colors.ash,[0,3.19,-1.95],[.58,.60,.29]);
-  ellipsoid(body,colors.dark,[0,3.28,-2.13],[.16,.31,.17],0);
+  ellipsoid(body,colors.rump,[0,3.13,-1.98],[.63,.58,.31]);
+  ellipsoid(body,colors.coat,[0,3.33,-2.22],[.17,.32,.15],0);
   const head=elkHead(body,0,4.69,1.82,1.00,1.06);
   const legs=[leg(body,-.60,2.44,1.02,false),leg(body,.60,2.44,1.02,false),
     leg(body,-.55,2.45,-1.39,true),leg(body,.55,2.45,-1.39,true)];
