@@ -2179,6 +2179,9 @@ let stagModel=null,stagTines=null;
    }
   }
   if(play&&Play.tilt)cam.rotateZ(Play.tilt);
+  if(play&&Play.lowstar?.action?.mode==='tilt'){
+   const a=Play.lowstar.action;cam.rotateZ(Play.lowstar.bank()*Math.sin(PI*a.time/a.duration));
+  }
   if(play&&Play.shake>0){cam.position.x+=(Math.random()-.5)*Play.shake;cam.position.y+=(Math.random()-.5)*Play.shake}
   if(hypot(x-buoy.x,z-buoy.y)>4096)buoy.set(Math.round(x/64)*64,Math.round(z/64)*64);// whole steps, so the shader gets exactly this number
   atmosphere.base.value.set(x-buoy.x,z-buoy.y);atmosphere.lens.value.copy(cam.position).sub(sea.position);
