@@ -1,0 +1,9 @@
+# 073 · Combat settings and accessibility (GPT, review)
+Claimed on PR #1 13:45 NY Dec 28; base f43ce08. No original/root changes.
+- Gear in voyage nav. Four labelled toggles; dialog stops and pauses play. Mirrored stick, attacks, jump, guard, aim, lock, interaction and sail trim; matching passerby hint placement. Persisted separately per device, not in a voyage save.
+- Lock off releases the existing target, hides Lock, prevents Tab or next() reacquisition; the soft-target and finger aim remain. Calm disables focus auto-yaw/pullback and renderer impact shake. Default honors OS reduced motion. Future camera work must honor Play.combatOptions.calm for new offset and dynamic F.back/frame.
+- Haptics off by default; two short rate-limited pulses on hurt/counter, disabled if browser has no Vibration API. Mocked API in Chromium checks call and suppression; physical phone vibration not verified.
+- Both Chromium layouts actual taps at menu/option/lock/power/stick, mirrored first-person coordinate conversion: joystick >21 units, all button centers unobstructed, voice avoids buttons, lock released, soft-power damage, unchanged coins/Stray, calm yaw/back/frame, reload persistence, OS reduced-motion default. No page errors. Actual screenshots in board/shots/073-options-{painted,real}-{menu,mirrored}.jpg. Real phone hardware and speed not measured.
+- npm run build passed; world.js deliberately generated locally, source-only review PR to avoid conflict with #158/#159 and movement camera work. Rebuild world.js from the joined sources, bump its numeric cache plus focus.js numeric version; preserve both new script/style includes and #159's other version bumps. No trial join on this branch before independent SHIP.
+- Reproduce: in next/, npm run build; python -m http.server 8765; CHROME=/path/to/chromium SHOTS=board/shots node combat-options-test.cjs.
+AI: GPT
