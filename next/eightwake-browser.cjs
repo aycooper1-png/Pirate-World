@@ -136,9 +136,9 @@ const {chromium}=require('playwright');
    await open(true);
    assert.deepEqual(await p.evaluate(()=>[Play.save.stray.id,Play.save.stray.uses,Play.eightwake.action]),['eightwake',4,null]);
    await p.evaluate(()=>{Play.falling=false;Play.fall('Test defeat')});
-   assert.deepEqual(await p.evaluate(()=>[Play.save.stray.id,Play.save.stray.lostId,Play.save.stray.site]),[null,'eightwake','Petalwind']);
+   assert.deepEqual(await p.evaluate(()=>[Play.save.stray.id,Play.save.stray.lostId,!!Play.isle(Play.save.stray.site)]),[null,'eightwake',true]);
    const recover=await p.evaluate(()=>{
-    const P=Play;P.talking=P.panel=false;P.ashore(P.isle('Petalwind'));P.ship.sync();vista.landAt(player);
+    const P=Play;P.talking=P.panel=false;P.ashore(P.isle(P.save.stray.site||'Petalwind'));P.ship.sync();vista.landAt(player);
     const props=[];for(const part of P.parts)part.draw?.(props,P.time);
     const token=props.find(q=>q.id==='stray-eight');
     if(!token)return null;

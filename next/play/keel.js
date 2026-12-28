@@ -80,6 +80,17 @@ const fall=P.fall;P.fall=why=>{
   P.ui.note(P.short(who.name)+': “Up. *Up.* Not today.”',2600);P.keep();return}
  return fall(why)
 };
+// What doesn't kill you. Whoever was nearly beaten and still stands when the fight is over grows, and the more so the worse it was.
+let low=0,foe=0,calm=0;
+P.parts.push({combat:true,tick(dt){
+ if(!P.on||P.roam||P.busy())return;const s=P.save;
+ if(P.fighting?.()){calm=0;foe=Math.max(foe,...P.foes.map(f=>f.boss?3:1));if(s.hp>0&&s.hp<=P.hearts()*.4)low=Math.max(low,s.hp<=1?2:1);return}
+ if(!foe||(calm+=dt)<1.6)return;const n=low*foe;low=foe=calm=0;
+ if(!n||P.falling||!(s.hp>0))return;
+ s.hard=(s.hard||0)+1;for(const k of ['listen','hold'])K.grow(k,n+1,0);if(K.depth('press')||n>=3)K.grow('press',n,0);
+ P.ui.note(n>=3?'You should be dead. Something in you has grown.':'That was close. You are stronger for it.',2600);P.keep()
+}});
+const beaten=P.fall;P.fall=why=>{low=foe=0;return beaten(why)};
 const deed=P.deed;P.deed=(what,o)=>{deed?.(what,o);if(what==='beat'&&o.boss)K.grow('press',3,1)};
 // ---- Crown: guard, and don't move
 let still=0,ring=null,rested=0;

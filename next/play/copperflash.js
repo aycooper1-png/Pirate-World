@@ -623,13 +623,17 @@ if(typeof Play!=='undefined'){
   }
   const hurt=baseHurt(n,why,o);if(hurt&&S?.action)S.cancel();if(hurt&&U?.action)U.clear();if(hurt&&lowMoving())G.cancel();if(hurt&&D)D.tick(.001,true);return hurt
  };
+ // A lost power doesn't go far: it turns up on the nearest island where you can land in open water.
+ const nearby=b=>worlds.filter(w=>w!==b&&w.culture&&w.port&&w.name!=='Test Island'&&!beltAt(w.y)).sort((u,v)=>Math.hypot(u.x-(b?.x??player.x),u.y-(b?.y??player.y))-Math.hypot(v.x-(b?.x??player.x),v.y-(b?.y??player.y)))[0]?.name||'Petalwind';
  P.fall=why=>{
   if(P.falling||P.roam)return P.roam?fall(why):undefined;
-  if(anyOwned()){
-   const s=state(),here=P.land()?.name,id=s.id;
+  // The first loss of every voyage is forgiven, once.
+  if(anyOwned()&&!P.save.flags.spared){P.save.flags.spared=1;C.cancel();P.log?.(kinds[state().id].name,'You were beaten, and it stayed with you. This once. The next time it will leave.');setTimeout(()=>P.ui.note(kinds[state().id]?.name+' stayed with you. It won’t a second time.',5200),4200)}
+  else if(anyOwned()){
+   const s=state(),here=P.land(),id=s.id;
    // Recovery remains reachable even if the captain has not visited another island.
    s.id=null;s.lostId=id;s.rank=Math.max(1,s.rank-1);s.uses=s.rank===2?8:0;
-   s.site=here==='Petalwind'?'Green Cathedral':'Petalwind';C.lose();B?.reset();K?.cancel();E?.reset();R?.cancel();A?.reset(false);V?.reset();H?.reset();D?.reset();L?.reset();M?.reset();S?.reset();U?.reset();G?.reset();P.knockCancelFlight();reset();sitePoints.clear();
+   s.site=nearby(here);C.lose();B?.reset();K?.cancel();E?.reset();R?.cancel();A?.reset(false);V?.reset();H?.reset();D?.reset();L?.reset();M?.reset();S?.reset();U?.reset();G?.reset();P.knockCancelFlight();reset();sitePoints.clear();
    P.log?.(kinds[id].name,'The Stray drifted to '+s.site+'. Search near its landing to reclaim it.');
   }
   return fall(why)

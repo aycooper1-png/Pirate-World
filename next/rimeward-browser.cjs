@@ -11,7 +11,7 @@ if(process.env.SHOTS)mkdirSync(process.env.SHOTS,{recursive:true});
    page.on('pageerror',e=>errors.push(e.message));
    await page.addInitScript(()=>{
     window.requestAnimationFrame=()=>0;if(sessionStorage.seed)return;sessionStorage.seed=1;
-    localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',coins:40,hp:5,hull:6}));
+    localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,flags:{spared:1},name:'Rin',coins:40,hp:5,hull:6}));
    });
    const open=async()=>{
     await page.goto('http://localhost:'+(process.env.PORT||8765)+'/?voyage=adventure&look='+look,{timeout:90000});

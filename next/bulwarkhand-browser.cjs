@@ -14,7 +14,7 @@ const {chromium}=require('playwright');
     requestAnimationFrame=()=>0;
     if(!sessionStorage.bulwarkTestSeed){
      sessionStorage.bulwarkTestSeed='1';
-     localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',coins:40,hp:5,hull:6}));
+     localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,flags:{spared:1},name:'Rin',coins:40,hp:5,hull:6}));
     }
    });
    const open=async reload=>{
@@ -172,7 +172,7 @@ const {chromium}=require('playwright');
    await page.evaluate(()=>{Play.safe=0;Play.hurt(30,'Fixture defeat');advance(3)});
    assert.equal(await page.evaluate(()=>Play.save.stray.lostId),'bulwarkhand');
    const recovery=await page.evaluate(()=>{
-    const P=Play,b=P.isle('Petalwind');P.ashore(b);vista.landAt(player);advance(4,true);
+    const P=Play,b=P.isle(P.save.stray.site||'Petalwind');P.ashore(b);vista.landAt(player);advance(4,true);
     const list=[];for(const part of P.parts)part.draw?.(list,180);
     const q=list.find(o=>o.kind==='bulwark-token');if(!q)return null;
     place(q);return P.near?.label;

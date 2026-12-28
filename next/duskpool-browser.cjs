@@ -12,7 +12,7 @@ const {chromium}=require('playwright');
     window.requestAnimationFrame=()=>0;
     if(!sessionStorage.duskBrowser){
      sessionStorage.duskBrowser='1';
-     localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',coins:73,hp:5,hull:6}))
+     localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,flags:{spared:1},name:'Rin',coins:73,hp:5,hull:6}))
     }
    });
    const first=async(reload=false)=>{
@@ -114,9 +114,9 @@ const {chromium}=require('playwright');
    await first(true);
    assert.deepEqual(await page.evaluate(()=>[Play.save.stray.id,Play.save.stray.uses,Play.duskpool.action]),['duskpool',2,null]);
    await page.evaluate(()=>{Play.falling=false;Play.safe=0;Play.fall('Test defeat')});
-   assert.deepEqual(await page.evaluate(()=>[Play.save.stray.id,Play.save.stray.lostId,Play.save.stray.site,Play.duskpool.action]),[null,'duskpool','Petalwind',null]);
+   assert.deepEqual(await page.evaluate(()=>[Play.save.stray.id,Play.save.stray.lostId,!!Play.isle(Play.save.stray.site),Play.duskpool.action]),[null,'duskpool',true,null]);
    const recover=await page.evaluate(()=>{
-    const P=Play;P.talking=P.panel=false;P.ashore(P.isle('Petalwind'));P.ship.sync();vista.landAt(player);
+    const P=Play;P.talking=P.panel=false;P.ashore(P.isle(P.save.stray.site||'Petalwind'));P.ship.sync();vista.landAt(player);
     const props=[];
     for(const part of P.parts)part.draw?.(props,P.time);
     const token=props.find(p=>p.id==='stray-dusk');

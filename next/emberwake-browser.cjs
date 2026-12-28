@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
 for(const [look,width,height] of [['painted',844,390],['real',390,844]]){
  const p=await b.newPage({viewport:{width,height},isMobile:true,hasTouch:true}),errors=[];
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
- await p.addInitScript(()=>{window.requestAnimationFrame=()=>0;if(!sessionStorage.emberTest){sessionStorage.emberTest=1;localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',coins:50,hp:5,hull:6}))}});
+ await p.addInitScript(()=>{window.requestAnimationFrame=()=>0;if(!sessionStorage.emberTest){sessionStorage.emberTest=1;localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,flags:{spared:1},name:'Rin',coins:50,hp:5,hull:6}))}});
  const open=async()=>{await p.goto('http://localhost:'+(process.env.PORT||8765)+'/?voyage=adventure&look='+look,{timeout:90000});await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&typeof vista!=='undefined'&&!!Play.emberwake);await p.evaluate(()=>{const P=Play;P.fade=m=>m();P.tale.leave();P.tale.land=()=>{};document.querySelectorAll('dialog[open]').forEach(d=>d.close());P.panel=P.talking=false;$('tip').hidden=true;$('say').hidden=true;window.ct=2e4;
  window.F=(n,draw=true)=>{for(let i=0;i<n;i++){P.panel=P.talking=false;step(1/30,ct+=33.4);P.tick(1/30,ct)}if(draw)frame(ct+=34)};
  window.actors=()=>{let l=[];for(const part of P.parts)part.draw?.(l,P.time);return l};

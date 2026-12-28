@@ -11,7 +11,7 @@ async function run(){
    const errors=[];p.on('pageerror',e=>errors.push(e.message));
    await p.addInitScript(()=>{
     window.requestAnimationFrame=()=>0;
-    if(!sessionStorage.highReachSeed){sessionStorage.highReachSeed='1';localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',coins:20,hp:5,hull:6}))}
+    if(!sessionStorage.highReachSeed){sessionStorage.highReachSeed='1';localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,flags:{spared:1},name:'Rin',coins:20,hp:5,hull:6}))}
    });
    async function open(reload=false){
     if(reload)await p.reload({timeout:90000});

@@ -132,9 +132,9 @@ const {chromium}=require('playwright');
    assert.equal((await snapshot()).flags,15);
    await page.evaluate(()=>{Play.safe=0;Play.hurt(30,'Staged defeat');advance(2)});
    const lost=await page.evaluate(()=>Play.save.stray);
-   assert.equal(lost.id,null);assert.equal(lost.lostId,'lanternstag');assert.equal(lost.site,'Petalwind');
+   assert.equal(lost.id,null);assert.equal(lost.lostId,'lanternstag');
    const recovery=await page.evaluate(()=>{
-    const P=Play,b=P.isle('Petalwind');P.ashore(b);vista.landAt(player);advance(4,true);
+    const P=Play,b=P.isle(P.save.stray.site||'Petalwind');P.ashore(b);vista.landAt(player);advance(4,true);
     const l=[];for(const part of P.parts)part.draw?.(l,3);
     const p=l.find(o=>o.id==='stray-stag');if(!p)return null;
     place(p);
