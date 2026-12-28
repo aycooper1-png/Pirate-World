@@ -25,3 +25,15 @@ References reviewed as stills or breakdowns
 Serve `next/` on port 8765. Run `CHROME=/path/to/chromium SHOTS=/tmp/beast-poses node beast-motion-browser.cjs`. A single run produces a pair of captured phases for each shape and action, in Painted landscape and Real portrait.
 
 This is evidence of rendering. The test selects the live form and injects a game cue at a known phase without opening gameplay gates. Confirm normal movement, flight, jump, guard, strike and roll through the actual controls on the combined branch. The pre-integration main branch still gates several of those actions while transformed.
+
+## Captures
+
+Each row shows two rendered phases. The portrait capture is rotated upright in the sheet.
+
+- [Bear Hybrid](056-poses/bear-hybrid.webp)
+- [Bear](056-poses/bear.webp)
+- [Albatross Hybrid](056-poses/albatross-hybrid.webp)
+- [Albatross](056-poses/albatross.webp)
+- [Stag](056-poses/stag.webp)
+- [Octopus](056-poses/octopus.webp)
+- [Giant](056-poses/giant.webp)
