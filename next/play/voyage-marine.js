@@ -72,7 +72,7 @@ P.arcs.marine=[
   {say:'It goes to the office. By the proper way.',note:'They’ll have to answer it.',flag:'filed',run:did('filed',0,2,'it’s been received, and stamped'),reply:['Through the front door. Yes. And if nobody answers?','…Then we’ll know something about the front door.']},
   {say:'It goes to Brandt. Tonight.',note:'She has a drawer that locks.',flag:'brandt',run:did('drawer',1,1,'she read it twice, standing up'),reply:['She’ll read it standing up. She does, when it’s bad.']},
   {say:'It goes on the wall, next to the poster.',note:'Let everybody read it.',flag:'posted',run:did('posted',3,-2,'by noon the whole quay has read it'),reply:['On the *wall*?','…I’ve got paste. I don’t know why I’ve got paste. I think I hoped.']}]}],
- end(){P.promote(2)},after:'You’re a lieutenant, because somebody had to be. The *Patient* was burned on an order, and the order has a name on it that you can’t read yet. Your next one is for Low Lantern: put out the lamps.'},
+ end(){P.promote(3)},after:'You’re a lieutenant, because somebody had to be. The *Patient* was burned on an order, and the order has a name on it that you can’t read yet. Your next one is for Low Lantern: put out the lamps.'},
 {at:'Low Lantern',title:'Four hundred and twelve lamps',hint:'Your third order: put out every lamp on Low Lantern.',
  people:()=>({ansel:{...ansel,at:'port+0+52',after:['I counted them. Four hundred and twelve. I didn’t mean to learn their names.']},
   ines:{name:'Ines Corrow',role:'lamplighter, with a very long pole',at:'town+24+14',look:{coat:'#6b4a7a',hair:'#d8d2c6',style:9,seed:419,body:'slender'},after:['Mind the third step. It’s the only one without a lamp. We’re proud of it.']},
@@ -97,7 +97,7 @@ P.arcs.marine=[
  {do:'talk',who:'pim',text:'Pim has a match for you',lines:['Gran says you get one. It’s new. We put it up this morning.','You’ve to say a name. That’s how it works. You say who it’s for, and then you light it.'],ask:[
   {say:'It’s for the cook, on the *Patient*.',run:did('cook',1,0,'there’s a lamp for him'),reply:['Was he a good cook?','…I’ll write *good*.']},
   {say:'It’s for whoever’s still out there.',run:did('out',1,0,'there’s a lamp for them'),reply:['That’s what *everybody* says. It’s the right one, though.']}]}],
- end(){P.promote(3)},after:'You’re a captain. Seven people who can read are asleep in your hold, and every one of them will say the same name aloud: Commodore Aurelian Voss. There’s only one place that can hear it. The Assize sits at Moondrop.'},
+ end(){P.promote(4)},after:'You’re a captain. Seven people who can read are asleep in your hold, and every one of them will say the same name aloud: Commodore Aurelian Voss. There’s only one place that can hear it. The Assize sits at Moondrop.'},
 {at:'Moondrop',title:'The Assize of the Four Seas',hint:'You have seven witnesses and a name. The Assize sits at Moondrop.',
  people:()=>({ansel:{...ansel,at:'port-6+30',after:['I’ve got my own boat. She’s called *Nine*. Don’t make a face.']},brandt:{...brandt,at:'town+20+16',after:['Who is it for, Captain? …Good. Carry on.']},
   voss:{name:'Commodore Aurelian Voss',role:'who signs for things',at:'town-26+18',look:{...white,seed:401,marineRank:4,style:18,hair:'#e6e2da',coat:'#f4f1e6'},after:['I’ve been given a broom. It’s the first thing in thirty years I’ve been able to put down at night.']}}),
@@ -116,7 +116,7 @@ P.arcs.marine=[
  {do:'tell',if:'defend',who:'The Assize of the Four Seas',lines:['They try him in an afternoon. He asks to be the one who sweeps the room under the clock, and they let him.','In the morning the flags go up the same as ever. But the recruits have been told, and when an order’s read out, there’s a small, new silence after it, in which somebody might.']},
  {do:'tell',if:'change',who:'The Assize of the Four Seas',lines:['It takes nine days to write and it’s one line long. It’s nailed to the gate, under the old one: *And say so.*','The first order to come back refused is for eight hundred buttons. “No reason given,” somebody’s written on it. They’ve underlined it twice. Brandt has it framed.']},
  {do:'tell',if:'break',who:'The Assize of the Four Seas',lines:['There’s a heap of white in the yard by evening, as high as the bell. Nobody burns it. By the end of the week half the island’s got new curtains.','Boats go out to every harbour with a lantern, a bell and a book of blank pages. Some of it will go wrong. Everyone’s quite clear about that. They go anyway.']}],
- end(){if(P.save.assize!=='break')P.promote(4)},after:'The Assize has risen. The sea’s still there, and somebody ought to keep a lamp on it. It might as well be you.'}
+ end(){if(P.save.assize!=='break')P.promote(5)},after:'The Assize has risen. The sea’s still there, and somebody ought to keep a lamp on it. It might as well be you.'}
 ];
 const assize=how=>{P.save.assize=how;P.remember('assize-'+how);P.regard(...{defend:[1,3,'you kept the rule, and broke the man who broke it'],change:[3,2,'every order says why, now'],break:[4,-3,'the coats are off']}[how]);P.log('The Assize of the Four Seas',{defend:'You defended the Marines, and tried the one who broke them.',change:'No order goes out any more without saying why.',break:'The coats are off. Every harbour keeps its own lamp.'}[how])};
 }

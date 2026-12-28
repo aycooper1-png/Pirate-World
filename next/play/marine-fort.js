@@ -112,7 +112,7 @@ const watchPath=[[-48,48],[-48,17],[-34,17],[-34,48]];
 let rooms;import('./garrison-room-layout.js').then(m=>rooms=m);
 const room=id=>{const plan=rooms?.breakwaterRoomPlan(id);if(!plan||P.busy())return;plan.station=id;P.fade(()=>P.enterCave(P.land(),{name:plan.rooms[0].name,theme:'temple',plan}))};
 // Marines use the same two houses by the door: the armoury is for everybody, the command house from lieutenant up.
-function housesFor(){if(!marine())return;for(const [id,u,label,need] of [['stores',-43,'the armoury',0],['command',47,'the command house',2]])offer(u,-21.2,(P.save.rank||0)>=need?'Go into '+label:'Try '+label,()=>(P.save.rank||0)>=need?room(id):P.ui.note('Lieutenants and above. Come back with more on your sleeve.',2200),7)}
+function housesFor(){if(!marine())return;for(const [id,u,label,need] of [['stores',-43,'the armoury',0],['command',47,'the command house',3]])offer(u,-21.2,(P.save.rank||0)>=need?'Go into '+label:'Try '+label,()=>(P.save.rank||0)>=need?room(id):P.ui.note('Lieutenants and above. Come back with more on your sleeve.',2200),7)}
 // The real watch, play/watch.js, walks for pirates who are neither under Fenwick's word nor leading Ivo out.
 const guarded=()=>P.watch?.cur?.s.id==='breakwater';
 (P.watches=P.watches||[]).push({id:'breakwater',waves:2,reach:190,on:()=>F.active&&pirate()&&!F.escort&&flag()!==1&&flag()!==2,at:()=>({x:F.x,z:F.z}),
@@ -122,7 +122,7 @@ const guarded=()=>P.watch?.cur?.s.id==='breakwater';
  box:{u:-33,v:-20,label:'the strongbox',pins:4,got:'The patrol orders of this whole coast. Now out, the way you like.',had:()=>!!P.save.flags.breakwaterBox},
  doors:[
   {id:'stores',u:-43,v:-21.2,rank:0,label:'the armoury',enter:()=>room('stores'),things:[{id:'powder',x:30.1,z:29.5,label:'Pour water on the powder',do(w){w.wet=1},note:'No pistols tonight, and fewer of them ready to come.'}]},
-  {id:'command',u:47,v:-21.2,rank:2,label:'the command house',enter:()=>room('command'),things:[{id:'hook',x:6.5,z:25,label:'Take the spare key',not:w=>!!w.key,do(w){w.key=1},note:'The spare key. It opens everything here.'}]}],
+  {id:'command',u:47,v:-21.2,rank:3,label:'the command house',enter:()=>room('command'),things:[{id:'hook',x:6.5,z:25,label:'Take the spare key',not:w=>!!w.key,do(w){w.key=1},note:'The spare key. It opens everything here.'}]}],
  done(){P.save.flags.breakwaterBox=1;P.coins(40);P.log('Lark Quay','The patrol orders of Breakwater Station went missing in the night. Nobody saw a thing.');P.keep();P.ui.note('Out with the patrol orders · +40 coins',3000)}});
 function patrol(t,i){
  const k=(t*.14+i*2)%4,j=Math.floor(k),w=k-j,a=watchPath[j],b=watchPath[(j+1)%4];

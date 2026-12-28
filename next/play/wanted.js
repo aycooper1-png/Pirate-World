@@ -10,7 +10,7 @@ W.enemies=()=>{
  const s=P.save,f=W.face();
  if(f)return {kind:'cutter',n:1+f,look:{...marine},boss:f===3?{boss:'The officer in charge',epithet:'sent for you alone',hp:9}:null,
   shout:f===3?'“There! Don’t talk to them. Don’t *listen* to them. All together!”':f===2?'“That’s the face on the poster! Stand still, in the name of the Four Seas!”':'“You. Turn round. …I *know* you.”'};
- if(s.side==='marine'&&s.assize!=='break'&&(s.rank||0)>=1)return {kind:'wrecker',n:Math.min(4,1+Math.ceil((s.rank||0)/2)),shout:'“White coat! All on its own, too.”'};
+ if(s.side==='marine'&&s.assize!=='break'&&(s.rank||0)>=1)return {kind:'wrecker',n:Math.min(4,1+Math.ceil((s.rank||0)/3)),shout:'“White coat! All on its own, too.”'};
  return null
 };
 W.come=()=>{
