@@ -483,7 +483,7 @@ function step(dt,time){
  Play.wallStop=false;
  if(atlas)return;
  if(Play.knockAdvance?.(dt)||Play.cloudAdvance?.(dt))return;
- if(Play.duskpool?.action||Play.eightwake?.action||Play.driftgrain?.form||Play.highreach?.action?.mode==='leap'){walking=false;dirty=true;return}
+ if(Play.lowstar?.action?.mode==='tilt'||Play.duskpool?.action||Play.eightwake?.action||Play.driftgrain?.form||Play.highreach?.action?.mode==='leap'){walking=false;dirty=true;return}
  if((Play.on||Play.roam)&&Play.busy()){bufferedMotion=Play.motion=null;Play.rollCancel?.();Play.springCancel?.();walking=false;return}
  if(!vista&&!drag&&(peekX||peekY)){
   peekX*=Math.exp(-dt*8);peekY*=Math.exp(-dt*8);
