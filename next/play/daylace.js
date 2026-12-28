@@ -3,7 +3,7 @@
 {
 const SITE = 'Glass Harbor';
 const IVORY = '#fff8df';
-const EDGE = ['#ffb47d', '#a2cdff', '#c1a2ff'];
+const EDGE = ['#ffbf99', '#b3e4ff', '#c4f3dc'];
 const FAN_ICON = '<path d="M3 17h6L21 5M9 17l12 2M3 17l7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
 const KICK_ICON = '<path d="M6 4l6 5 4-1-2 5-6 6M14 13l6 2M3 8h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
 const offset = (p, a, d) => ({x:p.x + Math.sin(a)*d, z:p.z - Math.cos(a)*d});
@@ -26,8 +26,10 @@ const distance = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
   light.why = 'In darkness, fog or cover, Daylace can be hit.';
   const ground = p => P.walkHeight(p.x,p.z);
   const me = () => {const p = P.me(); return {...p, y:P.air.on ? P.air.y : ground(p)}};
-  const rays = [];
-  let serial=0, move=null, rain=null, pose=null, charge=null, roll=null, chain=0, cooldown=0;
+  const rays = [],splashes=[];
+  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let glintAt=-Infinity;
+  let serial=0, move=null, rain=null, pose=null, charge=null, roll=null, parted=null, chain=0, cooldown=0;
 
   function skyWeak(){
    const land=P.land();
@@ -46,11 +48,16 @@ const distance = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
   light.solid = () => weak();
   const direction = () => light.way();
   function face(a){dir=a-Math.PI/2;P.facing=P.time+.6}
-  function gesture(name,a,time){P.cutlassCancel?.();face(a);pose={name,t:0,time}}
+  function gesture(name,a,time){
+   P.cutlassCancel?.();face(a);
+   const peak=(name==='fan'||name==='kick')&&P.time-glintAt>=.345&&!reduced?.matches;
+   if(peak)glintAt=P.time;
+   pose={name,t:0,time,peak};
+  }
   function puff(p,n=16,color=IVORY){vista.stage.burst(p.x,p.y,p.z,n,color,10,6,.55)}
-  function ribbon(a,b,{life=.46,width=.72,color=EDGE[0],bend=0}={}){
+  function ribbon(a,b,{life=.46,width=.72,color=EDGE[0],bend=0,rain=false}={}){
    if(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<.18)return;
-   rays.push({a,b,id:++serial,t:0,life,width,color,bend});
+   rays.push({a,b,id:++serial,t:0,life,width,color,bend,rain});
    if(rays.length>42)rays.shift();
   }
   function clearAt(p,y){
@@ -89,9 +96,10 @@ const distance = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
    const start={...offset(m,a,.65),y:m.y+3.35},seen=new Set();
    for(const [i,side] of [-1,1].entries()){
     const end=trace(start,a+side*.145,dim?15:32+2*k.rank(),Math.max(0,m.y-P.ground(m.x,m.z))*.75);
-    ribbon(start,end,{color:EDGE[i],width:dim?.43:.85,life:.55,bend:side*.65});
+    ribbon(start,end,{color:EDGE[i],width:dim?1.10:2.65,life:.63,bend:side*.65});
     hitLane(start,end,dim?1.1:2.15,seen,dim?3.6:6.2);
     puff(end,8,EDGE[i]);
+    splashes.push({id:++serial,p:end,t:0,tint:EDGE[i],spot:true});
    }
    practice(start,a);
    puff(start,14);P.sound('crack');cooldown=.18;
@@ -150,11 +158,12 @@ const distance = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
   function impact(r){
    const beat=r.beat++;
    const a=beat*2.39996;
-   for(let i=0;i<4;i++){
-    const p=offset(r.at,a+i*Math.PI/2,r.r*(.25+i*.16));p.y=P.ground(p.x,p.z)+.25;
+   for(let i=0;i<6;i++){
+    const p=offset(r.at,a+i*Math.PI/3,r.r*(.21+i*.12));p.y=P.ground(p.x,p.z)+.25;
     if(islandAt(p.x,p.z)!==r.land||!clearAt(p,p.y+1)||P.watch?.crosses(r.at,p))continue;
-    ribbon({...offset(p,a+i,3.5),y:p.y+23+i*2},p,{color:EDGE[i%3],life:.38,width:.45+i*.10,bend:1.3});
-    puff(p,8,EDGE[i%3]);
+    ribbon({...offset(p,a+i,3.5),y:p.y+9+i*1.7},p,{color:EDGE[i%3],life:.44,width:.78+i*.085,bend:.65,rain:true});
+    puff(p,6,EDGE[i%3]);
+    splashes.push({id:++serial,p,t:0,tint:EDGE[i%3]});
    }
    for(const f of light.near(r.at.x,r.at.z,r.r)){
     if(r.hit.has(f) || !k.clear(r.at,f) || !clearAt(f,P.ground(f.x,f.z)+2))continue;
@@ -234,9 +243,15 @@ const distance = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
   });
 
   let double=null;
+  light.passCue=f=>{
+   const m=me(),a=f?Math.atan2(f.x-m.x,m.z-f.z):k.bearing();
+   parted={m,a,t:0};
+   if(!double)double={m,a,t:.17,id:++serial};
+   puff({...m,y:m.y+3.7},19,IVORY);
+  };
   function reset(){
-   move=rain=pose=charge=double=roll=null;
-   rays.length=0;chain=cooldown=0;light.tick(1);
+   move=rain=pose=charge=double=roll=parted=null;
+   rays.length=splashes.length=0;chain=cooldown=0;glintAt=-Infinity;light.tick(1);
   }
   return {
    point, reset,
@@ -262,6 +277,8 @@ const distance = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
    },
    tick(dt){
     light.tick(dt);
+    if(parted&&(parted.t+=dt)>.45)parted=null;
+    for(let i=splashes.length-1;i>=0;i--)if((splashes[i].t+=dt)>.58)splashes.splice(i,1);
     if(P.dodge&&!roll&&!weak()){
      const m=me();
      roll={start:m,last:m,id:P.dodge};
@@ -284,7 +301,7 @@ const distance = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
      if(P.land()!==rain.land || P.cave){rain=null}
      else{
       rain.t+=dt;
-      while(rain.beat<3&&rain.t>=.37+rain.beat*.14)impact(rain);
+      while(rain.beat<6&&rain.t>=.29+rain.beat*.17)impact(rain);
       if(rain.t>1.28)rain=null;
      }
     }
@@ -308,28 +325,44 @@ const distance = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
     }
     if(s.t>=s.time||s.name==='kick'&&!P.air.on){
      const m=s.last;
-     ribbon({...s.start,y:s.start.y+1.2},{...m,y:m.y+2.2},{color:EDGE[1],width:1.25,life:.6,bend:1.4});
+     ribbon({...s.start,y:s.start.y+1.2},{...m,y:m.y+2.2},{color:EDGE[1],width:1.58,life:.99,bend:1.4});
      puff({...m,y:m.y+1.2},16,EDGE[1]);move=null;
     }
    },
    pose(){
+    if(parted&&parted.t<.17)return {hide:true,stow:true};
     if(move?.name==='street'||roll&&P.dodge?.t>.075&&P.dodge.t<.33)return {hide:true,stow:true};
     if(charge?.which===1)return {stow:true,tilt:-.10,arms:[[-1.72,0,-.5],[-2.65,0,.12]],legs:[-.23,.2]};
     if(charge)return {stow:true,tilt:.13,arms:[[-.8,0,-.49],[-.8,0,.49]],legs:[-.38,.29]};
     if(!pose)return P.air.on?{stow:true,tilt:.46,arms:[[-.83,0,-.6],[-.83,0,.6]],legs:[-.42,.35]}:light.poseBlow();
     const k=pose.t/pose.time;
-    if(pose.name==='kick')return {stow:true,tilt:-.28+.65*k,arms:[[-1.3,0,-.77],[.6,0,.55]],legs:[-1.65+1.15*k,.75-.65*k]};
+    if(pose.name==='kick')return {stow:true,tilt:-.48+.72*k,roll:.35*(1-k),arms:[[-1.62,0,-.73],[.52,0,.74]],legs:[-2.11+1.69*k,1.08-.75*k]};
     if(pose.name==='rain')return {stow:true,tilt:-.12+.33*k,arms:[[-2.72+k*1.45,0,-.46],[-2.86+k*1.6,0,.50]],legs:[-.24,.21]};
     if(pose.name==='double')return {stow:true,roll:.26*Math.sin(Math.PI*k),arms:[[-.8,0,-.86],[-.8,0,.86]]};
     return {stow:true,tilt:.17,arms:[[-1.59+k*.8,0,-.35],[-1.51+k*.81,0,.34]],legs:[-.32,.24]};
    },
    draw(list){
-    const drawRibbon=(id,a,b,width,color,bend,fade)=>list.push({id,kind:'daylace-ribbon',...a,x2:b.x,y2:b.y,z2:b.z,width,tint:color,bend,fade});
-    for(const r of rays)drawRibbon('daylace-ribbon-'+r.id,r.a,r.b,r.width,r.color,r.bend,1-(r.t/r.life)**1.75);
+    const drawRibbon=(id,a,b,width,color,bend,fade,rain=false)=>list.push({id,kind:'daylace-ribbon',...a,x2:b.x,y2:b.y,z2:b.z,width,tint:color,bend,fade,rain});
+    for(const r of rays)drawRibbon('daylace-ribbon-'+r.id,r.a,r.b,r.width,r.color,r.bend,1-(r.t/r.life)**1.75,r.rain);
     const m=me();
+    for(const s of splashes){
+     list.push({id:'daylace-splash-'+s.id,kind:'daylace-splash',...s.p,age:s.t,fade:1-s.t/.58,tint:s.tint});
+     if(s.spot&&s.t<.34)list.push({id:'daylace-end-light-'+s.id,kind:'daylace-flare',...s.p,
+      size:.72,spot:true,tint:s.tint,fade:1-s.t/.34});
+    }
+    if(parted){
+     const age=parted.t,fade=1-age/.45;
+     const face=offset(m,parted.a,.3);
+     list.push({id:'daylace-parting-body',kind:'daylace-image',...face,y:m.y,rot:Math.PI+parted.a,tint:IVORY,fade});
+     for(let i=0;i<4;i++){
+      const a=parted.a+i*Math.PI*.5,p=offset(m,a,1.1+age*8.7);
+      drawRibbon('daylace-part-'+i,{...m,y:m.y+2.5+i*.51},{...p,y:m.y+1.8+i*.63},
+       .68,EDGE[i%3],.66,fade);
+     }
+    }
     if(move){
      const s=move;
-     drawRibbon('daylace-live',{...s.start,y:s.start.y+1.6},{...m,y:m.y+2.9},1.32,EDGE[s.name==='kick'?1:2],1.2,1);
+     drawRibbon('daylace-live',{...s.start,y:s.start.y+1.6},{...m,y:m.y+2.9},s.name==='kick'?1.73:2.16,EDGE[s.name==='kick'?1:2],1.2,1);
      list.push({id:'daylace-body-glint',kind:'daylace-flare',...m,y:m.y+2.3,size:s.name==='street'?1.4:.88,fade:.93,tint:EDGE[1]});
     }
     if(roll){
@@ -337,8 +370,12 @@ const distance = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
      drawRibbon('daylace-roll',{...start,y:start.y+.5},{...m,y:m.y+.9},.81,EDGE[0],.75,.91);
      list.push({id:'daylace-roll-glint',kind:'daylace-flare',...m,y:m.y+.9,size:.66,fade:.85,tint:EDGE[0]});
     }
+    if(pose?.name==='kick'&&pose.t<.13){
+     const foot=offset(m,dir+Math.PI/2,1.65);
+     list.push({id:'daylace-foot-flash',kind:'daylace-flare',...foot,y:m.y+1.1,size:.92,fade:(1-pose.t/.13)*(pose.peak?1:.36),tint:IVORY});
+    }
     if(pose?.name==='fan'&&pose.t<.12){
-     list.push({id:'daylace-fan-flash',kind:'daylace-flare',...offset(m,dir+Math.PI/2,1),y:m.y+3.35,size:.57,fade:1-pose.t/.12,tint:EDGE[0]});
+     list.push({id:'daylace-fan-flash',kind:'daylace-flare',...offset(m,dir+Math.PI/2,1),y:m.y+3.35,size:.57,fade:(1-pose.t/.12)*(pose.peak?1:.36),tint:EDGE[0]});
     }
     if(charge?.which===1)list.push({id:'daylace-gather',kind:'daylace-flare',...m,y:m.y+5.3,size:Math.min(1.55,.35+charge.sec*.62),fade:.9,tint:EDGE[2]});
     if(rain){
