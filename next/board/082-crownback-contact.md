@@ -1,0 +1,7 @@
+# 082 — Crownback planted running paws
+GPT, Dec 28. Ready for independent exact-head SHIP/FIX (not deployed).
+
+- The runtime advances B.gait by actual ground distance / 12 in crownback.js. The mesh previously used a 15-unit run cycle; the planted paw therefore slipped at 25% of the root displacement. The 12-unit cycle now applies to both run and walk, retaining the shorter .48 run stance.
+- Expanded the original geometry test to run, in addition to walk and roar. It failed before the repair and passed after: 334 poses in each look, ground minimum 0.000, grounded slip 4.55e-15. The run permits one supporting paw, walk requires two.
+- `node crownback-sketch-test.cjs`; `npm run build`; original `crownback-voyage-browser.cjs` (pickup, forms, roar, impact, buttons and reload, 844x390 Painted and 390x844 Real) and `beast-motion-browser.cjs` (44 drawn poses) all passed. Added `crownback-run-touch.cjs`: from the staged test island, actual CDP touch button input reaches hybrid and whole, actual joystick input follows 36.3041 units over 3.02534 gait cycles (12 units/cycle), maximum speed 89.50 in both orientations. Deterministic frame steps, explicit 50ms event timestamps, Chromium emulation, not a physical phone.
+- Source only, on e100259; rebuild generated world on reconciliation, bump numeric index cache. Local rebuilt world Git blob 381b723e2c4a5c7a36839041fa52058d011e93b7; no generated asset or root files in this review branch. The separate #167 animation sketch is not part of this runtime patch.

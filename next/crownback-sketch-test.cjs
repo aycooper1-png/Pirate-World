@@ -54,7 +54,7 @@ global.Path2D = class {};
 
     let peak = 0, minGround = Infinity, triangleCount = 0, maxSlip = 0;
     const last = new Map();
-    for (const motion of ['walk', 'roar']) {
+    for (const motion of ['walk', 'run', 'roar']) {
       for (let i = 0; i <= 100; i++) {
         const t = i / 100;
         poseCrownback(bear, motion, t);
@@ -67,7 +67,7 @@ global.Path2D = class {};
         for (const leg of bear.legs) {
           const pos = leg.paw.getWorldPosition(min).clone();
           const prev = last.get(leg);
-          if (motion === 'walk' && i > 0 && leg.planted && prev.planted) {
+          if ((motion === 'walk' || motion === 'run') && i > 0 && leg.planted && prev.planted) {
             const d = Math.abs(pos.z - prev.z + crownbackGait.stride / 100);
             maxSlip = Math.max(maxSlip, d);
           }
@@ -77,18 +77,18 @@ global.Path2D = class {};
           }
           last.set(leg, {planted: leg.planted, z: pos.z});
         }
-        assert(contacts >= 2, 'grounded bear supported by fewer than two paws');
+        assert(contacts >= (motion==='run'?1:2), 'grounded bear has insufficient paw support');
       }
       const hit = poseCrownback(bear, 'roar', roarContact);
       assert(hit.legs.every(l => l.planted), 'contact beat must land both forepaws');
     }
     const rise = peak / (person.maxY - person.minY);
     assert(rise >= 3, 'roar scale less than three captains');
-    assert(maxSlip < .00001, 'planted paw slips against intended root travel');
+    assert(maxSlip < .00001, 'planted paw slips against actual 12-unit root travel: '+maxSlip);
     assert(triangleCount < 21000, 'single bear exceeds sketch geometry budget');
     console.log(
       isPainted ? 'Painted' : 'Realistic',
-      '233 poses;', triangleCount, 'bear triangles;',
+      '334 poses;', triangleCount, 'bear triangles;',
       'min y', minGround.toFixed(3), 'peak/captain', rise.toFixed(2),
       'grounded slip', maxSlip.toExponential(2)
     );

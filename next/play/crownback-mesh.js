@@ -227,7 +227,9 @@ export function poseCrownback(bear, motion, phase) {
   const heavy=motion==='strikeHeavy',run=motion==='run',walk=motion==='walk'||run;
   const air=motion==='jump',roll=motion==='roll',brace=motion==='guard';
   const touch=motion==='land',hurt=motion==='hurt',change=motion==='change';
-  const stride = crownbackGait.stride*(run?1.25:1),stance=run?.48:crownbackGait.stance;
+  // Engine gait is distance / 12, also when running. Use the same
+  // distance per cycle; shorten stance to give the running cadence its weight.
+  const stride = crownbackGait.stride,stance=run?.48:crownbackGait.stance;
   const clock = walk?((phase % 1) + 1) % 1:0;
   const t = Math.max(0, Math.min(1, phase));
   const rear = roar ? smooth(.04, .36, t) * (1 - smooth(.54, roarContact, t)) : 0;
