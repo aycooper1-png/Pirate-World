@@ -118,6 +118,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
  const glow=(color,opacity)=>new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false});
  const vec=(...a)=>new T.Vector3(...a);
  const live=new Map(),group=new T.Group();scene.add(group);
+ let cloudPose;
  let streetLampMaterial=null;
  function buildProp(kind,tint='#ffd257',tint2='#ff7a4a'){
   const B=new Batch();
@@ -375,7 +376,16 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    if(a.lane)g.scale.set(o.width,1,o.size);
    if(a.keel)a.keel(o,y,below?()=>0:(at||height));
    a.spell?.(o,t,y,below?()=>0:(at||height));
-   a.cloudBird?.(t,o);if(a.driftArt)a.tick?.(t,o,y,below?()=>0:(at||height));
+   if(a.cloudBird){
+    const isCaptain=o.id==='cloudkeel-player',hybrid=o.kind==='cloudwings';
+    if(isCaptain&&hybrid&&!o.airborne){
+     g.position.copy(hero.group.position);g.quaternion.copy(hero.group.quaternion);
+    }else if(isCaptain&&o.airborne===false&&cloudPose?.kind==='jump'){
+     g.position.y+=Math.max(0,hero.group.position.y-base);
+    }
+    a.cloudBird(t,o,isCaptain?cloudPose:null,base);
+   }
+   if(a.driftArt)a.tick?.(t,o,y,below?()=>0:(at||height));
    // Load weight on the feet, fold to spring, or flare before a dive.
    if(o.attack&&wind){
     const w=wind*wind;
@@ -626,5 +636,5 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   below={g,lamps,theme,water,detail,color:new T.Color(plan?.boarding?'#18384b':looks[theme]?.[2]||'#22222c').multiplyScalar(plan?.boarding?1:.35),lampc}
  }
  function leave(){if(!below)return;below.detail?.dispose();scene.remove(below.g);below.g.traverse(m=>{if(m.isMesh)m.geometry.dispose();if(m===below?.water)m.material.dispose()});below=null}
- return {sync,tick,burst,slash,sword,iron,bladeEcho,enter,leave,height,get below(){return below},group,points:pm,kinds}
+ return {sync,tick,burst,slash,sword,iron,bladeEcho,enter,leave,height,cloudMotion:pose=>{cloudPose=pose},get below(){return below},group,points:pm,kinds}
 }

@@ -51,9 +51,9 @@ S.push({id:'cloudkeel',about:{word:'albatross',label:'Wings',cost:0,ranks:'Tide-
     if(storm)return {turn:P.time*16,arms:[[0,0,-1.5],[0,0,1.5]]};if(beat>0)return {tilt:-.2,arms:[[-1.5+beat*3,0,-1],[-1.5+beat*3,0,1]]};return null},
    blow:()=>roll>0||claw?.f&&!claw.done?false:undefined,
    draw(l,t){
-    if(A.form&&!eyes){const m=P.me(),fly=P.air.on,going=Math.hypot(P.air.vx,P.air.vz)>4,rot=fly&&going?Math.atan2(P.air.vx,P.air.vz):storm?P.time*16:Math.PI/2-dir,walkY=!fly&&walking?.35*Math.abs(sin(t*9)):0,d=P.dodge;
-     l.push({id:'cloudkeel-player'+A.form,kind:A.form===2?'cloudbird':'cloudwings',x:m.x,z:m.z,rot:d?Math.PI/2-d.a:rot,lift:(fly?P.air.h:jumpHeight()+walkY)+(d&&A.form===2?1.6*sin(Math.PI*Math.min(1,d.t/.44)):0),airborne:fly||beat>0||!!storm,size:A.form===2?2.08:.72,
-      roll:d&&A.form===2?Math.min(1,d.t/.44)*Math.PI*2:roll>0?(.55-roll)/.55*Math.PI*2:fly?-.5*Math.max(-1,Math.min(1,bank())):!fly&&walking?.09*sin(t*9):0,tilt:fly?(A.form===1&&!eyes?1:0)+Math.max(-.7,Math.min(.6,-P.air.v*.022)):claw?.ground?.4*sin(Math.min(1,claw.t/.42)*Math.PI):0})}
+    if(A.form&&!eyes){const m=P.me(),fly=P.air.on,going=Math.hypot(P.air.vx,P.air.vz)>4,rot=fly&&going?Math.atan2(P.air.vx,P.air.vz):storm?P.time*16:Math.PI/2-dir,d=P.dodge;
+     l.push({id:'cloudkeel-player',kind:A.form===2?'cloudbird':'cloudwings',x:m.x,z:m.z,rot:d?Math.PI/2-d.a:rot,lift:fly?P.air.h:0,airborne:fly||beat>0||!!storm,size:A.form===2?2.08:.72,
+      roll:roll>0?(.55-roll)/.55*Math.PI*2:fly?-.5*Math.max(-1,Math.min(1,bank())):0,tilt:fly?(A.form===1&&!eyes?1:0)+Math.max(-.7,Math.min(.6,-P.air.v*.022)):claw?.ground?.4*sin(Math.min(1,claw.t/.42)*Math.PI):0})}
     for(const g of gusts)for(let i=0;i<3;i++)l.push({id:'ck-g'+g.id+i,kind:'sp-twister',x:g.x+cos(g.a)*(i-1)*4,z:g.z+sin(g.a)*(i-1)*4,lift:g.y,size:.42+g.t*.4,tint:'#eef7f4',tint2:'#b9d9d6'});
     if(storm)l.push({id:'ck-s',kind:'sp-twister',x:storm.x,z:storm.z,size:1.5*Math.min(1,storm.t*4,(2.2-storm.t)*5),tint:'#eef7f4',tint2:'#a9cfd0'})
    },

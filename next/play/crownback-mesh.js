@@ -1,3 +1,4 @@
+import {beat,ease} from './beast-performance.js';
 // Crownback pose study. The captain's normal mesh and the quadruped are different rigs.
 import {
   Group, Mesh, MeshStandardMaterial, SphereGeometry, Color, Vector3,
@@ -222,20 +223,31 @@ export const roarContact = .76;
 export function poseCrownback(bear, motion, phase) {
   if (!Number.isFinite(phase)) throw new TypeError('Crownback phase must be finite');
   const {back, head, jaw, legs} = bear;
-  const roar = motion === 'roar',swipe=motion==='swipe';
-  const stride = crownbackGait.stride, stance = crownbackGait.stance;
-  const clock = swipe||motion==='idle'?0:((phase % 1) + 1) % 1;
+  const roar = motion === 'roar',swipe=motion==='swipe'||motion==='strikeQuick';
+  const heavy=motion==='strikeHeavy',run=motion==='run',walk=motion==='walk'||run;
+  const air=motion==='jump',roll=motion==='roll',brace=motion==='guard';
+  const touch=motion==='land',hurt=motion==='hurt',change=motion==='change';
+  const stride = crownbackGait.stride*(run?1.25:1),stance=run?.48:crownbackGait.stance;
+  const clock = walk?((phase % 1) + 1) % 1:0;
   const t = Math.max(0, Math.min(1, phase));
   const rear = roar ? smooth(.04, .36, t) * (1 - smooth(.54, roarContact, t)) : 0;
   const impact = roar ? smooth(.58, roarContact, t) * (1 - smooth(roarContact, 1, t)) : 0;
-  back.position.set(0, 10.55 + 1.35 * rear - .55 * impact + (roar||swipe||motion==='idle' ? 0 : .31 * Math.sin(clock * tau * 2)), 0);
-  back.rotation.set(-1.12 * rear, 0, roar ? 0 : .035 * Math.sin(clock * tau));
+  const fold=roll?beat(t,.20,.25):0, recoil=hurt?beat(t,.12,.56):0;
+  const crouch=touch?beat(t,.15,.65):brace?1:change?1-ease(t):0;
+  const leap=air?Math.sin(Math.PI*t):0, pounce=heavy?beat(t,.42,.22):0;
+  const breath=motion==='idle'?.12*Math.sin(phase*2.4):0;
+  back.position.set(0,10.55+1.35*rear-.55*impact-.97*crouch-1.42*fold+1.67*leap+.84*pounce+breath
+    +(walk?(run?.75:.31)*Math.sin(clock*tau*2):0),-.59*recoil);
+  back.rotation.set(-1.12*rear-.24*leap+.18*crouch+.44*fold-.44*pounce,.17*recoil,
+    walk?.06*Math.sin(clock*tau):-.21*recoil);
+  back.scale.set(1+.06*fold,1-.10*fold,1-.30*fold);
   back.updateMatrix();
-  head.rotation.set(.30 * rear + .13 * impact, roar ? 0 : .05 * Math.sin(clock * tau), 0);
-  jaw.rotation.x = .67 * rear + .24 * impact;
+  head.rotation.set(.30*rear+.13*impact+.31*crouch+.48*fold-.22*leap+.25*pounce-.24*recoil,
+    roar?0:.05*Math.sin(clock*tau)+.22*recoil,0);
+  jaw.rotation.x=.67*rear+.24*impact+.48*pounce+.14*recoil;
   for (const leg of legs) {
     const {front, side, paw, upper, lower} = leg;
-    const phaseOffset = front ? (side < 0 ? .27 : .77) : (side < 0 ? 0 : .5);
+    const phaseOffset = run?(front?(side<0?.53:.71):(side<0?0:.17)):(front?(side<0?.27:.77):(side<0?0:.5));
     const step = (clock + phaseOffset) % 1;
     const planted = step < stance;
     const swing = (step - stance) / (1 - stance);
@@ -243,15 +255,17 @@ export function poseCrownback(bear, motion, phase) {
     const footZ = planted
       ? stride * (stance / 2 - step)
       : stride * (stance * (-.5 + smooth(0, 1, swing)) + tangent);
-    const footY = planted || swipe || motion==='idle' ? 0 : 1.8 * Math.sin(Math.PI * swing) ** 2;
+    const footY=planted||!walk?0:(run?3.1:1.8)*Math.sin(Math.PI*swing)**2;
     const hip = point(side * (front ? 3.11 : 2.72), front ? 1.50 : -.15, front ? 4.4 : -4.0);
     hip.applyMatrix4(back.matrix);
     const z = front ? 5.55 : -4.45;
-    const swingPaw=swipe&&front&&side>0?Math.sin(Math.PI*t):0;
+    const swingPaw=swipe&&front&&side>0?beat(t,.46,.3):0;
     const lifted = roar && front && rear > 0;
-    const foot = point(side * (front ? 3.47 : 3.05),
-      roar ? front ? rear * (hip.y - 5.3) : 0 : swingPaw*3.1+footY,
-      z + (roar ? front ? 1.35 * rear : 0 : swipe ? swingPaw*4.3 : motion==='idle'?0:footZ));
+    const spread=side*(crouch*.57-fold*.86);
+    const foot=point(side*(front?3.47:3.05)+spread,
+      roar?(front?rear*(hip.y-5.3):0):swingPaw*3.1+footY+fold*4.5+leap*(front?4.3:2.8)+(front?2.55*pounce:0),
+      z+(roar?(front?1.35*rear:0):swingPaw*4.3+(walk?footZ:0))+
+        (front?-2.65:2.45)*fold+(front?3.6:-1.2)*leap+(front?4.1:0)*pounce);
     const knee = hip.clone().lerp(foot, .66);
     knee.x += side * (front ? .61 : .89);
     knee.z += front ? -1.21 : 1.66*(1-.84*rear);
@@ -260,7 +274,7 @@ export function poseCrownback(bear, motion, phase) {
     stretch(lower, knee, ankle, .49);
     paw.position.copy(foot);
     paw.rotation.set(lifted ? -.30 * rear : 0, side * .045, 0);
-    leg.planted = roar ? !lifted : swipe ? !swingPaw : motion==='idle'?true:planted;
+    leg.planted=roar?!lifted:!(swingPaw||fold||leap||front&&pounce)&&(walk?planted:true);
   }
   return bear;
 }
@@ -288,13 +302,21 @@ export function crownbackBounds(group) {
 
 
 // Apply after the normal captain rig has supplied the resting/walking pose.
-export function hybridMotion(figure,run,phase,action){
+export function hybridMotion(figure,run,phase,action,pose){
  const b=figure.userData.bones;if(!b)return;
  if(action==='claw'){
   const wind=Math.sin(Math.PI*Math.min(1,phase)),swipe=Math.sin((phase-.12)*Math.PI*1.7);
   b.chest.rotation.x+=.24*wind;b.chest.rotation.y+=.53*swipe;
   b['upper+'].rotation.set(-1.40*wind,.24,-.40-.74*swipe);
   b['forearm+'].rotation.x=-.52-.24*wind;return
+ }
+ if(pose?.kind==='change'||pose?.kind==='land'||pose?.kind==='hurt'){
+  const u=pose.kind==='change'?1-ease(pose.phase):beat(pose.phase,.16,.57);
+  b.hips.position.y-=.57*u;b.chest.rotation.x+=.38*u;b.head.rotation.x-=.16*u;
+  for(const k of ['-','+']){
+   b['thigh'+k].rotation.x-=.50*u;b['shin'+k].rotation.x+=.79*u;
+  }
+  return
  }
  if(run){
   const a=phase*tau;b.hips.position.y-=.76;b.chest.rotation.x+=.96;b.head.rotation.x-=.62;
