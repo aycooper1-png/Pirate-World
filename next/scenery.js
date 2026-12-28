@@ -1660,7 +1660,7 @@ window.makeVista=function(canvas){
 let stagModel=null,stagTines=null;
 const bearTransition={form:0,at:-Infinity},stagTransition={form:0,at:-Infinity},cloudTransition={form:0,at:-Infinity};
 const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity};
- let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearWas=false,knockFX=[],knockDebris=[];
+ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearWas=false,halfNow=null,knockFX=[],knockDebris=[];
  const stillFX=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  const hero=character(ActorBatch,{Group:T.Group});
  let boat=ship(Batch,{Group:T.Group},true),shipFitKey=0;
@@ -2152,6 +2152,10 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(form===1&&bearHero!==hero.group){bearHero=hero.group;bearHybrid=halfBeast(hero.group,'bear',!REAL);bearWas=true}
   if(form===1&&!bearWas){bearHybrid.show(true);bearWas=true}
   if(form!==1&&bearWas){bearHybrid.show(false);bearWas=false}
+  // Other half animals: the same body-swap, by the power that is on.
+  {const want=play&&land&&!sailing&&!trip&&Play.save.stray?.id==='cloudkeel'&&Play.cloudkeel?.form===1?'albatross':null;
+   if(halfNow&&(halfNow.kind!==want||halfNow.hero!==hero.group)){halfNow.body?.show(false);halfNow=null}
+   if(want&&!halfNow){const map=hero.group.userData.halves||={};map[want]||=halfBeast(hero.group,want,!REAL);map[want]?.show(true);halfNow={kind:want,hero:hero.group,body:map[want]}}}
   if(form===2&&!bearModel){bearModel=makeCrownback(!REAL);scene.add(bearModel.group)}
   if(bearModel)bearModel.group.visible=form===2&&!eyes;
   const bearPose=form?beastPerformance(Play,{walking,speed:groundSpeed,time:t,lift,form,previous:bearTransition}):null;
@@ -2239,6 +2243,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(!cloudForm)cloudTransition.form=0;
   if(cloudForm===1&&Play.dodge&&land&&!sailing&&!trip)drawRoll(x,y,z,lift);
   theater.cloudMotion(cloudCue);
+  if(halfNow?.body?.wings){const w=Play.cloudkeel?.wing||{},k=cloudCue?.kind;halfNow.body.wings.pose({time:t,air:Play.air.on||w.storm,climb:w.climb||w.storm,dive:w.dive,roll:w.roll||k==='roll',guard:k==='guard',jump:k==='jump',run:walking,strike:k==='strikeHeavy'||k==='strikeQuick'?Math.sin(Math.min(1,cloudCue.phase||0)*Math.PI):w.beat>0?1-w.beat/.4:0,which:k==='strikeQuick'?1:0})}
   if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat},
     {stow:!!(giant||stag?.form||strayPose?.stow),weaponGlow:!!emberCue?.blade});
   render.emberHotBlades=dressEmber.blades(theater.blades(),emberCue,t);

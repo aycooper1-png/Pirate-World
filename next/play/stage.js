@@ -418,7 +418,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
      case 'rush':g.rotation.x=-.16*wind;g.rotation.y-=.22*wind;break
     }
    }else if(o.open>0){g.rotation.x=.24*min(1,o.open*8);g.scale.y*=1-.18*min(1,o.open*8)}
-   g.visible=!o.hidden;
+   g.visible=!o.hidden&&!(o.id==='cloudkeel-player'&&o.kind==='cloudwings');// the half bird wears its own feathered wings (play/half-beast.mjs)
    if(a.person){
     const d=a.person.userData;
     const watching=typeof Play!=='undefined'&&Play.highreach?.giant&&!o.talk&&Play.far(o.x,o.z)<24;

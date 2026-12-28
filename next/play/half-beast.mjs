@@ -1,10 +1,11 @@
 // 084 · Half animal: a body of its own on the captain's skeleton, so that every walk, roll and cut of the captain works for it.
 // Sculpted from soft forms that melt into each other, skinned to the same bones; hat and colours of the clothes come from the captain.
 // halfBeast(figure, kind, painted) → {show(on)}.   kinds: bear
-import {BufferGeometry,Float32BufferAttribute,Uint16BufferAttribute,SkinnedMesh,Skeleton,Matrix4,Vector3,Color,MeshLambertMaterial,DoubleSide} from 'three';
+import {Group,BufferGeometry,Float32BufferAttribute,Uint16BufferAttribute,SkinnedMesh,Skeleton,Matrix4,Vector3,Color,MeshLambertMaterial,DoubleSide} from 'three';
 const {min,max,sqrt,abs,exp,sin,cos,floor,hypot,PI}=Math,mix=(a,b,t)=>a+(b-a)*t,sat=t=>max(0,min(1,t));
 const hash=(x,y,z)=>{const s=sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-floor(s)};
 const noise=(x,y,z)=>{const X=floor(x),Y=floor(y),Z=floor(z),f=t=>t*t*(3-2*t),u=f(x-X),v=f(y-Y),w=f(z-Z),h=(i,j,k)=>hash(X+i,Y+j,Z+k);return mix(mix(mix(h(0,0,0),h(1,0,0),u),mix(h(0,1,0),h(1,1,0),u),v),mix(mix(h(0,0,1),h(1,0,1),u),mix(h(0,1,1),h(1,1,1),u),v),w)};
+import {featherWings} from './feather-wing.mjs';
 // ---- Soft forms: ball(bone,colour,centre,radii) and limb(bone,colour,from,to,r1,r2). k = how far it melts into its neighbours.
 const ball=(bone,col,c,r,k=.28)=>({bone,col,k,d:(x,y,z)=>{const a=(x-c[0])/r[0],b=(y-c[1])/r[1],e=(z-c[2])/r[2],l=hypot(a,b,e),g=hypot(a/r[0],b/r[1],e/r[2]);return g<1e-6?-min(...r):l*(l-1)/g}});
 const limb=(bone,col,a,b,r1,r2,k=.28)=>{const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=u[0]**2+u[1]**2+u[2]**2;return {bone,col,k,d:(x,y,z)=>{const t=sat(((x-a[0])*u[0]+(y-a[1])*u[1]+(z-a[2])*u[2])/L);return hypot(x-a[0]-u[0]*t,y-a[1]-u[1]*t,z-a[2]-u[2]*t)-mix(r1,r2,t)}}};
@@ -28,7 +29,23 @@ const kinds={
    ball('hips','pelt',[0,2.95,-1.1],[.34,.32,.34],.15)],
   claws:both((s,k)=>[...[-1.5,-.5,.5,1.5].map(i=>['hand'+k,[s*2.14+i*.23,1.72,.78],[0,-.55,.5],.1,.42]),...[-1,0,1].map(i=>['foot'+k,[s*.82+i*.28,.2,1.06],[0,-.12,1],.1,.32])]),
   tufts:[['chest','light',[0,5.3,-.6],1.3,.8,18,.62],...both((s,k)=>[['forearm'+k,'pelt',[s*2.05,3.2,-.1],.55,.6,9,.42],['head','light',[s*.72,5.3,1.0],.4,.55,7,.42],['upper'+k,'pelt',[s*1.75,5.0,-.3],.75,.6,9,.5]])],
-  eyes:[[.35,5.9,1.86],.115],band:[6.22,1.0,.93,.9],teeth:both(s=>[[[s*.17,5.4,2.42],[0,-1,.1],.055,.2],[[s*.15,5.2,2.3],[0,1,.1],.05,.17]]),hat:{at:[0,6.38,.86],size:1.14,tilt:-.02},scarf:{at:[0,5.0,.36],r:1.26,tube:.19,tilt:.62}}
+  eyes:[[.35,5.9,1.86],.115],band:[6.22,1.0,.93,.9],teeth:both(s=>[[[s*.17,5.4,2.42],[0,-1,.1],.055,.2],[[s*.15,5.2,2.3],[0,1,.1],.05,.17]]),hat:{at:[0,6.38,.86],size:1.14,tilt:-.02},scarf:{at:[0,5.0,.36],r:1.26,tube:.19,tilt:.62}},
+ // The albatross: wings where a man has arms (they are drawn by cloudkeel-art), a deep white breast, bird's legs.
+ albatross:{scale:1.24,box:[[-2.2,-.05,-3.1],[2.2,7.4,3.1]],cell:.115,shine:.5,
+  joints:{'thigh-':[-.55,3.06,0],'thigh+':[.55,3.06,0],head:[0,5.35,.2]},
+  fur:{pelt:'#f1ead8',light:'#fffaf0',dark:'#2c4660',belly:'#fffaf0',nose:'#e39a3f',ear:'#d8793a',web:'#d98b3c'},
+  forms:[
+   ball('chest','pelt',[0,4.55,.08],[1.22,1.2,1.08],.5),ball('chest','belly',[0,4.35,.55],[.98,1.05,.78],.3),ball('hips','pelt',[0,3.45,-.05],[1.05,.95,.98],.5),ball('chest','dark',[0,4.75,-.72],[1.02,1.0,.5],.35),
+   ...both(s=>[ball('chest','dark',[s*1.08,5.0,-.32],[.52,.5,.52],.35)]),
+   limb('chest','pelt',[0,5.1,.05],[0,5.75,.38],.8,.62,.4),ball('head','light',[0,6.02,.55],[.66,.62,.72],.3),
+   limb('head','nose',[0,5.98,1.15],[0,5.94,2.12],.27,.17,.1),limb('head','nose',[0,5.93,2.05],[0,5.66,2.3],.17,.08,.08),limb('head','ear',[0,5.78,1.15],[0,5.7,1.9],.17,.1,.05),
+   ...both(s=>[limb('head','dark',[s*.24,6.22,1.12],[s*.6,6.24,.72],.1,.12,.08)]),
+   limb('hips','pelt',[0,3.3,-.6],[0,3.0,-1.5],.7,.4,.4),...[-2,-1,0,1,2].map(i=>limb('hips',i%2?'pelt':'dark',[i*.13,3.02,-1.35],[i*.42,2.72,-2.75],.16,.13,.1)),
+   ...both((s,k)=>[limb('thigh'+k,'pelt',[s*.52,2.95,.02],[s*.58,1.95,.16],.72,.46,.35),limb('shin'+k,'web',[s*.58,1.8,.2],[s*.6,.4,-.02],.19,.15,.12),ball('shin'+k,'ear',[s*.58,1.66,.2],[.22,.2,.22],.1),
+    ball('foot'+k,'web',[s*.62,.16,.1],[.24,.17,.3],.12),...[-1,0,1].map(i=>limb('foot'+k,'web',[s*.62,.13,.15],[s*.62+i*.42,.09,1.12],.14,.1,.16)),ball('foot'+k,'web',[s*.62,.07,.62],[.42,.07,.46],.12)])],
+  claws:both((s,k)=>[-1,0,1].map(i=>['foot'+k,[s*.62+i*.42,.11,1.16],[i*.2,-.18,1],.07,.24])),
+  tufts:[['chest','dark',[0,5.05,-.6],.95,.75,12,.5],['head','light',[0,5.95,-.05],.42,.55,7,.4],...both((s,k)=>[['thigh'+k,'light',[s*.58,2.15,.05],.5,.5,8,.4]])],
+  eyes:[[.4,6.1,1.02],.105],band:[6.4,.7,.5,.72],hat:{at:[0,6.56,.42],size:1.02,tilt:-.08},scarf:{at:[0,5.32,.2],r:.86,tube:.17,tilt:.5},feather:1,wings:{at:[.92,5.02,-.34],span:1.12,colours:{white:'#f4eddc',mid:'#3d5b78',dark:'#26405a',black:'#141d2a'}}}
 };
 // ---- The surface: one point per cell that the skin passes through, joined to a net (surface nets).
 function sculpt(spec){
@@ -48,7 +65,7 @@ const ready=new Map();
 // Everything that doesn't depend on whose skeleton it is, made once per kind.
 function form(kind,cloth){
  const id=kind+JSON.stringify(cloth);if(ready.has(id))return ready.get(id);
- const spec=kinds[kind],{pos,idx,field}=sculpt(spec),C=Object.fromEntries(Object.entries({...spec.fur,...cloth}).map(([k,v])=>[k,new Color(v)])),P=[],N=[],K=[],B=[],W=[],I=[];
+ const spec=kinds[kind];const {pos,idx,field}=sculpt(spec),C=Object.fromEntries(Object.entries({...spec.fur,...cloth}).map(([k,v])=>[k,new Color(v)])),P=[],N=[],K=[],B=[],W=[],I=[];
  const put=(p,n,c,w)=>{P.push(...p);N.push(...n);K.push(c.r,c.g,c.b);const l=w.sort((a,b)=>b[1]-a[1]).slice(0,4);while(l.length<4)l.push([l[0][0],0]);const s=l.reduce((a,q)=>a+q[1],0);for(const [b,v] of l){B.push(b);W.push(v/s)}return P.length/3-1};
  const col=new Color(),dressed=spec.dress||dressBear;
  for(let v=0;v<pos.length;v+=3){let [x,y,z]=[pos[v],pos[v+1],pos[v+2]];const n=normalAt(field,x,y,z),near=spec.forms.map(f=>[f,f.d(x,y,z)]).sort((a,b)=>a[1]-b[1]),w=new Map();
@@ -57,7 +74,8 @@ function form(kind,cloth){
   col.setRGB(0,0,0);let s=0;for(const [f,d] of near.slice(0,4)){const q=exp(-max(0,d-near[0][1])*13);col.r+=C[f.col].r*q;col.g+=C[f.col].g*q;col.b+=C[f.col].b*q;s+=q}col.multiplyScalar(1/s);
   const bare=/nose|ear/.test(near[0][0].col),wear=dressed(x,y,z,n,near[0][0],C);let bump=0;
   if(wear){col.copy(wear.col);bump=wear.up||0;col.multiplyScalar(.93+.14*noise(x*5,y*5,z*5))}
-  else if(!bare){const strand=noise(x*7,y*2.1,z*7),clump=noise(x*2.6+9,y*1.6,z*2.6);col.multiplyScalar(.62+.5*strand+.28*clump-.12*sat(-n[1]));bump=.1*(strand-.4)+.08*(clump-.5)}
+  else if(spec.feather&&!/nose|ear|web/.test(near[0][0].col)){const row=y*3.4+.5*sin(x*7+z*6),t=row-floor(row);col.multiplyScalar(.84+.2*t+.1*noise(x*3,y*3,z*3));bump=.05*(1-t)}
+  else if(!bare&&!/web/.test(near[0][0].col)){const strand=noise(x*7,y*2.1,z*7),clump=noise(x*2.6+9,y*1.6,z*2.6);col.multiplyScalar(.62+.5*strand+.28*clump-.12*sat(-n[1]));bump=.1*(strand-.4)+.08*(clump-.5)}
   put([x+n[0]*bump,y+n[1]*bump,z+n[2]*bump],n,col,[...w])}
  I.push(...idx);
  const spike=(bone,c,a,dir,r,len,sides=5)=>{const l=hypot(...dir)||1,d=dir.map(v=>v/l),u=abs(d[1])<.9?[d[2],0,-d[0]]:[1,0,0],ul=hypot(...u),U=u.map(v=>v/ul),V=[d[1]*U[2]-d[2]*U[1],d[2]*U[0]-d[0]*U[2],d[0]*U[1]-d[1]*U[0]],o=[];for(let i=0;i<sides;i++){const g=i/sides*2*PI,q=[0,1,2].map(j=>U[j]*cos(g)+V[j]*sin(g));o.push(put([0,1,2].map(j=>a[j]+q[j]*r),q,c,[[bone,1]]))}const t=put([0,1,2].map(j=>a[j]+d[j]*len),d,c,[[bone,1]]);for(let i=0;i<sides;i++)I.push(o[i],o[(i+1)%sides],t)};
@@ -68,7 +86,7 @@ function form(kind,cloth){
  const orb=(bone,c,a,r)=>{const s=[];for(let j=0;j<=5;j++)for(let i=0;i<8;i++){const f=j/5*PI,g=i/8*2*PI,q=[sin(f)*cos(g),cos(f),sin(f)*sin(g)];s.push(put(a.map((v,k)=>v+q[k]*r),q,c,[[bone,1]]))}for(let j=0;j<5;j++)for(let i=0;i<8;i++){const a=s[j*8+i],b=s[j*8+(i+1)%8],d=s[j*8+8+i],e=s[j*8+8+(i+1)%8];I.push(a,b,d,b,e,d)}};
  const [[ex,ey,ez],er]=spec.eyes;for(const s of [-1,1]){orb('head',new Color('#f2b52e'),[s*ex,ey,ez],er);orb('head',new Color('#1a1214'),[s*ex*1.0,ey-.005,ez+er*.62],er*.62)}
  // the red scarf, thrown round a thick neck
- const sc=spec.scarf,red=C.scarf,ring=[];for(let i=0;i<22;i++)for(let j=0;j<7;j++){const a=i/22*2*PI,b=j/7*2*PI,R=sc.r+sc.tube*cos(b)*1.0,q=[cos(a)*cos(b),sin(b),sin(a)*cos(b)],x=cos(a)*R,z=sin(a)*R*.92,y=sin(b)*sc.tube*1.35-z*sin(sc.tilt)*.55;ring.push(put([sc.at[0]+x,sc.at[1]+y,sc.at[2]+z],q,red.clone().multiplyScalar(.82+.3*hash(i,1,1)),[['chest',1]]))}
+ const sc=spec.scarf,red=C.scarf,ring=[],cols=spec.forms.filter(f=>/chest|head/.test(f.bone)),fit=new Map(),neck=a=>{if(!fit.has(a)){let q=sc.r*1.25;const at=R=>[sc.at[0]+cos(a)*R,sc.at[1]-sin(a)*R*.92*sin(sc.tilt)*.55,sc.at[2]+sin(a)*R*.92];for(let i=0;i<16;i++)q-=min(...cols.map(f=>f.d(...at(q))))*.75;fit.set(a,max(sc.r*.6,min(sc.r*1.5,q)))}return fit.get(a)};for(let i=0;i<22;i++)for(let j=0;j<7;j++){const a=i/22*2*PI,b=j/7*2*PI,R=neck(a)+sc.tube*(.45+cos(b)),q=[cos(a)*cos(b),sin(b),sin(a)*cos(b)],x=cos(a)*R,z=sin(a)*R*.92,y=sin(b)*sc.tube*1.35-z*sin(sc.tilt)*.55;ring.push(put([sc.at[0]+x,sc.at[1]+y,sc.at[2]+z],q,red.clone().multiplyScalar(.82+.3*hash(i,1,1)),[['chest',1]]))}
  for(let i=0;i<22;i++)for(let j=0;j<7;j++){const a=ring[i*7+j],b=ring[(i+1)%22*7+j],c=ring[i*7+(j+1)%7],d=ring[(i+1)%22*7+(j+1)%7];I.push(a,c,b,b,c,d)}
  for(const [k,l] of [[0,1.5],[1,1.15]]){const m=[];for(let i=0;i<=6;i++)for(const s of [-1,1]){const u=i/6;m.push(put([-.55-.25*k+s*(.16+.1*u),5.25-l*u*.75,-1.0-.35*u-l*u*.55],[0,.3,-1],red.clone().multiplyScalar(.95-.2*k),[[u<.45?'scarf':'tip',1]]))}for(let i=0;i<6;i++)I.push(m[i*2],m[i*2+2],m[i*2+1],m[i*2+1],m[i*2+2],m[i*2+3])}
  // belt
@@ -108,7 +126,8 @@ export function halfBeast(figure,kind,painted,wear){
  if(!hat&&spec.band){const q=[],nn=[],c=[],si=[],sw=[],ii=[],red=new Color(cloth.scarf),[y,z,rx,rz]=spec.band,hi=names.indexOf('head');for(let i=0;i<=26;i++)for(const [dy,o] of [[-.13,0],[0,.05],[.13,0]]){const u=i/26*2*PI;q.push(sin(u)*(rx+o),y+dy+.16*cos(u),z+cos(u)*(rz+o));nn.push(sin(u),0,cos(u));c.push(red.r,red.g,red.b);si.push(hi,0,0,0);sw.push(1,0,0,0)}for(let i=0;i<26;i++)for(let j=0;j<2;j++){const k=i*3+j;ii.push(k,k+3,k+1,k+1,k+3,k+4)}const b=new BufferGeometry();b.setAttribute('position',new Float32BufferAttribute(q,3));b.setAttribute('normal',new Float32BufferAttribute(nn,3));b.setAttribute('color',new Float32BufferAttribute(c,3));b.setAttribute('skinIndex',new Uint16BufferAttribute(si,4));b.setAttribute('skinWeight',new Float32BufferAttribute(sw,4));b.setIndex(ii);hat=new SkinnedMesh(b,m.material);hat.frustumCulled=false;body.parent.add(hat);hat.bind(skeleton,new Matrix4());hat.bindMatrix.identity()}
  m.bindMode='attached';m.bindMatrix.identity();
  const size=figure.scale.clone();let on=false;
- const show=v=>{v=!!v;m.visible=v;if(hat)hat.visible=v;body.visible=!v;if(v===on)return;on=v;figure.scale.copy(size);if(v)figure.scale.multiplyScalar(spec.scale);for(const q of moved)q.b.position.copy(v?q.to:q.was)};
+ const show=v=>{v=!!v;m.visible=v;if(hat)hat.visible=v;body.visible=!v;if(wings)for(const w of wings.pair)w.arm.visible=v;if(v===on)return;on=v;figure.scale.copy(size);if(v)figure.scale.multiplyScalar(spec.scale);for(const q of moved)q.b.position.copy(v?q.to:q.was)};
+ let wings=null;if(spec.wings){wings=featherWings({...spec.wings,material:m.material});const c=rest.get(bones.chest),holder=new Group(),chest=bones.chest,own=holder.updateMatrixWorld;holder.name='half-wings';holder.matrixAutoUpdate=false;/* the bones hang under the hidden captain, so the wings stand beside him and follow the chest */holder.updateMatrixWorld=function(f){this.matrix.copy(this.parent.matrixWorld).invert().multiply(chest.matrixWorld);this.matrixWorldNeedsUpdate=true;own.call(this,f)};body.parent.add(holder);for(const w of wings.pair){w.arm.position.set(spec.wings.at[0]*w.side-c.x,spec.wings.at[1]-c.y,spec.wings.at[2]-c.z);w.arm.visible=false;holder.add(w.arm)}}
  m.visible=false;if(hat)hat.visible=false;show(true);
- return {show,mesh:m,hat,spec,triangles:I.length/3}
+ return {wings,show,mesh:m,hat,spec,triangles:I.length/3}
 }
