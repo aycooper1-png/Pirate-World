@@ -5,6 +5,8 @@
 const S=globalThis.strayPowers??=[],sin=Math.sin,cos=Math.cos,PI=Math.PI;
 const line=d=>'<path d="'+d+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
 const icons={cloud:line('M6 17a4 4 0 0 1 0-8 5 5 0 0 1 10-1 4 4 0 0 1 2 9H6'),choke:line('M12 4a5 5 0 1 0 .1 0M4 19c3-2 5 2 8 0s5 2 8 0'),clay:line('M3 18c3-8 6-8 9-8s6 0 9 8H3M9 10c0-4 6-4 6 0'),pot:line('M8 4h8M9 4c0 4-4 5-4 10a7 7 0 0 0 14 0c0-5-4-6-4-10'),wing:line('M12 6v13M12 9C9 3 3 4 3 9s5 6 9 4M12 9c3-6 9-5 9 0s-5 6-9 4'),eye:line('M3 12c5-7 13-7 18 0-5 7-13 7-18 0M12 9.5a2.5 2.5 0 1 0 .1 0'),shell:line('M12 3c6 0 8 6 8 11 0 4-4 7-8 7s-8-3-8-7C4 9 6 3 12 3M5 10h14M4.5 15h15M12 3v18'),dig:line('M12 3v11m-5-5l5 5 5-5M3 20h18'),shape:line('M12 4a3 3 0 1 0 .1 0M6 21c0-6 2-9 6-9s6 3 6 9')};
+// An ordinary blow or shot: not Spirit, not a great captain, not a stone fist, not the opposite element, not the ground or the sea.
+const plain=(q,weak,o,why)=>{const f=o.from;return !!(f||/^Shot/.test(why))&&!(f&&(f.boss||f.spirit||f.copperCounter||['golem','archcrab'].includes(f.kind)))&&!weak.test(why+' '+(f?.kind||''))&&!q.solid?.()};
 const heading=a=>({x:sin(a),z:-cos(a)});
 // Everybody on the way from a to b, once.
 const along=(q,once,a,b,r,fn)=>{const L=Math.hypot(b.x-a.x,b.z-a.z)||1;for(const f of q.all()){if(once.has(f))continue;const u=Math.max(0,Math.min(1,((f.x-a.x)*(b.x-a.x)+(f.z-a.z)*(b.z-a.z))/(L*L)));if(Math.hypot(a.x+(b.x-a.x)*u-f.x,a.z+(b.z-a.z)*u-f.z)<r+(f.size||1)*.7){once.add(f);fn(f)}}};
@@ -44,7 +46,7 @@ S.push({id:'chokewisp',about:{name:'Chokewisp',site:'Torch Hollow',tint:'#b9b4c4
    },
    strike(){if(screen>0){screen=0;return}},
    meet(f){if(!f||!q.pay(8))return false;const m=q.me();twin=.7;q.hit(f,4,m.x,m.z,6);cough(f,1.3);P.safe=Math.max(P.safe,.7);P.sound('counter');P.ui.note('Meeting · two clouds, and nobody in them',1200);return true},
-   blow(n,o,why){if(screen>0&&!/wind|storm|gust|squall/i.test(why)&&!o.from?.spirit){P.safe=Math.max(P.safe,.2);return false}return q.blow(n,o,why)},
+   blow(n,o,why){if(screen>0&&plain(q,/wind|storm|gust|squall|whirl/i,o,why)){P.safe=Math.max(P.safe,.2);return false}return q.blow(n,o,why)},
    pace:()=>screen>0?1.35:1,
    tick(dt){
     q.tick(dt);cast=Math.max(0,cast-dt);twin=Math.max(0,twin-dt);const m=q.me();
@@ -86,7 +88,7 @@ S.push({id:'kilnclay',about:{name:'Kilnclay',site:'Needle Eye',tint:'#d5805c',ri
     if(!q.pay(14))return false;roll={t:0,a:q.way(),once:new Set()};P.cutlassCancel?.();P.sound('evade');q.puff(m.x,q.g(m.x,m.z)+1.5,m.z,26,'#c9744c',5,4,.6);return true
    },
    meet(f){if(!f||!q.pay(8))return false;const m=q.me();harden(f,1.4);q.hit(f,2.5,m.x,m.z,2);P.safe=Math.max(P.safe,.6);P.sound('counter');P.ui.note('Meeting · it only leaves a dent, and sticks',1200);return true},
-   blow(n,o,why){const m=q.me();if(twin&&o.from&&!o.from.boss&&Math.hypot(twin.x-m.x,twin.z-m.z)<15&&Math.random()<.4){twin.hp-=n;twin.hurt=1;P.sound('hit');P.safe=Math.max(P.safe,.25);return false}if(roll&&!o.from?.spirit)return false;return q.blow(n,o,why)},
+   blow(n,o,why){const m=q.me();if(twin&&o.from&&!o.from.boss&&Math.hypot(twin.x-m.x,twin.z-m.z)<15&&Math.random()<.4){twin.hp-=n;twin.hurt=1;P.sound('hit');P.safe=Math.max(P.safe,.25);return false}if(roll&&plain(q,/fire|heat|flame|ember|lava|burn/i,o,why))return false;return q.blow(n,o,why)},
    tick(dt){
     q.tick(dt);cast=Math.max(0,cast-dt);const m=q.me();
     if(roll){const r=roll;r.t+=dt;walking=false;const v=30*Math.min(1,r.t*10,(.7-r.t)*8)*dt,h=heading(r.a);k.push(h.x*Math.max(0,v),h.z*Math.max(0,v));const p=q.me();along(q,r.once,m,p,2.4,f=>{q.hit(f,2.4,m.x,m.z,2);if(!f.boss){f.state='rest';f.wind=0;f.t=Math.max(f.t||0,.8)}});P.safe=Math.max(P.safe,.1);if(r.t>.7){roll=null;q.puff(p.x,q.g(p.x,p.z)+1.5,p.z,20,'#c9744c',4,6,.6)}}
@@ -176,7 +178,7 @@ S.push({id:'crowncarapace',about:{name:'Crowncarapace',site:'Spiral Reef',tint:'
     if(!q.pay(12))return false;if(!B.form)B.to(1);twist=.42;P.sound('swing');for(const f of q.near(m.x,m.z,5.6)){q.hit(f,5,m.x,m.z,5);P.sound('hit')}return true
    },
    meet(f){if(!f||!q.pay(8))return false;const m=q.me();q.hit(f,3,m.x,m.z,2);if(f.k?.man&&!f.boss)f.crownDrop=P.time+4;f.state='rest';f.t=Math.max(f.t||0,1.1);P.safe=Math.max(P.safe,.6);twist=.3;P.sound('counter');P.ui.note('Meeting · the shell clamps the weapon',1200);return true},
-   blow(n,o,why){if(dig&&!dig.up||lock){if(lock){lock.held=(lock.held||0)+n;P.sound('tap');P.safe=Math.max(P.safe,.15)}return false}if(race&&o.from&&!o.from.boss){P.sound('tap');return false}},
+   blow(n,o,why){if((dig&&!dig.up||lock)&&(o.from||/^Shot/.test(why))){if(lock){lock.held=(lock.held||0)+n;P.sound('tap');P.safe=Math.max(P.safe,.15)}return false}if(race&&o.from&&!o.from.boss){P.sound('tap');return false}},
    might:B.might,pace:()=>B.pace()*(lock?0:1),
    tick(dt){
     q.tick(dt);B.tick(dt);twist=Math.max(0,twist-dt);const m=q.me();
