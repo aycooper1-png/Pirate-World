@@ -1,5 +1,5 @@
 // 073 · The lock mark over an enemy, and the outline a finger draws on the ground before a power goes off. Plain first version.
-// sp-lock: o.size. sp-aim: o.shape 'line' | 'cone' | 'spot' | 'ring', o.reach, o.width, o.rot = the way it goes (0 = north, like the eye).
+// sp-lock: o.size. sp-aim: o.shape 'line' | 'cone' | 'spot' | 'ring', o.reach, o.width, o.way = the way it goes (0 = north, like the eye).
 import * as T from 'three';
 const {sin,cos,PI}=Math,paint=(c,o)=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,depthTest:false,side:T.DoubleSide,fog:false});
 export const focusModels={
@@ -9,7 +9,7 @@ export const focusModels={
  'sp-aim'(o){const N=28,W=8,g=new T.Group(),geo=new T.PlaneGeometry(1,1,W,N),p=geo.attributes.position,edge=new T.BufferGeometry(),E=new Float32Array((2*N+W+W+1)*2*3*3),fill=new T.Mesh(geo,paint(o.tint||'#ffe08a',o.shape==='ring'?0:.24));fill.renderOrder=7;fill.frustumCulled=false;
   edge.setAttribute('position',new T.BufferAttribute(E,3));const rim=new T.Mesh(edge,paint(o.tint||'#ffe08a',o.shape==='ring'?.5:.9));rim.renderOrder=8;rim.frustumCulled=false;g.add(fill,rim);
   return {group:g,tick(o,t,y,height){
-   const R=o.reach,w=o.width,a=o.rot||0,k=o.shape,base=y||0,round=k==='spot'||k==='ring';
+   const R=o.reach,w=o.width,a=o.way||0,k=o.shape,base=y||0,round=k==='spot'||k==='ring';
    const at=(u,v)=>{let x,z;// u -1..1 across, v 0..1 along
     if(round){const b=v*2*PI,r=R*(u+1)/2;x=sin(b)*r;z=-cos(b)*r}else if(k==='cone'){const b=a+u*w,r=1.5+(R-1.5)*v;x=sin(b)*r;z=-cos(b)*r}else{const r=1.5+(R-1.5)*v,s=u*w/2;x=sin(a)*r+cos(a)*s;z=-cos(a)*r+sin(a)*s}
     const h=height?height(o.x+x,o.z+z):base;return [x,Math.max(0,Number.isFinite(h)?h:base)-base+.3,z]};

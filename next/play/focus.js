@@ -48,14 +48,17 @@ F.slide=(x,y,held)=>{
  if(!hold)return false;const dx=x-hold.x,dy=y-hold.y,l=Math.hypot(dx,dy);
  if(!F.manual&&l<START)return false;
  if(hold.quick===null)hold.quick=held<.42;// slid at once: the quick one, aimed. Held first, then slid: the strong one.
- // Back on the button: it aims by itself again.
- if(l<START*.7){F.manual=null;return hold.quick}
+ // Back on the button: you changed your mind, nothing goes off and nothing is spent.
+ if(l<START*.8){F.manual=null;hold.off=true;return hold.quick}
+ hold.off=false;
  const s=F.shape(hold.id,hold.slot,!hold.quick);if(s===self){F.manual=null;return false}
  F.manual={turn:Math.atan2(dx,-dy),far:clamp((l-START)/(FULL-START),.12,1),shape:s};return hold.quick
 };
 F.lift=()=>{hold=null;F.manual=null};
-F.quick=()=>hold?.quick===true;
-F.bearing=()=>yaw+(F.manual?.turn||0);
+F.quick=()=>hold?.quick===true;F.off=()=>!!hold?.off;
+// Where the stick points from while somebody is locked: straight at them, so that sideways is a circle round them.
+F.facing=()=>{const m=P.me(),f=F.lock;return f&&P.far(f.x,f.z)>2?angle(m,f):yaw};
+F.bearing=()=>F.casting?F.casting.angle:yaw+(F.manual?.turn||0);
 F.point=()=>{const g=F.manual;if(!g||g.shape[0]!=='spot')return null;const m=P.me(),a=F.bearing(),d=Math.max(5,g.far*g.shape[1]);return {x:m.x+sin(a)*d,z:m.z-cos(a)*d}};
 // Every power reads the way it goes from the eye. So for the one moment of the cast the eye looks where you mean.
 F.aimed=(id,slot,big,cast)=>{
@@ -108,7 +111,7 @@ P.parts.push({combat:true,tick(dt){
  const f=F.lock,m=P.me();
  if(seen(f))l.push({id:'focus-lock',kind:'sp-lock',x:f.x,z:f.z,y:Math.max(0,P.ground(f.x,f.z)),size:1.5+(f.size||1),tint:'#ffd257'});
  const g=F.manual;if(!g)return;const a=F.bearing(),[k,r,w]=g.shape,at=Math.max(0,P.ground(m.x,m.z));
- if(k==='spot'){const p=F.point();l.push({id:'focus-range',kind:'sp-aim',shape:'ring',x:m.x,z:m.z,y:at,reach:r,width:.35,rot:0,tint:'#bfeaff'},{id:'focus-spot',kind:'sp-aim',shape:'spot',x:p.x,z:p.z,y:Math.max(0,P.ground(p.x,p.z)),reach:w,width:w,rot:0,tint:'#ffe08a'})}
- else l.push({id:'focus-'+k,kind:'sp-aim',shape:k,x:m.x,z:m.z,y:at,reach:r,width:w,rot:a,tint:'#ffe08a'})
+ if(k==='spot'){const p=F.point();l.push({id:'focus-range',kind:'sp-aim',shape:'ring',x:m.x,z:m.z,y:at,reach:r,width:.35,way:0,tint:'#bfeaff'},{id:'focus-spot',kind:'sp-aim',shape:'spot',x:p.x,z:p.z,y:Math.max(0,P.ground(p.x,p.z)),reach:w,width:w,way:0,tint:'#ffe08a'})}
+ else l.push({id:'focus-'+k,kind:'sp-aim',shape:k,x:m.x,z:m.z,y:at,reach:r,width:w,way:a,tint:'#ffe08a'})
 }});
 }

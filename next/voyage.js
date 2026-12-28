@@ -512,7 +512,7 @@ function step(dt,time){
   const change=priorInput===null?0:Math.abs(angleDelta(input-priorInput));
   // Locked on: the stick is always meant from where the eye looks now, so sideways walks a circle round the enemy.
   const locked=!!Play.focus?.lock;
-  if(locked){heading=yaw;priorInput=input}
+  if(locked){heading=Play.focus.facing();priorInput=input}
   else if(priorInput===null||change>(joystick?.24:0)||(!joystick&&(turn||drag))){
    heading=yaw;priorInput=input;
    if(joystick&&change>.24)hold=Math.max(hold,.16)
