@@ -2319,7 +2319,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(play&&Play.lowstar?.action?.mode==='tilt'){
    const a=Play.lowstar.action;cam.rotateZ(Play.lowstar.bank()*Math.sin(PI*a.time/a.duration));
   }
-  if(play&&Play.shake>0){cam.position.x+=(Math.random()-.5)*Play.shake;cam.position.y+=(Math.random()-.5)*Play.shake}
+  if(play&&!Play.combatOptions?.calm&&Play.shake>0){cam.position.x+=(Math.random()-.5)*Play.shake;cam.position.y+=(Math.random()-.5)*Play.shake}
   if(boat.userData.sightCloth){
    const foes=play&&sailing&&!eyes&&boat.visible?Play.sea?.list?.()||[]:[];
    fadeCloth(cam,boat.userData.sightCloth,foes,vessel,since);

@@ -1,0 +1,30 @@
+/* Loaded after the main page's styles, so the controls retain their exact geometry when mirrored. */
+#combat-options{min-width:48px;padding:0 9px}
+#combat-options svg{width:23px;height:23px}
+.talking #combat-options,.combat-unlocked #lock{display:none!important}
+.combat-options-dialog{max-width:94vw;width:min(484px,94vw)}
+.combat-options-dialog header h2{margin:0;font-size:21px}
+.combat-options-dialog .row{padding:8px 0;min-height:54px}
+.combat-options-dialog .row b{margin-bottom:3px}
+.combat-options-dialog .combat-toggle{width:68px;min-height:44px;padding:0 8px;flex:none;font-family:Arial,sans-serif;font-size:13px}
+.combat-toggle[aria-pressed=false]::after{content:'Off'}
+.combat-toggle[aria-pressed=true]::after{content:'On'}
+.combat-toggle[aria-pressed=true]{background:#27695f;border-color:#c4f1c9;color:#fff}
+.sideways .combat-options-dialog{width:min(484px,90dvh);max-width:90dvh;max-height:92vw}
+.combat-calm #jump.evade,.combat-calm #hit.counter{animation:none}
+.touchGame.combat-left:not(.atlas) #pad{left:auto;right:calc(var(--edge) + 9px)}
+.touchGame.combat-left:not(.atlas) #jump{right:auto;left:calc(var(--edge) + 10px)}
+.touchGame.combat-left #hit{right:auto;left:calc(var(--edge) + clamp(68px,21vmin,94px) + 22px)}
+.touchGame.combat-left #roll{right:auto;left:calc(var(--edge) + clamp(68px,21vmin,94px) + clamp(70px,22vmin,98px) + 34px)}
+.touchGame.combat-left #act{right:auto;left:calc(var(--edge) + 12px)}
+.touchGame.combat-left #lock{right:auto;left:calc(var(--edge) + clamp(68px,21vmin,94px) + 27px)}
+.touchGame.combat-left #sail{right:auto;left:max(6px,env(safe-area-inset-left))}
+.touchGame.combat-left #copper-action,.touchGame.combat-left .stray-more{right:auto;left:calc(var(--edge) + clamp(68px,21vmin,94px) + clamp(70px,22vmin,98px) + clamp(56px,15vmin,68px) + 44px)}
+@media(max-width:570px) and (orientation:portrait){
+ .touchGame.combat-left #lock{right:auto;left:var(--edge)}
+ .touchGame.combat-left #copper-action{left:calc(var(--edge) + clamp(68px,21vmin,94px) + 28px)}
+ .touchGame.combat-left #copper-action-2{left:calc(var(--edge) + clamp(68px,21vmin,94px) + 28px + clamp(51px,14vmin,62px) + 10px)}
+ .touchGame.combat-left #copper-action-3{left:calc(var(--edge) + clamp(68px,21vmin,94px) + 28px + 2*clamp(51px,14vmin,62px) + 20px)}
+}
+/* Speech sits in the free space, including when 074's normal-side hint layout is joined. */
+.touchGame.combat-left #voice{right:calc(var(--edge) + 158px);left:calc(var(--edge) + clamp(68px,21vmin,94px) + clamp(70px,22vmin,98px) + clamp(56px,15vmin,68px) + clamp(51px,14vmin,62px) + 56px);max-width:none;width:fit-content;margin:0 auto;transform:none}

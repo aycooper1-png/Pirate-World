@@ -75,8 +75,9 @@ F.aimed=(id,slot,big,cast)=>{
 // ---- The camera
 let quiet=0,button=null,downAt=0,finger=null,let_=false,lost=0;
 const still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-F.moment=(f,s=1.1)=>{if(f&&!still&&armed())F.frame={f,till:P.time+s}};
+F.moment=(f,s=1.1)=>{if(f&&!still&&!P.combatOptions?.calm&&armed())F.frame={f,till:P.time+s}};
 const eye=dt=>{
+ if(P.combatOptions?.calm){F.back=0;F.frame=null;return}
  if(drag||pinch)quiet=1.1;else quiet=Math.max(0,quiet-dt);
  const m=P.me();let back=0,want=null,rate=0;
  if(F.lock){back=.35;
@@ -96,7 +97,7 @@ const begin=P.begin;P.begin=()=>{begin();if(!P.on||button)return;
  const up=e=>{if(finger!==e.pointerId)return;finger=null;if(!let_&&e.type==='pointerup')F.next()};
  button.onpointerup=button.onpointercancel=button.onlostpointercapture=up;
  button.onclick=e=>{if(!e.detail&&!e.pointerType)F.next()};
- addEventListener('keydown',e=>{if(e.key!=='Tab'||e.repeat||!armed()||!F.threats().length&&!F.lock)return;e.preventDefault();if(e.shiftKey)F.release();else F.next()})
+ addEventListener('keydown',e=>{if(P.combatOptions?.lock===false||e.key!=='Tab'||e.repeat||!armed()||!F.threats().length&&!F.lock)return;e.preventDefault();if(e.shiftKey)F.release();else F.next()})
 };
 P.parts.push({combat:true,tick(dt){
  if(finger!==null&&!let_&&performance.now()-downAt>=380){let_=true;F.release()}
@@ -107,7 +108,7 @@ P.parts.push({combat:true,tick(dt){
   else if(!seen(f)){lost+=dt;if(lost>2.5)F.lock=null}else lost=0
  }
  eye(dt);
- if(button){button.hidden=!armed()||!F.lock&&!F.threats().length;button.classList.toggle('on',!!F.lock)}
+ if(button){button.hidden=P.combatOptions?.lock===false||!armed()||!F.lock&&!F.threats().length;button.classList.toggle('on',!!F.lock)}
 },draw(l){
  const f=F.lock,m=P.me();
  if(seen(f))l.push({id:'focus-lock',kind:'sp-lock',x:f.x,z:f.z,y:Math.max(0,P.ground(f.x,f.z)),size:1.5+(f.size||1),tint:'#ffd257'});
