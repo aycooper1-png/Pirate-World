@@ -165,3 +165,24 @@ One sheet puts the shapes in order: **half animal > whole animal > human.** We r
 | Cloudkeel, albatross | like the falcon: arms become wings for good, talons, spins in the air, strikes with feathers and feet | there; long neck, slow big beats, feet out for landing |
 | Lanternstag, stag | **new, none yet**: upright stag, antlers with small flames, hooves, long neck fur, lance-like charge | there; like the wolf stretched out when running |
 | Eightwake, octopus | there: the captain with eight arms; stands *on* four of them and fights with the others | **new, none yet**: a whole octopus that flows, squeezes, climbs, changes colour, and shoots backwards in water |
+
+## Animals, second set (28 Dec, 15:07): how they really move, and two more half animals
+
+Four clips and one sheet, described and not stored. Times read from the clips (ten pictures a second).
+
+| Clip | What it shows | For us |
+| --- | --- | --- |
+| Horse galloping, close | One stride takes **0.6 s**. All feet gather under the belly, then the front legs reach far forward one after the other while the hind legs push out behind. The neck stretches down and forward as the front feet land and comes up as they leave. Mane lies back and lifts once per stride; muscles of shoulder and haunch swell and slide | **stag's run** (whole), bear's run slower and heavier: gather, reach, the head as counterweight. Never four legs swinging like a table's |
+| Horse cantering beside a road | Neck high and arched, tail lifted and streaming, a clear moment with no foot on the ground, the back stays nearly level | the stag's proud run at middle speed; tail and antlers follow a little late |
+| Albatross over dark water | Hangs on its side, one wing up and one down, 50 to 70 degrees, and holds that. The wing is a soft **S**: shoulder up, elbow level, tip hanging. A slow bend of the wing about every 1.7 s, mostly gliding. The head stays level whatever the body does | **Cloudkeel's turns**: lean far over and glide close above the waves; seldom flap; keep the head level |
+| Gull, slowed down | On the way up the wing **folds at the wrist** and the tip trails behind; on the way down it is straight and wide. The body rises a little as the wings go down and sinks as they go up. Feet tucked in, tail as a fan | the wing beat for whole and half albatross: wrist first, tip last. Never a stiff board turning at the shoulder |
+
+| Sheet (human and half animal of two figures) | What we learn |
+| --- | --- |
+| A wolf-like fighter, half animal | About twice as broad and a head taller than the man. **Whole animal's head**, thick grey fur over neck, shoulders and forearms, big clawed hands held open in front, a huge tail behind. Bare chest stays human. His trousers, red sash, glasses and long plait are all still there. Deep, wide fighting stance, body turned sideways |
+| A spotted bird whose power is a horse, half animal | Wings where a man would have arms, horse's legs and long face, but **its own colours, spots and hair run on over the new body** |
+
+**The rule in one line:** animal's head, neck, hands, tail and stance; the person's clothes, hair and colours; human only in the chest.
+
+As always: we take the way, never one of these figures.
+
