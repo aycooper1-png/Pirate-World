@@ -6,6 +6,12 @@
 - Asked for by the owner, Saturday 26 December
 - Who builds: GPT, art included · Who checks and helps: Claude
 
+## Stern surge after sail trim
+
+A following crest now carries the hull for at most 2.4 seconds. The carry falls off as the wheel turns away from the crest and expires on its own. It can move a cutter with the sail furled. An anchor still prevents the cutter from drifting under sail.
+
+`wave-test.cjs` passed both Chromium phone orientations. At the same test bearing the peak after a following crest went from 30.29 to 64.32 world units per second and peaked at 35.18 after furling. The run into the crests kept all six hull points with 3.43 seconds of warning. The stationary case now uses the real anchor command, since neutral steering keeps the set sail drawing. Broadside damage remained 2, 3 and 4 at 0, 10 and 40 strands.
+
 ## What the player gets
 In a storm no more bright circles appear on the water. The sea itself rises: long swells and tall breaking waves that you see coming and have to steer through.
 
