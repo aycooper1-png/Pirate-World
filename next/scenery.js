@@ -47,6 +47,7 @@ import {buildDistrict} from './districts.js';
 import {academy,verdict,isAcademy} from './academy.js';
 import {buildCastle,buildStage,castleLift,castleStepBlocked} from './test-castle.js';
 import {buildFort,fortSolid,fortLocal} from './marine-fort.js';
+import {buildFortressPort,fortressLift,fortressSolid} from './fortress-port.js';
 import {character,ship} from './voyager.js';
 import {settlement,wardBuildings} from './settlements.js';
 import {wonderSite} from './wonders.js';
@@ -310,9 +311,13 @@ function hill(b,x,z){
 }
 function terrain(b,x,z,d){
  if(d<0)return max(-6,d*.16);
+ const fort=b.fortressPort;
+ const apron=fort?smooth((323-abs(x-fort.x))/48)*smooth((319-abs(z-fort.z))/42)*smooth((d-9)/46):0;
+ if(apron>=1)return 7;
  const fade=min(b.type==='sky'?535:305,min(b.w,b.h)*.59);
  let height=hill(b,x,z),strength=0,target=0;
  for(const s of b.districts){
+  if(s===fort)continue;
   if(abs(s.x-x)>324||abs(s.z-z)>324)continue;
   if(s.kind==='ward'){
    const u=x-s.x,v=z-s.z;
@@ -357,7 +362,8 @@ function terrain(b,x,z,d){
   height+=(s.level+shelf-height)*smooth((324-distance)/(s.kind==='capital'?110:155))
  }
  const natural=height*smooth((d-42)/fade);
- return min(5,d*.126)+natural+(target-natural)*strength
+ const y=min(5,d*.126)+natural+(target-natural)*strength;
+ return y+(7-y)*apron
 }
 // Sample the actual triangle underfoot, even on steep mountains.
 function elevation(b,x,z,slope){
@@ -376,7 +382,7 @@ function elevation(b,x,z,slope){
 function groundAt(b,x,z){
  if(!b)return 0;
  if(quay(b,x-b.x,z-b.y))return 2.45;
- let h=elevation(b,x-b.x,z-b.y)+castleLift(b,x,z);
+ let h=elevation(b,x-b.x,z-b.y)+castleLift(b,x,z)+fortressLift(b,x,z);
  if(b.type==='ridge')for(const other of divides){
   if(other!==b&&abs(x-other.x)<1.25*other.w&&abs(z-other.y)<1.25*other.h&&coastDistance(other,x-other.x,z-other.y)>=0)
    h=max(h,elevation(other,x-other.x,z-other.y))
@@ -883,6 +889,7 @@ function grove(b,I,J,level){
   if(b.districts.some(s=>{
    const u=x-s.x,v=z-s.z;
    if(s.kind==='fort')return abs(u)<95&&abs(v)<95||b.name==='Lark Quay'&&abs(u)<81&&v>=95&&v<194;
+   if(s.kind==='fortress-port')return abs(u)<283&&abs(v)<276;
    if(s.kind==='stage')return abs(u)<95&&abs(v)<95;
    if(s.kind==='castle')return abs(u)<76&&abs(v)<122;
    if(s.kind==='ward')return abs(u*s.dz-v*s.dx)<40&&abs(u*s.dx+v*s.dz)<s.end/2+23;
@@ -1070,6 +1077,13 @@ function district(b,s,i,detail){
   wardBuildings(B,b,s,at,detail)
  }else if(s.kind==='castle'){buildCastle(B,b,s,at,detail)
  }else if(s.kind==='stage'){buildStage(B,b,s,at,detail)
+ }else if(s.kind==='fortress-port'){
+  buildFortressPort(B,s,at,detail);
+  const wood='#706157',brace='#51443b';
+  for(let v=125;v<185;v+=2){
+   const z=s.z+s.sign*v;B.part('box',wood,s.x,2.16,z,14,.58,1.95);
+   if(v%8===5)for(const u of [-6.3,6.3])B.part('cylinder',brace,s.x+u,-.66,z,.38,6.7,.38);
+  }
  }else if(s.kind==='fort'){buildFort(B,b,s,at,detail)
  }else if(s.kind==='town'){
   if(!academy(B,b,s,at,detail)){settlement(B,b,s.x,s.z,at,r,detail);
@@ -1078,6 +1092,14 @@ function district(b,s,i,detail){
  else wonderSite(B,b,s.x,s.z,at,r,detail,s.kind);
  const m=B.finish(scenery);m.userData.blocks=B.blocks;
  if(REAL)plantPhotos(m,B,detail);
+ if(s.kind==='fortress-port'){
+  m.userData.fleet=[];
+  for(const [u,v,dir] of [[0,153,-1],[0,153,1],[-64,156,-1],[66,164,1]]){
+   const B=new Batch(),moor={x:s.x+u,shore:s.z+s.sign*v,sign:s.sign};
+   if(!berth(B,b,moor,dir))continue;
+   const hull=B.finish(scenery);m.add(hull);m.userData.fleet.push(hull)
+  }
+ }
  if(s.kind==='port'){
   m.userData.fleet=[];
   for(const dir of [-1,1]){
@@ -1696,7 +1718,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  let brawlAt=-99,brawlFrom=-99,brawlView=0;
  const residents=streetLife(scene,ActorBatch,elevation);
  const roam=encounters(scene,ActorBatch,elevation);
- const fauna=regionalWildlife(ActorBatch,scene,elevation,nearby),walls=solidWorld(nearby,(b,x,z)=>elevation(b,x,z)+castleLift(b,b.x+x,b.y+z));
+ const fauna=regionalWildlife(ActorBatch,scene,elevation,nearby),walls=solidWorld(nearby,(b,x,z)=>elevation(b,x,z)+castleLift(b,b.x+x,b.y+z)+fortressLift(b,b.x+x,b.y+z));
  // Use each recruit's own island look, with a fixed station on the moving deck.
  const stations=[[-1.6,5.62,-5.6,-.45],[1.42,5.62,-7.75,.7],[-1.5,2.06,-2,-1.2],
   [1.15,2.35,4.4,.4],[-1.15,2.35,4.4,-.55],[1.5,1.95,.85,1.25],
@@ -2324,7 +2346,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   }
  };
  const pirateGate=()=>typeof Play!=='undefined'&&Play.on&&Play.save.side==='pirate';
- const fortHit=(b,x,z,r=0)=>fortSolid(b,x,z,r,pirateGate(),typeof Play!=='undefined'&&Play.fort?.cellOpen());
+ const fortHit=(b,x,z,r=0)=>fortressSolid(b,x,z,r)||fortSolid(b,x,z,r,pirateGate(),typeof Play!=='undefined'&&Play.fort?.cellOpen());
  render.fortLocal=(x,z)=>fortLocal(islandAt(x,z),x,z);
  render.fortHit=(x,z,r=0)=>fortHit(islandAt(x,z),x,z,r);
  render.blocked=(x,z)=>{
@@ -2332,7 +2354,14 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(!entry)return false;
   if(typeof Play!=='undefined'&&(Play.bulwark?.walkBlock(x,z)||Play.watch?.blocked(x,z,.9)))return true;
   const castleStep=castleStepBlocked(b,x,z,player.x,player.y);
-  if(castleStep!==null)return castleStep; // The raised castle walk has its own edge and tread collision.
+  if(castleStep!==null)return castleStep;
+  if(b.fortressPort){
+   const from=fortressLift(b,player.x,player.y),to=fortressLift(b,x,z);
+   if(abs(to-from)>2.8)return true;
+   // The road deck and its rails are a separate walking surface.
+   // Columns below it still collide on the apron, not on the deck above.
+   if(from>3&&to>3)return fortressSolid(b,x,z,.8);
+  } // The raised castle walk has its own edge and tread collision.
   if(!fortHit(b,player.x,player.y,.8)&&fortHit(b,x,z,.8))return true;
   function hitBlock(isle,data){
    return data.blocks.some(([u,v,r])=>{

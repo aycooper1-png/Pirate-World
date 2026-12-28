@@ -4,6 +4,7 @@ const {berth}=require('./waterfront.js');
 const {buildDistrict}=require('./districts.js');
 const {settlement}=require('./settlements.js'),{wonderSite}=require('./wonders.js');
 const {buildFort}=require('./marine-fort.js');
+const {buildFortressPort,fortressLayout}=require('./fortress-port.js');
 class Path2D{lineTo(){}closePath(){}}
 class Blueprint{
  constructor(){this.blocks=[]}
@@ -38,6 +39,12 @@ for(const b of islands){
   sites++;
   assert.ok(s.name&&onLand(s.x,s.z),b.name+' '+s.kind);
   const r=rand(b.id*7919+i*3517+6931),B=new Blueprint();
+  if(s.kind==='fortress-port'){
+   assert.equal(b.name,fortressLayout.island);
+   assert.ok(onLand(s.x,s.z+177*s.sign)&&!onLand(s.x,s.z+210*s.sign));
+   assert.ok(fortressLayout.path.every(([u,v])=>onLand(s.x+u,s.z+s.sign*v)));
+   buildFortressPort(B,s,()=>7,true);
+  }
   if(['port','capital','manor','farm'].includes(s.kind)){
    buildDistrict(B,b,s,()=>0,r,true,settlement,()=>{});
    if(s.kind==='port'){
@@ -81,7 +88,8 @@ for(const b of islands){
 }
 console.log(piers,'piers aligned,',berths,'boats moored');
 console.log(homes,'market buildings in',markets,'towns');
-assert.equal(sites,876+piers); // one new surveyed fort, no island IDs changedassert.equal(channels,49);
+assert.equal(sites,877+piers); // Breakwater and Greyglass add sites, with stable island IDs.
+assert.equal(channels,49);
 console.log('Chart verified',islands.length,'islands,',sites,'sites,',channels,'channels. Median east-west span in seconds',times.sort((a,b)=>a-b)[64].toFixed(1));
 
 // Verify ground paths against the actual town footprints over a full orbit.

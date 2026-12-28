@@ -448,7 +448,14 @@ for(const b of worlds){
 for(const b of worlds)if(b.alien&&b.port)b.port.name=industries[b.alien][3];
 // Separate, surveyed harbour station: preserve the town, kite field and existing port.
 {const b=worlds.find(b=>b.name==='Lark Quay');if(b?.port)b.sites.push({x:205.28,z:916.8,kind:'fort',radius:110,name:'Breakwater Station'})}
+// A second, smaller pier shares Bosun's ordinary sailing and landing rules.
+{const b=worlds.find(b=>b.name==='Bosun');
+ b.fortressPort={x:-760,z:-1649,sign:-1,kind:'fortress-port',radius:275,name:'Greyglass Roads'};
+ b.sites.push(b.fortressPort);
+}
 function quay(b,x,z){
+ const f=b.fortressPort;
+ if(f&&Math.abs(x-f.x)<=7){const v=(z-f.z)*f.sign;if(v>=124&&v<=184)return true}
  const s=b.port;
  return !!s&&Math.abs(x-s.x)<=7&&(z-s.shore)*s.sign>=-24&&(z-s.shore)*s.sign<=76
 }
@@ -518,6 +525,7 @@ function planRoads(b){
  if(b.sites.length<2)return;
  const junctions=[];
  for(const s of b.sites){
+  if(s===b.fortressPort)continue;
   const dir=s.kind==='port'?-s.sign:1;
   if(b.name==='Pearl Bank'&&s.kind==='center'){junctions.push([120,0]);b.roads.push([[57,0],[120,0]]);continue}
   const offset=s.kind==='capital'?237:s.kind==='center'?(b.h<900&&b.type!=='town'?135:219):s.kind==='manor'?127:s.kind==='fort'?122:s.kind==='castle'?120:s.kind==='stage'?70:107;
@@ -541,7 +549,7 @@ function planRoads(b){
  }
  const dist=(a,c)=>Math.hypot(a[0]-c[0],a[1]-c[1]);
  function pass(x,z){
-  return coastDistance(b,x,z)>10&&!b.sites.some(s=>Math.abs(x-s.x)<districtRadius(s)&&Math.abs(z-s.z)<districtRadius(s))
+  return coastDistance(b,x,z)>10&&!b.sites.some(s=>s!==b.fortressPort&&Math.abs(x-s.x)<districtRadius(s)&&Math.abs(z-s.z)<districtRadius(s))
  }
  function clear(a,c){
   const n=Math.ceil(dist(a,c)/18);
@@ -584,7 +592,13 @@ function planRoads(b){
   else b.disconnected=true;
   connected.push(next)
  }
- planWards(b)
+ planWards(b);
+ const f=b.fortressPort;
+ if(f&&b.port){
+  const inner=f.z-f.sign*310;
+  const line=[[f.x,inner],[f.x+250,inner],[b.port.x,b.port.z-b.port.sign*112]];
+  if(line.slice(1).every((point,i)=>clear(line[i],point)))b.roads.push(line);
+ }
 }
 function drawRoutes(c,b){
  planRoads(b);c.beginPath();
