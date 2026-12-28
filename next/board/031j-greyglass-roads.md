@@ -26,3 +26,13 @@ The two gate apertures, door fronts and dispatch plinth are staged. The tunnel m
 The same route and raised collision are generated from one strip, with thin rails and separate support columns. Reload derives elevation from the saved horizontal position. Run `node fortress-port-browser.cjs` with the local server, `CHROME`, `PORT` and optional `SHOTS`. The fixture seeds the voyage offshore and keeps unrelated story talk out of the route. It uses touch steering, Act and the ordinary gangplank, then walks through both gates and up the full road to the iron bridge. It also checks the guard plots, door fronts, reward plinth, the edge of the walk and reload.
 
 [Both looks from the water, court and cliff road](shots/031j-greyglass.webp).
+
+## Bridge and harbour revision
+
+Claude's watch at `77028ce` shares the lower court with the raised road. The captain gains the road surface at its shallow ramp entry. The court continues under the bridge at its existing height. The save records the road layer when the captain is standing there. A descending albatross uses its altitude to choose which surface it meets. Watch and wildlife sample the lower terrain.
+
+The harbour approach is framed by three scaled Marine hulls in two rows. The cliff geometry uses the terrain's stone material, with darker feet, broken ledges, seams and moss. The domes and flags are larger and the gallery windows are lit.
+
+Serve `next/` and run `CHROME=/path/to/chromium PORT=8765 node fortress-port-browser.cjs`. In both phone layouts the genuine touches sail, anchor, walk the gangplank and take the road to the bridge. The lower court is crossed both ways at 7 units, then tested with a roll. A genuine Wings hold starts each flight, followed by a controlled descent from six units above the selected surface. The two saves reload the same position beneath and atop the bridge at 7 and 152 units. The integrated watch suite covers six guards, the gates, both branches through the houses and the dispatch reward.
+
+[Harbour, court and bridge in both looks](shots/031j-greyglass-revision.webp).

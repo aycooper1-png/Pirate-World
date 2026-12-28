@@ -14,6 +14,11 @@ const houses=[
 const gates=[{id:'sea',u:0,v:52,w:14,label:'the sea gate'},{id:'road',u:0,v:-176,w:12,label:'the land gate'}];
 const walls=gates.flatMap(({v,w})=>[-1,1].map(side=>[side*(39+w/2),v,78-w,4.5,11]));
 const bastions=[[-111,69,23],[111,69,23]];
+export const greyglassFleet=[
+ {id:'crownhold',u:-57,v:265,heading:.08,size:2.4},
+ {id:'bluecant',u:63,v:246,heading:-.07,size:2.3},
+ {id:'crownhold',u:74,v:335,heading:.09,size:2.0}
+];
 
 export const fortressLayout={
  name:'Greyglass Roads',island:'Bosun',path,approach,
@@ -79,10 +84,11 @@ export function fortressSolid(b,x,z,r=0){
  return cliffs.some(([a,c,w,d])=>ellipsoid(u,v,r,[a,c,w*.76,d*.76]));
 }
 
-export function buildFortressPort(B,s,at,detail){
+export function buildFortressPort(B,s,at,detail,crags=B){
  const stone='#9d9d91',dark='#333943',trim='#c9bf9c',bronze='#ad8051',iron='#5c6871',blue='#365874';
  const ochre='#efb566',lantern='#fff0ae',wood='#5a4437',seaStone='#797b76';
- const rock=['#535961','#60636b','#77736d','#464b55','#6f6861','#838079'];
+ const rock=['#303940','#394248','#3d474e','#465058','#4c555a'];
+ const moss='#4f5745',seep='#343c43',crack='#272f35';
  const ground=(u,v)=>at(s.x+u,s.z+s.sign*v);
  const world=(u,v,y)=>[s.x+u,y,s.z+s.sign*v];
  const box=(c,u,v,y,w,d,h,angle=0)=>B.part('box',c,s.x+u,y,s.z+s.sign*v,w,h,d,s.sign*angle);
@@ -101,31 +107,52 @@ export function buildFortressPort(B,s,at,detail){
   part('cone',iron,u,v,y+.78,1.2,1.2,.52);
  };
  const flag=(u,v,y)=>{
-  bar(iron,[u,v,y],[u,v,y+13],.24);
-  both(blue,[u,v,y+12.6],[u+7,v-.55,y+11.5],[u+6.6,v-.67,y+6.7],[u,v,y+8]);
-  tri(trim,[u+.6,v-.10,y+11.1],[u+5.7,v-.53,y+10.55],[u+.6,v-.12,y+9.8]);
+  const tall=y>95?2.15:1;
+  const point=(x,z,h)=>[u+x*tall,v+z*tall,y+h*tall];
+  bar(iron,point(0,0,0),point(0,0,13),.24*tall);
+  both(blue,point(0,0,12.6),point(7,-.55,11.5),point(6.6,-.67,6.7),point(0,0,8));
+  tri(trim,point(.6,-.1,11.1),point(5.7,-.53,10.55),point(.6,-.12,9.8));
+ };
+ const stoneTri=(ink,a,b,c)=>{
+  const p=world(...a),q=world(...b),r=world(...c);
+  if(s.sign>0)crags.tri(p,q,r,ink);else crags.tri(p,r,q,ink);
  };
  for(const [u,v,w,d,height,seed] of cliffs){
-  const n=13;
-  const layers=[[-6,1.04],[10,.99],[height*.18,.99],[height*.21,.88],
-   [height*.37,.89],[height*.40,.95],[height*.58,.81],[height*.67,.82],
-   [height*.72,.72],[height*.87,.77],[height,.61]];
+  const n=21;
+  const layers=[[-8,1.13],[7,1.01],[height*.11,.98],[height*.15,.87],
+   [height*.32,.85],[height*.36,.92],[height*.54,.78],[height*.59,.76],
+   [height*.72,.67],[height*.77,.70],[height*.9,.55],[height,.50]];
   const points=layers.map(([y,t],j)=>Array.from({length:n},(_,i)=>{
-   const a=i*Math.PI*2/n,k=.93+.07*Math.sin(i*2.16+seed),o=4.1*Math.sin(j*.94+seed);
-   return [u+Math.sin(a)*w*t*k+o,v+Math.cos(a)*d*t*k+o*.43,base+y+2.4*Math.sin(i*1.54+seed)];
+   const a=i*Math.PI*2/n;
+   const ribs=.88+.11*Math.cos(a*4+seed)+.069*Math.sin(a*8-seed+j*.22);
+   const seaward=Math.max(0,Math.cos(a)),inland=Math.max(0,-Math.cos(a));
+   const lean=Math.sin(j*.57+seed)*4+j*(seed%2===0?-.84:.7);
+   const V=v+Math.cos(a)*d*t*ribs+lean*.3-inland*(1-j/(layers.length-1))*36;
+   const X=u+Math.sin(a)*w*t*ribs+lean;
+   const Y=j===0?ground(X,V)-10:base+y+(5+8*j/layers.length)*Math.sin(a*2.8+seed)+4*Math.cos(a*5+j*.62)-seaward*3;
+   return [X,V,Y];
   }));
+  const mix=(a,b,t,raise=0)=>a.map((v,i)=>v+(b[i]-v)*t+(i===2?raise:0));
   for(let j=0;j<points.length-1;j++)for(let i=0;i<n;i++){
-   const k=(i+1)%n,a=points[j],b=points[j+1],c=rock[(i+j*2+seed)%rock.length];
-   tri(c,a[i],a[k],b[k]);tri(c,a[i],b[k],b[i]);
+   const k=(i+1)%n,a=points[j][i],b=points[j][k],c=points[j+1][k],d=points[j+1][i];
+   const seam=Math.sin(i*.94+seed)*.75+Math.sin(i*2.22+seed)*.25;
+   const ledge=(j===2||j===5||j===8)&&seam>-.28;
+   const ink=ledge?(seam>.38?moss:rock[3]):rock[Math.max(0,Math.min(4,Math.round(j*.25+seam+.15)))];
+   stoneTri(ink,a,b,c);stoneTri(ink,a,c,d);
+   if((i+seed)%5===0&&j>0&&j<points.length-3){
+    // Narrow seams share the sloping rock and vary in width by stratum.
+    const expanded=(p,q,t)=>{const r=mix(p,q,t);r[0]+=(r[0]-u)*.006;r[1]+=(r[1]-v)*.006;return r};
+    stoneTri(j%3===1?crack:seep,expanded(a,c,.12),expanded(a,c,.34),expanded(d,c,.15));
+   }
   }
   const p=points.at(-1);
-  for(let i=0;i<n;i++)tri(rock[(i+seed)%rock.length],[u,v,base+height],p[i],p[(i+1)%n]);
+  for(let i=0;i<n;i++)stoneTri(i%3?rock[4]:moss,[u,v,base+height+4.5],p[i],p[(i+1)%n]);
  }
  for(const side of [-1,1]){
   for(const [du,v,y] of [[109,-75,side<0?268:244],[153,-124,side<0?185:196],[118,-12,96]]){
    const u=side*du,Y=base+y;
-   part('cylinder',stone,u,v,Y,11,11,8);
-   part('round',blue,u,v,Y+5.2,12,12,8);
+   part('cylinder',stone,u,v,Y,15,15,8);
+   part('round',blue,u,v,Y+5.2,16,16,11);
    box(dark,u,v+9.8,Y+1,8,3.5,4.1);
    bar(iron,[u,v+6,Y+1],[u,v+18,Y+1.9],1);
    flag(u-6,v,Y+8);
@@ -135,7 +162,7 @@ export function buildFortressPort(B,s,at,detail){
    box(seaStone,u,v,base+y,36,2.6,7.8);
    for(let k=-2;k<=2;k++){
     box(dark,u+k*6.2,v+1.39,base+y,3.4,.17,4.8);
-    box(ochre,u+k*6.2,v+1.50,base+y-.3,1.8,.11,3);
+    box(lantern,u+k*6.2,v+1.50,base+y-.3,2.6,.11,3.8);
     if(detail)box(trim,u+k*6.2,v+1.78,base+y-2.6,4,.86,.3);
    }
   }

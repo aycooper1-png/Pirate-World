@@ -8,6 +8,8 @@ const port=process.env.PORT||8765;
   for(const [look,width,height] of [['painted',844,390],['real',390,844]]){
    const phone=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true}),errors=[];
    phone.on('pageerror',e=>errors.push(e.message));
+   phone.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+   if(process.env.DEBUG)phone.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.error('BROWSER',m.text())});
    await phone.addInitScript(()=>{
     window.requestAnimationFrame=()=>0;
     if(sessionStorage.greyglassSeed)return;
@@ -16,7 +18,7 @@ const port=process.env.PORT||8765;
    });
    const open=async()=>{
     await phone.goto('http://127.0.0.1:'+port+'/?voyage=marine&look='+look,{waitUntil:'commit',timeout:90000});
-    await phone.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&vista,undefined,{polling:25,timeout:90000});
+    await phone.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&vista&&Play.watches?.some(w=>w.id==='greyglass'),undefined,{polling:25,timeout:90000});
     await phone.evaluate(async()=>{
      const {fortressLayout: L}=await import('/fortress-port.js');
      const P=Play,b=P.isle(L.island),s=b.fortressPort;let time=23500;
@@ -98,6 +100,76 @@ const port=process.env.PORT||8765;
    assert(gate.power>.8&&gate.loc[1]<30&&Math.abs(gate.loc[0])<2,JSON.stringify(gate));
    await phone.evaluate(()=>{PF.eye(Math.PI,.24,false);$('note').classList.remove('on')});
    await shot('court');
+   // The ground court crosses the bridge projection. Never accept a
+   // completed horizontal route that silently vaulted onto the upper deck.
+   for(const sign of [-1,1]){
+    await phone.evaluate(sign=>PF.at(0,sign*-24),sign);
+    const under=await drag(()=>phone.evaluate(sign=>{
+     const start=PF.loc(),base=vista.walkHeight(player.x,player.y);
+     let peak=base,raised=false;
+     yaw=sign<0?Math.PI:0;priorInput=null;
+     for(let n=0;n<115&&PF.loc()[1]*sign<22;n++){
+      PF.walk(1);peak=Math.max(peak,vista.walkHeight(player.x,player.y));raised||=!!player.fortressDeck||jumpHeight()>1;
+     }
+     return {start,end:PF.loc(),base,peak,raised};
+    },sign));
+    assert(under.end[1]*sign>=22&&under.peak-under.base<3&&!under.raised,JSON.stringify(under));
+    console.log(look,'walk under bridge',sign,JSON.stringify(under));
+   }
+   const roll=await phone.evaluate(()=>{
+    PF.at(0,1);
+    const floor=vista.height(player.x,player.y);
+    const started=Play.rollStart(0,false,[0,-PF.s.sign]);
+    let peak=floor,deck=false;
+    for(let n=0;n<21;n++){
+     PF.walk(1);peak=Math.max(peak,vista.walkHeight(player.x,player.y));deck||=player.fortressDeck;
+    }
+    return {started,loc:PF.loc(),height:peak-floor,deck};
+   });
+   assert(roll.started&&roll.loc[1]<-10&&roll.height<2&&!roll.deck,JSON.stringify(roll));
+   console.log(look,'roll below the bridge',JSON.stringify(roll));
+
+   // Both descents use the albatross ability and its normal landing logic.
+   // The controlled heights isolate the crossing from the long flight to Bosun.
+   for(const above of [false,true]){
+    await phone.evaluate(()=>{
+     PF.at(0,-7);
+     Play.save.stray={id:'cloudkeel',rank:3,uses:0};
+     PF.walk(4,true);
+    });
+    const wings=await phone.locator('#copper-action').boundingBox();
+    assert(wings,'Wings button is visible');
+    const point={x:wings.x+wings.width/2,y:wings.y+wings.height/2};
+    const start=Date.now()/1000;
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point],timestamp:start});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[],timestamp:start+.6});
+    const landing=await phone.evaluate(above=>{
+     const [x,z]=PF.p(0,-7),ground=Play.ground(x,z),deck=vista.flightDeck(x,z);
+     const air=Play.air;
+     const launched=air.on&&Play.cloudkeel.form===2;
+     air.y=(above?deck:ground)+6;
+     air.v=-15;air.dive=true;
+     let steps=0;
+     for(;steps<180&&air.on;steps++)air.advance(1/30,[0,0]);
+     const result={launched,steps,deck:player.fortressDeck,height:vista.walkHeight(x,z)-ground,loc:PF.loc(),guardGround:Play.ground(x,z)-ground};
+     Play.save.stray=null;
+     return result;
+    },above);
+    assert(landing.launched&&landing.steps<180&&landing.deck===above&&landing.guardGround===0&&Math.abs(landing.loc[0])<1&&Math.abs(landing.loc[1]+7)<1&&Math.abs(landing.height-(above?145:0))<.01,JSON.stringify(landing));
+    console.log(look,above?'albatross lands on deck':'albatross lands under deck',JSON.stringify(landing));
+   }
+   await phone.evaluate(()=>Play.keep());
+   await open();
+   const deckReload=await phone.evaluate(()=>({loc:PF.loc(),deck:!!player.fortressDeck,height:vista.walkHeight(player.x,player.y)}));
+   assert(Math.abs(deckReload.loc[0])<1&&Math.abs(deckReload.loc[1]+7)<1&&deckReload.deck&&deckReload.height>150,JSON.stringify(deckReload));
+   await phone.evaluate(()=>{
+    PF.at(0,-7);
+    Play.keep();
+   });
+   await open();
+   const groundReload=await phone.evaluate(()=>({loc:PF.loc(),deck:!!player.fortressDeck,height:vista.walkHeight(player.x,player.y)}));
+   assert(Math.abs(groundReload.loc[0])<1&&Math.abs(groundReload.loc[1]+7)<1&&!groundReload.deck&&groundReload.height<12,JSON.stringify(groundReload));
+   await phone.evaluate(()=>PF.at(0,27));
    const ascent=await drag(()=>phone.evaluate(()=>{
     const out=[];
     for(const [u,v,up=0] of [...PF.L.approach,...PF.L.path.slice(1)]){
@@ -107,11 +179,11 @@ const port=process.env.PORT||8765;
       if(Math.hypot(du,dv)<3)break;
       yaw=Math.atan2(du,-dv);priorInput=null;PF.walk(1);
      }
-     const at=PF.loc(),probe=[[-2,0],[0,2],[-2,1],[0,0]].map(([u,v])=>{
+     const at=PF.loc(),probe=[[-2,0],[0,2],[0,4],[0,5],[-2,1],[0,0]].map(([u,v])=>{
       const to=PF.p(at[0]+u,at[1]+v);
-      return [u,v,vista.height(...to),vista.blocked(...to),vista.solid(...to,1),vista.fortHit(...to,1),islandAt(...to)?.name];
+      return [u,v,vista.walkHeight(...to),vista.height(...to),!!player.fortressDeck,vista.blocked(...to),vista.solid(...to,1),vista.fortHit(...to,1),islandAt(...to)?.name];
      });
-     out.push({target:[u,v],at,lift:vista.height(player.x,player.y),up,n,...(n===182?{probe}:{})});
+     out.push({target:[u,v],at,lift:vista.walkHeight(player.x,player.y),up,n,...(n===182?{probe}:{})});
     }
     return out;
    }));
@@ -120,7 +192,7 @@ const port=process.env.PORT||8765;
    const checked=await phone.evaluate(()=>{
     const {u,v}=PF.L.reveal;
     const [x,z]=PF.p(u,v);Play.put(x,z);
-    const height=vista.height(x,z);
+    const height=vista.walkHeight(x,z);
     const edge=vista.blocked(...PF.p(u,v+13));
     PF.eye(-.47,.91,true);$('note').classList.remove('on');Play.keep();
     return {height,edge};
@@ -128,7 +200,7 @@ const port=process.env.PORT||8765;
    assert(checked.height>125&&checked.edge,JSON.stringify(checked));
    await shot('road-reveal');
    await open();
-   const restored=await phone.evaluate(()=>({where:PF.loc(),height:vista.height(player.x,player.y),island:Play.land()?.name}));
+   const restored=await phone.evaluate(()=>({where:PF.loc(),height:vista.walkHeight(player.x,player.y),island:Play.land()?.name}));
    assert(restored.island==='Bosun'&&restored.height>125&&Math.hypot(restored.where[0]-93,restored.where[1]-34)<4,JSON.stringify(restored));
    assert.deepEqual(errors,[]);
    console.log('PASS',look,'sailing, mooring, gangplank, watch plots, both gates, cliff road, edge and reload');

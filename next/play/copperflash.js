@@ -731,7 +731,7 @@ if(typeof Play!=='undefined'){
   }
   if(cloudOwned()&&A?.form&&!eyes){
    const m=P.me(),rot=A.flight?Math.PI+A.flight.a:Math.PI/2-dir;
-   l.push({id:'cloudkeel-player',kind:A.form===2?'cloudbird':'cloudwings',x:m.x,z:m.z,rot,lift:A.flight?.h||0,
+   l.push({id:'cloudkeel-player',kind:A.form===2?'cloudbird':'cloudwings',x:m.x,z:m.z,rot,lift:A.flight?.h||0,y:P.walkHeight(m.x,m.z),
     airborne:!!A.flight,size:A.form===2?2.08:.72,roll:A.flight?Math.sin(Math.PI*A.flight.t/A.flight.duration)*.22:0})
   }
   if(rimeOwned()&&R){
