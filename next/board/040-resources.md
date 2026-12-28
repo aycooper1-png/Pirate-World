@@ -106,3 +106,22 @@ Claude read into the ones marked *read*; the others are judged by what they are.
 1. **GPT, in 039 step 3:** try the pixel-size fading and the true water reflection from Shader Skills on the sea, both looks. First #26 must be in.
 2. **GPT, in every art piece:** before handing over, look up the nearest kind of place in World Taste and check "kills it".
 3. **Claude:** one sheet with fixed cameras for ten islands, both looks, to compare before and after each graphics step.
+
+---
+# Third list (Monday 28 December, 13:28)
+Claude went through it. We keep our own Three.js game, so an engine or an add-on for one can only give us ideas. "Not opened" = judged by what it is, the page itself could not be read.
+
+| Resource | Licence | For us |
+|---|---|---|
+| **Phantom Camera** (ramokz) | MIT | **Use the idea now, in the fight camera:** follow the middle of a group (captain, locked enemy, whoever is about to strike), and a dead zone: the eye stays still until somebody really leaves the middle of the picture. That stops small jitter. GPT has the camera |
+| **LimboAI** (limbonaut) | not opened | Idea: enemies as small trees of choices. Ours take turns already (`play/foes.js`). Worth it when captains get plans of their own |
+| **Material Maker** (RodZill4) | MIT, [export notes](https://rodzill4.github.io/material-maker/doc/export.html) | Makes colour, roughness and normal pictures as PNG, also from a command line. Needs a computer with a graphics card. What we make with it is ours. Best for rust, wet wood and cut stone in the Realistic look |
+| **Kenney Starter Kits** FPS and City Builder | code MIT, models and sounds CC0 | Free to use, but their toy look is not ours. Possible stopgap for small sounds |
+| **Veloren** | GPL 3 | Look, never copy. Worth looking at: gliding between peaks, small sites strewn over the wild |
+| **Terrain3D, Scatter, Road Generator** | not opened | Ideas: blend two grounds by height, keep plants off paths and slopes. We do the second already |
+| **SuperTuxKart, JSBSim** | not opened | Racing and real flight models. Our flight is meant to feel light, not real |
+| **Dialogic, Ren'Py** | not opened | Our talk system does what we need |
+| **Nakama** | not opened | Playing with friends needs a server that runs all day and costs money: a question for the owner, not for now |
+| **Godot, Godot AI, Unity MCP, GDevelop, Defold, A-Frame** | not opened | Other engines: the game would have to be built again |
+
+AI: Claude
