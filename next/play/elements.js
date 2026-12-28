@@ -59,7 +59,7 @@ S.push({id:'copperflash',about:{word:'lightning',air:true,label:'Flash',cost:14,
    for(let i=0;i<3;i++){
     const f=k.targets().filter(f=>!seen.has(f)&&Math.hypot(f.x-at.x,f.z-at.z)<34&&(i||Math.abs(P.turn(a,Math.atan2(f.x-m.x,m.z-f.z)))<1.1)).sort((u,v)=>Math.hypot(u.x-at.x,u.z-at.z)-Math.hypot(v.x-at.x,v.z-at.z))[0];
     let p;if(f){seen.add(f);p={x:f.x,y:f.z}}else{const w=a+(i-1)*.55;p={x:at.x+sin(w)*17,y:at.z-cos(w)*17}}
-    if(islandAt(p.x,p.y)!==P.land())p={x:at.x,y:at.z};vista.landAt(p);if(islandAt(p.x,p.y)===P.land())pts.push(at={x:p.x,z:p.y})}
+    if(islandAt(p.x,p.y)!==P.land()||P.watch?.crosses(at,{x:p.x,z:p.y}))p={x:at.x,y:at.z};vista.landAt(p);if(islandAt(p.x,p.y)===P.land()&&!P.watch?.crosses(at,{x:p.x,z:p.y}))pts.push(at={x:p.x,z:p.y})}
    if(!pts.length)return false;
    if(P.air.on)P.air.stop();surge={pts,i:0,t:0,from:body()};P.scatterLoose?.(m,8);P.sound('charge');P.push.x=P.push.z=0;P.cutlassCancel?.();return true
   }

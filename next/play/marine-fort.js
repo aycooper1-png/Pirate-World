@@ -109,14 +109,21 @@ function cellTalk(){
 const baseBodies=P.bodies;P.bodies=()=>{const a=baseBodies();if(!F.active)return a;const q=brann();for(const [u,v] of [[-11,76],[25,-10],[q.u,q.v]]){const p=spot(u,v);a.push([p.x,p.z,1.1])}if(!guarded())for(let i=0;i<2;i++){const q=patrol(P.time,i),p=spot(q.u,q.v);a.push([p.x,p.z,1.1])}for(let i=0;i<6;i++){const p=spot(-19+(i%3)*12,11+Math.floor(i/3)*12);a.push([p.x,p.z,1.1])}return a};
 const inside=()=>{const m=P.me();return Math.abs(m.x-F.x)<69&&Math.abs(m.z-F.z)<63};
 const watchPath=[[-48,48],[-48,17],[-34,17],[-34,48]];
+let rooms;import('./garrison-room-layout.js').then(m=>rooms=m);
+const room=id=>{const plan=rooms?.breakwaterRoomPlan(id);if(!plan||P.busy())return;plan.station=id;P.fade(()=>P.enterCave(P.land(),{name:plan.rooms[0].name,theme:'temple',plan}))};
+// Marines use the same two houses by the door: the armoury is for everybody, the command house from lieutenant up.
+function housesFor(){if(!marine())return;for(const [id,u,label,need] of [['stores',-43,'the armoury',0],['command',47,'the command house',2]])offer(u,-21.2,(P.save.rank||0)>=need?'Go into '+label:'Try '+label,()=>(P.save.rank||0)>=need?room(id):P.ui.note('Lieutenants and above. Come back with more on your sleeve.',2200),7)}
 // The real watch, play/watch.js, walks for pirates who are neither under Fenwick's word nor leading Ivo out.
 const guarded=()=>P.watch?.cur?.s.id==='breakwater';
 (P.watches=P.watches||[]).push({id:'breakwater',waves:2,reach:190,on:()=>F.active&&pirate()&&!F.escort&&flag()!==1&&flag()!==2,at:()=>({x:F.x,z:F.z}),
  inside:(u,v)=>Math.abs(u)<71&&v>-65&&v<66,
  posts:[{path:watchPath},{path:[[40,48],[40,14],[14,30],[14,48]],speed:7},{path:[[-22,-14],[16,-15]],speed:7},{path:[[-63,-26],[-63,40]],speed:7,stop:2.4},{path:[[47,-17]],rank:1,name:'The officer of the watch',key:1,range:22}],
  gates:[[62,-15],[-62,-55],[0,52]],
- box:{u:-33,v:-20,label:'the strongbox',kind:'chest',pins:4,got:'The patrol orders of this whole coast. Now out, the way you like.',had:()=>!!P.save.flags.breakwaterBox,take(){P.save.flags.breakwaterBox=1;P.keep()}},
- done(){P.coins(40);P.log('Lark Quay','The patrol orders of Breakwater Station went missing in the night. Nobody saw a thing.');P.keep();P.ui.note('Out with the patrol orders · +40 coins',3000)}});
+ box:{u:-33,v:-20,label:'the strongbox',kind:'chest',pins:4,got:'The patrol orders of this whole coast. Now out, the way you like.',had:()=>!!P.save.flags.breakwaterBox},
+ doors:[
+  {id:'stores',u:-43,v:-21.2,rank:0,label:'the armoury',enter:()=>room('stores'),things:[{id:'powder',x:30.1,z:29.5,label:'Pour water on the powder',do(w){w.wet=1},note:'No pistols tonight, and fewer of them ready to come.'}]},
+  {id:'command',u:47,v:-21.2,rank:2,label:'the command house',enter:()=>room('command'),things:[{id:'hook',x:6.5,z:25,label:'Take the spare key',not:w=>!!w.key,do(w){w.key=1},note:'The spare key. It opens everything here.'}]}],
+ done(){P.save.flags.breakwaterBox=1;P.coins(40);P.log('Lark Quay','The patrol orders of Breakwater Station went missing in the night. Nobody saw a thing.');P.keep();P.ui.note('Out with the patrol orders · +40 coins',3000)}});
 function patrol(t,i){
  const k=(t*.14+i*2)%4,j=Math.floor(k),w=k-j,a=watchPath[j],b=watchPath[(j+1)%4];
  return {u:a[0]+(b[0]-a[0])*w,v:a[1]+(b[1]-a[1])*w,rot:Math.atan2(b[0]-a[0],b[1]-a[1])}
@@ -129,6 +136,8 @@ function activate(){
  F.active=true;return true
 }
 P.parts.push({combat:true,tick(dt){
+ const out=P.cave?.plan?.station&&P.cave.plan.exit;
+ if(out&&!P.busy()&&Math.hypot(P.me().x-out.x,P.me().z-out.z)<3.4)P.near={label:'Go out into the court',d:-2,fn:()=>P.fade(()=>{P.leaveCave();yaw=Math.PI;dir=yaw-Math.PI/2;P.keep()})};
  if(!activate()||!P.on||P.roam)return;
  offer(0,76,'Speak to gate watch',gate,12);
  offer(25,-10,'Talk to Commander Fenwick',commanderTalk,11);
@@ -136,6 +145,7 @@ P.parts.push({combat:true,tick(dt){
  if(fled())offer(-95,5,'Speak to Brann',()=>say(prisoner,['I left my hat. I can buy a hat. I could not buy another morning at my own quay.']),10);
  else if(canEscape()&&escape()===1)offer(7,-23,'Lift the cell grille',planAtGrille,10);
  else offer(7,-23,flag()===3?'Speak to Brann':'Speak through the cell grille',cellTalk,11);
+ housesFor();
  if(guarded()||!pirate()||!inside()||fled())return;
  // One alert per visit: sentries warn the intruder, not every frame.
  if(!F.alarm&&flag()<1&&!P.foes.some(f=>f.group!=='fort')){

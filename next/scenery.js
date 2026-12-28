@@ -2330,7 +2330,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  render.blocked=(x,z)=>{
   const b=islandAt(x,z),entry=nearby.get(b);
   if(!entry)return false;
-  if(typeof Play!=='undefined'&&Play.bulwark?.walkBlock(x,z))return true;
+  if(typeof Play!=='undefined'&&(Play.bulwark?.walkBlock(x,z)||Play.watch?.blocked(x,z,.9)))return true;
   const castleStep=castleStepBlocked(b,x,z,player.x,player.y);
   if(castleStep!==null)return castleStep; // The raised castle walk has its own edge and tread collision.
   if(!fortHit(b,player.x,player.y,.8)&&fortHit(b,x,z,.8))return true;
