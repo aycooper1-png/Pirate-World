@@ -223,7 +223,7 @@ P.parts.push({combat:true,slow:1,tick(dt){
  P.ui.bar(boss?boss.name||'':null,boss?boss.hp/boss.max:0);
  for(const s of P.shots){s.t-=dt;const n=Math.max(1,Math.ceil(Math.hypot(s.vx,s.vz)*dt/.5)),at=s.y<2.2?1:s.y<3.7?2:s.y<5.2?4:0;// above head height nothing is in the way
 
-  for(let i=0;i<n&&s.t>0;i++){s.x+=s.vx*dt/n;s.z+=s.vz*dt/n;if(P.cave?P.cave.solid(s.x,s.z):vista.solid?.(s.x,s.z,.3,at)){s.t=0;P.sound('tap');vista.stage.burst(s.x,P.ground(s.x,s.z)+s.y,s.z,5,s.tint,5,4,.3)}}
+  for(let i=0;i<n&&s.t>0;i++){s.x+=s.vx*dt/n;s.z+=s.vz*dt/n;const wall=!P.cave&&P.bulwark?.block(s.x,s.z,.3,s.y);if(wall)P.bulwark.absorb(wall);if(wall||(P.cave?P.cave.solid(s.x,s.z):vista.solid?.(s.x,s.z,.3,at))){s.t=0;P.sound('tap');vista.stage.burst(s.x,P.ground(s.x,s.z)+s.y,s.z,5,s.tint,5,4,.3)}}
   if(P.far(s.x,s.z)<s.r&&s.t>0){
    if(!s.evaded&&P.rollEvade?.()){s.evaded=true;s.t=0}
    else if(!s.evaded&&jumpHeight()<s.y-.4){s.t=0;P.hurt(s.d,'Shot down.',{air:1})}
@@ -244,6 +244,7 @@ P.parts.push({combat:true,slow:1,tick(dt){
 },draw(list){
  for(const f of P.foes){
   const g=Math.min(1,f.born*3),o={id:f.id,kind:f.k.man?'person':f.kind,x:f.x,z:f.z,rot:f.rot,size:f.size*g,tint:f.tint,tint2:f.tint2,eye:f.eye,look:f.look,move:f.move,attack:f.attack,open:f.open,wind:f.wind,hurt:f.hurt,swing:f.swing,hidden:f.hidden,disarmed:f.crownDrop>P.time};
+  if(f.bulwarkLift>P.time){const u=(f.bulwarkLift-P.time)/.64;o.lift=4.8*Math.sin(Math.PI*u)}
   if(f.kind==='cutter'||f.kind==='duelist'||f.fighting){o.cutlass=f.kind;o.fighting=f.fighting;o.bladeTime=P.time-(f.bladeAt??-Infinity)}
   if(f.recoil)o.recoil={time:P.time-f.recoil.at,side:f.recoil.side,fall:f.recoil.fall};
   list.push(o);

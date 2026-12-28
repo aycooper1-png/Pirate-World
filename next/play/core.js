@@ -200,7 +200,7 @@ P.parts.push({tick(dt){
  const blocked=P.effort>.65&&(P.wallStop||vista.blocked(player.x+Math.cos(dir)*2,player.y+Math.sin(dir)*2));
  leanT=blocked&&moved<dt*17?leanT+dt:Math.max(0,leanT-dt*3);
  if(leanT>.1)vista.measure(5);
- if(leanT>1.1){leanT=.3;if(vista.fortHit?.(player.x+Math.cos(dir)*3,player.y+Math.sin(dir)*3,1.2))return;
+ if(leanT>1.1){leanT=.3;if(P.bulwark?.walkBlock(player.x+Math.cos(dir)*3,player.y+Math.sin(dir)*3,1.2))return;if(vista.fortHit?.(player.x+Math.cos(dir)*3,player.y+Math.sin(dir)*3,1.2))return;
   // A fence, a heap, a wall or a small house is climbed, over the top, as high as it really is. A tower, a tree or a rock is walked round,
   // always. Only a captain already stuck inside something, from an old save say, is let out of it, on the side he is nearest to.
   let shut=0;for(let a=0;a<8;a++)if(vista.blocked(player.x+Math.cos(a*.785)*3,player.y+Math.sin(a*.785)*3))shut++;
