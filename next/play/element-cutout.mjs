@@ -5,15 +5,16 @@ import * as T from 'three';
 export function elementCutout(){
  const rigs=new WeakMap();
  const keys={
-  open:'elementWoundOpen', center:'elementWoundCenter', axis:'elementWoundAxis', rim:'elementWoundRim'
+  open:'elementWoundOpen', center:'elementWoundCenter', axis:'elementWoundAxis', rim:'elementWoundRim', grit:'elementWoundGrit'
  };
  return (hero,wound)=>{
   if(!hero?.userData.bones)return false;
   let rig=rigs.get(hero);
   if(wound&&!rig){
    const uniforms={
-    [keys.open]:{value:0},[keys.center]:{value:new T.Vector3()},[keys.axis]:{value:new T.Vector3()},
-    [keys.rim]:{value:new T.Color('#ff7731')}
+    [keys.open]:{value:[0,0,0]},[keys.center]:{value:Array.from({length:3},()=>new T.Vector3())},
+    [keys.axis]:{value:Array.from({length:3},()=>new T.Vector3())},
+    [keys.rim]:{value:new T.Color('#ff7731')},[keys.grit]:{value:[0,0,0]}
    };
    const patched=new Map();
    hero.traverse(o=>{
@@ -31,15 +32,25 @@ export function elementCutout(){
        'elementWoundWorld=(modelMatrix*vec4(transformed,1.0)).xyz;\n#include <project_vertex>');
       shader.fragmentShader=`
        varying vec3 elementWoundWorld;
-       uniform float elementWoundOpen;
-       uniform vec3 elementWoundCenter,elementWoundAxis,elementWoundRim;
+       uniform float elementWoundOpen[3],elementWoundGrit[3];
+       uniform vec3 elementWoundCenter[3],elementWoundAxis[3],elementWoundRim;
        `+shader.fragmentShader.replace('#include <opaque_fragment>',`
-        if(elementWoundOpen>0.001){
-         vec3 offset=elementWoundWorld-elementWoundCenter;
-         float w=length(offset-elementWoundAxis*dot(offset,elementWoundAxis));
-         if(w<elementWoundOpen)discard;
-         float edge=1.0-smoothstep(elementWoundOpen,elementWoundOpen+0.14,w);
-         outgoingLight=mix(outgoingLight,elementWoundRim*1.6,edge);
+        for(int i=0;i<3;i++){
+         float opened=elementWoundOpen[i];
+         if(opened>0.001){
+          vec3 direction=elementWoundAxis[i];
+          vec3 offset=elementWoundWorld-elementWoundCenter[i];
+          vec3 rim=offset-direction*dot(offset,direction);
+          float w=length(rim),grit=elementWoundGrit[i];
+          if(grit>0.0){
+           float a=atan(rim.y,dot(rim,vec3(direction.z,0.0,-direction.x)));
+           w+=0.022*sin(a*12.0-grit*9.0);
+          }
+          if(w<opened)discard;
+          float edge=1.0-smoothstep(opened,opened+0.13,w);
+          vec3 rimLight=elementWoundRim*(grit>0.0?0.88+0.36*sin(w*69.0-grit*11.0):1.6);
+          outgoingLight=mix(outgoingLight,rimLight,edge);
+         }
         }
         #include <opaque_fragment>`);
      };
@@ -54,14 +65,29 @@ export function elementCutout(){
    rig=uniforms;rigs.set(hero,rig);
   }
   if(!rig)return false;
-  const bone=hero.userData.bones['upper'+(wound?.side||'+')];
-  const active=wound&&wound.open>.008&&bone;
-  rig[keys.open].value=active?.48*wound.open:0;
-  if(!active)return false;
-  bone.updateWorldMatrix(true,false);
-  rig[keys.center].value.set(0,-.13,0).applyMatrix4(bone.matrixWorld);
-  rig[keys.axis].value.set(Math.sin(wound.a),.08,-Math.cos(wound.a)).normalize();
-  rig[keys.rim].value.set(wound.rim||'#ff7731');
-  return true;
+  const wounds=Array.isArray(wound)?wound:[wound];
+  let active=0;
+  for(let i=0;i<3;i++){
+   const mark=wounds[i],bone=hero.userData.bones['upper'+(mark?.side||'+')];
+   rig[keys.open].value[i]=0;
+   rig[keys.grit].value[i]=0;
+   if(!mark||mark.open<=.008||!bone)continue;
+   active++;
+   const radius=Number.isFinite(mark.height)?.31:.48;
+   rig[keys.open].value[i]=radius*mark.open;
+   rig[keys.grit].value[i]=mark.grain?.01+(mark.age||0):0;
+   bone.updateWorldMatrix(true,false);
+   const center=rig[keys.center].value[i];
+   center.set(0,-.13,0).applyMatrix4(bone.matrixWorld);
+   const a=mark.a;
+   if(Number.isFinite(mark.height)){
+    const lateral=Math.max(-.56,Math.min(.56,mark.lateral||0));
+    center.set(hero.position.x+Math.cos(a)*lateral,hero.position.y+Math.max(2.12,Math.min(4.72,mark.height)),
+     hero.position.z+Math.sin(a)*lateral);
+   }
+   rig[keys.axis].value[i].set(Math.sin(a),.08,-Math.cos(a)).normalize();
+   rig[keys.rim].value.set(mark.rim||'#ff7731');
+  }
+  return active;
  };
 }

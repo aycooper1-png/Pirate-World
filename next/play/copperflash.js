@@ -591,6 +591,7 @@ if(typeof Play!=='undefined'){
   const direct=!!o.from&&!o.air, counter=!!o.from?.copperCounter||!!o.from?.boss||['golem','archcrab'].includes(o.from?.kind);
   if(plug()&&which===0&&direct&&!counter&&state().rank>=3&&heldId!==null&&performance.now()-downAt<=180&&plug().meet?.(o.from)){mastery();reset();return false}
   if((P.safe||0)<=0&&extra()?.blow?.(n,o,String(why||''))===false)return false;
+  if(P.safe>0&&o.projectile)extra()?.passedShot?.(o.projectile);
   if(lowOwned()&&direct&&!counter&&state().rank>=3&&heldId!==null&&performance.now()-downAt<=180&&lowCast('meeting')){
    reset();return false
   }

@@ -27,7 +27,7 @@ function element(k,{tint,name,weak}){
    if(!f&&!/^Shot/.test(why))return;
    if(strong||opposite||k.balance()<4){if(opposite&&P.time>said){said=P.time+12;P.ui.note(q.why||name+' can’t come apart here.',1500)}return}
    k.spend(4);parted=.42;const m=q.me();at=f?Math.atan2(f.x-m.x,f.z-m.z):0;P.safe=Math.max(P.safe,.3);P.sound('swing');
-   if(q.passCue)q.passCue(f);else for(const y of [2,3.4,4.6])q.puff(m.x-sin(at)*.6,P.ground(m.x,m.z)+(P.air.on?P.air.h:0)+y,m.z-cos(at)*.6,9,tint,7,3,.5);
+   if(q.passCue)q.passCue(f,o);else for(const y of [2,3.4,4.6])q.puff(m.x-sin(at)*.6,P.ground(m.x,m.z)+(P.air.on?P.air.h:0)+y,m.z-cos(at)*.6,9,tint,7,3,.5);
    if(!P.save.shown.through){P.save.shown.through=1;P.ui.note('It went straight through you. Only Spirit, or its opposite, can touch an element.',3600)}
    return false},
   tick(dt){parted=Math.max(0,parted-dt)},parted:()=>parted,
@@ -221,38 +221,118 @@ S.push({id:'driftgrain',about:{word:'sand',label:'Blade',cost:14,icon:icon.blade
  how:'Blade: tap and a blade of sand leaps from the ground; hold for a sandstorm that carries everybody off. Dune: tap to fall apart and slip along; hold to turn the ground around you into quicksand.',
  buttons:[{label:'Blade',icon:icon.blade,cost:14,how:'tap for a blade of sand, hold for a tornado'},{label:'Dune',icon:icon.dune,cost:13,how:'tap to slip along as a dune, hold for quicksand'}]},
  make(k){
-  const {P}=k,q=element(k,{tint:'#e3c07a',name:'Sand',weak:/water|rain|sea|wave|drown|splash|slack/i});q.all=k.targets;q.solid=()=>k.wet();q.why='Wet sand holds together: they can hit you here.';
-  let blades=[],storm=null,slip=null,pit=null,cast=0,n=0;
+  const {P}=k,q=element(k,{tint:'#e3c07a',name:'Sand',weak:/water|rain|sea|wave|drown|splash|slack/i});
+  q.all=k.targets;q.solid=()=>k.wet();q.why='Wet sand holds together: they can hit you here.';
+  const feet=()=>{const m=q.me();return {...m,y:P.air.on?P.air.y:P.walkHeight(m.x,m.z)}};
+  const show=globalThis.driftgrainPerformance?.({P,feet});
+  let blades=[],storm=null,slip=null,pit=null,cast=0,n=0,lastPass=-Infinity;
   const slowOf=f=>f.boss?.7:Math.min(.75,.16+.022*Math.max(f.max||f.hp,f.hp)+.12*Math.max(0,(f.size||1)-1));
+  q.passCue=(from,{projectile}={})=>{lastPass=P.time;show?.wound(from,projectile)};
   return {
    busy:()=>!!slip,
    cast(big,w){
-    if(slip)return false;const m=q.me();
-    if(!w){const f=q.target(46),a=f?Math.atan2(f.x-m.x,m.z-f.z):yaw;if(big&&storm||!q.pay(big?36:14))return false;dir=a-Math.PI/2;P.facing=P.time+.5;cast=.4;
-     if(big){storm={x:m.x+sin(a)*5,z:m.z-cos(a)*5,a,t:0,at:0};P.sound('thunder');P.shake=.8}else{blades.push({id:++n,x:m.x+sin(a)*3.5,z:m.z-cos(a)*3.5,a,t:0,hits:new Set()});P.sound('stomp');P.sound('swing')}
-     q.puff(m.x+sin(a)*3,q.g(m.x,m.z)+.5,m.z-cos(a)*3,24,'#d9b468',9,8,.7);return true}
-    if(big){if(pit||!q.pay(32))return false;pit={x:m.x,z:m.z,t:0,r:14+k.rank(),life:6};P.sound('stomp');P.shake=1;cast=.5;q.puff(m.x,q.g(m.x,m.z)+.5,m.z,50,'#c79b56',18,4,.8);return true}
-    if(!q.pay(13))return false;slip={t:0,a:q.way(),hits:new Set()};P.sound('splash');P.cutlassCancel?.();q.puff(m.x,q.g(m.x,m.z)+2.5,m.z,40,'#e3c07a',6,4,.7);return true
+    if(slip)return false;
+    const m=q.me();
+    if(!w){
+     const f=q.target(46),a=f?Math.atan2(f.x-m.x,m.z-f.z):yaw;
+     if(big&&storm||!q.pay(big?36:14))return false;
+     dir=a-Math.PI/2;P.facing=P.time+.58;cast=.47;
+     show?.start(big?'storm':'blade',a);
+     if(big){
+      storm={x:m.x+sin(a)*5,z:m.z-cos(a)*5,a,t:0,at:0};P.sound('thunder');P.shake=.8;
+     }else{
+      blades.push({id:++n,x:m.x+sin(a)*3.5,z:m.z-cos(a)*3.5,a,t:0,hits:new Set(),track:0,origin:m});
+      P.sound('swing');
+     }
+     return true;
+    }
+    if(big){
+     if(pit||!q.pay(32))return false;
+     pit={x:m.x,z:m.z,a:yaw,t:0,r:14+k.rank(),life:6};
+     show?.start('pit',pit.a);dir=pit.a-Math.PI/2;P.facing=P.time+.67;
+     P.sound('stomp');P.shake=1;cast=.5;return true;
+    }
+    if(!q.pay(13))return false;
+    slip={t:0,a:q.way(),hits:new Set(),track:0};
+    show?.start('slip',slip.a);P.sound('splash');P.cutlassCancel?.();
+    return true;
    },
-   meet(f){if(!f||!q.pay(8))return false;const m=q.me();q.hit(f,4,m.x,m.z,4);f.slowTill=P.time+3;f.slowBy=.35;P.safe=Math.max(P.safe,.6);P.sound('counter');P.ui.note('Meeting · their blow sinks into sand',1200);q.puff(m.x,q.g(m.x,m.z)+3,m.z,30,'#e3c07a',9,5,.7);return true},
+   hold(sec,w){show?.hand(sec,w)},
+   let(){show?.release()},
+   meet(f){
+    if(!f||!q.pay(8))return false;
+    const m=q.me(),a=Math.atan2(f.x-m.x,m.z-f.z);
+    q.hit(f,4,m.x,m.z,4);f.slowTill=P.time+3;f.slowBy=.35;P.safe=Math.max(P.safe,.6);
+    show?.start('meeting',a);show?.track({x:m.x+sin(a)*2.1,z:m.z-cos(a)*2.1},a,'dune');
+    P.sound('counter');P.ui.note('Meeting · their blow sinks into sand',1200);
+    return true;
+   },
    blow:q.blow,
+   passedShot(projectile){
+    // While the first deflection's brief grace runs, later shots still leave art.
+    // Do not alter HP or Balance, or extend that grace.
+    if(P.time-lastPass<.31&&!q.solid())show?.wound(null,projectile);
+   },
+   sandWounds:()=>show?.holes(),
    tick(dt){
-    q.tick(dt);cast=Math.max(0,cast-dt);
-    for(const b of blades){b.t+=dt;if(b.t<.16)continue;const was={x:b.x,z:b.z},v=58*dt;b.x+=sin(b.a)*v;b.z-=cos(b.a)*v;lineHits(q,b.hits,was,b,2.5,f=>{q.hit(f,6.5,was.x,was.z,5);P.shake=Math.max(P.shake,.5);q.puff(f.x,P.ground(f.x,f.z)+2,f.z,18,'#e3c07a',11,7,.6)});if(Math.random()<.6)q.puff(b.x,q.g(b.x,b.z)+.4,b.z,4,'#c79b56',5,5,.5);if(b.t>.95||vista.solid(b.x,b.z,.8)){b.done=1;q.puff(b.x,q.g(b.x,b.z)+2,b.z,26,'#d9b468',9,7,.7)}}blades=blades.filter(b=>!b.done);
-    if(storm){const s=storm;s.t+=dt;const v=17*dt,x=s.x+sin(s.a)*v,z=s.z-cos(s.a)*v;if(!vista.solid(x,z,2)){s.x=x;s.z=z}s.at-=dt;const hit=s.at<=0;if(hit){s.at=.3;P.sound('swing');P.scatterLoose?.(s,7)}
-     for(const f of q.near(s.x,s.z,7.5)){const m=f.boss?.25:1/Math.max(1,(f.size||1)*.7);P.move(f,(sin(s.a)*24+sin(s.t*9+f.x)*7)*dt*m,(-cos(s.a)*24+cos(s.t*9+f.z)*7)*dt*m,false);if(!f.boss){f.state='rest';f.wind=0;f.t=Math.max(f.t||0,.45)}if(hit)q.hit(f,1.7,s.x,s.z)}for(const o of P.shots)if(Math.hypot(o.x-s.x,o.z-s.z)<7)o.t=0;if(s.t>2.4){q.puff(s.x,q.g(s.x,s.z)+4,s.z,40,'#d9b468',14,9,.9);storm=null}}
-    if(slip){const s=slip;s.t+=dt;walking=false;const v=47*Math.min(1,(.62-s.t)*8,s.t*12)*dt,m=q.me();k.push(sin(s.a)*Math.max(0,v),-cos(s.a)*Math.max(0,v));dir=s.a-Math.PI/2;const p=q.me();lineHits(q,s.hits,m,p,2.6,f=>q.hit(f,2.5,m.x,m.z,3));if(Math.random()<.7)q.puff(p.x,q.g(p.x,p.z)+.6,p.z,5,'#e3c07a',5,4,.5);if(s.t>.62){slip=null;q.puff(p.x,q.g(p.x,p.z)+2,p.z,30,'#e3c07a',4,7,.6)}}
-    if(pit){const p=pit;p.t+=dt;for(const f of q.near(p.x,p.z,p.r)){if(P.airy?.has(f.kind))continue;f.slowTill=P.time+.3;f.slowBy=slowOf(f);f.sandTill=P.time+.3;const d=Math.hypot(f.x-p.x,f.z-p.z)||1;if(d>5&&!f.boss)P.move(f,(p.x-f.x)/d*dt*3,(p.z-f.z)/d*dt*3,false)}if(p.t>p.life)pit=null}
+    q.tick(dt);show?.tick(dt);cast=Math.max(0,cast-dt);
+    for(const b of blades){
+     b.t+=dt;if(b.t<.22)continue;
+     if(!b.started){
+      b.started=true;P.sound('stomp');
+      if(!k.clear(b.origin,b)||vista.solid(b.x,b.z,.6)){b.done=true;continue}
+     }
+     const was={x:b.x,z:b.z},v=58*dt;
+     const steps=Math.max(1,Math.ceil(v/.55));
+     for(let i=0;i<steps;i++){
+      const x=b.x+sin(b.a)*v/steps,z=b.z-cos(b.a)*v/steps;
+      if(vista.solid(x,z,.65)){b.done=true;break}
+      b.x=x;b.z=z;
+     }
+     lineHits(q,b.hits,was,b,2.5,f=>{
+      if(k.clear(was,f)){q.hit(f,6.5,was.x,was.z,5);P.shake=Math.max(P.shake,.5)}
+     });
+     b.track-=dt;
+     if(b.track<=0){b.track=.078;show?.track({x:b.x,z:b.z},b.a)}
+     if(b.t>.99)b.done=true;
+    }
+    blades=blades.filter(b=>!b.done);
+    if(storm){
+     const s=storm;s.t+=dt;const v=17*dt,x=s.x+sin(s.a)*v,z=s.z-cos(s.a)*v;
+     if(!vista.solid(x,z,2)){s.x=x;s.z=z}
+     s.at-=dt;const hit=s.at<=0;if(hit){s.at=.3;P.sound('swing');P.scatterLoose?.(s,7)}
+     for(const f of q.near(s.x,s.z,7.5)){
+      const m=f.boss?.25:1/Math.max(1,(f.size||1)*.7);
+      P.move(f,(sin(s.a)*24+sin(s.t*9+f.x)*7)*dt*m,(-cos(s.a)*24+cos(s.t*9+f.z)*7)*dt*m,false);
+      if(!f.boss){f.state='rest';f.wind=0;f.t=Math.max(f.t||0,.45)}
+      if(hit)q.hit(f,1.7,s.x,s.z);
+     }
+     for(const o of P.shots)if(Math.hypot(o.x-s.x,o.z-s.z)<7)o.t=0;
+     if(s.t>2.4)storm=null;
+    }
+    if(slip){
+     const s=slip;s.t+=dt;walking=false;
+     const v=47*Math.min(1,(.62-s.t)*8,s.t*12)*dt,m=q.me();
+     k.push(sin(s.a)*Math.max(0,v),-cos(s.a)*Math.max(0,v));dir=s.a-Math.PI/2;
+     const p=q.me();lineHits(q,s.hits,m,p,2.6,f=>q.hit(f,2.5,m.x,m.z,3));
+     s.track-=dt;if(s.track<=0){s.track=.11;show?.track(p,s.a,'dune')}
+     if(s.t>.62){slip=null;show?.start('return',s.a)}
+    }
+    if(pit){
+     const p=pit;p.t+=dt;
+     for(const f of q.near(p.x,p.z,p.r)){
+      if(P.airy?.has(f.kind))continue;
+      f.slowTill=P.time+.3;f.slowBy=slowOf(f);f.sandTill=P.time+.3;
+      const d=Math.hypot(f.x-p.x,f.z-p.z)||1;
+      if(d>5&&!f.boss)P.move(f,(p.x-f.x)/d*dt*3,(p.z-f.z)/d*dt*3,false);
+     }
+     if(p.t>p.life)pit=null;
+    }
    },
-   pose(){if(slip)return {hide:true};if(cast>0)return {tilt:.3,arms:[[-1.4,0,0],[-1.4,0,0]]};return q.poseBlow()},
-   draw(l,t){
-    for(const b of blades)l.push({id:'dg-b'+b.id,kind:'sp-blade',x:b.x,z:b.z,y:q.g(b.x,b.z)-6*Math.max(0,1-b.t/.16),rot:Math.PI-b.a,size:1.15});
-    if(storm){const s=storm;l.push({id:'dg-t',kind:'sp-twister',x:s.x,z:s.z,size:Math.max(.05,1.25*Math.min(1,s.t*4,(2.5-s.t)*4))},{id:'dg-tf',kind:'sp-wave',x:s.x,z:s.z,ring:4.5,tint:'#b98a48',tint2:'#e6c27a',high:.7,fade:.8})}
-    if(slip){const m=q.me();for(let i=0;i<4;i++)l.push({id:'dg-s'+i,kind:'sp-blade',x:m.x-sin(slip.a)*i*2,z:m.z+cos(slip.a)*i*2,y:q.g(m.x,m.z)-.6,rot:Math.PI-slip.a+.2*sin(t*20+i),size:.62-.1*i})}
-    if(pit)l.push({id:'dg-p',kind:'sp-pit',x:pit.x,z:pit.z,ring:pit.r*Math.min(1,pit.t*4,(pit.life-pit.t)*2)});
-    for(const f of k.targets())if(f.sandTill>P.time)l.push({id:'dg-o'+f.id,kind:'sp-pit',x:f.x,z:f.z,ring:1.9*(f.size||1),lift:.35})
-   },
-   cancel(){slip=null},reset(){blades=[];storm=slip=pit=null;for(const f of P.foes)f.slowTill=0}
+   pose(){return show?show.pose(slip):slip?{hide:true}:cast>0?{tilt:.3,arms:[[-1.4,0,0],[-1.4,0,0]]}:q.poseBlow()},
+   draw(l){show?.draw(l,{slip,blades,storm,pit})},
+   cancel(){slip=null;show?.release()},
+   reset(){blades=[];storm=slip=pit=null;cast=0;lastPass=-Infinity;show?.reset();for(const f of P.foes)f.slowTill=0}
   }
  }});
 }
