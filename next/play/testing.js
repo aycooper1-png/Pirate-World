@@ -27,7 +27,7 @@ function lay(){
  pads=[];const s=site('stage'),c=site('castle'),ids=Object.keys(P.strayKinds);
  // Powers in front, in rows of seven; the boards behind stand higher, so that every one can be read from the grass.
  const order=Object.keys(what).filter(k=>ids.includes(k)).concat(ids.filter(k=>!what[k])),rows=Math.ceil(order.length/7),front=s.z+20;
- order.forEach((id,i)=>{const k=P.strayKinds[id],row=Math.floor(i/7);pad('p-'+id,s.x+(i%7-3)*11,front-row*13,k.name,what[id]||'power',k.tint,()=>T.take(id),()=>P.save.stray?.id===id,row*4.6)});
+ order.forEach((id,i)=>{const k=P.strayKinds[id],row=Math.floor(i/7);pad('p-'+id,s.x+(i%7-3)*11,front-row*13,k.name,what[id]||k.word||'power',k.tint,()=>T.take(id),()=>P.save.stray?.id===id,row*4.6)});
  const z=front-rows*13,up=rows*4.6;
  pad('none',s.x-33,z,'No power','sword only','#cfc8ba',()=>T.take(null),()=>!P.save.stray?.id,up);
  [['listen','Spirit Sense'],['hold','Warrior’s Spirit'],['press','King’s Spirit']].forEach(([k,n],i)=>pad('s-'+k,s.x+(i-2)*11+0,z,n,'on / off','#ffb45e',()=>{K()[k]=K()[k]>=60?0:60;P.keep();P.sound('tap');P.ui.note(n+(K()[k]?' · fully grown':' · asleep'))},()=>K()[k]>=60,up));

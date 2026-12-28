@@ -103,6 +103,7 @@ const props={
  post:'cylinder #6a4427 0 1.6 0 .3 3.2 .3;cylinder T 0 2.6 0 .36 .3 .36',
  knot:'round T 0 3 0 1.1 .7 1.1;cylinder U 0 1.4 0 .3 2.9 .3;cylinder T .9 3.4 0 .25 1.8 .25 .5;cylinder T -.9 2.6 0 .25 1.8 .25 .5',
  bridge:'box #9a6b3f 0 .3 0 4 .3 9;cylinder #6a4427 1.9 1.4 4 .15 2.4 .15;cylinder #6a4427 -1.9 1.4 4 .15 2.4 .15;cylinder #6a4427 1.9 1.4 -4 .15 2.4 .15;cylinder #6a4427 -1.9 1.4 -4 .15 2.4 .15',
+ gum:'round T 0 .5 0 .85 .7 .85;ball U .3 .95 .25 .2 .16 .2',
  ball:'round #22242e 0 0 0 .7 .7 .7',bolt:'cone T 0 0 0 .22 1.2 .22',spit:'ball T 0 0 0 .5 .5 .5;ball U .2 .2 .2 .28 .28 .28',
  crateSea:'box #a9713f 0 .4 0 2.4 1.6 2.4;box #6f4426 0 1.2 0 2.6 .2 2.6;box T 0 .7 1.25 .8 .8 .1',
  bottle:'cylinder #7fd6a8 0 .6 0 .4 1 .4;cylinder #7fd6a8 0 1.3 0 .17 .5 .17;ball #7b5733 0 1.6 0 .18 .18 .18;box #fff6df 0 .6 .3 .3 .6 .2',
