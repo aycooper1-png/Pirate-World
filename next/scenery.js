@@ -1688,7 +1688,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  const {nearby,stream}=districtCache(scene,settings);
  const exhibit=technology(scene,Batch,elevation);
  const spirits=pageant(scene,ActorBatch,elevation);
- const legends=bestiary(scene,ActorBatch,elevation,worlds,climateAt);
+ const legends=bestiary(scene,ActorBatch,elevation,worlds,climateAt,swellAt);
  const visitors=travelers(scene,ActorBatch,elevation,worlds);
  let brawlAt=-99,brawlFrom=-99,brawlView=0;
  const residents=streetLife(scene,ActorBatch,elevation);

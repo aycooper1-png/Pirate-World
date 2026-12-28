@@ -1,6 +1,10 @@
 import {horns} from './outfitter.js';
 import {pelt} from './fauna.js';
+<<<<<<< HEAD
 import {griffinArt} from './play/griffin-art.js';
+=======
+import {flyingFishSchool} from './play/flying-fish-art.js';
+>>>>>>> f3c9c5307ab4bb004130e951956039aed8a6d7f0
 import {Group} from 'three';
 const {sin,cos,PI,hypot,atan2}=Math;
 const gold='#ffbd35',milk='#fff5cb',ink='#132039',surf='#83ffed',wine='#a52e46';
@@ -271,8 +275,9 @@ function flyover(scene,Batch){
   }
  }
 }
-export function bestiary(scene,Batch,elevation,islands,climate){
+export function bestiary(scene,Batch,elevation,islands,climate,wave){
  const fixed=habitats(islands,climate),fly=flyover(scene,Batch);
+ const school=flyingFishSchool(scene,Batch,wave);
  const models=new Map();
  function show(kind,variant=0){
   const key=kind==='mermaid'?kind+variant:kind;
@@ -298,6 +303,7 @@ export function bestiary(scene,Batch,elevation,islands,climate){
  }
  function update(t,b,x,y,z){
   fly(t,x,y,z);
+  school.update(t,!b&&climate(x,z).offshore>130,x,z);
   for(const g of models.values())g.visible=false;
   if(b?.culture){
    const kind=legend(b);
