@@ -14,7 +14,7 @@ function crownbackEngine(env){
   if(!paid&&!pay(form===2?16:9))return false;
   B.form=form;B.age=0;B.last=null;env.changed(form);return true
  };
- B.tap=()=>{if(B.action||B.cooldown>0||!env.ready())return false;return B.transform((B.form+1)%3)};
+ B.tap=()=>{if(B.action||B.cooldown>0||!env.ready())return false;return B.transform((B.form+1)%3)||B.form===1&&B.transform(0)};
  B.attack=(roar=false)=>{
   if(!env.ready()||B.action||B.cooldown>0)return false;
   const before=B.form;

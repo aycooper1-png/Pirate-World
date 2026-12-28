@@ -2030,8 +2030,6 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    hero.group.rotation.set(.3,lastAngle,-(Play.ride.side||0)*.011,'YXZ')
   }else hero.group.rotation.order='XYZ';
   // A power may carry the captain up a wall or lay them flat: {lift, roll, tilt, turn}.
-  const strayPose=play&&land&&Play.strayPose?.();
-  if(strayPose){hero.group.position.y+=strayPose.lift||0;hero.group.rotation.set(strayPose.tilt||0,strayPose.turn??lastAngle,strayPose.roll||0,'YXZ');if(strayPose.hide)hero.group.visible=false;if(strayPose.arms&&hero.group.userData.bones){const o=hero.group.userData.bones;for(const [k,q] of [['-',strayPose.arms[0]],['+',strayPose.arms[1]]])if(q){o['upper'+k]?.rotation.set(q[0],q[1]||0,q[2]||0);o['forearm'+k]?.rotation.set(q[3]||0,0,0)}}}
   if(play&&Play.vault?.wall&&hero.group.userData.bones){// up a wall hand over hand, and down behind it with the arms still high
    const o=hero.group.userData.bones,t=Play.vault.t,up=t<.45;for(const [k,j] of [['-',0],['+',1]]){const q=sin(t*46+j*PI);o['upper'+k]?.rotation.set(up?-2.5+.6*q:t<.74?-.8*q:-2.2,0,up?0:j?-.3:.3);o['forearm'+k]?.rotation.set(up?-.5-.4*q:-.3,0,0);o['thigh'+k]?.rotation.set(up?-.95-.6*q:t<.74?.7*q:-.3+j*.6,0,0);o['shin'+k]?.rotation.set(up?1.15+.45*q:t<.74?.35:.5,0,0)}
   }
@@ -2160,6 +2158,9 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   }
   const giantCue=giant?beastPerformance(Play,{walking,speed:groundSpeed,time:t,lift,form:1,previous:giantTransition}):null;
   if(!giant)giantTransition.form=0;
+  // A power's own posture has the last word over the captain's body.
+  const strayPose=play&&land&&Play.strayPose?.();
+  if(strayPose){hero.group.position.y+=strayPose.lift||0;hero.group.rotation.set(strayPose.tilt||0,strayPose.turn??lastAngle,strayPose.roll||0,'YXZ');if(strayPose.hide)hero.group.visible=false;if(strayPose.arms&&hero.group.userData.bones){const o=hero.group.userData.bones;for(const [k,q] of [['-',strayPose.arms[0]],['+',strayPose.arms[1]]])if(q){o['upper'+k]?.rotation.set(q[0],q[1]||0,q[2]||0);o['forearm'+k]?.rotation.set(q[3]||0,0,0)}}}
   dressHighreach(hero.group,high,giantCue);
   if(eight&&!eightRig)eightRig=makeEightwakeArms();
   if(eightRig){

@@ -378,7 +378,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    a.spell?.(o,t,y,below?()=>0:(at||height));
    if(a.cloudBird){
     const isCaptain=o.id==='cloudkeel-player',hybrid=o.kind==='cloudwings';
-    if(isCaptain&&hybrid&&!o.airborne){
+    if(isCaptain&&hybrid){
      g.position.copy(hero.group.position);g.quaternion.copy(hero.group.quaternion);
     }else if(isCaptain&&o.airborne===false&&cloudPose?.kind==='jump'){
      g.position.y+=Math.max(0,hero.group.position.y-base);

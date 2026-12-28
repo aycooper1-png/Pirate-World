@@ -270,7 +270,8 @@ if(typeof Play!=='undefined'){
   finish:()=>{}
  }):null;
  const B=P.crownback=(typeof crownbackEngine==='function'?crownbackEngine({
-  ready:()=>bearOwned()&&shape(),me:P.me,clear:clearForm,balance:()=>P.cutlassBalance??100,
+  // Whoever stands near makes way; only walls and cliffs can refuse a shape.
+  ready:()=>bearOwned()&&shape(),me:P.me,clear:(q,r)=>clearForm(q,r,true),balance:()=>P.cutlassBalance??100,
   spend:n=>{P.cutlassBalance=Math.max(0,P.cutlassBalance-n);P.cutlassBalanceUntil=P.time+1},
   recharge:n=>{P.cutlassBalance=Math.min(100,P.cutlassBalance+n)},
   changed:form=>{P.cutlassCancel?.();P.push.x=P.push.z=0;P.sound('roar');const m=P.me();vista.stage.burst(m.x,P.ground(m.x,m.z)+2, m.z,18,'#d2ab7c',12,6,.5);P.ui.note(form===2?'Crownback · whole bear':'Crownback · hybrid',1200)},
