@@ -99,3 +99,22 @@ dialog.log::backdrop{background:#02111ea8}
  .log .service p{margin:5px 0;font-size:14px}
  .log .flagline{justify-content:center}
 }
+
+.log.shipyard{width:min(800px,94vw);max-width:94vw}
+.shipyard header strong{margin-right:8px}
+.shipyard #yard-port{color:#d7c69f;font-size:.88em}
+.shipyard .yard-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:14px;padding:10px}
+.shipyard .yard-view{min-width:0}
+.shipyard #yard-model{position:static;display:block;width:100%;height:clamp(150px,44vh,335px);background:#173d46;border:1px solid #5f7c7e;border-radius:8px;touch-action:none}
+.shipyard .yard-view-controls,.shipyard .yard-actions,.shipyard .yard-totals,.shipyard .yard-parts,.shipyard .yard-options{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0}
+.shipyard button{min-height:39px;padding:5px 10px}
+.shipyard .yard-options button{flex:1;text-align:left;min-width:92px}
+.shipyard .yard-options small{display:block;font-size:.75em;color:inherit;opacity:.8}
+.shipyard .yard-totals{justify-content:space-between;font-size:.85em}
+.shipyard #yard-message{min-height:2.25em;margin:5px 0;font-size:.9em}
+@media(max-width:600px) and (orientation:portrait){
+ .shipyard .yard-grid{grid-template-columns:minmax(0,1fr)}
+ .shipyard #yard-model{height:clamp(180px,33vh,275px)}
+}
+.shipyard button[aria-pressed="true"]{background:#81501e;border-color:#ffe0a5;color:#fff5dc}
+.sideways dialog.log.shipyard{transform:translate(-50%,-50%);width:min(800px,94vw);max-width:94vw;max-height:90dvh}

@@ -1632,7 +1632,21 @@ window.makeVista=function(canvas){
 let stagModel=null,stagTines=null;
  let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearWas=false,knockFX=[],knockDebris=[];
  const stillFX=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- const hero=character(ActorBatch,{Group:T.Group}),boat=ship(Batch,{Group:T.Group},true);scene.add(hero.group,boat);
+ const hero=character(ActorBatch,{Group:T.Group});
+ let boat=ship(Batch,{Group:T.Group},true),shipFitKey=0;
+ scene.add(hero.group,boat);
+ const disposeShip=model=>{
+  model.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material?.map)o.material.dispose()}});
+  for(const texture of model.userData.flagTextures||[])texture.dispose()
+ };
+ function updateShipFit(){
+  const key=Play.shipyard?.key()||0;if(key===shipFitKey)return;
+  const model=ship(Batch,{Group:T.Group},true,Play.shipyard.fit(key));
+  for(const crew of sailors.values())model.add(crew);
+  model.position.copy(boat.position);model.quaternion.copy(boat.quaternion);model.scale.copy(boat.scale);model.visible=boat.visible;
+  model.userData.fit(Play.save.gear);model.userData.paintColours(Play.save);
+  scene.remove(boat);disposeShip(boat);scene.add(model);boat=model;shipFitKey=key;
+ }
  const boards=new Batch();
  for(let i=0;i<22;i++)boards.part('box',i%2?'#c98949':'#ac6436',0,0,(i+.5)/22-.5,3.8,.35,.044);
  for(const side of [-1,1]){
@@ -1981,6 +1995,7 @@ let stagModel=null,stagTines=null;
    g.rotation.y=a;g.children[0].rotation.z=sin(t*4+i)*.4;g.children[1].rotation.z=-g.children[0].rotation.z
   }
   const vessel=typeof Play!=='undefined'&&Play.ship,trip=vessel?.trip,sailing=vessel?.aboard&&!trip;
+  if(play)updateShipFit();
   wind.value=t;rollPrepare();hero.group.userData.tick(t,walking&&!sailing,gait,groundSpeed);boat.userData.tick(t,walking);
   if(play&&(Play.cutlassPose?.()||Play.swing&&!(walking&&Play.swing>.6)))lastAngle=Play.attackAngle;else if(walking||dir===-PI/2||play&&Play.facing>Play.time)lastAngle=PI/2-dir;
   // At a high frontal camera angle the captain follows the viewer's gaze.
@@ -2334,5 +2349,29 @@ let stagModel=null,stagTines=null;
  render.visitors=visitors;
  render.population=b=>[peopleName(b),legend(b)].filter(Boolean).join(' · ');
  render.realm=realm;render.routeNames=routeNames;
+ render.shipyardPreview=canvas=>{
+  const view=new T.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:true});
+  view.setPixelRatio(Math.min(devicePixelRatio,1.5));
+  const stage=new T.Scene(),camera=new T.PerspectiveCamera(37,1,.5,125);
+  stage.background=color('#173d46');
+  const keyLight=new T.DirectionalLight(0xffe2b7,2.75);keyLight.position.set(9,16,12);
+  stage.add(new T.HemisphereLight(0xe5f3ff,0x75808d,1.65),keyLight);
+  let current=null,fitKey=-1,width=0,height=0;
+  return {
+   show(fit,angle,save){
+    const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+    if(fit.key!==fitKey){
+     if(current){stage.remove(current);disposeShip(current)}
+     current=ship(Batch,{Group:T.Group},true,fit,true);
+     current.userData.fit(save.gear);current.userData.paintColours(save);stage.add(current);fitKey=fit.key
+    }
+    if(w!==width||h!==height){width=w;height=h;view.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+    const d=camera.aspect<1?50:42;
+    camera.position.set(d*sin(angle),24,d*cos(angle));camera.lookAt(0,9.6,0);
+    view.render(stage,camera)
+   },
+   close(){if(current)disposeShip(current);view.dispose();view.forceContextLoss()}
+  }
+ };
  return render
 }
