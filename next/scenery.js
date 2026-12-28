@@ -1681,6 +1681,7 @@ let stagModel=null,stagTines=null;
  const spirits=pageant(scene,ActorBatch,elevation);
  const legends=bestiary(scene,ActorBatch,elevation,worlds,climateAt);
  const visitors=travelers(scene,ActorBatch,elevation,worlds);
+ let brawlAt=-99,brawlFrom=-99,brawlView=0;
  const residents=streetLife(scene,ActorBatch,elevation);
  const roam=encounters(scene,ActorBatch,elevation);
  const fauna=regionalWildlife(ActorBatch,scene,elevation,nearby),walls=solidWorld(nearby,elevation);
@@ -1802,7 +1803,7 @@ let stagModel=null,stagTines=null;
   return edges.sort((a,b)=>a.side.localeCompare(b.side));
  };
  render.cutlassReaches=(m,foe,edges)=>bladeContact(m,foe,edges,
-  (x,z)=>Play.cave?Play.cave.solid(x,z):render.solid(x,z,.23),Play.ground,Play.airy?.has(foe.kind));
+  (x,z)=>Play.cave?Play.cave.solid(x,z):render.walled(x,z,.23),Play.ground,Play.airy?.has(foe.kind));
  render.plankUp=()=>{const u=new T.Vector3(0,1,0).applyQuaternion(plank.quaternion),r=new T.Vector3(1,0,0).applyQuaternion(plank.quaternion);return {y:u.y,tilt:r.y}};
  render.sharpness=()=>[ratio,sharp];
  render.deckHeight=()=>hero.group.position.y;
@@ -1944,6 +1945,15 @@ let stagModel=null,stagTines=null;
   for(const entry of nearby.values())entry.fleet.forEach((ship,i)=>ship.position.y=.26*sin(t*1.6+i*2));
   fauna(t,land,x,z,mood,settings.mode);
   roam(t,land,x,z,n,dir,offshore);
+  // In a fight you must see the fight: passers-by run home, animals keep away, and the eye steps back a little.
+  const brawl=play&&!!land&&!!Play.fighting?.();if(brawl){if(t-brawlAt>4)brawlFrom=t;brawlAt=t}
+  const fray=play&&!!land&&t>=brawlAt&&t-brawlAt<2.5&&t-brawlFrom>.25;
+  brawlView+=((brawl?1:0)-brawlView)*min(1,.05);
+  if(fray){for(const g of residents.people())if(g.visible&&hypot(g.position.x-x,g.position.z-z)<42)g.visible=false}
+  // The legends and the big animals: never between the eye and the captain, and well away from a fight.
+  for(const g of [...fauna.all(),...legends.beasts()])if(g?.visible){
+   const X=g.position.x-x,Z=g.position.z-z,ex=cam.position.x-x,ez=cam.position.z-z,l=ex*ex+ez*ez||1,k=max(0,min(1.3,(X*ex+Z*ez)/l)),off=hypot(X-ex*k,Z-ez*k);
+   if(k>.15&&off<8&&g.position.y-y<16||fray&&hypot(X,Z)<46&&g.position.y-y<26)g.visible=false}
   for(const entry of nearby.values())for(const rotor of entry.rotors)rotor.rotation.z=t*.44;
   sea.position.set(x,0,z);
   sky.position.set(x,y,z);
@@ -2085,7 +2095,7 @@ let stagModel=null,stagTines=null;
   }else if(stagTines)stagTines.visible=false;
   const bird=play&&Play.cloudkeel?.form===2,flight=play&&Play.cloudkeel?.flight;
   const ice=play&&Play.rimeward?.active,rimeGlide=ice?.mode==='glide';
-  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?giant?max(39,min(75,51/zoom)):form===2?max(50,min(100,(B.action==='roar'?76:64)/zoom)):stag?.form?max(cam.aspect<1?38:31,min(68,36/zoom)):bird?max(41,min(88,53/zoom)):max(12,(form===1?27:rimeGlide?30:play&&Play.ride?30:20.5)/zoom):42/zoom;
+  const dist=onDeck?max(18,(24+13*onDeck)/zoom):land?giant?max(39,min(75,51/zoom)):form===2?max(50,min(100,(B.action==='roar'?76:64)/zoom)):stag?.form?max(cam.aspect<1?38:31,min(68,36/zoom)):bird?max(41,min(88,53/zoom)):max(12,(form===1?27:rimeGlide?30:play&&Play.ride?30:20.5+6*brawlView)/zoom):42/zoom;
   const dy=land?(giant?(eyes?17:12):form===2?(eyes?17:13):stag?.form?(eyes?11:8.6):form===1?7:5.5)+lift*(eyes||flight||play&&(Play.ride||Play.knockPerch||Play.vault?.wall||high?.action?.mode==='leap')?1:.32):9;
   wake.visible=(walking||!!(vessel?.deck&&vessel.speed>1))&&(!land||!!wading);
   if(wake.visible){
@@ -2256,6 +2266,9 @@ let stagModel=null,stagTines=null;
  render.strayFit=(x,z,r)=>{
   const b=islandAt(x,z),e=nearby.get(b);return !!e&&!fortHit(b,x,z,r)&&!e.blocks.some(([u,v,q])=>(x-b.x-u)**2+(z-b.y-v)**2<(r+q)**2)&&!walls.hit(b,x-b.x,z-b.y,r)
  };
+ // A wall between two fighters stops a blade; a trunk, a post or a lamp doesn't: only what goes on to both sides counts.
+ render.walled=(x,z,r)=>{const b=islandAt(x,z);if(!b)return false;const at=(u,v,q)=>walls.hit(b,u-b.x,v-b.y,q,7,false);
+  return fortHit(b,x,z,r)||at(x,z,r)&&[[2.8,0],[2,2],[0,2.8],[-2,2]].some(([u,v])=>at(x+u,z+v,.4)&&at(x-u,z-v,.4))||typeof Play!=='undefined'&&!!Play.bulwark?.block(x,z,r)};
  render.solid=(x,z,r,at)=>{const b=islandAt(x,z);return !!b&&(fortHit(b,x,z,r)||walls.hit(b,x-b.x,z-b.y,r,at)||typeof Play!=='undefined'&&at===undefined&&!!Play.bulwark?.block(x,z,r))};
  // Only a real broad, almost horizontal district surface can hold a seed leap.
  // Called on a handful of candidate positions during a cast, not in the render loop.

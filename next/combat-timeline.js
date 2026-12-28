@@ -13,7 +13,7 @@ export class AttackTimeline{
   this.index=index;this.elapsed=0;this.hit=false;this.queued=false;this.chainIn=index===4;return true
  }
  buffer(){
-  if(!this.active||this.index>1||this.queued||this.phase<.25)return false;
+  if(!this.active||this.index>1||this.queued||this.phase<.05)return false;
   this.queued=true;return true
  }
  // Return a bounded ordered list of simulation events; zero dt does nothing.

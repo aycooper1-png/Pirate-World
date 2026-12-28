@@ -41,7 +41,8 @@ function* readDistrict(root,ground,set,high=false){
   }
  }
 }
-function disc(set,x,z,r,top){for(let i=Math.floor((x-r)/C);i<=Math.ceil((x+r)/C);i++)for(let j=Math.floor((z-r)/C);j<=Math.ceil((z+r)/C);j++)if(Math.hypot(i*C-x,j*C-z)<=r)mark(set,K(i,j),7,top)}
+function disc(set,x,z,r,top){for(let i=Math.floor((x-r)/C);i<=Math.ceil((x+r)/C);i++)for(let j=Math.floor((z-r)/C);j<=Math.ceil((z+r)/C);j++)if(Math.hypot(i*C-x,j*C-z)<=r)mark(set,K(i,j),15,top)}// 8: it's a plant
+
 // How thick a plant is where you would walk into it: its wood, not its leaves.
 const thick=new WeakMap();
 function trunk(g){
@@ -69,15 +70,15 @@ export function solidWorld(nearby,ground){
  // Trees lie in a coarse grid, so that a forest costs no more than a garden.
  const G=8,trees=m=>{if(!m.userData.trees){const t=m.userData.trees=new Map();for(const q of readGrove(m)){const k=K(Math.floor(q[0]/G),Math.floor(q[1]/G));t.has(k)?t.get(k).push(q):t.set(k,[q])}}return m.userData.trees};
  // Is there something solid within `r` of this place? Island coordinates. `at` says which heights count: 1 shin, 2 waist, 4 shoulder.
- function hit(b,x,z,r=body,at=7){
+ function hit(b,x,z,r=body,at=7,wood=true){
   const e=nearby.get(b);if(!e)return false;
   const n=Math.ceil(r/C),i=Math.round(x/C),j=Math.round(z/C);
-  for(const m of e.near){const s=open(b,m);for(let a=-n;a<=n;a++)for(let c=-n;c<=n;c++)if(s.get(K(i+a,j+c))&at){
+  for(const m of e.near){const s=open(b,m);for(let a=-n;a<=n;a++)for(let c=-n;c<=n;c++)if(s.get(K(i+a,j+c))&at&&(wood||!(s.get(K(i+a,j+c))&8))){
    const u=Math.abs((i+a)*C-x),w=Math.abs((j+c)*C-z);
    // A body keeps its radius; something thin, like a shot, can't slip between two cells of a wall.
    if(Math.hypot(u,w)<r+.35||Math.hypot(Math.max(0,u-C/2),Math.max(0,w-C/2))<Math.min(r,.3))return true}}
   const p=Math.floor(x/G),q=Math.floor(z/G);
-  for(const m of e.groves){const t=trees(m);if(t.size)for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){const l=t.get(K(p+a,q+c));if(l)for(const [u,w,k] of l)if((u-x)**2+(w-z)**2<(k+r)**2)return true}}
+  if(wood)for(const m of e.groves){const t=trees(m);if(t.size)for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){const l=t.get(K(p+a,q+c));if(l)for(const [u,w,k] of l)if((u-x)**2+(w-z)**2<(k+r)**2)return true}}
   return false
  }
  // How high the thing is that a body would touch here. Whatever is no building counts as too high to climb.

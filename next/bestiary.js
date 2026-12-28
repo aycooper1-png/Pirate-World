@@ -343,6 +343,6 @@ export function bestiary(scene,Batch,elevation,islands,climate){
   }
   g.userData.tick(t)
  }
- update.sites=fixed;
+ update.sites=fixed;update.beasts=()=>[...models.values()];
  return update
 }

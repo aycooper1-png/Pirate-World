@@ -505,5 +505,5 @@ export function regionalWildlife(Batch,scene,elevation,nearby){
     left.position.y=.13*Math.max(0,cos(t*(i?6:5)+i));right.position.y=.13*Math.max(0,-cos(t*(i?6:5)+i))
    }
   }
- },{bodies:()=>cast.map((a,i)=>[a,a.userData.base*1.7,i]).filter(([a,,i])=>a.visible&&i!==2&&i!==5&&a.name!=='glowmoth')})
+ },{all:()=>cast,bodies:()=>cast.map((a,i)=>[a,a.userData.base*1.7,i]).filter(([a,,i])=>a.visible&&i!==2&&i!==5&&a.name!=='glowmoth')})
 }

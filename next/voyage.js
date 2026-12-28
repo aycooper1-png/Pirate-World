@@ -633,7 +633,7 @@ function hud(x,y,land){
    if(button.textContent!==vista.action)button.textContent=vista.action;
    $('tip').hidden=true
   }
-  const voice=$('voice'),line=vista.visitor&&vista.visitors.current?.line;
+  const voice=$('voice'),line=vista.visitor&&!Play.fighting?.()&&vista.visitors.current?.line;
   if(line&&voice.textContent!==line)voice.textContent=line;
   if(voice.hidden===!!line)voice.hidden=!line;
   if(line)$('tip').hidden=true
