@@ -31,7 +31,7 @@ P.at=(spec,b)=>{
  cache.set(key,p);return p
 };
 // Clear of walls: settled once, when you come near enough for the walls to exist.
-P.settle=(p,b)=>{if(p.raw&&!P.cave&&P.far(p.x,p.z)<300){p.raw=0;if(islandAt(p.x,p.z)===b){const q={x:p.x,y:p.z};vista.landAt(q);for(let i=0;i<14&&p.kin?.some(o=>o!==p&&!o.raw&&Math.hypot(o.x-q.x,o.z-q.y)<11);i++){const e={x:p.x+Math.sin(i*2.4)*(12+i*2),y:p.z+Math.cos(i*2.4)*(12+i*2)};if(islandAt(e.x,e.y)===b){vista.landAt(e);q.x=e.x;q.y=e.y}}p.x=q.x;p.z=q.y}}return p};
+P.settle=(p,b)=>{if(p.raw&&vista&&!P.cave&&P.far(p.x,p.z)<300){p.raw=0;if(islandAt(p.x,p.z)===b){const q={x:p.x,y:p.z};vista.landAt(q);for(let i=0;i<14&&p.kin?.some(o=>o!==p&&!o.raw&&Math.hypot(o.x-q.x,o.z-q.y)<11);i++){const e={x:p.x+Math.sin(i*2.4)*(12+i*2),y:p.z+Math.cos(i*2.4)*(12+i*2)};if(islandAt(e.x,e.y)===b){vista.landAt(e);q.x=e.x;q.y=e.y}}p.x=q.x;p.z=q.y}}return p};
 // A way over dry land, on a coarse grid, for those who walk ahead of you.
 P.way=(b,p,q)=>{
  const s=Math.max(26,Math.max(b.w,b.h)/70),K=(i,j)=>i+','+j,ok=(i,j)=>islandAt(b.x+i*s,b.y+j*s)===b,cell=o=>{let i=Math.round((o.x-b.x)/s),j=Math.round((o.z-b.y)/s);for(let r=0;r<4;r++)for(let a=-r;a<=r;a++)for(let c=-r;c<=r;c++)if(ok(i+a,j+c))return [i+a,j+c];return [i,j]};

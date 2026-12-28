@@ -5,7 +5,7 @@ const {chromium}=require('playwright');
 const args=process.argv.slice(2).filter(a=>!a.startsWith('-')).map(Number),story=process.argv.includes('--story'),marine=process.argv.includes('--marine'),pirate=marine||process.argv.includes('--pirate'),pick=+process.env.PICK||0;// --pirate plays that voyage's chapters; PICK=1 takes every second answer
 const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p=await b.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message+(e.stack||'').split('\n')[1]));p.on('console',m=>{if(/No such|Unknown actor|person/.test(m.text()))errors.push(m.text())});
-await p.goto('http://localhost:8765/?look=painted'+(pirate?'&voyage='+(marine?'marine':'pirate'):''));await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on);
+await p.goto('http://localhost:8765/?look=painted'+(pirate?'&voyage='+(marine?'marine':'pirate'):''));await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&vista);
 const out=await p.evaluate(async({first,last,story,pirate,pick,marine})=>{
  Play.bot=true;Play.ui.close();Play.panel=false;Play.save=Object.assign(Play.fresh(),{name:'Bot',coins:9999});$('log').oncancel=null;
  const realFade=Play.fade;Play.fade=m=>{m()};Play.setT=0;Play.hurt=()=>false;Play.sea.hurt=()=>{};

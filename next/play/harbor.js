@@ -72,7 +72,7 @@ P.ui.captain=first=>{
 };
 // ---- In a harbour
 P.parts.push({tick(dt){
- if(P.save.strands&&atPort()&&P.foes.length===0&&(!P.near||P.near.d>1)){const b=islandAt(player.x,player.y);if(b.port&&P.far(b.x+b.port.x,b.y+b.port.z)<60)P.near={label:'Harbour',d:3,fn:()=>P.ui.log('ship')}}
+ if(P.save.strands&&atPort()&&P.foes.length===0&&(!P.near||P.near.d>2)){const b=islandAt(player.x,player.y);if(b.port&&P.far(b.x+b.port.x,b.y+b.port.z)<60)P.near={label:'Harbour',d:3,fn:()=>P.ui.log('ship')}}
 }});
 // What you know of each island, drawn over the chart, and where the needle points.
 P.chartMarks=()=>{
