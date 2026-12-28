@@ -1,6 +1,6 @@
 // Lark Quay's Breakwater Station. The footprint is shared by collision,
 // presentation and the watch's local coordinates. No borrowed crest or model.
-export const fortSite=b=>b?.name==='Lark Quay'&&b.sites.find(s=>s.kind==='fort');
+export const fortSite=b=>(b?.name==='Lark Quay'||b?.name==='Test Island')&&b.sites.find(s=>s.kind==='fort');
 export const fortRects=[
  // Long curtain walls, then a genuine service passage at the western wall.
  [-72,-36,5,62],[-72,40,5,54],[72,0,5,134],
@@ -54,7 +54,7 @@ export function buildFort(B,b,s,at,detail){
  }
  box(ocean,0,Math.max(ground(-17,66),ground(17,66))+17,66,28,5,5);
  box(brass,0,base+20,68.7,27,1.1,.5);
- if(detail)inscription(box,'#f4df9c','BREAKWATER',0,base+17,68.66,.42);
+ if(detail&&b.name==='Lark Quay')inscription(box,'#f4df9c','BREAKWATER',0,base+17,68.66,.42);
  for(const side of [-1,1]){
   const y=ground(side*25,68);cyl(wood,side*25,y+14,70,.35,28);
   const p=(a,h)=>[x+side*25+a,y+26+h,z+70+.25*Math.sin(a)];

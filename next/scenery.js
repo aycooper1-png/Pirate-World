@@ -42,6 +42,7 @@ import {regionalWildlife,skySpecies} from './fauna.js';
 import {building,colors} from './heritage.js';
 import {buildDistrict} from './districts.js';
 import {academy,verdict,isAcademy} from './academy.js';
+import {buildCastle,buildStage} from './test-castle.js';
 import {buildFort,fortSolid,fortLocal} from './marine-fort.js';
 import {character,ship} from './voyager.js';
 import {settlement,wardBuildings} from './settlements.js';
@@ -292,6 +293,7 @@ function hill(b,x,z){
   case 'table':relief=125*smooth((roll+.58)*2.1)+98*smooth((roll-1.12)*1.6);break;
   case 'crater':relief=260*pow(max(0,1-abs(hypot(x/b.w,z/b.h)-.36+.045*fold)*5.7),2)+52*ridge;break;
   case 'terrace':relief=43*(smooth(roll*2+2.3)+smooth(roll*2+.3)+smooth(roll*2-1.7))+21*fold;break;
+  case 'flat':relief=3;break;
   case 'lagoon':relief=30*ridge+80*smooth(roll-1.12);break;
   case 'dunes':relief=31*(1+sin(Z*2.8+sin(2*X)))+86*ridge;break;
   default:relief=130*ridge+42*fold;
@@ -328,7 +330,7 @@ function terrain(b,x,z,d){
    ?3*(smooth((z-s.z-32)/10)-smooth((s.z-z-32)/10)):0;
   // Cut level benches *after* shore attenuation. Otherwise a flat pad on
   // a coastal slope tilts the whole street, especially on the sky islands.
-  if(s.kind==='fort'){const edge=max(abs(x-s.x)-96,abs(z-s.z)-92),blend=smooth(1-edge/65)*smooth((d-8)/62);if(blend>strength){s.bench??=s.level*smooth((coastDistance(b,s.x,s.z)-42)/fade);strength=blend;target=s.bench}}
+  if(s.kind==='fort'||s.kind==='castle'||s.kind==='stage'){const edge=max(abs(x-s.x)-96,abs(z-s.z)-(s.kind==='castle'?124:92)),blend=smooth(1-edge/65)*smooth((d-8)/62);if(blend>strength){s.bench??=s.level*smooth((coastDistance(b,s.x,s.z)-42)/fade);strength=blend;target=s.bench}}
   if(s.kind==='town'||s.kind==='farm'||s.kind==='center'&&['town','canal','desert','sakura'].includes(b.type)){
    const u=abs(x-s.x),v=abs(z-s.z),center=s.kind==='center',compact=min(b.w,b.h)<900;
    const edge=center?max(u-(b.type==='canal'?185:160),v-191):
@@ -877,7 +879,8 @@ function grove(b,I,J,level){
   if(path<(grassOnly?5.5:15))continue;
   if(b.districts.some(s=>{
    const u=x-s.x,v=z-s.z;
-   if(s.kind==='fort')return abs(u)<95&&abs(v)<95;
+   if(s.kind==='fort'||s.kind==='stage')return abs(u)<95&&abs(v)<95;
+   if(s.kind==='castle')return abs(u)<76&&abs(v)<122;
    if(s.kind==='ward')return abs(u*s.dz-v*s.dx)<40&&abs(u*s.dx+v*s.dz)<s.end/2+23;
    if(!grassOnly&&s.kind==='center'&&['town','desert','sakura','canal'].includes(b.type)&&abs(x)<183&&abs(z)<189)return true;
    if(s.kind==='capital')return (abs(u)<212&&abs(v)<212)||(abs(u)<46&&v>0&&v<320);
@@ -1061,6 +1064,8 @@ function district(b,s,i,detail){
   buildDistrict(B,b,s,at,r,detail,settlement,plaza)
  }else if(s.kind==='ward'){
   wardBuildings(B,b,s,at,detail)
+ }else if(s.kind==='castle'){buildCastle(B,b,s,at,detail)
+ }else if(s.kind==='stage'){buildStage(B,b,s,at,detail)
  }else if(s.kind==='fort'){buildFort(B,b,s,at,detail)
  }else if(s.kind==='town'){
   if(!academy(B,b,s,at,detail)){settlement(B,b,s.x,s.z,at,r,detail);

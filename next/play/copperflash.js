@@ -446,6 +446,12 @@ if(typeof Play!=='undefined'){
   }
   return null
  }
+ // The test island hands you any power, or none, whenever you like. Nothing else calls this.
+ P.giveStray=(id,rank=3)=>{
+  if(!P.test||id&&!kinds[id])return false;const s=state();s.id=id||null;s.site=null;s.lostId=null;s.rank=rank;s.uses=24;
+  C.available=id==='copperflash';C.cancel();C.cooldown=0;B?.reset();K?.cancel();E?.reset();R?.cancel();A?.reset(false);V?.reset();H?.reset();D?.reset();L?.reset();M?.reset();S?.reset();U?.reset();G?.reset();reset();P.cutlassBalance=100;return true
+ };
+ P.strayKinds=kinds;
  function consume(id){
   const s=state(),q=point(id),k=kinds[id];
   if(!eligible()||s.id||!q||P.far(q.x,q.z)>8)return false;

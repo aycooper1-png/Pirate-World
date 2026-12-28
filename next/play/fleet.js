@@ -25,6 +25,8 @@ const P=Play,L=globalThis.pirateFleetLayout,S=P.ship;if(L&&S){
   P.goal={text:visitGoal(a.kind)};
   snapshot();P.keep();return true
  }
+ // Straight aboard, for the ship that lies at the test island's dock.
+ F.visit=(kind,from)=>valid(kind)&&!F.active&&open({id:'dock',kind,from:{...from},course:0,spoken:false});
  F.enter=()=>{const t=F.target;if(!t||!t.ready||!atWheel()||F.active||P.busy())return false;
   const q=L.alongside({x:player.x,z:player.y,course:S.course,speed:S.speed},{...t});if(!q.ready||hook<.70)return false;
   const a={id:t.id,kind:t.kind,from:{x:player.x,y:player.y},course:S.course,spoken:false};clear();P.ui.meter(null);S.speed=0;P.helm?.release();P.save.pos={...a.from};P.keep();P.sound('tap');P.fade(()=>open(a),['The two ships run side by side. The crew throw across the boarding line.']);return true

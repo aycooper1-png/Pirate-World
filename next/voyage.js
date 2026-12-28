@@ -162,7 +162,7 @@ const ledger='pirate-next.field.v1',seen=new Set(),book=$('book');
 if(!visit)try{for(const id of JSON.parse(localStorage.getItem(ledger)||'[]'))seen.add(id)}catch{}
 const entryKey=(b,s)=>b.name+'/'+s.kind;
 const recorded=([b,s])=>seen.has(entryKey(b,s));
-const playable=worlds.filter(b=>b.culture);
+const playable=worlds.filter(b=>b.culture&&b.name!=='Test Island');
 for(const b of playable){
  $('pages').add(new Option(b.name,b.id));
  if(b.alien)$('contact').add(new Option(b.tradition+' · '+b.name,b.id))

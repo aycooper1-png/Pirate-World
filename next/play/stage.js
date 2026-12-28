@@ -296,6 +296,19 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    g.userData.tick=t=>g.children.forEach((m,i)=>{const k=t*(7+i*2.3)+g.position.x*1.3+g.position.z;m.scale.set(1+.16*sin(k*1.3),1+.24*sin(k)+.12*sin(k*2.7),1+.16*cos(k*1.1));m.rotation.set(.13*sin(k*.7),k*.4,.13*cos(k*.6))});
    return {group:g,flame:1}
   }
+  if(o.kind==='testpad'){// a button in the ground and a board that says what it does
+   const g=new T.Group(),c=document.createElement('canvas');c.width=320;c.height=128;const q=c.getContext('2d');
+   q.fillStyle=o.on?'#fff0b0':'#14283a';q.fillRect(0,0,320,128);q.strokeStyle=o.tint;q.lineWidth=10;q.strokeRect(5,5,310,118);
+   q.fillStyle=o.on?'#3a2408':'#fff3d6';q.textAlign='center';q.textBaseline='middle';let z=54;do{z-=2;q.font='bold '+z+'px Georgia'}while(q.measureText(o.label).width>286&&z>18);q.fillText(o.label,160,o.sub?50:64);
+   if(o.sub){q.font='italic 27px Georgia';q.fillStyle=o.on?'#5a3a10':'#b9cbd6';q.fillText(o.sub,160,98,290)}
+   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+   const board=new T.Mesh(new T.PlaneGeometry(9.4,3.76),new T.MeshBasicMaterial({map,fog:false}));const up=4.7+(o.up||0);board.position.set(0,up,-2.1);board.rotation.x=-.16;
+   const post=new T.Mesh(new T.CylinderGeometry(.2,.26,up,7),new T.MeshLambertMaterial({color:'#5b3b26'}));post.position.set(0,up/2,-2.3);
+   const plate=new T.Mesh(new T.BoxGeometry(9.9,4.2,.2),new T.MeshLambertMaterial({color:'#5b3b26'}));plate.position.set(0,up,-2.26);plate.rotation.x=-.16;
+   const rim=new T.Mesh(new T.CylinderGeometry(2.1,2.3,.34,22),new T.MeshLambertMaterial({color:'#4a4038'})),knob=new T.Mesh(new T.CylinderGeometry(1.55,1.65,.6,22),new T.MeshLambertMaterial({color:o.tint,emissive:o.tint,emissiveIntensity:o.on?.75:.22}));
+   rim.position.y=.2;knob.position.y=o.on?.3:.52;g.add(board,post,plate,rim,knob);
+   return {group:g,pad:()=>{map.dispose();g.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})}}
+  }
   if(o.kind==='mark'){
    const r=new T.Mesh(new T.RingGeometry(.93,1,48),new T.MeshBasicMaterial({color:o.tint||'#ff4a30',transparent:true,opacity:.9,depthWrite:false,depthTest:false,side:T.DoubleSide,fog:false}));
    const d=new T.Mesh(new T.CircleGeometry(1,34),new T.MeshBasicMaterial({color:o.tint||'#ff4a30',transparent:true,opacity:.26,depthWrite:false,depthTest:false,side:T.DoubleSide,fog:false}));
@@ -326,7 +339,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   console.warn('Unknown actor',o.kind);return buildProp('crate')
  }
  // People carry a painted face each: let go of it too.
- function drop(a){group.remove(a.group);a.water?.dispose();if(a.driftArt)a.group.traverse(m=>{m.material?.dispose();if(m.isPoints)m.geometry.dispose()});if(a.flame){const materials=new Set();a.group.traverse(m=>{if(m.isMesh)for(const v of [].concat(m.material))materials.add(v)});for(const m of materials)m.dispose()}if(a.rime)for(const m of a.group.children){m.material.dispose();if(m.isLineSegments)m.geometry.dispose()}if(a.lane||a.keel)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
+ function drop(a){group.remove(a.group);a.pad?.();a.water?.dispose();if(a.driftArt)a.group.traverse(m=>{m.material?.dispose();if(m.isPoints)m.geometry.dispose()});if(a.flame){const materials=new Set();a.group.traverse(m=>{if(m.isMesh)for(const v of [].concat(m.material))materials.add(v)});for(const m of materials)m.dispose()}if(a.rime)for(const m of a.group.children){m.material.dispose();if(m.isLineSegments)m.geometry.dispose()}if(a.lane||a.keel)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
  const height=(x,z)=>groundAt(islandAt(x,z),x,z);
  let below=null;
  // A beam is for finding somebody. Close by it steps aside, so that you can see them.

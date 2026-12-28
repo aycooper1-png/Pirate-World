@@ -1,0 +1,68 @@
+'use strict';
+// 051 · The test island: a button for every power on the stage, a button for every enemy in the castle court.
+// Only runs when the game was opened with the Test button (?test). A new power added to copperflash.js `kinds` gets its button by itself.
+if(Play.test??new URLSearchParams(location.search).has('test')){
+const P=Play,T=P.testing={},isle=()=>P.isle('Test Island'),site=k=>{const b=isle(),s=b.sites.find(s=>s.kind===k);return {x:b.x+s.x,z:b.y+s.z}};
+const what={copperflash:'lightning',emberwake:'fire',rimeward:'ice',driftgrain:'sand',duskpool:'darkness',crownback:'bear',cloudkeel:'albatross',eightwake:'octopus',lanternstag:'stag',highreach:'giant',rivetheart:'iron',knockseed:'bombs',bulwarkhand:'walls',lowstar:'gravity'};
+const foes=[
+ ['Animals',[['hound','Hound'],['boar','Boar'],['cat','Big cat'],['bull','Bull'],['stag','Stag'],['rat','Rat'],['lizard','Lizard'],['snake','Snake'],['crab','Crab'],['rimehorn','Rimehorn']]],
+ ['Flying, water and small',[['crow','Crow'],['bat','Bat'],['moth','Moth'],['wasp','Wasp'],['ray','Sky ray'],['jelly','Jelly'],['eel','Eel'],['beetle','Beetle'],['spider','Spider'],['urchin','Urchin']]],
+ ['Monsters',[['slime','Slime'],['golem','Golem'],['brass','Brass giant'],['ice','Ice giant'],['mossman','Moss man'],['worm','Worm'],['cap','Spore cap'],['shade','Shade'],['drowned','Drowned'],['bride','Hollow bride']]],
+ ['People',[['cutter','Cutter'],['gunner','Gunner'],['wrecker','Wrecker'],['brute','Brute'],['duelist','Duelist'],['guard','Guard'],['monk','Monk'],['hunter','Hunter'],['puppet','Puppet'],['scarecrow','Scarecrow']]]
+];
+let pads=null,night=false,boss=false,back=null;
+const pad=(id,x,z,label,sub,tint,fn,on,up=0)=>pads.push({id:'test-'+id,x,z,label,sub,tint,fn,up,on:on||(()=>false)});
+// Signposts that take you there, so that nobody has to walk half an island to try one thing.
+const go=(x,z,turn=0)=>()=>P.fade(()=>{player.x=x;player.y=z;vista.landAt(player);yaw=turn;dir=yaw-Math.PI/2;pitch=.24;P.foes=[]});
+T.take=id=>{P.giveStray(id);night=id==='duskpool';// darkness needs the dark
+ P.sound(id?'find':'tap');P.keep();P.ui.note(id?P.strayKinds[id].name+' is yours until you press another button.'+(night?' It works in the dark, so it is night now.':''):'No power now.',3000)};
+T.spawn=(kind,o={})=>{
+ if(P.foes.length>11){P.ui.note('Twelve is enough. Beat some, or press Clear.');return null}
+ const c=site('castle'),n=P.foes.length,f=P.spawn(kind,c.x+((n%5)-2)*9,c.z-14-Math.floor(n/5)*9,{group:'test',...(boss?{boss:T.names[kind]||kind}:{}),...o});
+ if(f)P.sound('warn');return f
+};
+T.names=Object.fromEntries(foes.flatMap(g=>g[1]));
+const K=()=>P.save.keel=P.save.keel||{};
+function lay(){
+ pads=[];const s=site('stage'),c=site('castle'),ids=Object.keys(P.strayKinds);
+ // Powers in front, in rows of seven; the boards behind stand higher, so that every one can be read from the grass.
+ const order=Object.keys(what).filter(k=>ids.includes(k)).concat(ids.filter(k=>!what[k])),rows=Math.ceil(order.length/7),front=s.z+20;
+ order.forEach((id,i)=>{const k=P.strayKinds[id],row=Math.floor(i/7);pad('p-'+id,s.x+(i%7-3)*11,front-row*13,k.name,what[id]||'power',k.tint,()=>T.take(id),()=>P.save.stray?.id===id,row*4.6)});
+ const z=front-rows*13,up=rows*4.6;
+ pad('none',s.x-33,z,'No power','sword only','#cfc8ba',()=>T.take(null),()=>!P.save.stray?.id,up);
+ [['listen','Spirit Sense'],['hold','Warrior’s Spirit'],['press','King’s Spirit']].forEach(([k,n],i)=>pad('s-'+k,s.x+(i-2)*11+0,z,n,'on / off','#ffb45e',()=>{K()[k]=K()[k]>=60?0:60;P.keep();P.sound('tap');P.ui.note(n+(K()[k]?' · fully grown':' · asleep'))},()=>K()[k]>=60,up));
+ pad('heal',s.x+11,z,'Heal','hearts and balance','#ff8a8a',()=>{P.save.hp=P.hearts();P.cutlassBalance=100;P.ui.stats();P.sound('win')},null,up);
+ pad('night',s.x+22,z,'Day or night','press to change','#9aa8ff',()=>{night=!night;P.sound('tap');P.ui.note(night?'Night.':'Day.')},()=>night,up);
+ const b=isle(),dock={x:b.x+b.port.x+3,z:b.y+b.port.shore-52},f=site('fort'),q=ship();
+ const places=[['stage','The stage','powers',go(s.x,s.z+44)],['castle','The castle','enemies',go(c.x,c.z+44)],['fort','The fortress','explore',go(f.x,f.z+92)],['ship','The great ship','explore',go(q.at.x,q.at.z,-Math.PI/2)]];
+ places.forEach(([k,n,t,fn],i)=>pad('go-'+k,dock.x-1+(i%2?6:-6),dock.z-24-(i>1?9:0),n,'go there · '+t,'#8ff0e4',fn,null,i>1?4.6:0));
+ pad('back1',s.x+44,s.z+34,'The castle','try it on enemies','#8ff0e4',places[1][3]);pad('back2',c.x+22,c.z+44,'The stage','another power','#8ff0e4',places[0][3]);pad('back3',c.x-22,c.z+44,'The dock','go there','#8ff0e4',go(dock.x,dock.z));
+ // Enemies: four rows of ten along the front of the hall; the middle stays free as a fighting ground.
+ foes.forEach(([,list],j)=>list.forEach(([kind,name],i)=>{const side=j<2?-1:1,row=j%2;pad('e-'+kind,c.x+side*(53-row*13),c.z-42+i*8.6,name,['animal','small','monster','person'][j],['#8fc46a','#7fc8d8','#c08ae0','#ff9a6a'][j],()=>T.spawn(kind),null,(1-row)*3.2)}));
+ pad('clear',c.x-7,c.z+38,'Clear','all enemies gone','#f3ead4',()=>{P.foes=[];P.shots=[];P.sound('tap')});
+ pad('boss',c.x+7,c.z+38,'Captains','make the next ones great','#ffd257',()=>{boss=!boss;P.sound('tap');P.ui.note(boss?'The next enemies come as captains: bigger and tougher.':'Ordinary enemies again.')},()=>boss)
+}
+const ship=()=>{const b=isle(),p=b.port;return {x:b.x+p.x-62,z:b.y+p.shore+58,at:{x:b.x+p.x-3,z:b.y+p.shore+56}}};
+// Losing costs nothing here: same power, back on the dock.
+const fall=P.fall;let again=null;P.fall=why=>{again=P.save.stray?.id||null;P.foes=[];const r=fall(why);if(again)P.save.stray.id=null;return r};
+P.parts.push({combat:true,tick(){
+ const b=isle();if(!P.on||!b)return;if(!pads)lay();P.hour=night?'night':'noon';P.save.coins=Math.max(P.save.coins,500);
+ if(again&&!P.falling&&!P.fading){P.giveStray(again);again=null}
+ // Back from the flagship you stand on the dock, not at your own wheel.
+ if(back&&!P.cave&&!P.fading&&!P.fleet.active){player.x=back.x;player.y=back.z;back=null;P.ship.aboard=false;P.ship.island=null;P.goal=null;vista.landAt(player)}
+ if(P.cave||P.ship?.aboard||P.land()!==b)return;
+ P.goal=null;if(P.busy())return;
+ let best=null,d=4.6;for(const p of pads){const q=P.far(p.x,p.z);if(q<d){d=q;best=p}}
+ if(best){if(!P.near||P.near.d>-1)P.near={label:best.id.startsWith('test-e-')?'Send '+best.label:/^test-(go|back)/.test(best.id)?'Go to '+best.label.toLowerCase():'Press: '+best.label,d:-1,fn:best.fn};return}
+ const s=ship();if(P.far(s.at.x,s.at.z)<9)P.near={label:'Board the great ship',d:-2,fn:()=>{const from={x:player.x,y:player.y};P.fade(()=>{if(P.fleet.visit('crownhold',from))back={x:s.at.x,z:s.at.z}},['Up the long plank of the Crownhold.'])}}
+},draw(l){
+ if(!pads||P.cave)return;const m=P.me();
+ for(const p of pads){const q=P.far(p.x,p.z);if(q>190)continue;const on=!!p.on();l.push({id:p.id,kind:'testpad',label:p.label,sub:p.sub,x:p.x,z:p.z,tint:on?'#fff3a0':p.tint,on,up:p.up,size:1,rot:0})}
+ const s=ship();if(P.far(s.x,s.z)<1100)l.push({id:'test-crownhold',kind:'ship',tint:'crownhold',x:s.x,z:s.z,y:0,rot:0,size:1.8,move:0})
+}});
+T.start=()=>{
+ const a=document.createElement('a');a.id='leaveTest';a.href='title.html';a.textContent='Main menu';a.style.cssText='position:fixed;left:50%;bottom:max(6px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;padding:7px 14px;border-radius:9px;background:#0a2335d9;color:#ffe6af;border:1px solid #cfac70;font:600 13px Georgia;text-decoration:none';
+ document.body.append(a);P.ui.title('Test your powers','Test Island');
+ document.getElementById('trial')?.remove();P.ui.note('Walk up to a sign and press the gold button: it takes you there.',5200)
+};
+}

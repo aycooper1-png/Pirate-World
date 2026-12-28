@@ -21,6 +21,11 @@ const untie=s=>{
 P.fresh=fresh;P.save=fresh();
 P.load=()=>{
  const q=new URLSearchParams(location.search),chosen=q.get('voyage'),explicit=Object.hasOwn(playKeys,chosen);
+ // The test island: a captain of its own, kept apart from every voyage, and never the place the game opens next time.
+ if(q.has('test')){
+  P.test=true;P.mode='voyage';P.door='adventure';playKey='pirate-next.play.test.v1';let look;try{look=JSON.parse(localStorage.getItem(playKey))}catch{}
+  P.save=Object.assign(fresh(),{name:'Tester',side:'adventure',strands:20,coins:500,chapter:99,flags:{over:1},shown:{stray:1,guard:1,wakes:1}},look?.v===1?{keel:look.keel||{},stray:look.stray}:{});return
+ }
  try{P.mode=localStorage.getItem(modeKey)==='roam'?'roam':'voyage'}catch{}
  if(q.has('roam'))P.mode='roam';else if(explicit)P.mode='voyage';
  if(P.mode==='roam')return;
@@ -236,11 +241,11 @@ P.begin=()=>{
  P.ui.start();
  if(P.roam)return P.wild.start();
  P.onName();
- if(P.save.pos){player.x=P.save.pos.x;player.y=P.save.pos.y}else if(!P.firstPlace?.())P.ashore(P.isle('Petalwind'));
+ if(P.save.pos){player.x=P.save.pos.x;player.y=P.save.pos.y}else if(P.test)P.ashore(P.isle('Test Island'));else if(!P.firstPlace?.())P.ashore(P.isle('Petalwind'));
  P.tale.mend();vista.landAt(player);
  seen.clear();for(const s of P.save.spirits)seen.add(s);
  addEventListener('pagehide',P.keep);document.addEventListener('visibilitychange',P.keep);
- if(!P.save.name)P.ui.captain(true);else P.tale.resume()
+ if(P.test)P.testing.start();else if(!P.save.name)P.ui.captain(true);else P.tale.resume()
 };
 // In the voyage you travel only to islands you have reached yourself, and only from a quiet spot.
 P.mayTravel=(x,y)=>{

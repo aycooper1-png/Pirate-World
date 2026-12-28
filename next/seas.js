@@ -103,10 +103,14 @@ const industries={
  choir:['Flare Array','Pulse Arc','Harmonic Ridge','Wave Break','A pulse travels through a magnetic loop. The outpost repeats a radio song from the star.'],
  arch:['Foresight Engine','Dream Stack','Recall Court','Index Pier','The Archive runs possible futures inside computer shells. A luminous crystal carries a gift of knowledge.']
 };
+// 051 · The test island. It is on no chart: it only exists when the game is opened through the Test button.
+const testing=new URLSearchParams(globalThis.location?.search||'').has('test');
+if(testing)sea('town',[['Test Island',1330,670,3.55,3.55]]);
 const regionAt=(x,y)=>Math.abs(y/unit-520)<88?'The Gilded Run':Math.abs(y/unit-520)<110?'Stillwater Belt':(y<520*unit?(x<W/2?'Boreal Sea':'Dawn Sea'):(x<W/2?'Dusk Sea':'Marigold Sea'));
 // Each survey sets a different relief, prevailing sky and signature sights.
 // A site's position is shared by the local chart, roads and renderer.
 const surveys={
+ 'Test Island':'flat clear',
  'Petalwind':'terrace bloom lotus falls kites windmill',
  'Orchid House':'karst mist orchid harp moth',
  'Red Lantern':'crater clear kites forge lotus',
@@ -224,14 +228,14 @@ const smallKeys=new Set(['Little Pearl','Nacre Key','Prickly Key','Gold Coin','F
 const worlds=islands.map(([name,x,y,w,h,type],id)=>{
  const ring=name.endsWith(' Ring'),ridge=type==='ridge';
  const [relief,weather,...kinds]=(surveys[name]||(ridge?'alpine ember':'lagoon clear')).split(' ');
- const scale=ring?.24:smallKeys.has(name)?.38:ridge?1:kinds.length<3?.77:1;
+ const scale=ring?.24:smallKeys.has(name)?.38:ridge||name==='Test Island'?1:kinds.length<3?.77:1;
  const size=v=>ridge?v:scale*(Math.min(v,5600)+Math.max(0,v-5600)*.21);
  w=size(w);h=size(h);
  const r=rand(id*1891+91),points=[],a0=r()*TAU,ph=r()*TAU,fi=r()*TAU;
  for(let i=0;i<100;i++){
   const a=i*TAU/100, c=Math.cos(a-a0);
   const bay=(relief==='lagoon'?.56:relief==='karst'?.29:.18)*Math.max(0,c)**(relief==='lagoon'?5:14);
-  const d=id>=polarStart&&id<polarEnd
+  const d=id>=polarStart&&id<polarEnd||name==='Test Island'
    ?.98+.036*Math.sin(7*a+ph)+.025*Math.cos(11*a+fi)
    :.94-bay+.115*Math.sin((3+id%3)*a+ph)+.08*Math.sin(6*a+fi)+.04*Math.cos(13*a+ph)+r()*.036;
   points.push([w*d*Math.cos(a),h*d*Math.sin(a)])
@@ -245,7 +249,11 @@ const worlds=islands.map(([name,x,y,w,h,type],id)=>{
   b.sites[0]={x:0,z:0,kind,name:landmarks[kind]};
   b.weather=['clear','rain','aurora','clear','bloom','mist','rain','clear','bloom','snow'][id-80]
  }
- if(!ring&&!ridge){
+ if(name==='Test Island'){
+  // Castle in the middle, stage in the west, fortress in the east beside the dock.
+  const shore=points[25][1];b.sites=[{x:0,z:-110,kind:'castle',name:'Test Castle'},{x:-250,z:170,kind:'stage',name:'The Stage'}];
+  b.port={kind:'port',name:'Test Dock',x:0,z:shore-147,shore,sign:1};b.sites.push(b.port,{x:275,z:150,kind:'fort',radius:110,name:'Test Fortress'})
+ }else if(!ring&&!ridge){
   const ports=['Lantern Row','West Market','Upper Town','East Ward','Quayside'];
   const quarters={
    desert:['Spice Bazaar','Silk Alley','Saffron Court','Sun Gate','Copper Steps'],
@@ -362,6 +370,7 @@ for(const b of worlds){
   b.biome=key;b.ecology=label;b.relief=relief
  }
  b.culture=Object.keys(islandsByStyle).find(k=>islandsByStyle[k].includes(b.id));
+ if(b.name==='Test Island')b.culture='guild';
  b.tradition=traditions[b.culture]||'Unsettled';
  const colony=colonies.find(row=>row[2]===b.name);
  if(colony){
@@ -402,6 +411,7 @@ for(const b of worlds){
 
  }
  // Face the pier out to sea, leaving the opposite street for overland traffic.
+ if(b.name==='Test Island')continue;
  if(Math.min(b.w,b.h)>920)for(const sign of [1,-1]){
   const shore=b.points[sign===1?25:75][1],z=shore-sign*147;
   if(Math.abs(z)<490||b.sites.some(s=>Math.hypot(s.x,s.z-z)<400))continue;
@@ -510,9 +520,9 @@ function planRoads(b){
  for(const s of b.sites){
   const dir=s.kind==='port'?-s.sign:1;
   if(b.name==='Pearl Bank'&&s.kind==='center'){junctions.push([120,0]);b.roads.push([[57,0],[120,0]]);continue}
-  const offset=s.kind==='capital'?237:s.kind==='center'?(b.h<900&&b.type!=='town'?135:219):s.kind==='manor'?127:s.kind==='fort'?122:107;
+  const offset=s.kind==='capital'?237:s.kind==='center'?(b.h<900&&b.type!=='town'?135:219):s.kind==='manor'?127:s.kind==='fort'?122:s.kind==='castle'?120:s.kind==='stage'?70:107;
   const z=s.z+dir*offset;
-  const start=s.kind==='port'?s.shore-s.sign*18:s.kind==='town'?s.z:s.kind==='center'?s.z+(b.type==='volcano'?87:68):s.kind==='capital'?s.z-66:s.kind==='manor'?s.z+25:s.kind==='farm'?s.z:s.kind==='fort'?s.z+85:s.z+74;
+  const start=s.kind==='port'?s.shore-s.sign*18:s.kind==='town'?s.z:s.kind==='center'?s.z+(b.type==='volcano'?87:68):s.kind==='capital'?s.z-66:s.kind==='manor'?s.z+25:s.kind==='farm'?s.z:s.kind==='fort'?s.z+85:s.kind==='castle'?s.z+98:s.kind==='stage'?s.z+30:s.z+74;
   const end=coastDistance(b,s.x,z)>12?z:s.z+dir*81;
   junctions.push([s.x,end]);
   if(s.kind==='capital')for(const v of [-24,104])b.roads.push([[s.x-98,s.z+v],[s.x+98,s.z+v]]);
