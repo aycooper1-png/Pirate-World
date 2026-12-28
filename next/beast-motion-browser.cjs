@@ -64,7 +64,7 @@ async function run(){
     };
    });
    const cdp=process.env.SHOTS?await page.context().newCDPSession(page):null;
-   for(const [shape,id,n] of shapes){
+   for(const [shape,id,n] of shapes.filter(([id])=>!process.env.SHAPES||process.env.SHAPES.split(',').includes(id))){
     await page.evaluate(([id,n])=>{setBeast(id,n);setPerformance('idle',.12);Play.time+=.5},[id,n]);
     for(const motion of actions){
      const phase=look==='painted'?.33:.59;

@@ -2169,7 +2169,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const cloudForm=play?Play.cloudkeel?.form:0;
   const cloudCue=cloudForm?beastPerformance(Play,{walking,speed:groundSpeed,time:t,lift,form:cloudForm,previous:cloudTransition}):null;
   if(!cloudForm)cloudTransition.form=0;
-  if(cloudForm===1&&cloudCue?.kind==='roll'&&land&&!sailing&&!trip)drawRoll(x,y,z,lift);
+  if(cloudForm===1&&Play.dodge&&land&&!sailing&&!trip)drawRoll(x,y,z,lift);
   theater.cloudMotion(cloudCue);
   if(play)Play.pose(t,theater,{fog:scene.fog,light,ambient,lantern,boat});
   if(giant||stag?.form)theater.sword(false);

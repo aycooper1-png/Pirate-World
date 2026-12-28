@@ -26,20 +26,24 @@ export function cloudBird(Batch,hybrid){
  }
  const wings=[];
  for(const side of [-1,1]){
-  const b=new Batch(),p=(x,y,z)=>[side*x,y,z];
+  const b=new Batch(),outer=new Batch(),p=(x,y,z)=>[side*x,y,z];
+  const tail=(x,y,z)=>[side*(x-3),y-.23,z-.84];
   b.tri(p(0,0,1.45),p(3,.23,.84),p(3,-.09,-2.02),cream);
   b.tri(p(0,0,1.45),p(3,-.09,-2.02),p(0,-.19,-.89),cream);
-  b.tri(p(3,.23,.84),p(7,.43,.12),p(8,.34,-.71),dark);
-  b.tri(p(3,.23,.84),p(8,.34,-.71),p(3,-.09,-2.02),dark);
+  outer.tri(tail(3,.23,.84),tail(7,.43,.12),tail(8,.34,-.71),dark);
+  outer.tri(tail(3,.23,.84),tail(8,.34,-.71),tail(3,-.09,-2.02),dark);
   for(let i=0;i<11;i++){
    const u=i/10,x=2.26+5.1*u,z=-1.98+u*.87;
-   const a=p(x,.025+u*.2,z),tip=p(x+.53,.08+u*.2,z-1.1+u*.64);
+   const distal=x>=3,joint=distal?outer:b,point=distal?tail:p;
+   const height=.025+u*.2,tipY=.08+u*.2,tipZ=z-1.1+u*.64;
+   const base=point(x-.22,height-.055,z+.17),tip=point(x+.53,tipY,tipZ);
    const shade=i<4?cream:i%3===0?teal:dark;
-   b.tri(p(x-.22,a[1]-.055,z+.17),p(x+.31,a[1]+.06,z+.08),tip,shade);
-   b.tri(p(x-.22,a[1]-.055,z+.17),tip,p(x+.39,tip[1]-.05,tip[2]+.25),shade);
+   joint.tri(base,point(x+.31,height+.06,z+.08),tip,shade);
+   joint.tri(base,tip,point(x+.39,tipY-.05,tipZ+.25),shade);
   }
   const g=new T.Group();g.position.set(side*(hybrid?.42:.64),hybrid?3.95:1.97,hybrid?-.48:-.12);
-  g.add(b.finish());group.add(g);wings.push([g,side]);
+  const elbow=new T.Group();elbow.position.set(side*3,.23,.84);
+  elbow.add(outer.finish());g.add(b.finish(),elbow);group.add(g);wings.push([g,elbow,side]);
  }
  const flight=(t,o,pose,ground)=>{
   const kind=pose?.kind,phase=pose?.phase??0,air=!!o.airborne;
@@ -52,8 +56,10 @@ export function cloudBird(Batch,hybrid){
   const heavy=kind==='strikeHeavy'?beat(phase,.52,.34):0;
   const guard=kind==='guard'?1:0;
   const run=kind==='run',walking=run||kind==='walk',step=t*(run?13:7);
-  for(const [g,s] of wings){
+  for(const [g,elbow,s] of wings){
    const bank=air?.20+.65*Math.sin(t*7.9+.12*s):.29+Math.sin(t*3.1)*.05;
+   const hinge=air?.13*Math.sin(t*7.9+.84):.84+1.43*tuck+.50*guard-.45*landing-.64*heavy;
+   elbow.rotation.set(0,s*hinge,s*(air?.18*Math.sin(t*7.9-.88):-.26*tuck));
    g.rotation.set(-.25*landing+.42*guard,
     s*(air?.04:1.06)+s*(.44*tuck+.31*guard-.61*landing-.36*jump-.54*heavy-.32*change),
     s*(bank-.54*tuck-.42*guard+.71*landing+.35*jump+.47*heavy+.29*change)+(s>0?.66*quick:.19*quick)+.24*hit);
