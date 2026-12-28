@@ -2209,7 +2209,9 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(strayPose){hero.group.position.y+=strayPose.lift||0;hero.group.rotation.set(strayPose.tilt||0,strayPose.turn??lastAngle,strayPose.roll||0,'YXZ');if(strayPose.hide)hero.group.visible=false;if(strayPose.arms&&hero.group.userData.bones){const o=hero.group.userData.bones;for(const [k,q] of [['-',strayPose.arms[0]],['+',strayPose.arms[1]]])if(q){o['upper'+k]?.rotation.set(q[0],q[1]||0,q[2]||0);o['forearm'+k]?.rotation.set(q[3]||0,0,0)}}}
   if(strayPose?.legs)for(const [i,angle] of strayPose.legs.entries())hero.legs[i].rotation.x=angle;
   const emberEngine=play&&land&&Play.strayPlug?.(),emberCue=emberEngine?.emberCue?.();
-  render.elementHole=woundCutout(hero.group,emberCue?.wound);
+  const sandWounds=emberEngine?.sandWounds?.();
+  render.elementHoles=woundCutout(hero.group,sandWounds?.length?sandWounds:emberCue?.wound);
+  render.elementHole=!!render.elementHoles;
   const emberCostumeFrame=dressEmber(hero.group,emberCue,t);
   emberEngine?.emberSource?.(emberCostumeFrame.source);
   render.emberFlamePieces=emberCostumeFrame.parts;
@@ -2236,7 +2238,8 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   render.emberFlamePieces+=render.emberHotBlades;
   if(play&&land&&(Play.cloudkeel?.form===2||Play.rimeward?.active))hero.group.visible=false;
   const sand=play&&land?Play.driftgrain?.form:null;
-  if(sand)sandCostume.apply(hero.group,sand.distance/sand.reach);
+  if(strayPose?.sand)sandCostume.apply(hero.group,strayPose.phase);
+  else if(sand)sandCostume.apply(hero.group,sand.distance/sand.reach);
   const shadow=play&&land&&!sailing&&!trip?Play.duskpool:null;
   const shadowDim=shadow?.lightFade?.()||0;
   if(shadow?.action){
