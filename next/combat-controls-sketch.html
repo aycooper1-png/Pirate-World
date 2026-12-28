@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pirate World · Combat controls study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#16282d;color:#fff0cd;font:15px system-ui;min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto}
+header{padding:11px 16px;border-bottom:1px solid #526654}
+h1{margin:0;font:700 21px Georgia,serif}
+#court{min-height:210px;overflow:hidden}
+canvas{display:block}
+footer{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;justify-content:center}
+button{min-width:48px;min-height:46px;padding:0 12px;border-radius:7px;border:1px solid #8b9676;color:#fff0cd;background:#243f46;font:650 13px system-ui;touch-action:manipulation}
+button[aria-pressed=true]{background:#31575b;border-color:#a6edbd}
+</style>
+<header><h1>Combat controls study</h1></header>
+<main id="court"></main>
+<footer aria-label="Combat sketch controls">
+<button data-shape="line">Line</button><button data-shape="cone">Cone</button><button data-shape="circle">Circle</button>
+<button id="blocked" aria-pressed="false">Blocked</button><button id="focus" aria-pressed="true">Focus</button>
+<button id="step">Step pose</button>
+</footer>
+<script src="combat-controls-sketch.bundle.js"></script>
+</html>
