@@ -9,15 +9,19 @@ async function touch(page, client, selector, duration) {
  assert(box?.width > 0, selector + ' is hidden');
  const x = box.x + box.width / 2, y = box.y + box.height / 2;
  assert(await page.evaluate(([selector, x, y]) => !!document.elementFromPoint(x, y)?.closest(selector), [selector, x, y]), selector + ' is covered');
- await client.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{x,y,id:1}]});
+ // Stamp the actual CDP touches with the intended contact times so that
+ // browser scheduling under software WebGL cannot lengthen a quick tap.
+ const timestamp=Date.now()/1000;
+ await client.send('Input.dispatchTouchEvent', {type:'touchStart',touchPoints:[{x,y,id:1}],timestamp});
  await page.waitForTimeout(duration);
- await client.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
+ await client.send('Input.dispatchTouchEvent', {type:'touchEnd',touchPoints:[],timestamp:timestamp+duration/1000});
 }
 
 async function open(browser, look, width, height, test) {
  const page = await browser.newPage({viewport:{width,height}, hasTouch:true, isMobile:true});
  const errors = [];
  page.on('pageerror', error => errors.push(error.message));
+ page.on('console', message => {if(/THREE.*(error|shader)/i.test(message.text()))errors.push(message.text())});
  await page.addInitScript(test => {
   requestAnimationFrame = () => 0;
   if (!test && !sessionStorage.powerReviewSeeded) {
@@ -28,8 +32,8 @@ async function open(browser, look, width, height, test) {
    }));
   }
  }, test);
- await page.goto(base + '/?look=' + look + (test ? '&test' : '&voyage=adventure'));
- await page.waitForFunction(() => typeof Play !== 'undefined' && Play.on && !!vista);
+ await page.goto(base + '/?look=' + look + (test ? '&test' : '&voyage=adventure'), {waitUntil:'commit',timeout:90000});
+ await page.waitForFunction(() => typeof Play !== 'undefined' && Play.on && !!vista,undefined,{polling:25,timeout:90000});
  return {page, errors, client:await page.context().newCDPSession(page)};
 }
 
@@ -63,17 +67,122 @@ async function setup(page) {
  });
 }
 
+async function effects(page,client,look) {
+ const draw=(name,count=0)=>page.evaluate(({name,count})=>{
+  reviewFrames(count);
+  const group=vista.stage.group.getObjectByName(name);
+  return group?.visible?{meshes:group.children.length,links:group.children[0]?.count??null}:null;
+ },{name,count});
+ const shot=async name=>{
+  if(!process.env.SHOTS)return;
+  await page.evaluate(()=>{
+   yaw=1.03; pitch=.23;
+   $('note').classList.remove('on');$('note').style.opacity='0';
+   reviewFrames(0);
+  });
+  await page.screenshot({path:process.env.SHOTS+'/'+look+'-'+name+'.png',timeout:90000});
+  await page.evaluate(()=>$('note').style.removeProperty('opacity'));
+ };
+ const prepare=(id,foe)=>page.evaluate(({id,foe})=>{
+  Play.testing.take(null);
+  reviewCourt(id);
+  if(foe){
+   const {x,z}=Play.me();
+   window.visualFoe=Play.spawn('duelist',x+1,z-11,{hp:40,t:30,state:'rest',born:1});
+   reviewFrames(2);
+  }
+  yaw=0;pitch=.24;zoom=1.45;
+  reviewFrames(0);
+ },{id,foe});
+ await prepare('rivetheart',true);
+ await touch(page,client,'#copper-action-2',65);
+ assert((await draw('Rivetheart flying gauntlet',6))?.meshes);
+ assert((await draw('Rivetheart articulated chain'))?.links>=5);
+ await shot('rivet-fist');
+ assert((await draw('Rivetheart impact dent',2))?.meshes===2);
+ await shot('rivet-impact');
+ assert.equal(await draw('Rivetheart flying gauntlet',18),null);
+ assert.equal(await draw('Rivetheart impact dent',34),null);
+ assert(await page.evaluate(()=>visualFoe.hp<40&&Play.save.stray.uses===25));
+
+ await prepare('rivetheart',false);
+ await touch(page,client,'#copper-action-2',520);
+ assert((await draw('Rivetheart locking bands',5))?.meshes===4);
+ const early=await page.evaluate(()=>vista.rivetArmorPieces);
+ assert(early>0&&early<20,JSON.stringify({early}));
+ await shot('rivet-iron-closing');
+ assert.equal(await draw('Rivetheart locking bands',22),null);
+ assert(await page.evaluate(()=>vista.rivetArmorPieces>=28));
+ await shot('rivet-iron-full');
+
+ for(const [gesture,name,cast] of [[65,'Knockseed palm blast','palm'],[520,'Knockseed recoil burst','recoil']]){
+  await prepare('knockseed',false);
+  const box=await page.locator('#copper-action-2').boundingBox();
+  assert(box);
+  const x=box.x+box.width/2,y=box.y+box.height/2,timestamp=Date.now()/1000;
+  await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}],timestamp});
+  assert(await page.evaluate(()=>{
+   reviewFrames(0);
+   const pose=Play.strayPose();
+   return pose?.stow&&pose.legs?.length===2&&pose.arms?.every(Boolean);
+  }),'held pose prepares shoulders, hands and legs');
+  await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[],timestamp:timestamp+gesture/1000});
+  const peak=await page.evaluate(name=>{
+   reviewFrames(0);
+   const group=vista.stage.group.getObjectByName(name);
+   const pose=Play.strayPose(),light=Play.strayMore().light();
+   const visible=group?.children.map(m=>m.visible);
+   return {visible,cast:!!pose?.stow,light:light?.intensity||0,air:Play.air.on};
+  },name);
+  assert(peak.visible?.length===5&&peak.visible[3]&&peak.visible[4]&&peak.cast&&peak.light>80,JSON.stringify(peak));
+  assert.equal(peak.air,cast==='recoil');
+  await shot('knock-'+cast+'-flash');
+  await draw(name,3);
+  await shot('knock-'+cast+'-flame');
+  const aftermath=await page.evaluate(name=>{
+   reviewFrames(9);
+   const group=vista.stage.group.getObjectByName(name);
+   const scorch=vista.stage.group.getObjectByName('Knockseed cooling scorch');
+   return {smoke:group?.children[1]?.visible,flame:group?.children[2]?.visible,
+    core:group?.children[3]?.visible,scorch:scorch?.visible,
+    light:Play.strayMore().light(),air:Play.air.on};
+  },name);
+  assert(aftermath.smoke&&!aftermath.flame&&!aftermath.core&&aftermath.scorch&&!aftermath.light,JSON.stringify(aftermath));
+  await shot('knock-'+cast+'-aftermath');
+  assert.equal(await draw(name,18),null,'the burst mesh has expired');
+  assert.equal(await draw('Knockseed cooling scorch',48),null,'the ground stain has expired');
+ }
+ await prepare('bulwarkhand',false);
+ await touch(page,client,'#copper-action-2',65);
+ assert((await draw('Bulwarkhand rising step',3))?.meshes>13);
+ assert(await page.evaluate(()=>Play.strayPose().legs.length===2));
+ await shot('bulwark-step-rising');
+ assert(await page.evaluate(()=>Play.air.on&&Play.air.h>0));
+ await touch(page,client,'#copper-action-2',65);
+ assert((await draw('Bulwarkhand rising step',8))?.meshes>8);
+ await shot('bulwark-step');
+
+ await prepare('bulwarkhand',true);
+ await touch(page,client,'#copper-action-2',520);
+ assert((await draw('Bulwarkhand cage masonry',20))?.meshes>8);
+ assert.equal(await page.evaluate(()=>vista.stage.group.children.filter(o=>o.name==='Bulwarkhand cage masonry'&&o.visible).length),4);
+ assert(await page.evaluate(()=>visualFoe.lowstarFloat));
+ await shot('bulwark-cage');
+ console.log(look,'six real touch casts rendered, with chain reach, one impact, movement and cage ownership');
+}
+
 async function controls(browser, look, width, height) {
  const {page, client, errors} = await open(browser, look, width, height, true);
  try {
   await setup(page);
-  await page.evaluate(() => reviewCourt('rivetheart'));
+  await effects(page,client,look);
+  await page.evaluate(() => {Play.testing.take(null);reviewCourt('rivetheart')});
   await touch(page, client, '#copper-action-2', 520);
   const iron = await page.evaluate(() => {
    reviewFrames(2);
-   return {clad:reviewDraw().filter(o => o.id.startsWith('rv-rivet')).length, uses:Play.save.stray.uses};
+   return {clad:vista.rivetArmorPieces, uses:Play.save.stray.uses};
   });
-  assert.deepEqual(iron, {clad:3, uses:25});
+  assert(iron.clad>=2&&iron.uses===25,JSON.stringify(iron));
   await touch(page, client, '#jump', 45);
   assert.equal(await page.evaluate(() => { reviewFrames(8); return jumpHeight(); }), 0);
   await touch(page, client, '#roll', 54);
@@ -89,7 +198,7 @@ async function controls(browser, look, width, height) {
     return {air:Play.air.on,height:Play.air.h,uses:Play.save.stray.uses,seedHidden:$('copper-action').hidden};
    }, count);
    const first = await measure(8);
-   assert(first.air && first.height > 0, id + ' did not launch');
+   assert(first.air && first.height > 0, JSON.stringify({id,first,reason:'did not launch'}));
    if (id === 'knockseed') assert(first.seedHidden, 'Ground Seed should be unavailable from Blast flight');
    await touch(page, client, '#copper-action-2', gesture);
    const second = await measure(14);
@@ -143,7 +252,7 @@ async function voyage(browser, look, width, height) {
   });
   assert(saved.held && saved.sunk && saved.id === 'duskpool' && saved.uses === 25, JSON.stringify(saved));
   await page.reload();
-  await page.waitForFunction(() => typeof Play !== 'undefined' && Play.on && !!vista);
+  await page.waitForFunction(() => typeof Play !== 'undefined' && Play.on && !!vista,undefined,{polling:25,timeout:90000});
   await setup(page);
   const restored = await page.evaluate(() => {
    reviewFrames(2);

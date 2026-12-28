@@ -1,6 +1,7 @@
 // 055 · What powers look like in the air and on the ground: balls of fire, lightning, ice, sand. Each kind is built once and moved every frame.
 import * as T from 'three';
 import {REAL} from '../realism.js';
+import {secondaryModels} from './second-art.mjs';
 const {sin,cos,PI,max,min,abs}=Math,noInk={blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.SrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor};
 const add=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,...noInk,blendDst:T.OneFactor,fog:false,side:T.DoubleSide}),
  flat=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,fog:true,side:T.DoubleSide}),lit=(color,opacity=1)=>new T.MeshLambertMaterial({color,transparent:opacity<1,opacity,flatShading:true,side:T.DoubleSide});
@@ -21,6 +22,7 @@ const ballGeo=new T.IcosahedronGeometry(1,5);ballGeo.userData.keep=true;
 const flameGeo=new T.PlaneGeometry(1,1,1,6);flameGeo.translate(0,.5,0);flameGeo.userData.keep=true;
 const flameMat=(colors)=>living('p.x+=sin(p.y*4.-t*7.+vs*5.)*.13*p.y;',`vec2 q=vec2(vu.x*2.-1.,vu.y);float n=fbm(vec3(q.x*1.7+vs*3.,q.y*2.3-t*2.6,vs+t*.4));float w=(1.-q.y)*(.55+.45*smoothstep(0.,.2,q.y));float h=w*1.25-abs(q.x)*.85+(n-.52)*1.05-.12*q.y;a=smoothstep(.02,.2,h);c=ramp(clamp(h*1.25,0.,1.),A,B,C,D);`,colors);
 const makers={
+ ...secondaryModels,
  // a ball with a white heart, a coloured skin and licking tongues; `sp-fire`
  'sp-fire'(o){
   const g=new T.Group(),lick='float n=fbm(p*1.7+vec3(vs,-t*2.4,t*.7));p*=1.+(n-.45)*.55;p.y+=max(0.,p.y)*(n*.75);',
