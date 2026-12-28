@@ -1,5 +1,6 @@
 import {horns} from './outfitter.js';
 import {pelt} from './fauna.js';
+import {griffinArt} from './play/griffin-art.js';
 import {Group} from 'three';
 const {sin,cos,PI,hypot,atan2}=Math;
 const gold='#ffbd35',milk='#fff5cb',ink='#132039',surf='#83ffed',wine='#a52e46';
@@ -146,10 +147,10 @@ function oceanAnimal(Batch,kind,variant){
  return g
 }
 function mount(Batch,kind){
- const g=new Group(),B=new Batch(),dragon=kind==='dragon',lion=kind==='griffin',pony=kind==='unicorn';
- const coat=dragon?'#a53243':lion?'#cb712e':'#fff6dd',mane=pony?'#ab76e1':dragon?gold:milk;
+ const g=new Group(),B=new Batch(),dragon=kind==='dragon',pony=kind==='unicorn';
+ const coat=dragon?'#a53243':'#fff6dd',mane=pony?'#ab76e1':dragon?gold:milk;
  const ball=(c,...p)=>B.part('round',c,...p);
- const bib=dragon?'#f89943':lion?'#ffd078':'#ffe0da';
+ const bib=dragon?'#f89943':'#ffe0da';
  pelt(B,'z',[[0,0,-3.29,.02,.04],[0,.06,-2.95,.94,1.01],[0,.11,-2.25,1.32,1.58],
   [0,.07,-1.54,1.24,1.45],[0,.02,-.85,1.13,1.36],[0,-.05,.15,1.37,1.57],
   [0,.06,1.13,1.45,1.66],[0,.16,1.96,1.28,1.54],[0,.22,2.52,.84,1.08],[0,.22,2.94,.04,.03]
@@ -158,11 +159,7 @@ function mount(Batch,kind){
  pelt(B,'z',[[0,2.83,1.86,.03,.03],[0,2.9,2.27,.93,.93],[0,2.91,2.97,1.14,1.19],
   [0,2.91,3.48,1.13,1.18],[0,2.76,3.96,.974,1.04],[0,2.54,4.47,.79,.76],
   [0,2.28,4.93,.78,.66,pony?'#f7d5cc':coat],[0,2.25,5.31,.62,.5,pony?'#efb7bd':coat],[0,2.25,5.47,.05,.03,pony?'#efb7bd':coat]
- ],14,lion?milk:coat);
- if(lion){
-  B.part('ball',gold,0,2.57,4.61,.89,.7,1.17);
-  B.part('cone',gold,0,2.19,5.21,.38,1.22,.43)
- }
+ ],14,coat);
  if(pony){
   const horn=[];
   for(let i=0;i<=24;i++){
@@ -195,10 +192,8 @@ function mount(Batch,kind){
   ball(ink,s*1.07,3.12,3.98,.141,.213,.17);
   ball('#ffffff',s*1.137,3.22,4.103,.079,.093,.073);
   B.tri([s*.67,3.39,4.28],[s*1.21,3.41,3.61],[s*1.36,dragon?3.88:3.59,3.4],ink);
-  if(!lion){
-   ball(ink,s*.43,2.49,5.34,.092,.089,.115);
-   for(let j=0;j<3;j++)B.part('ball',dragon?gold:surf,s*1.097,2.66+.096*j,3.38-.24*j,.073,.087,.105)
-  }
+  ball(ink,s*.43,2.49,5.34,.092,.089,.115);
+  for(let j=0;j<3;j++)B.part('ball',dragon?gold:surf,s*1.097,2.66+.096*j,3.38-.24*j,.073,.087,.105)
   if(dragon){
    horns(B,s,0,0,true,milk,gold);
    for(let i=0;i<4;i++)B.tri([s*.93,3-i*.36,2.94],[s*.83,3.56-i*.36,2.16],[s*2.43,3.94-i*.69,1.48],i%2?gold:'#e55736')
@@ -223,13 +218,8 @@ function mount(Batch,kind){
     const a=tip(i),b=tip(i+1);
     wing.tri(root(i),a,root(i+1),coat);
     wing.tri(root(i+1),a,b,dragon?'#da5242':'#90432c');
-    wing.tri(a,[a[0]+s*1.22,a[1]-.15,a[2]-1.17],b,lion?milk:gold);
-    const joint=[s*3.96,.49,1.17];
-    if(lion){
-     const quill=[a[0]+s*.91,a[1]-.02,a[2]-.74];
-     wing.tri(joint,a,quill,'#e59a46');
-     wing.tri(joint,quill,b,i%2?milk:'#ffd99a')
-    }else wing.tri(root(i),[a[0]*.72,a[1]*.72+.04,a[2]*.72],root(i+1),'#ee6d35');
+    wing.tri(a,[a[0]+s*1.22,a[1]-.15,a[2]-1.17],b,gold);
+    wing.tri(root(i),[a[0]*.72,a[1]*.72+.04,a[2]*.72],root(i+1),'#ee6d35');
     if(i%2===0)wing.bar(dragon?ink:gold,root(i),a,.094)
    }
    const w=mesh(g,wing);w.position.y=.84;
@@ -287,7 +277,7 @@ export function bestiary(scene,Batch,elevation,islands,climate){
  function show(kind,variant=0){
   const key=kind==='mermaid'?kind+variant:kind;
   if(!models.has(key)){
-   const g=kind in wingsOf?mount(Batch,kind):oceanAnimal(Batch,kind,variant);
+   const g=kind==='griffin'?griffinArt(Batch):kind in wingsOf?mount(Batch,kind):oceanAnimal(Batch,kind,variant);
    scene.add(g);models.set(key,g)
   }
   const g=models.get(key);g.visible=true;return g
@@ -320,9 +310,10 @@ export function bestiary(scene,Batch,elevation,islands,climate){
    const X=s.x+rx*sin(a),Z=s.z+(pony?20:-22)+rz*cos(a);
    const k=pony?1.04:dragon?2.37:1.74;
    g.scale.setScalar(k);
-   g.position.set(b.x+X,elevation(b,X,Z)+(pony?3.87:dragon?58+6*sin(a*2):49+4*sin(a*2)),b.y+Z);
+   const dive=kind==='griffin'?Math.max(0,1-Math.abs(((a%(2*PI)+2*PI)%(2*PI))-PI)/.30):0;
+   g.position.set(b.x+X,elevation(b,X,Z)+(pony?3.87:dragon?58+6*sin(a*2):49+4*sin(a*2)-11*dive),b.y+Z);
    g.rotation.set(0,atan2(rx*cos(a),-rz*sin(a)),pony?0:-.2,'YXZ');
-   g.userData.tick(t);return
+   g.userData.tick(t,.5*dive);return
   }
   if(b)return;
   const o=nearby(x,z);
