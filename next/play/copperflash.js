@@ -454,6 +454,7 @@ if(typeof Play!=='undefined'){
   if(id==='highreach'&&s.lostId!==id)return hoist.point(b);
   if(id==='lanternstag'&&s.lostId!==id)return trail.point(b);
   if(id==='driftgrain'&&s.lostId!==id)return drift.origin.point(b);
+  if(s.lostId!==id&&plugs[id]?.point)return plugs[id].point(b);
   if(siteIsland!==b){siteIsland=b;sitePoints.clear()}
   const home=P.shore(b);
   if(P.far(home.x,home.y)>230)return null;
@@ -589,7 +590,7 @@ if(typeof Play!=='undefined'){
   // Invulnerability is a finite transformed window, not immunity to water, hazards,
   // magic/energy or heavy grounded counters.
   const direct=!!o.from&&!o.air, counter=!!o.from?.copperCounter||!!o.from?.boss||['golem','archcrab'].includes(o.from?.kind);
-  if(plug()&&which===0&&direct&&!counter&&state().rank>=3&&heldId!==null&&performance.now()-downAt<=180&&plug().meet?.(o.from)){mastery();reset();return false}
+  if(plug()&&which===0&&direct&&!counter&&state().rank>=3&&heldId!==null&&performance.now()-downHandledAt<=180&&plug().meet?.(o.from)){mastery();reset();return false}
   if((P.safe||0)<=0&&extra()?.blow?.(n,o,String(why||''))===false)return false;
   if(lowOwned()&&direct&&!counter&&state().rank>=3&&heldId!==null&&performance.now()-downAt<=180&&lowCast('meeting')){
    reset();return false
