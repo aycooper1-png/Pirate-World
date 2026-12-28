@@ -34,6 +34,18 @@ const makers={
   const g=new T.Group(),M=living('float n=fbm(p*1.6+vec3(vs,t*.5,-t*.35));p*=1.+(n-.45)*.8;','float f=abs(dot(normalize(vn),normalize(vv)));float n=fbm(vp*2.1+vec3(vs,t*.7,t*.4));float h=f*.75+(n-.5)*1.1;a=smoothstep(.12,.5,h)*.93;c=ramp(clamp(h,0.,1.),A,B,C,D);',o.cols||['#05050f','#17173a','#2c2a5c','#4b4690']);
   const a=new T.Mesh(ballGeo,M);a.renderOrder=3;g.add(a);return {group:g,tick(o,t){M.uniforms.t.value=t;M.uniforms.fade.value=o.fade??1}}
  },
+ // one great arm out of the water: o.up 0..1 how far it is out, o.bend 0..1 how far it leans over (+z), o.sway
+ 'sp-arm'(o){
+  const N=22,R=12,geo=new T.CylinderGeometry(1,1,1,R,N,true),pos=geo.attributes.position,col=new Float32Array(pos.count*3),skin=[new T.Color('#7e2438'),new T.Color('#a63d4c')],pale=new T.Color('#e7b3a4'),c=new T.Color();
+  for(let j=0;j<=N;j++)for(let i=0;i<=R;i++){const u=i/R*PI*2,inside=cos(u);c.copy(skin[0]).lerp(skin[1],.5+.5*sin(j*1.9+i*2.3));if(inside>.45)c.lerp(pale,.75);col.set([c.r,c.g,c.b],(j*(R+1)+i)*3)}
+  geo.setAttribute('color',new T.BufferAttribute(col,3));const M=new T.MeshLambertMaterial({vertexColors:true}),m=new T.Mesh(geo,M),g=new T.Group();m.frustumCulled=false;m.castShadow=true;g.add(m);
+  const disc=new T.CylinderGeometry(.5,.62,.3,9),dm=lit('#f3cfc0'),discs=[];for(let k=0;k<22;k++){const d=new T.Mesh(disc,dm);g.add(d);discs.push(d)}
+  const at=new T.Vector3(),dirv=new T.Vector3(),yax=new T.Vector3(0,1,0),q=new T.Quaternion(),q2=new T.Quaternion();
+  return {group:g,tick(o,t){const up=o.up??1,b=o.bend||0,L=34;const line=u=>{const lean=(.35+2.0*b)*u*u,curl=max(0,u-.62)*3.4;return [sin(t*1.7+u*4+(o.seed||0))*2.1*u*(1-.6*b),-5+up*L*(u-.42*b*u*u)*(1-.12*lean)-curl*curl*1.9*b,L*.42*lean*u+curl*curl*(1.3+2*b)*(b>.05?1:-.5)]},rad=u=>(2.35*(1-u)**.8+.16)*(1+.12*(o.hurt||0));
+   for(let j=0;j<=N;j++){const u=1-j/N,p=line(u),p2=line(min(1,u+.02)),p1=line(max(0,u-.02));dirv.set(p2[0]-p1[0],p2[1]-p1[1],p2[2]-p1[2]).normalize();q.setFromUnitVectors(yax,dirv);const r=rad(u);for(let i=0;i<=R;i++){const a=i/R*PI*2;at.set(sin(a)*r,0,cos(a)*r).applyQuaternion(q);pos.setXYZ(j*(R+1)+i,p[0]+at.x,p[1]+at.y,p[2]+at.z)}}
+   pos.needsUpdate=true;geo.computeVertexNormals();M.emissive.setRGB(.5*(o.hurt||0),.16*(o.hurt||0),.1*(o.hurt||0));
+   discs.forEach((d,k)=>{const u=.16+.76*Math.floor(k/2)/11,p=line(u),p2=line(u+.02),r=rad(u),s=k%2?1:-1;dirv.set(p2[0]-p[0],p2[1]-p[1],p2[2]-p[2]).normalize();q.setFromUnitVectors(yax,dirv);at.set(s*r*.42,0,r*.9).applyQuaternion(q);d.position.set(p[0]+at.x,p[1]+at.y,p[2]+at.z);q2.setFromAxisAngle(new T.Vector3(1,0,0),PI/2);d.quaternion.copy(q).multiply(q2);d.scale.set(r*.62,1,r*.62)})}}
+ },
  // a light under water: a small heart and a wide soft halo
  'sp-glow'(o){const g=new T.Group(),c=o.tint||'#46ffc4';if(o.shade){const m=new T.Mesh(new T.CircleGeometry(o.shade/3,24),flat('#03141f',.42));m.material.depthWrite=false;m.rotation.x=-PI/2;m.position.y=-.02;m.renderOrder=2;g.add(m)}for(const [r,op] of [[.35,1],[.75,.4],[1.5,.16]]){const m=new T.Mesh(new T.CircleGeometry(r,20),add(c,op));m.rotation.x=-PI/2;m.position.y=.02*r;m.renderOrder=3;g.add(m)}return {group:g,tick(){}}},
  // a slab of wet turquoise stone with coral seams

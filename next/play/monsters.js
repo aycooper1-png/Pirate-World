@@ -29,7 +29,7 @@ K.squidarm={beast:'squidarm',hp:3,v:0,pay:0,name:'An arm',size:1,rad:13,brain(e,
  // The arms keep hold: they move along with the ship.
  const a=e.at+(P.ship?.aboard?-P.ship.course:0),r=30;h.place(h.m.x+sin(a)*r,h.m.z+cos(a)*r,a+PI);e.under=e.mt<.5;
  e.wind=Math.max(0,(e.wind||0)-dt*.8);if(e.t<=0&&e.mt>1){e.t=3.4+Math.random()*2.2;e.wind=1;P.sound('warn');const p=lead(1.25,.9);h.lob(p.x+(Math.random()-.5)*10,p.z+(Math.random()-.5)*10,15,1.25,1,e)}
-},draw(e,l){const n=9,b=e.wind||0,up=Math.min(1,(e.mt||0)*1.4);for(let i=0;i<n;i++){const u=i/(n-1),c=u*u,sway=sin(P.time*2.1+e.at*3+u*3)*2.2*u;l.push({id:e.id+'s'+i,kind:'gum',x:e.x+sin(e.rot)*c*(4+13*b)+cos(e.rot)*sway,z:e.z+cos(e.rot)*c*(4+13*b)-sin(e.rot)*sway,y:-3+up*(4+26*u*(1-.38*b*u)),size:3.1*(1-.78*u)*(1+.3*(e.hurt||0)),tint:e.hurt>.3?'#ffb09a':i%3===1?'#d98a86':'#8e2f42'})}}};
+},draw(e,l){l.push({id:e.id+'arm',kind:'sp-arm',x:e.x,z:e.z,y:0,rot:e.rot,up:Math.min(1,(e.mt||0)*1.2),bend:e.wind||0,hurt:e.hurt||0,seed:e.at*3,size:1.05})}};
 K.arms={...K.arms,hp:22,pay:70,name:'The giant squid',size:1.8,rad:24,brain(e,h,dt){
  if(!e.mode){mode(e,'below');e.round=0}e.mt+=dt;const arms=A.list().filter(a=>a.owner===e&&a.hp>0);
  if(e.mode==='below'){e.under=true;const s=Math.min(1,dt*.9);h.place(e.x+(h.m.x-e.x)*s,e.z+(h.m.z-e.z)*s,e.rot);
