@@ -16,6 +16,7 @@ import {isSpell,spellArt} from './spell-art.mjs';
 import {coilingSerpentArt} from './coiling-serpent-art.js';
 import {giantSquidArt} from './giant-squid-art.js';
 import {rimeBody} from './rime-art.js';
+import {makeRimeCapture} from './rimeward-capture.mjs';
 import {cloudBird} from './cloudkeel-art.js';
 import {bulwarkArt} from './bulwark-art.js';
 import {lanternTrailArt} from './lanternstag-art.js';
@@ -351,14 +352,16 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   console.warn('Unknown actor',o.kind);return buildProp('crate')
  }
  // People carry a painted face each: let go of it too.
- function drop(a){group.remove(a.group);a.pad?.();a.water?.dispose();if(a.watchLantern)for(const m of Object.values(a.watchLantern))m.material.dispose();if(a.driftArt)a.group.traverse(m=>{m.material?.dispose();if(m.isPoints)m.geometry.dispose()});if(a.flame){const materials=new Set();a.group.traverse(m=>{if(m.isMesh)for(const v of [].concat(m.material))materials.add(v)});for(const m of materials)m.dispose()}if(a.rime)for(const m of a.group.children){m.material.dispose();if(m.isLineSegments)m.geometry.dispose()}if(a.lane||a.keel)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
+ function drop(a){a.cold?.dispose();group.remove(a.group);a.pad?.();a.water?.dispose();if(a.watchLantern)for(const m of Object.values(a.watchLantern))m.material.dispose();if(a.driftArt)a.group.traverse(m=>{m.material?.dispose();if(m.isPoints)m.geometry.dispose()});if(a.flame){const materials=new Set();a.group.traverse(m=>{if(m.isMesh)for(const v of [].concat(m.material))materials.add(v)});for(const m of materials)m.dispose()}if(a.rime)for(const m of a.group.children){m.material.dispose();if(m.isLineSegments)m.geometry.dispose()}if(a.lane||a.keel)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
  const height=(x,z)=>groundAt(islandAt(x,z),x,z);
  let below=null;
  // A beam is for finding somebody. Close by it steps aside, so that you can see them.
  const play0=()=>typeof Play!=='undefined'&&(Play.on||Play.roam)?Play.me():null;
  function sync(list,t,at){
-  const used=new Set();
+  const used=new Set(),cold=new Map();
+  for(const o of list)if(o.kind==='ri-actor')cold.set(o.actor,o);
   for(const o of list){
+   if(o.kind==='ri-actor')continue;
    used.add(o.id);
    let a=live.get(o.id);
    const key=o.kind+(o.tint||'')+(o.look?.seed??'')+(o.look?.coat||'');
@@ -425,6 +428,17 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
     if(d.move)d.move(u,u*8,move*.48);
     if(d.gesture)d.gesture.value=wind?1.6+wind:o.talk?.7+.5*sin(t*4):.3;
     if(d.blink)d.blink.value=max(0,.95-abs((u%4)-2)*11);
+    const ice=cold.get(o.id);
+    if(ice&&d.bones){
+     a.cold??=makeRimeCapture(a.person);
+     a.cold.show(ice.stage,ice.breakout);
+     if(ice.stage===3){
+      a.icePose??=Object.fromEntries(Object.entries(d.bones).map(([name,bone])=>[name,bone.quaternion.clone()]));
+      for(const [name,pose] of Object.entries(a.icePose))d.bones[name].quaternion.copy(pose);
+     }else a.icePose=null;
+    }else if(a.cold){
+     a.cold.dispose();a.cold=null;a.icePose=null;
+    }
     const w=g.userData.sword;if(w){w.visible=!o.disarmed;w.rotation.x=-.5-wind*(o.attack==='guard'?.65:1.5)+(o.swing||0)*2.1;w.rotation.y=(o.swing||0)*.8-(o.attack==='guard'?wind*1.6:0);
      if(o.fighting==='reckless'){w.rotation.z=-.45-.5*wind;w.rotation.y-=Math.sin(u*4)*.23;g.rotation.x-=.16*wind}
      if(o.fighting==='weight'){w.scale.set(1.55,1.2,1.42);w.rotation.x=-.65-2.1*wind+2.8*(o.swing||0);g.rotation.x+=.09*wind}
@@ -653,5 +667,5 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   below={g,lamps,theme,water,detail,color:new T.Color(plan?.boarding?'#18384b':looks[theme]?.[2]||'#22222c').multiplyScalar(plan?.boarding?1:.35),lampc}
  }
  function leave(){if(!below)return;below.detail?.dispose();scene.remove(below.g);below.g.traverse(m=>{if(m.isMesh)m.geometry.dispose();if(m===below?.water)m.material.dispose()});below=null}
- return {sync,tick,burst,slash,sword,iron,bladeEcho,enter,leave,height,cloudMotion:pose=>{cloudPose=pose},get below(){return below},group,points:pm,kinds}
+ return {sync,tick,burst,slash,sword,iron,bladeEcho,blades:()=>[heroBlade,twinLeft],enter,leave,height,cloudMotion:pose=>{cloudPose=pose},get below(){return below},group,points:pm,kinds}
 }

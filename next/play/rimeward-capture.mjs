@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const TAU = Math.PI * 2;
 const anchors = [
@@ -39,14 +40,19 @@ export function makeRimeCapture(body){
   cap.position.set(i===0?.23:0,lift,i===0?.26:0);
   cap.visible = false;
   bone.add(cap);shell.push({i,mesh:cap});
+  const flecks=[];
   for(let k=0;k<6;k++){
    const angle = (k+.3*i)*TAU/6;
    const spear = crystal(i%2 ? edges : hoarfrost,.061+(k%3)*.033,.17+(i+k)%4*.04,angle);
    spear.position.set(Math.cos(angle)*radius,lift+.13*Math.sin(i+k*2.1),Math.sin(angle)*radius);
    spear.rotation.z = Math.sin(angle)*.68;
-   spear.visible = false;
-   bone.add(spear);frost.push({i,mesh:spear});
+   spear.updateMatrix();
+   flecks.push(shards.clone().applyMatrix4(spear.matrix));
   }
+  const crust=new T.Mesh(mergeGeometries(flecks),i%2?edges:hoarfrost);
+  crust.renderOrder=11;crust.visible=false;
+  bone.add(crust);frost.push({i,mesh:crust});
+  for(const geometry of flecks)geometry.dispose();
   if(i>2)continue;
   for(let k=0;k<3;k++){
    const chip = new T.Mesh(shards,fracture);
@@ -72,7 +78,8 @@ export function makeRimeCapture(body){
     cracks:red.filter(mesh=>mesh.visible).length};
   },
   dispose(){
-   for(const {mesh} of [...frost,...shell])mesh.removeFromParent();
+   for(const {mesh} of frost){mesh.removeFromParent();mesh.geometry.dispose()}
+   for(const {mesh} of shell)mesh.removeFromParent();
    for(const mesh of red)mesh.removeFromParent();
    for(const {part,original} of skin)part.material = original;
    for(const material of [hoarfrost,clearIce,edges,fracture,statue])material.dispose();
