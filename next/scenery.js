@@ -1868,6 +1868,30 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  render.stage=theater;render.folk=population;
  let sharp=1,steady=0,fell=0,tries=0;
  let lastAngle=PI,ratio=1,prev=0,frameCount=0,interval=0;
+ const cameraRay=new T.Raycaster(),cameraRayDown=vec(0,-1,0),cameraRayStart=vec();
+ let cameraRoofDistricts,cameraRoofMeshes=[],cameraRoofs=new Map(),airCameraLift=0;
+ function cameraRoof(b,x,z){
+  const districts=nearby.get(b)?.near;
+  if(!districts?.length)return -Infinity;
+  if(cameraRoofDistricts!==districts){
+   cameraRoofDistricts=districts;cameraRoofs.clear();cameraRoofMeshes=[];
+   for(const district of districts){
+    district.updateMatrixWorld(true);
+    district.traverse(object=>{if(object.isMesh&&!object.isInstancedMesh&&object.visible)cameraRoofMeshes.push(object)});
+   }
+  }
+  const size=.75,i=Math.floor(x/size),j=Math.floor(z/size),key=i*1048576+j;
+  if(cameraRoofs.has(key))return cameraRoofs.get(key);
+  // Read the actual roof triangles, including flat caps over empty rooms.
+  // This probe belongs only to the camera. The explorer still uses normal collision.
+  const ground=groundAt(b,x,z);
+  cameraRay.set(cameraRayStart.set(x,ground+220,z),cameraRayDown);
+  cameraRay.far=222;
+  const hit=cameraRay.intersectObjects(cameraRoofMeshes,false)[0];
+  const top=hit?.point.y??-Infinity;
+  if(cameraRoofs.size>384)cameraRoofs.clear();
+  cameraRoofs.set(key,top);return top;
+ }
  function resize(){
   const lite=settings.mode==='lite',ultra=settings.mode==='ultra';
   const budget=lite?820000:ultra?4000000:1850000;
@@ -2207,13 +2231,18 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
 
   if(play&&Play.dodge&&land&&!sailing&&!trip&&form!==2&&!stag?.form&&!cloudForm)drawRoll(x,y,z,lift);
   if(eyes){
-   cam.position.set(x,y+dy,z);cam.lookAt(x+sin(yaw),y+dy+Math.tan(.28-pitch),z-cos(yaw))
+   airCameraLift=0;cam.position.set(x,y+dy,z);cam.lookAt(x+sin(yaw),y+dy+Math.tan(.28-pitch),z-cos(yaw))
   }else{
    const iceView=rimeGlide ? .56*min(1,ice.life*6,(ice.max-ice.life)*6) : 0;
    const angle=yaw+iceView;
    const cx=x-sin(angle)*dist*cos(pitch),cz=z+cos(angle)*dist*cos(pitch);
    const floor=islandAt(cx,cz);
-   cam.position.set(cx,max(y+dy+sin(pitch)*dist,2+(groundAt(floor,cx,cz))),cz);
+   const naturalHeight=max(y+dy+sin(pitch)*dist,2+groundAt(floor,cx,cz));
+   if(play&&Play.air?.on){
+    const roof=floor?cameraRoof(floor,cx,cz):-Infinity;
+    airCameraLift=max(0,roof+1.8-naturalHeight,airCameraLift*Math.exp(-since*8));
+   }else airCameraLift=0;
+   cam.position.set(cx,naturalHeight+airCameraLift,cz);
    if(giant)cam.lookAt(x+sin(yaw)*5,y+10,z-cos(yaw)*5);
    else if(form===2)cam.lookAt(x+sin(yaw)*10,y+dy*.70,z-cos(yaw)*10);
    else if(bird||flight||play&&Play.air?.on)cam.lookAt(x,y+lift+2.4,z);
