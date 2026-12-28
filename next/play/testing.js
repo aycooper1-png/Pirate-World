@@ -37,7 +37,7 @@ function lay(){
  const places=[['stage','The stage','powers',go(s.x,s.z+44)],['castle','The castle','enemies',go(c.x,c.z+44)],['fort','The fortress','explore',go(f.x,f.z+92)],['ship','The great ship','explore',go(q.at.x,q.at.z,-Math.PI/2)]];
  places.forEach(([k,n,t,fn],i)=>pad('go-'+k,dock.x-1+(i%2?6:-6),dock.z-24-(i>1?9:0),n,'go there · '+t,'#8ff0e4',fn,null,i>1?4.6:0));
  // The creatures of the sea stand along the beach: each sign takes you out on your ship, to it.
- (P.monsters?.list||[]).forEach(([k,n],i)=>pad('m-'+k,dock.x+(i%2?17:-19)+(i%2?1:-1)*(i>3?11:0),dock.z-20-(i>>1)%2*13,n,'sail out to it','#7fd8ff',()=>T.sea(k),null,(i>>1)%2*3.2));
+ (P.monsters?.list||[]).forEach(([k,n],i)=>pad('m-'+k,dock.x+(i%2?17:-19)+(i%2?1:-1)*(i>>2)*11,dock.z-20-(i>>1)%2*13,n,'sail out to it','#7fd8ff',()=>T.sea(k),null,(i>>1)%2*3.2));
  pad('sneak',f.x+16,f.z+88,'Break in','guards, doors, strongbox','#ffb45e',()=>{T.sneak=!T.sneak;P.watch?.close();P.sound('tap');P.ui.note(T.sneak?'You are a pirate here now. The gate is shut: over the wall, through the west yard, or straight on. The orders are in the box by the bell.':'The fortress is quiet.',5600)},()=>!!T.sneak);
  pad('back1',s.x+44,s.z+34,'The castle','try it on enemies','#8ff0e4',places[1][3]);pad('back2',c.x+22,c.z+44,'The stage','another power','#8ff0e4',places[0][3]);pad('back3',c.x-22,c.z+44,'The dock','go there','#8ff0e4',go(dock.x,dock.z));
  // Enemies: four rows of ten along the front of the hall; the middle stays free as a fighting ground.
