@@ -1,10 +1,7 @@
 import {horns} from './outfitter.js';
 import {pelt} from './fauna.js';
-<<<<<<< HEAD
 import {griffinArt} from './play/griffin-art.js';
-=======
 import {flyingFishSchool} from './play/flying-fish-art.js';
->>>>>>> f3c9c5307ab4bb004130e951956039aed8a6d7f0
 import {Group} from 'three';
 const {sin,cos,PI,hypot,atan2}=Math;
 const gold='#ffbd35',milk='#fff5cb',ink='#132039',surf='#83ffed',wine='#a52e46';
