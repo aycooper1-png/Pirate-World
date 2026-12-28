@@ -112,8 +112,8 @@ P.pages.ship=()=>shipPage()+(port()?'<button class="wide" data-shipyard>Open shi
 document.addEventListener('click',e=>{
  if(e.target.closest('[data-shipyard]'))openYard()
 });
-P.parts.push({tick(){
- if(!P.busy()&&port()&&(!P.near||P.near.d>2))P.near={label:'Shipyard',d:2.5,// somebody to talk to comes first
-  fn:openYard}
-}});
+// Last of all, when every other part has had its say: whatever else can be done here comes first.
+addEventListener('load',()=>P.parts.push({tick(){
+ if(!P.busy()&&(!P.near||P.near.label==='Harbour')&&port())P.near={label:'Shipyard',d:9,fn:openYard}
+}}));
 }

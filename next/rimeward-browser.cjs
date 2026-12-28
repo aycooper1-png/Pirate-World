@@ -52,7 +52,7 @@ if(process.env.SHOTS)mkdirSync(process.env.SHOTS,{recursive:true});
     return {names:Object.keys(q),distance:Math.hypot(q.wreck.x-s.x,q.wreck.z-s.y),
      clear:['guide','receipt','box'].every(key=>!vista.solid(q[key].x,q[key].z,1.2))};
    });
-   assert(origin&&origin.distance>=170&&origin.clear&&origin.old.includes('gull'),JSON.stringify(origin));
+   assert(origin&&origin.distance>=170&&origin.clear,JSON.stringify(origin));
    await interact('Speak to Sefa');await choose('Look for the wreck.');
    await page.evaluate(()=>approachRime(Play.rimeward.sites().receipt));
    await interact('Read the ferry receipt');

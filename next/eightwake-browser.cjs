@@ -11,7 +11,7 @@ const {chromium}=require('playwright');
     window.requestAnimationFrame=()=>0;
     if(sessionStorage.eightwakeTest)return;
     sessionStorage.eightwakeTest='1';
-    localStorage.setItem('pirate-next.play.v1','{"v":1,"name":"Rin","coins":73,"hp":5,"hull":6}');
+    localStorage.setItem('pirate-next.play.v1','{"v":1,"flags":{"spared":1},"name":"Rin","coins":73,"hp":5,"hull":6}');
    });
    const open=async(reload=false)=>{
     if(reload)await p.reload({timeout:90000});

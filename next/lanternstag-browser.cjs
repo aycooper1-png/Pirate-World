@@ -15,7 +15,7 @@ const {chromium}=require('playwright');
     window.requestAnimationFrame=()=>0;
     if(sessionStorage.lanternTestSeed)return;
     sessionStorage.lanternTestSeed='1';
-    localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',coins:40,hp:5,hull:6}));
+    localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,flags:{spared:1},name:'Rin',coins:40,hp:5,hull:6}));
    });
    const url='http://localhost:'+(process.env.PORT||8765)+'/?voyage=adventure&look='+look;
    const open=async reload=>{
