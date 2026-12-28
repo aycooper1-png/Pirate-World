@@ -13,7 +13,7 @@ const {chromium}=require('playwright');
     window.requestAnimationFrame=()=>0;
     localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',hp:5,hull:6,coins:30}));
    });
-   await page.goto('http://localhost:'+(process.env.PORT||8765)+'/?voyage=adventure&look='+look);
+   await page.goto('http://localhost:'+(process.env.PORT||8765)+'/?voyage=adventure&look='+look,{timeout:90000,waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&!!vista&&!!Play.monsters);
    const result=await page.evaluate(()=>{
     Play.tale.leave();Play.tale.land=()=>{};Play.ui.close();Play.panel=Play.talking=false;

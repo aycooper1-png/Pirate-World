@@ -1,6 +1,6 @@
 // Run with node globe-test.cjs. No browser needed for the projection checks.
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
-const ctx=vm.createContext({assert,console,Path2D:class{lineTo(){} closePath(){}}});
+const ctx=vm.createContext({assert,console,URLSearchParams,Path2D:class{lineTo(){} closePath(){}}});
 for(const file of ['seas.js','globe.js'])vm.runInContext(fs.readFileSync(file,'utf8'),ctx,{filename:file});
 vm.runInContext(`
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));

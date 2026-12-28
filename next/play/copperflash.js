@@ -659,6 +659,7 @@ if(typeof Play!=='undefined'){
  const nearby=b=>worlds.filter(w=>w!==b&&w.culture&&w.port&&w.name!=='Test Island'&&!beltAt(w.y)).sort((u,v)=>Math.hypot(u.x-(b?.x??player.x),u.y-(b?.y??player.y))-Math.hypot(v.x-(b?.x??player.x),v.y-(b?.y??player.y)))[0]?.name||'Petalwind';
  P.fall=why=>{
   if(P.falling||P.roam)return P.roam?fall(why):undefined;
+  if(P.air?.on&&P.air.wing?.sea)P.air.cancel?.();
   // The first loss of every voyage is forgiven, once.
   if(anyOwned()&&!P.save.flags.spared){P.save.flags.spared=1;C.cancel();P.log?.(kinds[state().id].name,'You were beaten, and it stayed with you. This once. The next time it will leave.');const kept=state().id;setTimeout(()=>state().id===kept&&P.ui.note(kinds[kept].name+' stayed with you. It won’t a second time.',5200),4200)}
   else if(anyOwned()){

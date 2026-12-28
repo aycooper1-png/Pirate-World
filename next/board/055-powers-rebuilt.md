@@ -21,3 +21,9 @@ From `next/`, serve this directory and run `CHROME=/path/to/chromium node second
 
 # 059 · The albatross over open sea (Claude)
 `P.air.fly({...,sea:1})`: wide wings leave the island. Over water `P.air.over` is true, the wind adds up to 200 speed, `P.land()` stays the last island (no ship, no sea events), saving uses the last safe ground. Above the next island or its shallows `P.air.land` changes and the ship takes a berth there on landing. Falling in: `P.air.splash()`, your ship is under you. Only the albatross has it; bursts and floating stay on their island. `over-sea-test.cjs`.
+
+## Independent Adventure checks
+
+Flight holds the departure save and waits for touchdown to mark a destination reached or run its story. Opening the chart pauses flight. Long wings wrap over the Rust Divide at the map seam when there is enough clearance. Crossing a pole reflects the heading and moves the longitude halfway round the world. Hitting the water at the end of an ordinary flight puts the captain on deck and clears the flight state. A defeat over water uses the normal wash-ashore sequence. In both Chromium phone layouts the first defeat kept Cloudkeel and the second scattered it to a recovery island that persisted through reload.
+
+`over-sea-adventure-browser.cjs` seeds the albatross in a normal Adventure save. It flies from Petalwind to Copperlight and uses the real chart button, arrival and damage resolver. The boundary fixtures seed altitude over the Rust Divide's low passes, so they exercise wrapping and reflection separately from climbing to the passes.

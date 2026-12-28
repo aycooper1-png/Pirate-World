@@ -312,8 +312,10 @@ export function ship(Batch,T,own=false,fit={},preview=false){
  const ribs=[[-8.6,2.25,3.1],[-7,3.1,2.5],[-4.5,3.65,2],[-1,3.88,1.85],[2.9,3.7,1.96],[5.7,2.83,2.42],[8,1.35,3.18],[9,0,3.85]];
  const hull=(i,s,h)=>{
   const [z,w,y]=ribs[i];
-  const fullness=own ? (fit.hull ? .69 : .47) : (fit.hull ? .31 : 0);
-  return [s*w*(.62+h*.38+fullness*4*h*(1-h)*(1-h)),-1.3+h*(y+1.3),z]
+  const breadth=own
+   ? .47+.45*h+(fit.hull?.61:.49)*sin(PI*h)*(.59+h*.75)
+   : .62+h*.38+(fit.hull?.31:0)*4*h*(1-h)*(1-h);
+  return [s*w*breadth,-1.3+h*(y+1.3),z]
  };
  const paint=fit.colours?['#592632','#803950','#592632','#803950','#e5c99c','#a95864','#f0d7b9','#efd4a7']:[leather,oak,leather,oak,gold,blue,blue,gold];
  const bands=paint;
@@ -322,6 +324,7 @@ export function ship(Batch,T,own=false,fit={},preview=false){
    if(i){
     for(let j=0;j<8;j++){
      const p=hull(i-1,s,j/8),q=hull(i,s,j/8);
+     if(own&&j>0){p[0]+=s*.043;q[0]+=s*.043}
      quad(B,p,q,hull(i,s,(j+1)/8),hull(i-1,s,(j+1)/8),bands[j]);
      if(own&&j>0){p[0]+=s*.013;q[0]+=s*.013;B.bar(j===4?'#ab783f':'#563728',p,q,j===4?.070:.028)}
     }
@@ -338,6 +341,28 @@ export function ship(Batch,T,own=false,fit={},preview=false){
  B.part('box',blue,0,3.56,-6.58,4.64,3.33,3.95);
  B.part('box',gold,0,5.13,-6.58,5.21,.31,4.5);
  if(own){
+ // Draw the stern gallery out behind the original walkable deck.
+ for(const side of [-1,1]){
+  const a=[side*2.63,2.85,-8.68],b=[side*2.51,3.22,-10.05],c=[side*2.72,5.18,-10.23],d=[side*2.91,5.30,-8.63];
+  quad(B,a,b,c,d,'#243e51');B.bar(gold,d,c,.10);B.bar(oak,a,b,.16);
+  B.bar(oak,[side*2.18,2.56,-8.36],b,.22);
+  for(let j=0;j<4;j++)B.bar(blue,[side*2.65,5.13,-10.2+j*.49],[side*2.65,6.07,-10.2+j*.49],.078);
+  B.bar(gold,[side*2.65,6.09,-10.22],[side*2.65,6.09,-8.34],.105);
+  for(let j=0;j<16;j++){
+   const row=j%2,at=hull(1+j%6,side,.28+row*.036),radius=.09+.025*(j%3);
+   B.part('round',j%3?'#9b9b82':'#c2b7a0',at[0]+side*.048,at[1]-.02*(j%4),at[2]+.35*(j%4-2),.22,radius,.23)
+  }
+  // A shroud with short cross-ropes makes a usable-looking ladder from rail to masthead.
+  const line=(u,offset)=>[side*(3.28-2.91*u)+offset,2.98+13.72*u,-4.55+3.74*u];
+  for(const off of [-.26,.26])B.bar('#a88b64',line(0,off),line(1,off),.057);
+  for(let j=1;j<25;j++){const u=j/25;B.bar('#806b50',line(u,-.255),line(u,.255),.052)}
+ }
+ B.part('box',oak,0,5.27,-9.36,5.36,.30,1.82);
+ for(const u of [-1.69,-.59,.59,1.69]){
+  B.part('box',leather,u,4.15,-10.14,.88,1.42,.22);
+  B.part('box','#e5b86a',u,4.15,-10.27,.74,1.22,.086);
+  for(const s of [-1,1])B.bar('#795740',[u-.35,4.15-.54*s,-10.33],[u+.35,4.15+.54*s,-10.33],.033)
+ }
  // Replace the cabin roof with the steering platform above the stern windows.
  B.part('box',oak,0,5.4,-6.32,5.6,.36,5.1);
  for(let i=0;i<11;i++)B.part('box',i%2?'#c57844':'#dc8f4a',i*.5-2.5,5.59,-6.32,.48,.055,5);
@@ -465,23 +490,31 @@ export function ship(Batch,T,own=false,fit={},preview=false){
  }
  B.part('round',teal,0,2.36,-8.77,.96,.98,.15);
  compass(B,(x,y)=>[x,2.36+y,-8.97],.95);
- // The cutter wears a carved, long-beaked wader above the bowsprit.
- B.bar(oak,[0,2,5.5],[0,5.8,11.51],.25);
+ // The replacement bowsprit rises thirty degrees from the foredeck.
+ B.bar(oak,[0,2.63,5.8],own?[0,8.0,15.1]:[0,5.8,11.51],.29);
+ if(own){
+  B.bar('#b1915c',[0,7.67,14.5],[0,5.96,14.61],.054);
+  const p=[[0,7.29,14.52],[2.0,7.12,14.0],[1.47,6.69,14.14],[1.84,6.41,13.96],[0,6.18,14.61]];
+  B.tri(p[0],p[1],p[2],'#843b32');B.tri(p[0],p[2],p[4],'#a64838');B.tri(p[4],p[2],p[3],'#8d372e');
+ }
  if(own&&fit.figurehead){
   B.part('round','#ffd292',0,5.9,11.45,.65,.75,.65);
   for(const x of [-.45,.45])for(const z of [11.02,11.9])B.bar('#a96430',[x,5.30,z],[x,6.53,z],.085);
   B.part('cone',gold,0,6.57,11.45,1.14,.46,1.16);B.part('box',oak,0,5.32,11.45,.98,.18,1.02);
  }else if(own){
-  B.part('round','#986238',0,4.92,9.91,.84,1.45,1.62);
-  const neck=[[0,4.66,9.78],[0,5.25,10.35],[0,6.15,10.41],[0,6.61,10.83]];
-  for(let j=1;j<neck.length;j++)B.bar('#d49b52',neck[j-1],neck[j],.64-j*.096);
-  B.part('round','#ebbc6f',0,6.63,10.92,.58,.63,.92);
-  B.bar('#a06c36',[0,6.52,11.11],[0,6.28,12.21],.16);
+  // A stylised flying fish leaps under the timber, with two rayed fans and a forked tail.
+  B.part('round','#e2ad56',0,5.79,11.20,1.15,1.23,3.10);
+  B.part('round','#f2c77f',0,6.54,12.78,.89,.79,1.38);
+  B.tri([0,5.89,10.95],[0,7.47,11.14],[0,6.40,12.8],'#c08a4b');
   for(const s of [-1,1]){
-   B.part('ball','#442e27',s*.28,6.73,11.02,.096,.096,.096);
-   B.tri([0,6.58,11.17],[s*.15,6.49,11.18],[0,6.28,12.24],'#e6b85e');
-   for(let j=0;j<3;j++)B.tri([s*.37,5.15-j*.25,9.99],[s*(.83-j*.12),5.91-j*.3,8.67-j*.18],[s*.42,4.89-j*.2,9.8],'#d9a058')
+   B.part('ball',ink,s*.43,6.73,13.0,.22,.23,.23);
+   const root=[s*.40,6.07,11.92],back=[s*.49,5.68,10.77];
+   const edge=[[s*1.38,6.90,11.27],[s*2.52,7.46,10.36],[s*3.05,7.19,8.86],[s*2.28,6.47,9.26],[s*1.20,5.77,9.91]];
+   for(let j=1;j<edge.length;j++){B.tri(root,edge[j-1],edge[j],j%2?'#f3d083':'#bd823c');B.bar('#9c6435',root,edge[j],.045)}
+   B.tri(root,edge.at(-1),back,'#d6a251');
   }
+  B.tri([0,5.72,10.4],[0,6.15,9.84],[0,5.61,8.16],'#e7b567');
+  B.tri([0,5.72,10.4],[0,5.31,9.72],[0,4.39,8.99],'#c38341');
  }else{
  B.part('round',gold,0,5.31,10.76,.83,.94,1.6);
  for(const s of [-1,1]){
