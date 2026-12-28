@@ -305,6 +305,8 @@ export function ship(Batch,T,own=false,fit={},preview=false){
  const group=new T.Group(),B=new Batch();
  const yard=own?new T.Group():group;
  const rig=own?new Batch():B;
+ const canvas=own?new Batch():B,foreCanvas=own?new Batch():B;
+ const sightCloth=[];
  if(own)group.add(yard);
  // Width, freeboard and sheer vary independently along the keel.
  const ribs=[[-8.6,2.25,3.1],[-7,3.1,2.5],[-4.5,3.65,2],[-1,3.88,1.85],[2.9,3.7,1.96],[5.7,2.83,2.42],[8,1.35,3.18],[9,0,3.85]];
@@ -345,8 +347,8 @@ export function ship(Batch,T,own=false,fit={},preview=false){
   // Forward staysail with a swallowtail hem.
   const top=[0,15.8,.25],foot=[s*.24,5.3,9.8],clew=[s*2.1,5.6,5];
   B.bar(leather,top,foot,.055);
-  B.tri(top,foot,clew,s>0?'#d33939':'#b42543');
-  B.tri(foot,clew,[s*1.7,5.9,6],gold);
+  foreCanvas.tri(top,foot,clew,s>0?'#d33939':'#b42543');
+  foreCanvas.tri(foot,clew,[s*1.7,5.9,6],gold);
   for(const i of [0,1,2]){
    const z=-2.8+i*2.45;
    if(fit.cannons)B.part('box','#a74841',s*3.75,2.87,z,.16,.78,1.35);
@@ -429,7 +431,8 @@ export function ship(Batch,T,own=false,fit={},preview=false){
     }
    }
   }
-  const mesh=piece.finish();mesh.visible=false;(kind==='sail'?yard:group).add(mesh);fittings.push({mesh,kind,level})
+  const mesh=piece.finish();mesh.visible=false;(kind==='sail'?yard:group).add(mesh);fittings.push({mesh,kind,level});
+  if(kind==='sail')sightCloth.push(mesh)
  }
  group.userData.fit=gear=>{for(const f of fittings)f.mesh.visible=gear[f.kind]>=f.level};
  }else B.part('roof',teal,0,5.93,-6.58,4.02,1.36,3.47);
@@ -528,7 +531,7 @@ export function ship(Batch,T,own=false,fit={},preview=false){
   const y=5.44+.5*i;
   for(const [a,b] of [[-4.75,-4.21],[-4.21,4.21],[4.21,4.75]]){
    const c=i===1||i===16?gold:i===0||i===17||a!==-4.21?teal:fit.sails?'#95c2b0':linen;
-   quad(rig,cloth(a,y),cloth(b,y),cloth(b,y+.5),cloth(a,y+.5),c)
+   quad(canvas,cloth(a,y),cloth(b,y),cloth(b,y+.5),cloth(a,y+.5),c)
   }
  }
  if(own){
@@ -537,16 +540,16 @@ export function ship(Batch,T,own=false,fit={},preview=false){
    const face=(x,y)=>cloth(x,y,-.036);
    for(let j=0;j<4;j++){
     const u=lo+(hi-lo)*j/4,v=lo+(hi-lo)*(j+1)/4;
-    quad(rig,face(a,u),face(b,u),face(b,v),face(a,v),colour);
-    for(const x of [a,b])rig.bar('#816f54',face(x,u+.023),face(x,(u+v)*.5),.023)
+    quad(canvas,face(a,u),face(b,u),face(b,v),face(a,v),colour);
+    for(const x of [a,b])canvas.bar('#816f54',face(x,u+.023),face(x,(u+v)*.5),.023)
    }
-   for(const y of [lo,hi])for(let i=0;i<5;i++)rig.bar(colour,face(a+(b-a)*i/5,y),face(a+(b-a)*(i+.58)/5,y),.035)
+   for(const y of [lo,hi])for(let i=0;i<5;i++)canvas.bar(colour,face(a+(b-a)*i/5,y),face(a+(b-a)*(i+.58)/5,y),.035)
   }
  }
  const seal=(a,r)=>cloth(r*sin(a),9.95+cos(a)*r,.112);
  for(let j=0;j<32;j++){
   const a=tau*j/32,b=tau*(j+1)/32;
-  quad(rig,seal(a,2.09),seal(b,2.09),seal(b,2.44),seal(a,2.44),silk)
+  quad(canvas,seal(a,2.09),seal(b,2.09),seal(b,2.44),seal(a,2.44),silk)
  }
  // Subdivide the central insignia so it stays in front of the convex sail.
  for(let j=0;j<8;j++){
@@ -555,9 +558,9 @@ export function ship(Batch,T,own=false,fit={},preview=false){
    const p=(r,w)=>cloth(r*sin(a)+w*cos(a),9.95+r*cos(a)-w*sin(a),.26);
    const l=j%2?1.99:3.31;
    const c=s<0?blue:teal;
-   rig.tri(p(0,0),p(.79,s*.49),p(.79,0),c);
-   quad(rig,p(.79,0),p(.79,s*.49),p(.5*l+.395,s*.245),p(.5*l+.395,0),c);
-   rig.tri(p(.5*l+.395,s*.245),p(.5*l+.395,0),p(l,0),c)
+   canvas.tri(p(0,0),p(.79,s*.49),p(.79,0),c);
+   quad(canvas,p(.79,0),p(.79,s*.49),p(.5*l+.395,s*.245),p(.5*l+.395,0),c);
+   canvas.tri(p(.5*l+.395,s*.245),p(.5*l+.395,0),p(l,0),c)
   }
  }
  if(own&&fit.sails){
@@ -567,7 +570,7 @@ export function ship(Batch,T,own=false,fit={},preview=false){
   for(let i=0;i<10;i++){
    const f=i/10,g=(i+1)/10;
    const clothAt=(u,side)=>[side*(1.55+1.15*u),12.9-7.05*u,z+.15+1.37*Math.sin(Math.PI*u)];
-   quad(B,clothAt(f,-1),clothAt(f,1),clothAt(g,1),clothAt(g,-1),i%3===0?'#70a698':'#94c4b3')
+   quad(foreCanvas,clothAt(f,-1),clothAt(f,1),clothAt(g,1),clothAt(g,-1),i%3===0?'#70a698':'#94c4b3')
   }
   B.bar(oak,[-1.75,12.94,z],[1.75,12.94,z],.105);B.part('ball',gold,0,13.77,z,.2,.2,.2)
  }
@@ -586,9 +589,18 @@ export function ship(Batch,T,own=false,fit={},preview=false){
  }
  const pennant=flutter(group,flag,true);
  if(own){
-  const main=rig.finish();main.frustumCulled=false;yard.add(main);
+  const main=canvas.finish(),fore=foreCanvas.finish();main.frustumCulled=false;
+  yard.add(rig.finish(),main);group.add(fore);sightCloth.push(main,fore);
   const cloth=main.geometry.attributes.position,rest=cloth.array.slice();
-  const flagTick=group.userData.tick, colours=shipColours(group,yard,(x,y,d=0)=>[x,y,.36+2.34*sin((y-5.44)*PI/9)-d],pennant,fit.flag,preview);
+  const flagTick=group.userData.tick, colours=shipColours(group,yard,(x,y,d=0)=>[x,y,.36+2.34*sin((y-5.44)*PI/9)-d],pennant,fit.flag,preview,sightCloth);
+  if(!preview){
+   const shared=main.material;
+   for(const mesh of sightCloth){
+    if(mesh.material===shared)mesh.material=mesh.material.clone();
+    mesh.userData.sightShadow=mesh.castShadow;
+   }
+   group.userData.sightCloth=sightCloth
+  }
   group.userData.paintColours=save=>colours?.(save,0,false,0,0,false);
   let reef=.68;
   group.userData.tick=(t,walking)=>{

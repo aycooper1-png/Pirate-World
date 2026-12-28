@@ -1,4 +1,5 @@
 import * as deckLayout from './play/ship-deck-layout.js';
+import {sailSightline} from './play/sail-sightline.js';
 globalThis.pirateDeckLayout=deckLayout;
 import * as fleetLayout from './play/fleet-layout.js';
 globalThis.pirateFleetLayout=fleetLayout;
@@ -1559,6 +1560,7 @@ window.makeVista=function(canvas){
  lighting.setMode('balanced');
  renderer.shadowMap.enabled=lighting.state.shadows;renderer.shadowMap.type=REAL?T.PCFSoftShadowMap:T.PCFShadowMap;
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(61,1,.34,6500);
+ const fadeCloth=sailSightline();
  scene.fog=new T.FogExp2(0xcde9f4,.00057);
  const light=new T.DirectionalLight(0xffeed0,2.05);light.castShadow=true;
  light.shadow.mapSize.set(1024,1024);
@@ -2251,6 +2253,10 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    const a=Play.lowstar.action;cam.rotateZ(Play.lowstar.bank()*Math.sin(PI*a.time/a.duration));
   }
   if(play&&Play.shake>0){cam.position.x+=(Math.random()-.5)*Play.shake;cam.position.y+=(Math.random()-.5)*Play.shake}
+  if(boat.userData.sightCloth){
+   const foes=play&&sailing&&!eyes&&boat.visible?Play.sea?.list?.()||[]:[];
+   fadeCloth(cam,boat.userData.sightCloth,foes,vessel,since);
+  }
   if(hypot(x-buoy.x,z-buoy.y)>4096)buoy.set(Math.round(x/64)*64,Math.round(z/64)*64);// whole steps, so the shader gets exactly this number
   atmosphere.base.value.set(x-buoy.x,z-buoy.y);atmosphere.lens.value.copy(cam.position).sub(sea.position);
   atmosphere.phase.value.fromArray(SWELL.map(([u,w,s])=>(u*x+w*z-s*t)%(2*PI)));
