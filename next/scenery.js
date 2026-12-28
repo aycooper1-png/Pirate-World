@@ -2211,13 +2211,13 @@ let copperFX=null,bearModel=null,bearHybrid=null,bearHero=null,bearFX=null,bearW
  // parts `from` and `to` of the way. Nothing where nobody can: towers, trees, rocks.
  // How high the thing is that somebody stands in or on here.
  render.standing=(x,z)=>{const b=islandAt(x,z);return b?walls.top(b,x-b.x,z-b.y,.2):0};
- render.climb=(x,z,u,v)=>{
+ render.climb=(x,z,u,v,inside=false)=>{// `inside`: what he is stuck in already doesn't count, whatever comes after it does.
   const b=islandAt(x,z),e=nearby.get(b);if(!e)return null;
-  const D=Math.hypot(u-x,v-z),n=Math.ceil(D/.6);let lift=0,top=0,from=1,to=0;
+  const D=Math.hypot(u-x,v-z),n=Math.ceil(D/.6);let lift=0,top=0,from=1,to=0,out=!inside;
   for(let i=1;i<n;i++){const f=i/n,X=x+(u-x)*f,Z=z+(v-z)*f;if(fortHit(b,X,Z,.8))return null;
    // A round block stands for whatever is drawn in it: a piece of wall can be climbed, a house or a rock can't.
    let h=walls.top(b,X-b.x,Z-b.y,.6);for(const [p,q,r,low] of e.blocks)if(!low&&(X-b.x-p)**2+(Z-b.y-q)**2<r*r)h=Math.max(h,r>9?99:walls.top(b,p,q,r*.7)||99);
-   if(h>30)return null;if(!h)continue;
+   if(!h){out=true;continue}if(!out)continue;if(h>30)return null;
    // A hop starts and ends slowly, so its height at this place follows from the moment it passes.
    const t=.5-Math.sin(Math.asin(1-2*f)/3);lift=Math.max(lift,h/(4*t*(1-t)));
    top=Math.max(top,h);from=Math.min(from,f);to=Math.max(to,f)}

@@ -201,14 +201,14 @@ P.parts.push({tick(dt){
  leanT=blocked&&moved<dt*17?leanT+dt:Math.max(0,leanT-dt*3);
  if(leanT>1.1){leanT=.3;if(vista.fortHit?.(player.x+Math.cos(dir)*3,player.y+Math.sin(dir)*3,1.2))return;
   // A fence, a heap, a wall or a small house is climbed, over the top, as high as it really is. A tower, a tree or a rock is walked round,
-  // unless there is no other way out.
+  // always. Only a captain already stuck inside something, from an old save say, is let out of it, on the side he is nearest to.
   let shut=0;for(let a=0;a<8;a++)if(vista.blocked(player.x+Math.cos(a*.785)*3,player.y+Math.sin(a*.785)*3))shut++;
-  const trapped=shut>6;
-  for(let d=5;d<(trapped?62:21);d+=3)for(const e of [0,.35,-.35,.7,-.7]){const x=player.x+Math.cos(dir+e)*d,y=player.y+Math.sin(dir+e)*d;if(islandAt(x,y)===b&&vista.free(x,y)&&!vista.blocked(x+Math.cos(dir+e)*2,y+Math.sin(dir+e)*2)){
-   const c=vista.climb(player.x,player.y,x,y);if(!c&&!trapped)continue;
+  const inside=shut>6&&!vista.free(player.x,player.y),round=shut>6?[0,.35,-.35,.7,-.7,1.2,-1.2,1.7,-1.7,2.3,-2.3,3.1]:[0,.35,-.35,.7,-.7];
+  for(let d=inside?2:5;d<(shut>6?33:21);d+=3)for(const e of round){const x=player.x+Math.cos(dir+e)*d,y=player.y+Math.sin(dir+e)*d;if(islandAt(x,y)===b&&vista.free(x,y)&&!vista.blocked(x+Math.cos(dir+e)*2,y+Math.sin(dir+e)*2)){
+   const c=vista.climb(player.x,player.y,x,y,inside);if(!c)continue;
    P.vault={x:player.x,y:player.y,u:x,v:y,t:0};
    // Low things take a hop. A wall takes hands and feet: up its face, across the top, down behind it.
-   if(!c||c.lift<=8.5){airLift=Math.max(3.4,(c?.lift||0)+.3);P.vault.T=.42+(airLift-3.4)*.06}
+   if(c.lift<=8.5){airLift=Math.max(3.4,c.lift+.3);P.vault.T=.42+(airLift-3.4)*.06}
    else {Object.assign(P.vault,{wall:c,h:0,T:.6+c.top*.042});P.motionMark?.('climb')}
    airFor=jumpTime=P.vault.T;P.sound('jump');return}}}
 }});
