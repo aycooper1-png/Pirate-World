@@ -134,8 +134,11 @@ add('lowstar',{label:'Weight',icon:I.down,cost:16,how:'tap: one enemy becomes so
   tick(dt){if(float>0&&(float-=dt)<=0&&P.air.wing)P.air.wing.sink=9;if(!P.air.on){float=0;P.air.dive=false}
    if(press){const s=press;s.t+=dt;if(!s.hit&&s.t>.35&&s.f.hp>0){s.hit=1;q.hit(s.f,5.5,s.f.x+1,s.f.z,0);q.dust(s.f.x,s.f.z,26,'#cdbfff',10,3);P.sound('cannon');P.shake=1.2}if(s.t>2.4)press=null}},
   pose:()=>P.air.on?{tilt:.3+.08*sin(P.time*2),roll:.12*sin(P.time*1.4),arms:[[-.3,0,-1],[-.3,0,1]]}:press&&press.t<.5?{arms:[null,[-2.6+press.t*4,0,0]]}:null,
-  draw(l,t){if(press){const f=press.f,u=press.t;l.push({id:'ls-pit',kind:'sp-pit',x:f.x,z:f.z,ring:(2.6+(f.size||1))*Math.min(1,u*5,(2.4-u)*4)});for(let i=0;i<3;i++){const v=(u*1.8+i/3)%1;l.push({id:'ls-r'+i,kind:'mark',x:f.x,z:f.z,lift:9*(1-v),size:2.4+1.6*v,tint:'#c9b8ff',fill:.1})}}
-   if(P.air.on){const m=P.me();for(let i=0;i<3;i++)l.push({id:'ls-o'+i,kind:'mark',x:m.x,z:m.z,lift:q.h()-.5-i*1.1,size:2.2-i*.5,tint:'#c9b8ff',fill:.1})}},
+  draw(l){if(press){const s=press,f=s.f;
+   l.push({id:'ls-pit',kind:'sp-plumb-field',x:f.x,z:f.z,phase:s.t/2.4,ring:2.6+(f.size||1)})
+  }
+  if(P.air.on){const m=P.me();l.push({id:'ls-wake',kind:'sp-free-weight',x:m.x,z:m.z,y:q.g(m.x,m.z)+q.h(),dive:P.air.dive})}
+  },
   cancel(){},reset(){press=null;float=0;P.air.dive=false}}
 },true);
 

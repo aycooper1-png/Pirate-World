@@ -292,6 +292,62 @@ function cleftSlab(o){
 
 }
 
+function plumbField(){
+ const group=new T.Group(),face=new T.Group(),lead=iron('#5e5868'),brass=iron('#c8a071');
+ const floor=new T.Mesh(new T.CircleGeometry(1,36),soft('#302f45',.46));
+ floor.rotation.x=-PI/2;floor.position.y=.11;
+ const rim=new T.Mesh(new T.RingGeometry(.88,.94,36),soft('#c3a6b9',.73));
+ rim.rotation.x=-PI/2;rim.position.y=.16;face.add(floor,rim);
+ group.add(face);
+ const line=new T.CylinderGeometry(.029,.029,1,5),weight=new T.ConeGeometry(.34,.74,6);
+ const lines=[],weights=[];
+ for(let i=0;i<6;i++){
+  const cable=new T.Mesh(line,brass),plumb=new T.Mesh(weight,i%3===1?brass:lead);
+  plumb.rotation.x=PI;group.add(cable,plumb);lines.push(cable);weights.push(plumb);
+ }
+ group.name='Lowstar falling plummets';
+ return {group,tick(o,t){
+  const phase=cap(o.phase),cover=cap(phase*7)*cap((1-phase)*8),radius=o.ring||2.9;
+  face.scale.set(radius,1,radius);
+  floor.material.opacity=.49*cover;rim.material.opacity=.83*cover;
+  for(let i=0;i<6;i++){
+   const a=i*PI/3+phase*.85,r=radius*(1- phase*.20),x=sin(a)*r,z=cos(a)*r;
+   const fall=cap(phase*4.8-i*.048),lower=(1-fall**1.65)*4+.52,end=lower+.37;
+   weights[i].position.set(x,lower,z);
+   weights[i].scale.setScalar(cover);
+   lines[i].position.set(x,(5.2+end)/2,z);
+   lines[i].scale.set(cover,Math.max(.02,5.2-end)*cover,cover);
+  }
+ }};
+}
+
+function freeWeight(){
+ const group=new T.Group(),obj=new T.Object3D();
+ const ribbon=new T.InstancedMesh(new T.BoxGeometry(.035,.09,.68),soft('#d9cce7',.72),15);
+ const rim=new T.Mesh(new T.RingGeometry(.82,.95,30),soft('#b2a3d3',.48));
+ ribbon.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ ribbon.frustumCulled=false;
+ rim.rotation.x=-PI/2;
+ group.add(ribbon,rim);group.name='Lowstar rising wake';
+ return {group,tick(o,t){
+  const dive=!!o.dive;
+  const sign=dive?-1:1;
+  rim.scale.setScalar(dive?1.8:1.3);
+  rim.position.y=dive?.75:-.05;
+  rim.material.opacity=dive?.68:.49;
+  for(let i=0;i<15;i++){
+   const u=(t*.94+i/15)%1,a=i*2.399963+t*2.9;
+   const r=(.37+u*.91)*(dive?1.45:1);
+   obj.position.set(sin(a)*r,sign*(u-1)*2.35,cos(a)*r);
+   obj.rotation.set(.66+u*.34,a+PI/2,sin(a)*.36);
+   const s=.40+.85*sin(PI*u);
+   obj.scale.set(s,s,s*(dive?1.54:1));
+   obj.updateMatrix();ribbon.setMatrixAt(i,obj.matrix);
+  }
+  ribbon.instanceMatrix.needsUpdate=true;
+ }};
+}
+
 export const secondaryModels={
  'sp-rivet-hand':rivetHand,
  'sp-rivet-dent':rivetDent,
@@ -299,5 +355,7 @@ export const secondaryModels={
  'sp-rivet-bands':ironBands,
  'sp-seed-compression':seedCompression,
  'sp-seed-scorch':seedScorch,
- 'sp-cleft-slab':cleftSlab
+ 'sp-cleft-slab':cleftSlab,
+ 'sp-plumb-field':plumbField,
+ 'sp-free-weight':freeWeight
 };
