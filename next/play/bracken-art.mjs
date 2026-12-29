@@ -43,3 +43,9 @@ export function poseBracken(s,t,cue={}){
  for(const [q,d] of [['-',-1],['+',1]]){const a=sin(c+(d>0?0:PI));b['upper'+q].rotation.set(-.35*a*w-.55*root-2.1*up-.35*hit,0,-d*(.12+.12*root-.25*up));b['fore'+q].rotation.set(-.12-.35*root-.4*up,0,-d*.06);b['hand'+q].rotation.set(.15*sin(t*.8+d)+.5*root,0,0);b['thigh'+q].rotation.x=.30*a*w-.12;b['shin'+q].rotation.x=.40*max(0,cos(c+(d>0?0:PI)))*w+.12+.2*root;b['foot'+q].rotation.x=-.2*a*w}
  const fl=f*(.75+.18*sin(t*7.3)+.12*sin(t*12.1+1));s.coal.material.emissiveIntensity=1.1*fl;s.coal.material.color.setScalar(.12+.88*f);s.light.intensity=70*fl;const open=ease(1-f*1.6);s.leaf.scale.setScalar(max(.001,open));s.leaf.rotation.z=-.5+.12*sin(t*1.7)
 }
+// A root that stands out of the ground: three strands wound to a bent point.
+export function makeRoot(){
+ const g=new Group(),mats=['#6b5140','#4a3a31','#80664a'].map(c=>new MeshLambertMaterial({color:c})),P=[];
+ for(let k=0;k<3;k++){const N=9,S=6,pos=[],idx=[];for(let j=0;j<=N;j++){const u=j/N,a=k*2.1+u*4.4,w=.55*(1-u)*(1-u*.4),r=.34*(1-u)**.8+.02,cx=sin(a)*w+u*u*1.5,cz=cos(a)*w,cy=u*5.2-.4;for(let i=0;i<S;i++){const q=i/S*2*PI;pos.push(cx+cos(q)*r,cy+.3*r*sin(q*2),cz+sin(q)*r)}}for(let j=0;j<N;j++)for(let i=0;i<S;i++){const a=j*S+i,b=j*S+(i+1)%S;idx.push(a,a+S,b,b,a+S,b+S)}const q=new BufferGeometry();q.setAttribute('position',new Float32BufferAttribute(pos,3));q.setIndex(idx);q.computeVertexNormals();const m=new Mesh(q,mats[k]);m.castShadow=true;g.add(m);P.push(m)}
+ let up=0,last=null;return {group:g,pose(o,t){const dt=last===null?0:max(0,min(.1,t-last));last=t;up+=(1-up)*(1-exp(-dt*11));for(const m of P){m.scale.set(1,up,1);m.rotation.z=.05*sin(t*1.7+o.x)}}}
+}

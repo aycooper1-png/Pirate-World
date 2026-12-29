@@ -25,6 +25,9 @@ globalThis.pirateStooped=stoopedRules;
 import * as unlitRules from './unlit-rules.mjs';
 import {makeUnlit,poseUnlit,makeLamp} from './unlit-art.mjs';
 globalThis.pirateUnlit=unlitRules;
+import * as brackenRules from './bracken-rules.mjs';
+import {makeBracken,poseBracken,makeRoot} from './bracken-art.mjs';
+globalThis.pirateBracken=brackenRules;
 import {rollBeast} from './beast-performance.js';
 import {REAL} from '../realism.js';
 import {bulwarkArt} from './bulwark-art.js';
@@ -360,6 +363,8 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   }
   if(props[o.kind])return buildProp(o.kind,o.tint,o.tint2);
   if(o.kind==='unlit'){const s=makeUnlit(!REAL),group=new T.Group();group.add(s.root);return {group,seaMonster:(o,t)=>{poseUnlit(s,t,o.cue);s.root.scale.setScalar(1.3*max(.001,o.whole??1))},pad:s.free}}
+  if(o.kind==='bracken'){const s=makeBracken(!REAL),group=new T.Group();group.add(s.root);return {group,seaMonster:(o,t)=>{poseBracken(s,t,o.cue);s.root.scale.setScalar(1.12*max(.001,o.whole??1))},pad:s.free}}
+  if(o.kind==='brackenroot'){const s=makeRoot();return {group:s.group,seaMonster:s.pose}}
   if(o.kind==='unlitlamp'){const s=makeLamp();return {group:s.group,seaMonster:s.pose}}
   if(stooped.includes(o.kind)){const s=makeStooped(o.kind,!REAL),group=new T.Group();s.root.scale.setScalar(1.06);group.add(s.root);return {group,seaMonster:(o,t)=>poseStooped(s,o,t),pad:s.free}}
   if(beasts[o.kind])return buildBeast(o.kind,o.tint,o.tint2,o.eye);
