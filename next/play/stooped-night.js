@@ -14,11 +14,12 @@ const place=(b,x,z)=>{const d=people(b,x,z);return {inLitTown:d<=0,childDistance
 // Everything is measured again while they are still only a sound, and once more before they stand there.
 const player=(b,ok)=>{const m=P.me();return {voyageSeconds:P.save.secs||0,dark:!!b&&darkness(b)>=R().STOOP.darkness,onLand:!!b&&!P.ship?.aboard,safe:!b||!ok,...(b?place(b,m.x,m.z):{})}};
 const alone=(b,ok)=>{const c=player(b,ok),S=R().STOOP;return c.voyageSeconds>=S.firstHour&&c.dark&&c.onLand&&!c.safe&&!c.inLitTown&&c.childDistance>=S.childRadius&&c.litTownDistance>=S.litTownRadius&&c.lampDistance>=S.lampRadius};
-const still=(b,a)=>{const m=P.me(),r=Math.hypot(a.x-m.x,a.z-m.z),land=islandAt(a.x,a.z)===b;return R().stoopedSiteOK({id:a.site,x:a.x,z:a.z,distance:r,land,clear:land&&!vista.blocked(a.x,a.z),darkness:darkness(b),...place(b,a.x,a.z)})};
-function sites(b){const m=P.me(),h=P.ground(m.x,m.z),l=[];
+// The ground between: the same island, no wall, no height to climb. One question for the first choice and for the last look.
+const open=(b,x,z)=>{const m=P.me(),h=P.ground(m.x,m.z);if(islandAt(x,z)!==b||vista.blocked(x,z)||Math.abs(P.ground(x,z)-h)>=9)return false;for(let k=1;k<6;k++){const u=m.x+(x-m.x)*k/6,v=m.z+(z-m.z)*k/6;if(islandAt(u,v)!==b||vista.blocked(u,v))return false}return true};
+const still=(b,a)=>{const m=P.me(),r=Math.hypot(a.x-m.x,a.z-m.z),land=islandAt(a.x,a.z)===b;return R().stoopedSiteOK({id:a.site,x:a.x,z:a.z,distance:r,land,clear:open(b,a.x,a.z),darkness:darkness(b),...place(b,a.x,a.z)})};
+function sites(b){const m=P.me(),l=[];
  for(let i=0;i<12;i++){const a=yaw+(i%2?1:-1)*(.5+i*.21),r=27+(i*7)%27,x=m.x+Math.sin(a)*r,z=m.z-Math.cos(a)*r;
-  const land=islandAt(x,z)===b;let clear=land&&!vista.blocked(x,z)&&Math.abs(P.ground(x,z)-h)<9;
-  for(let k=1;clear&&k<6;k++){const u=m.x+(x-m.x)*k/6,v=m.z+(z-m.z)*k/6;if(islandAt(u,v)!==b||vista.blocked(u,v))clear=false}
+  const land=islandAt(x,z)===b,clear=open(b,x,z);
   l.push({id:'p'+i,x,z,distance:r,land,clear,darkness:darkness(b),...place(b,x,z)})}
  return l}
 const forget=N.reset=()=>{s=null;foes.clear();sign=0;off=[]};
