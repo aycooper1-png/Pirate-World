@@ -10,7 +10,7 @@ export function unpack(buffer){
  const p=take(Uint16Array,n*4),q=take(Int8Array,n*4),uv=take(Uint16Array,n*2),bi=take(Uint8Array,n*4),bw=take(Uint8Array,n*4),ix=take(wide?Uint32Array:Uint16Array,k);
  for(const v of bi)if(v>=h.bones.length)bad('bone');for(const v of ix)if(v>=n)bad('corner');for(let i=0;i<n;i++)if(bw[i*4]+bw[i*4+1]+bw[i*4+2]+bw[i*4+3]!==255)bad('weight');
  const pos=new Float32Array(n*3);for(let i=0;i<n;i++)for(let j=0;j<3;j++)pos[i*3+j]=h.low[j]+p[i*4+j]/65535*h.span;
- const g=new BufferGeometry();g.setAttribute('position',new BufferAttribute(pos,3));g.setAttribute('normal',new BufferAttribute(q,4,true));g.setAttribute('uv',new BufferAttribute(uv,2,true));g.setAttribute('skinIndex',new BufferAttribute(bi,4));g.setAttribute('skinWeight',new BufferAttribute(bw,4,true));g.setIndex(new BufferAttribute(ix,1));g.computeBoundingSphere();g.userData.keep=true;
+ const g=new BufferGeometry();g.setAttribute('position',new BufferAttribute(pos,3));g.setAttribute('normal',new BufferAttribute(q,4,true));g.setAttribute('uv',new BufferAttribute(uv,2,true));g.setAttribute('skinIndex',new BufferAttribute(bi,4));g.setAttribute('skinWeight',new BufferAttribute(bw,4,true));g.setIndex(new BufferAttribute(ix,1));g.computeBoundingSphere();if(!pos.every(v=>Math.abs(v)<1e4)||!Number.isFinite(g.boundingSphere.radius))bad('size');g.userData.keep=true;
  return {geometry:g,bones:h.bones,worn:!!h.worn}
 }
 // The same body on a skeleton whose bones stand in another order (the captain's own).

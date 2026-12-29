@@ -26,11 +26,13 @@ function load(){
  if(!s)Object.defineProperty(profile,'none',{value:true});
  return profile
 }
-function dispose(actor){
- actor.group.removeFromParent();
- actor.group.traverse(m=>{
-  if(m.isMesh){m.skeleton?.dispose();m.geometry.dispose();m.material.map?.dispose();m.material.dispose()}
- })
+// Lets a captain go with every shape he can take. Each thing once; what all shapes of a kind share (userData.keep) stays,
+// and a body from Blender that is still on its way finds him gone.
+export function dispose(actor){
+ actor.group.removeFromParent();const own=new Set(),maps=new Set(),skin=m=>{if(!m||m.userData.keep)return;own.add(m);if(m.map)maps.add(m.map)};
+ for(const s of actor.group.userData.forms||[]){s.gone=true;skin(s.skinWas)}
+ actor.group.traverse(m=>{if(!m.isMesh)return;if(m.skeleton)own.add(m.skeleton);if(!m.geometry.userData.keep)own.add(m.geometry);for(const q of [m.material].flat())skin(q)});
+ for(const q of [...maps,...own])q.dispose()
 }
 export function fitCaptain(make,own){
  const tones=own||colors;

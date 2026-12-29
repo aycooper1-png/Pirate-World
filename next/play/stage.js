@@ -26,10 +26,11 @@ import * as unlitRules from './unlit-rules.mjs';
 import {makeUnlit,poseUnlit,makeLamp} from './unlit-art.mjs';
 globalThis.pirateUnlit=unlitRules;
 import * as brackenRules from './bracken-rules.mjs';
+import {dispose as letGo} from '../painted-cast/captain.js';
 import {dress,leave,dressPieces,unpack as sculptUnpack} from './sculpted.mjs';
 // Which creatures in pieces have a body from Blender (sculpt/b-…).
 const HERD=new Set('archcrab bat beetle bellreef boar brass bride bull cap cat cliffcrow crab crow driftwood drowned dunesail dusthound eel fin glassmoth golem hound ice leviathan lizard mossman moth puppet rat rimehorn scarecrow shade skipper slack slime snake spider sporecap stag threadwing tidebeetle urchin wasp whale worm'.split(' '));
-globalThis.pirateSculpt={unpack:sculptUnpack,herd:[...HERD]};
+globalThis.pirateSculpt={unpack:sculptUnpack,letGo,herd:[...HERD]};
 // The body from Blender, as soon as it has come.
 const sculpt=(s,name,group,real)=>{dress(s,name,!real).then(ok=>{group.userData.sculpted=ok})};
 import {makeBracken,poseBracken,makeRoot} from './bracken-art.mjs';
