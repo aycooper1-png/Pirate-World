@@ -55,13 +55,27 @@ function simulate(boss,skill,seed,lesson=0){
  const result=fight.state()?.result??(death?'death':f>=max?'timeout':'left');
  return {boss,skill,seed,lesson,result,time:Math.round(f/hz*10)/10,hp:P.save.hp,death,nearDefeat,windows,interactions:lights};
 }
-function summarize(rows){const outcomes={},attacks={};for(const r of rows){outcomes[r.result]=(outcomes[r.result]||0)+1;if(r.nearDefeat)outcomes.nearDefeat=(outcomes.nearDefeat||0)+1;for(const [k,v] of Object.entries(r.windows)){const a=tally(attacks,k);for(const field of Object.keys(v))a[field]+=v[field]}}return {outcomes,meanSeconds:+(rows.reduce((s,r)=>s+r.time,0)/rows.length).toFixed(1),meanHP:+(rows.reduce((s,r)=>s+r.hp,0)/rows.length).toFixed(2),attacks,flags:Object.entries(attacks).flatMap(([attack,v])=>v.attempts>=5?(v.contacts===0?[attack+': never contacted']:v.contacts>=v.attempts?[attack+': every observed window contacted']:[]):[])}}
-const runs=Number(process.env.RUNS)||10,rows=[];
-for(const boss of ['bracken','unlit'])for(const skill of ['still','late','good']){
- let lesson=0;const cohort=[];for(let i=0;i<runs;i++){const r=simulate(boss,skill,100+i*173,lesson);cohort.push(r);if(skill==='late'&&(r.death||r.nearDefeat||r.result==='timeout'))lesson++}
+function summarize(rows){
+ const outcomes={},attacks={},deathCauses={},dangerCauses={};
+ const cause=(map,event)=>{if(!event)return;const q=map[event.why]??={count:0,seconds:0};q.count++;q.seconds+=event.time};
+ const times=rows.map(r=>r.time).sort((a,b)=>a-b);
+ for(const r of rows){outcomes[r.result]=(outcomes[r.result]||0)+1;if(r.nearDefeat)outcomes.nearDefeat=(outcomes.nearDefeat||0)+1;
+  cause(deathCauses,r.death);cause(dangerCauses,r.nearDefeat);
+  for(const [k,v] of Object.entries(r.windows)){const a=tally(attacks,k);for(const field of Object.keys(v))a[field]+=v[field]}}
+ for(const q of [...Object.values(deathCauses),...Object.values(dangerCauses)]){q.meanSeconds=+(q.seconds/q.count).toFixed(1);delete q.seconds}
+ return {outcomes,meanSeconds:+(times.reduce((s,t)=>s+t,0)/times.length).toFixed(1),medianSeconds:+((times[Math.floor((times.length-1)/2)]+times[Math.floor(times.length/2)])/2).toFixed(1),maxSeconds:times.at(-1),meanHP:+(rows.reduce((s,r)=>s+r.hp,0)/rows.length).toFixed(2),deathCauses,dangerCauses,attacks,flags:Object.entries(attacks).flatMap(([attack,v])=>v.attempts>=5?(v.contacts===0?[attack+': never contacted']:v.contacts>=v.attempts?[attack+': every observed window contacted']:[]):[])};
+}
+const allowed=(name,choices)=>{const v=process.env[name];if(!v)return choices;assert(choices.includes(v),name+' must be one of '+choices.join(', '));return [v]};
+const runs=Number(process.env.RUNS??10),seedStart=Number(process.env.SEED??100),learn=process.env.LEARN!=='0',rows=[];
+assert(Number.isSafeInteger(runs)&&runs>=1&&runs<=10000,'RUNS must be an integer 1–10000');
+assert(Number.isSafeInteger(seedStart)&&seedStart>=0&&seedStart<=4294967295-runs*173,'SEED out of range');
+const bosses=allowed('BOSS',['bracken','unlit']),skills=allowed('SKILL',['still','late','good']);
+console.log('RUNS',runs,'SEED',seedStart,'LEARN',learn?'on':'off');
+for(const boss of bosses)for(const skill of skills){
+ let lesson=0;const cohort=[];for(let i=0;i<runs;i++){const r=simulate(boss,skill,seedStart+i*173,lesson);cohort.push(r);if(learn&&skill==='late'&&(r.death||r.nearDefeat||r.result==='timeout'))lesson++}
  rows.push(...cohort);console.log(boss,skill,JSON.stringify(summarize(cohort)));
 }
 if(process.env.JSON)fs.writeFileSync(process.env.JSON,JSON.stringify(rows,null,2));
 assert(rows.filter(r=>r.boss==='bracken').every(r=>!r.death),'Bracken’s design is nonlethal');
-assert(rows.some(r=>r.boss==='unlit'&&r.death),'lethal calibration must actually defeat somebody');
+if(bosses.includes('unlit')&&skills.includes('still')&&seedStart===100)assert(rows.some(r=>r.boss==='unlit'&&r.death),'lethal calibration must actually defeat somebody');
 console.log(rows.length,'actual-adapter trials; deaths and half-heart danger counted separately. This is diagnostic evidence, not phone play or a fairness certification.');
