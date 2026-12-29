@@ -1,0 +1,7 @@
+// 097 · Creatures with a build of their own (whole bear, squid, serpent's head, flying fish) as pieces for melt.py.
+// npx esbuild tools/blender/take-models.mjs --bundle --platform=node --outfile=/tmp/tm.cjs --alias:three=$PWD/node_modules/three ; node /tmp/tm.cjs OUT. Batch: the ActorBatch of scenery.js.
+import {writeFileSync} from 'node:fs';import {Vector3} from 'three';
+import {ActorBatch} from '/tmp/sk/ab.mjs';
+import {MODELS,piecesOf} from '../../play/models.mjs';
+for(const [name,m] of Object.entries(MODELS)){const root=m.make(ActorBatch),s=piecesOf(root,m.size),v=new Vector3(),parts=s.pieces.map((o,i)=>{const q=o.geometry,P=[],C=[],ix=q.index,n=ix?ix.count:q.attributes.position.count,M=o.matrixWorld.clone().fromArray(s.rests[i]);for(let k=0;k<n;k++){const j=ix?ix.getX(k):k;v.fromBufferAttribute(q.attributes.position,j).applyMatrix4(M);P.push(+v.x.toFixed(4),+v.y.toFixed(4),+v.z.toFixed(4));C.push(q.attributes.color.getX(j),q.attributes.color.getY(j),q.attributes.color.getZ(j))}return {P,C,slot:Array(n).fill(0)}});
+ writeFileSync(process.argv[2]+'/r-'+name+'.json',JSON.stringify({kind:name,made:m.made,raw:m.raw||[],parts,c:['#808080','#808080','#808080']}));const ys=parts.flatMap(p=>p.P.filter((_,i)=>i%3===1));console.log(name,parts.length,'pieces',parts.reduce((a,p)=>a+p.P.length/9,0),'triangles, height',ys.reduce((a,b)=>Math.max(a,b),-1e9)-ys.reduce((a,b)=>Math.min(a,b),1e9))}

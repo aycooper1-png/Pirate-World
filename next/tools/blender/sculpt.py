@@ -120,6 +120,8 @@ def mat(x,emit,layer='Col'):
     if emit:s=t.nodes.new('ShaderNodeEmission');a=t.nodes.new('ShaderNodeVertexColor');a.layer_name=layer;t.links.new(a.outputs[0],s.inputs[0])
     else:s=t.nodes.new('ShaderNodeBsdfDiffuse')
     t.links.new(s.outputs[0],e.inputs[0]);x.data.materials.clear();x.data.materials.append(M);return t
+# What no ray of the fine copy reaches (the tip of a thin fin) keeps the plain colour of the light model.
+mat(o,True);im=img('plain',False);nd=o.data.materials[0].node_tree.nodes.new('ShaderNodeTexImage');nd.image=im;o.data.materials[0].node_tree.nodes.active=nd;sc.cycles.samples=1;only(o);bpy.ops.object.bake(type='EMIT',margin=8);a=np.empty(SIZE*SIZE*4,np.float32);im.pixels.foreach_get(a);PLAIN=a.reshape(SIZE,SIZE,4)[:,:,:3]
 mat(hi,True);t=mat(o,False);pix={}
 for kind,nm,smp in (('EMIT','col',4),('NORMAL','nor',4),('AO','ao',48)):
     im=img(nm,kind!='EMIT');nd=t.nodes.new('ShaderNodeTexImage');nd.image=im;t.nodes.active=nd;sc.cycles.samples=smp
@@ -130,6 +132,7 @@ if d['worn']:
     only(o,hi);bpy.ops.object.bake(type='EMIT',use_selected_to_active=True,cage_extrusion=.22,max_ray_distance=.6,margin=8);a=np.empty(SIZE*SIZE*4,np.float32);im.pixels.foreach_get(a);a=a.reshape(SIZE,SIZE,4)[:,:,:3]
     code=np.array([[0,0,0],[1,0,0],[0,1,0],[0,0,1],[1,1,0]]);near=((a[:,:,None,:]-code)**2).sum(3).argmin(2).astype(np.uint8);os.makedirs(out,exist_ok=True)
     pic=Image.fromarray(near*60,'L');pic.save(f'{out}/{name}-worn.png',optimize=True);say('clothes')
+missed=pix['col'].max(2)<1e-5;pix['col'][missed]=PLAIN[missed];pix['nor'][missed]=(.5,.5,1);pix['ao'][missed]=1
 srgb=lambda v:np.where(v<.0031308,v*12.92,1.055*np.clip(v,0,1)**(1/2.4)-.055)
 ao=pix['ao'][:,:,:1];os.makedirs(out,exist_ok=True)
 # The hollows grow dark and a little warm, instead of simply grey.

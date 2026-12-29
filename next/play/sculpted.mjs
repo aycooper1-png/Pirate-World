@@ -63,12 +63,19 @@ const TINTS=['coat','trim','breeches'],cuts=new Map();
 function cut(b,rests){
  const id=b.geometry.uuid;if(cuts.has(id))return cuts.get(id);const a=b.geometry.attributes,ix=b.geometry.index.array,bone=a.skinIndex.array,out=rests.map((r,k)=>{
   const I=[],at=new Map(),list=[];for(let t=0;t<ix.length;t+=3)if(bone[ix[t]*4]===k)for(let j=0;j<3;j++){const v=ix[t+j];if(!at.has(v)){at.set(v,list.length);list.push(v)}I.push(at.get(v))}
-  const g=new BufferGeometry(),pos=new Float32Array(list.length*3),nor=new Int8Array(list.length*4),uv=new Uint16Array(list.length*2);list.forEach((v,i)=>{for(let j=0;j<3;j++)pos[i*3+j]=a.position.array[v*3+j]-r[j];for(let j=0;j<4;j++)nor[i*4+j]=a.normal.array[v*4+j];uv[i*2]=a.uv.array[v*2];uv[i*2+1]=a.uv.array[v*2+1]});
-  g.setAttribute('position',new BufferAttribute(pos,3));g.setAttribute('normal',new BufferAttribute(nor,4,true));g.setAttribute('uv',new BufferAttribute(uv,2,true));g.setIndex(I);g.computeBoundingSphere();g.userData.keep=true;return g});cuts.set(id,out);return out
+  const g=new BufferGeometry(),pos=new Float32Array(list.length*3),nor=new Int8Array(list.length*4),uv=new Uint16Array(list.length*2);list.forEach((v,i)=>{for(let j=0;j<3;j++)pos[i*3+j]=a.position.array[v*3+j]-(r.length===3?r[j]:0);for(let j=0;j<4;j++)nor[i*4+j]=a.normal.array[v*4+j];uv[i*2]=a.uv.array[v*2];uv[i*2+1]=a.uv.array[v*2+1]});
+  g.setAttribute('position',new BufferAttribute(pos,3));g.setAttribute('normal',new BufferAttribute(nor,4,true));g.setAttribute('uv',new BufferAttribute(uv,2,true));g.setIndex(I);if(r.length===16)g.applyMatrix4(new Matrix4().fromArray(r).invert());g.computeBoundingSphere();g.userData.keep=true;return g});cuts.set(id,out);return out
 }
 // pieces: the meshes in the order in which they were taken for Blender, rests: where each stood then; colours: coat, back, eyes.
 export function wearPieces(s,b,skins){
- if(s.gone||s.sculpted||b.bones.length!==s.pieces.length)return false;const list=cut(b,s.rests);s.pieces.forEach((m,i)=>{if(!list[i].index.count)return;m.geometry.dispose();m.geometry=list[i];m.material=skins[0]});s.sculpted=true;s.skins=skins;return true
+ if(s.gone||s.sculpted||b.bones.length!==s.pieces.length)return false;const list=cut(b,s.rests);if(s.keep)s.old=s.pieces.map(m=>[m.geometry,m.material]);s.pieces.forEach((m,i)=>{if(!list[i].index.count)return;if(!s.keep)m.geometry.dispose();m.geometry=list[i];m.material=skins[0]});s.sculpted=true;s.skins=skins;return true
+}
+// The other way round, for one that kept its old body (s.keep).
+export function undress(s){s.gone=true;if(s.old)s.pieces.forEach((m,i)=>{[m.geometry,m.material]=s.old[i]});s.old=null;letBack(s)}
+// A creature of its own making (the whole bear, the squid): its still pieces, and how each stands now, size times as large.
+// Skins that bend point by point are not taken, nor are single blades.
+export function piecesOf(root,size=1){
+ root.updateMatrixWorld(true);const s={pieces:[],rests:[]},big=new Matrix4().makeScale(size,size,size);root.traverse(m=>{const g=m.geometry;if(m.isMesh&&!m.isInstancedMesh&&m.material.vertexColors&&!m.material.transparent&&g.attributes.position.usage===35044&&(g.index||g.attributes.position).count>=90){s.pieces.push(m);s.rests.push(big.clone().multiply(m.matrixWorld).toArray())}});return s
 }
 const warnSkin=(m,hex,fill)=>{const w=m.clone();w.emissive=new Color(hex);w.emissiveIntensity=1;w.userData={keep:true};w.onBeforeCompile=q=>{m.onBeforeCompile(q);q.fragmentShader=q.fragmentShader.replace('totalEmissiveRadiance+=diffuseColor.rgb','totalEmissiveRadiance=totalEmissiveRadiance*'+fill+'+diffuseColor.rgb')};w.customProgramCacheKey=()=>m.customProgramCacheKey()+fill;return w};
 export const dressPieces=(s,kind,painted,colours,base='sculpt/')=>{const cloth=Object.fromEntries(TINTS.map((k,i)=>[k,colours[i]]));return lend(s,'b-'+kind,painted,cloth,base,painted?.16:.10).then(r=>{if(!r||s.gone){letBack(s);return false}r.all||=[r.skin,warnSkin(r.skin,'#bb2a06','.25'),warnSkin(r.skin,'#954008','1.')];const ok=wearPieces(s,r.body,r.all);if(!ok)letBack(s);return ok})};

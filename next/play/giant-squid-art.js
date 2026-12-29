@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {pelt} from '../fauna.js';
+import {wearHide} from './folds.mjs';
 
 const {sin,cos,PI,hypot}=Math;
 const arms=10,sections=24,sides=10,cups=10;
@@ -33,7 +34,7 @@ export function giantSquidArt(Batch){
  const group=new T.Group(),mantle=body(Batch);
  group.name='Giant squid';
  group.add(mantle);
- const shell=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+ const shell=wearHide(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),1,7);
  const outer=new T.Color(oxblood),inset=new T.Color(blush),tip=new T.Color(red),c=new T.Color();
  const limbs=[];
  const ring=new T.TorusGeometry(.69,.14,5,8);
@@ -54,6 +55,7 @@ export function giantSquidArt(Batch){
   const geom=new T.BufferGeometry();
   geom.setAttribute('position',new T.BufferAttribute(new Float32Array(vertices*3),3).setUsage(T.DynamicDrawUsage));
   geom.setAttribute('color',new T.BufferAttribute(colors,3));
+  geom.setAttribute('uv',new T.Float32BufferAttribute(Array.from({length:vertices},(_,k)=>[1-Math.abs(k%sides/sides*2-1),(k/sides|0)/sections+limb*.13]).flat(),2));
   geom.setIndex(index);
   const skin=new T.Mesh(geom,shell);skin.frustumCulled=false;
   group.add(skin);limbs.push(skin);

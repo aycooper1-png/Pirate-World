@@ -22,7 +22,7 @@ def give(P,C,slot,I,bone,way,made):
     out['P']+=np.round(P,4).ravel().tolist();out['C']+=np.round(C,4).ravel().tolist();n=len(P);out['B']+=[bone,0,0,0]*n;out['W']+=[1,0,0,0]*n;out['I']+=(np.array(I)+o).ravel().tolist();out['way']+=np.round(np.tile(way,(n,1)) if np.ndim(way)==1 else way,3).ravel().tolist();out['made']+=[made]*n;out['slot']+=[int(v) for v in slot]
 for bone,q in enumerate(d['parts']):
     P=np.array(q['P']).reshape(-1,3);C=np.array(q['C']).reshape(-1,3);S=np.array(q['slot'])
-    if not len(P):continue
+    if not len(P) or bone in d.get('raw',[]):continue  # raw: this piece keeps its old body in the game
     key={};idx=[key.setdefault(tuple(np.round(v,3)),len(key)) for v in P];pts=np.array(list(key));T=np.array(idx).reshape(-1,3);par=list(range(len(pts)))
     def root(a):
         while par[a]!=a:par[a]=par[par[a]];a=par[a]
@@ -59,5 +59,5 @@ for bone,q in enumerate(d['parts']):
         near=[src.find_nearest(Vector(v))[2] for v in co];near=np.array([t[i] if i is not None else t[0] for i in near]);give(co,C[near*3],S[near*3],f.reshape(-1,3),bone,axis,K);bpy.data.objects.remove(o)
     if small:
         t=np.concatenate(small);v=(t[:,None]*3+np.arange(3)).ravel();give(P[v],C[v],S[v],np.arange(len(v)).reshape(-1,3),bone,axis,0)
-json.dump({'kind':d['kind'],'names':['p%d'%i for i in range(len(d['parts']))],'worn':True,'rigid':True,**out},open(sys.argv[2],'w'))
+json.dump({'kind':d['kind'],'names':['p%d'%i for i in range(len(d['parts']))],'worn':any(out['slot']),'rigid':True,**out},open(sys.argv[2],'w'))
 print(d['kind'],len(out['P'])//3,'points',len(out['I'])//3,'triangles')

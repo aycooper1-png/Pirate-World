@@ -13,6 +13,7 @@ import {knockseed,KNOCKSEED} from './play/knockseed.js';
 import {knockseedImpact} from './play/knockseed-fx.js';
 import {halfBeast} from './play/half-beast.mjs';
 import {dress as sculpted} from './play/sculpted.mjs';
+import {dressModel,dressWhileSeen} from './play/models.mjs';
 import {makeCrownback,poseCrownback,hybridMotion,crownbackImpact} from './play/crownback-mesh.js';
 import {shipWater} from './play/ship-water.mjs';
 import {duskpoolShadow} from './play/duskpool-shadow.mjs';
@@ -1729,7 +1730,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  const {nearby,stream}=districtCache(scene,settings);
  const exhibit=technology(scene,Batch,elevation);
  const spirits=pageant(scene,ActorBatch,elevation);
- const legends=bestiary(scene,ActorBatch,elevation,worlds,climateAt,swellAt);
+ const legends=bestiary(scene,ActorBatch,elevation,worlds,climateAt,swellAt,(g,name)=>dressWhileSeen(g,name,!REAL));globalThis.pirateLegends=legends;
  const visitors=travelers(scene,ActorBatch,elevation,worlds);
  let brawlAt=-99,brawlFrom=-99,brawlView=0;
  const residents=streetLife(scene,ActorBatch,elevation);
@@ -2179,7 +2180,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(form===1&&(bearHero!==hero.group||bearHybrid?.gone)){bearHero=hero.group;bearHybrid=halfBeast(hero.group,'bear',!REAL);if(bearHybrid)sculpted(bearHybrid,'bear',!REAL);bearWas=true}
   if(form===1&&!bearWas){bearHybrid.show(true);bearWas=true}
   if(wantHalf&&!halfNow&&!bearWas){const map=hero.group.userData.halves||={};if(!map[wantHalf]||map[wantHalf].gone){map[wantHalf]=halfBeast(hero.group,wantHalf,!REAL);if(map[wantHalf])sculpted(map[wantHalf],wantHalf,!REAL)}map[wantHalf]?.show(true);halfNow={kind:wantHalf,hero:hero.group,body:map[wantHalf]}}
-  if(form===2&&!bearModel){bearModel=makeCrownback(!REAL);scene.add(bearModel.group)}
+  if(form===2&&!bearModel){bearModel=poseCrownback(makeCrownback(!REAL),'idle',0);dressModel(bearModel.group,'bigbear',!REAL);scene.add(bearModel.group)}
   if(bearModel)bearModel.group.visible=form===2&&!eyes;
   const bearPose=form?beastPerformance(Play,{walking,speed:groundSpeed,time:t,lift,form,previous:bearTransition}):null;
   if(!form){bearTransition.form=0;bearTransition.at=-Infinity}

@@ -1,6 +1,7 @@
 import * as T from 'three';
+import {wearHide} from './folds.mjs';
 
-const solid=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+const solid=wearHide(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),2,2,.7);
 const lightEdge=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false});
 const dark=new T.MeshLambertMaterial({color:0x122532});
 const iris=new T.MeshLambertMaterial({color:0x8da692});
@@ -51,6 +52,7 @@ function membrane(root,side,lower,thin,coat,trim){
  position.setUsage(T.DynamicDrawUsage);
  geo.setAttribute('position',position);
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,thin?4:3));
+ geo.setAttribute('uv',new T.Float32BufferAttribute(pattern.flatMap((v,i)=>i%3===2?[]:[v]),2));
  geo.setIndex(index);
  geo.computeVertexNormals();
  const mesh=node(root,geo,thin?lightEdge:solid);

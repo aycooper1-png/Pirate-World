@@ -245,6 +245,7 @@ function mount(Batch,kind){
 }
 
 // One crossing flock changes size and direction between flyovers.
+export const legendArt=(Batch,kind,variant=0)=>kind==='griffin'?griffinArt(Batch):kind in wingsOf?mount(Batch,kind):oceanAnimal(Batch,kind,variant);
 function flyover(scene,Batch){
  const birds=[];
  for(let i=0;i<14;i++){
@@ -272,17 +273,18 @@ function flyover(scene,Batch){
   }
  }
 }
-export function bestiary(scene,Batch,elevation,islands,climate,wave){
+// dressed(animal,name): its body from Blender; it is told when the animal is on show and when it isn't.
+export function bestiary(scene,Batch,elevation,islands,climate,wave,dressed){
  const fixed=habitats(islands,climate),fly=flyover(scene,Batch);
  const school=flyingFishSchool(scene,Batch,wave);
  const models=new Map();
  function show(kind,variant=0){
   const key=kind==='mermaid'?kind+variant:kind;
   if(!models.has(key)){
-   const g=kind==='griffin'?griffinArt(Batch):kind in wingsOf?mount(Batch,kind):oceanAnimal(Batch,kind,variant);
+   const g=legendArt(Batch,kind,variant);if(dressed)g.userData.wear=dressed(g,'l-'+(kind==='mermaid'?key:kind));
    scene.add(g);models.set(key,g)
   }
-  const g=models.get(key);g.visible=true;return g
+  const g=models.get(key);g.visible=true;g.userData.wear?.(true);return g
  }
  let cell,visitor;
  function nearby(x,z){
@@ -298,7 +300,8 @@ export function bestiary(scene,Batch,elevation,islands,climate,wave){
   }
   return fixed.find(o=>hypot(o.x-x,o.z-z)<580)||visitor
  }
- function update(t,b,x,y,z){
+ function update(...a){animals(...a);for(const g of models.values())if(!g.visible)g.userData.wear?.(false)}
+ function animals(t,b,x,y,z){
   fly(t,x,y,z);
   school.update(t,!b&&climate(x,z).offshore>130,x,z);
   for(const g of models.values())g.visible=false;

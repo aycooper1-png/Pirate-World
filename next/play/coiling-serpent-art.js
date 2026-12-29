@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {pelt} from '../fauna.js';
+import {wearHide} from './folds.mjs';
 
 const {sin,cos,PI,hypot}=Math;
 const rings=44,sides=12;
@@ -66,8 +67,9 @@ function scales(){
  const geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));
  geometry.setAttribute('color',new T.BufferAttribute(colors,3));
+ geometry.setAttribute('uv',new T.Float32BufferAttribute(Array.from({length:count},(_,k)=>[1-Math.abs(k%sides/sides*2-1),(k/sides|0)/rings]).flat(),2));
  geometry.setIndex(index);
- const mesh=new T.Mesh(geometry,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
+ const mesh=new T.Mesh(geometry,wearHide(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),1,9));
  mesh.frustumCulled=false;
  return mesh;
 }
