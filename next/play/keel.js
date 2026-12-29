@@ -1,75 +1,121 @@
 'use strict';
-// 049 · Spirit (033 called it Keel, and the save still does). The strength of will some people have. You can't buy it: it wakes in hard moments.
-// Three sides, three depths, beside whatever power you carry. No new button. What it does is paid for out of balance.
+// 098 Spirit · five depths. Save migration and progression rules in spirit-rules.mjs.
 {
-const P=Play,K=P.keel={},steps=[6,22,60];
+const P=Play,K=P.keel={},R=globalThis.pirateSpiritRules;
 const sides={
- listen:{name:'Spirit Sense',of:'You feel where friends and enemies are, and who strikes next. Later through walls, and from far away.',wake:['You were out of the way before you knew why.','You hear the breath they take first. Every time.','For a moment you see what happens next. And you’re not standing there.']},
- hold:{name:'Warrior’s Spirit',of:'Your arms and your blade turn hard as iron. Guards break on them, and even fire, sand and shadow can be struck.',wake:['You didn’t step back. Something in you noticed.','It runs along your arm like warm copper, and the blade rings.','The blow doesn’t stop at the armour any more. It lands inside.']},
- press:{name:'King’s Spirit',of:'Guard, and stand quite still: the weak can’t stay on their feet.',wake:['You looked at them, and one of them looked away.','They drop where they stand. The birds have stopped singing.','It’s in the blade now. The air splits before the steel does.']}};
-const data=()=>{const s=P.save;if(!s.keel||typeof s.keel!=='object'||Array.isArray(s.keel))s.keel={};delete s.keel.carry;delete s.keel.let;return s.keel},val=k=>Math.max(0,+data()[k]||0);
-K.depth=k=>steps.filter(n=>val(k)>=n).length;
-// The Crown is rare. It doesn't come in the first part of any voyage, and only to those who stood up to somebody far stronger.
-const grown=()=>P.save.strands>=15||(P.save.arc?.ch||0)>=3||P.save.chapter>90&&P.save.strands>=8;
-// Doing the same small thing over and over teaches nothing: each side listens again only after a pause.
-const heard={};
-K.grow=(k,n=1,pause=2.5)=>{
- if(!P.on||!sides[k]||P.time<(heard[k]||0)||k==='press'&&!K.depth('press')&&!grown())return;heard[k]=P.time+pause;
- const was=K.depth(k);const v=val(k)+n;
- data()[k]=Math.min(steps[2],v);const now=K.depth(k);
- if(now>was){const s=sides[k];P.sound('strand');P.shake=Math.max(P.shake,.35);P.log('Spirit',s.wake[now-1]+' ('+s.name+')');
-  const tell=()=>{if(P.busy()||P.foes.length)return setTimeout(tell,900);P.ui.say({name:'Spirit',role:s.name},now===1?[s.wake[0],'Sailors call it *spirit*. Most people never notice they have it. '+s.of]:[s.wake[now-1]]);P.keep()};setTimeout(tell,700)}
-};
-// The very highest there is: all three sides, all the way down.
-K.whole=()=>Object.keys(sides).every(k=>K.depth(k)===3);
-K.page=()=>{const l=Object.keys(sides).filter(k=>K.depth(k));return l.length?'<h4>Spirit</h4>'+l.map(k=>'<p><b>'+sides[k].name+'</b> '+'❘'.repeat(K.depth(k))+'<br><span class="dim">'+sides[k].of+'</span></p>').join(''):''};
-const pay=n=>{if(P.cutlassBalance<n)return false;P.cutlassBalance-=n;P.cutlassBalanceUntil=P.time+1.2;return true};
+ listen:{name:'Spirit Sense',of:'Feel who strikes next, see through walls, and perceive a blow before it lands.',wake:['You were out of the way before you knew why.','You hear the breath they take first.','Walls no longer hide them.','The whole island seems to breathe, and time stretches.','You saw the blow before it happened.']},
+ hold:{name:'Warrior’s Spirit',of:'Your arms and blade grow hard; even a guard or armour can give way.',wake:['You didn’t step back.','The heavy blade rings with your will.','Every cut can carry it, at the cost of balance.','Your will reaches beyond the steel.','The blow lands inside the armour.']},
+ press:{name:'King’s Spirit',of:'Guard and stand still: your will meets theirs.',wake:['One of them looked away.','The weakest cannot stand.','The ones fighting you feel it from far away.','Two wills meet and the air cracks.','It is in the blade now.']}};
+const data=()=>R.migrate(P.save),depth=K.depth=k=>R.sides.includes(k)?R.tier(data()[k]):0;
+K.names=R.names;K.of=R.of;K.whole=()=>R.sides.every(k=>depth(k)===5);
+K.page=()=>{const l=R.sides.filter(k=>depth(k));return l.length?'<h4>Spirit</h4>'+l.map(k=>'<p><b>'+sides[k].name+'</b> · '+K.names[depth(k)]+'<br><span class="dim">'+sides[k].of+'</span></p>').join(''):''};
+K.testTier=(k,n)=>{if(!P.test||!R.sides.includes(k))return false;data()[k]=R.tier(n);if(k==='listen')delete data().legacyForesee;P.keep();return true};
+const load=P.load;if(load)P.load=(...a)=>{const y=load(...a);data();return y};
+const pay=n=>{if(!n)return true;if(!Number.isFinite(P.cutlassBalance)||P.cutlassBalance<n)return false;P.cutlassBalance-=n;P.cutlassBalanceUntil=P.time+1.2;return true};
 const surface=()=>P.cave?.plan?.boarding?'deck':P.cave?'cave':'land';
 const foot=()=>!!(P.cave||P.land())&&(!P.ship?.aboard||!!P.cave?.plan?.boarding)&&!P.ship?.trip&&!P.ride&&!P.knockFlight&&!P.knockPerch;
-// ---- Listening
-let ear=null,thick=0;
-const roll=P.rollEvade;if(roll)P.rollEvade=(...a)=>{const y=roll(...a);if(y)K.grow('listen',1);return y};
-// Fully grown: once in a while you have already seen the blow, and you're not there.
-let foresaw=-99;
+const hostile=f=>f&&f.hp>0&&!f.hidden&&!f.asleep&&!f.friendly&&!f.ally&&!f.neutral&&f.state!=='under'&&!f.fear;
+// Encounter ledger. Learning only after victory, never while farming a block,
+// running away, repeatedly loading, or standing in front of a harmless NPC.
+let fight=null,quiet=0;
+const scope=()=>[P.save,P.land(),P.cave];
+const same=(a,b)=>a.every((v,i)=>v===b[i]);
+function active(){return P.foes.filter(f=>hostile(f)&&P.far(f.x,f.z)<62)}
+function observe(f){
+ if(!P.on||P.roam||P.test||P.falling||!foot()||P.busy())return null;
+ const seen=active();if(f&&hostile(f)&&P.foes.includes(f)&&P.far(f.x,f.z)<62&&!seen.includes(f))seen.push(f);
+ if(!seen.length)return fight;
+ const here=scope();if(!fight||!same(fight.scope,here))fight={...R.newFight(),scope:here,actors:new Set()};
+ const defending=[P.tale?.side,P.tale?.now].find(c=>c?.def?.do==='defend'&&c.step);if(defending&&seen.some(f=>f.group==='step'))fight.defend={c:defending,step:defending.step};
+ for(const a of seen)fight.actors.add(a);
+ if(P.save.hp>0&&P.save.hp<=P.hearts()*.4)fight.near=true;
+ quiet=0;return fight;
+}
+function promiseRise(){
+ if(!fight)return;const e=fight;fight=null;quiet=0;
+ if(!e.won||!e.protect&&[...e.actors].some(f=>f.hp>0&&!(f.fear>0&&f.spiritRouted)))return;
+ const gain=R.rising(P.save,e);if(!gain)return;
+ const {side:k,depth:n}=gain,s=sides[k];data()[k]=n;
+ P.save.hard=(P.save.hard||0)+1;P.keep();P.sound('strand');P.shake=Math.max(P.shake,.35);
+ P.log('Spirit',s.wake[n-1]+' ('+s.name+' · '+K.names[n]+')');P.ui.note(s.name+' · '+K.names[n],3000);P.keep();
+}
+K.protect=()=>{if(fight&&fight.near&&(fight.stand||fight.dodge||fight.won)){fight.protect=true;fight.won=true}}; // completed real defence objective, while at risk
+const roll=P.rollEvade;if(roll)P.rollEvade=(...a)=>{
+ const y=roll(...a);if(y){const e=observe();if(e)e.dodge=true;if(depth('listen')>=4)thick=Math.max(thick,.6)}return y
+};
+let ear=null,thick=0,foresaw=-99;
+const evade=P.evade;if(evade)P.evade=(...a)=>{const e=observe();if(e)e.dodge=true;if(depth('listen')>=4)thick=Math.max(thick,.6);return evade(...a)};
 const foresee=o=>{
- if(K.depth('listen')<3||!o.from||o.air||P.time-foresaw<12||!foot())return false;
+ if(!(depth('listen')===5||data().legacyForesee)||!o.from||o.air||P.time-foresaw<12||!foot()||!hostile(o.from))return false;
+ const c=R.contest(depth('listen'),K.of(o.from).listen);if(K.of(o.from).listen&&(!c.wins||!pay(c.cost)))return false;
  foresaw=P.time;const m=P.me(),a=Math.atan2(m.x-o.from.x,m.z-o.from.z)+1.2;P.shove(Math.sin(a)*6,Math.cos(a)*6);P.safe=Math.max(P.safe,.7);o.from.open=Math.max(o.from.open||0,.9);o.from.dodged=true;
  P.evade?.();P.ui.flash('#cfe6ff',.35);P.ui.note('You had already seen it.',1300);return true
 };
-K.slow=()=>thick>0?[1,.72,.5,.38][K.depth('listen')]:1;
-// ---- Iron
-let held=-20,quake=null;
+K.slow=()=>thick>0?[1,1,.65,.5,.38,.32][depth('listen')]:1;
+// ---- Warrior's Spirit
+let held=-20,quake=null,shine=-9;
 const block=P.cutlassBlock;if(block)P.cutlassBlock=(n,from,air)=>{
- const before=P.cutlassBalance,guarding=P.cutlassGuard?.(),y=block(n,from,air);
- if(y){K.grow('hold',1);return y}
- // The guard gave way. Whoever has Warrior’s Spirit doesn't.
- // Only a guard that really broke counts: a blow from behind, or one that can't be blocked, hurts as ever.
- const d=K.depth('hold');if(guarding&&!P.cutlassGuard?.()&&from&&!air&&d&&foot()&&!walking&&P.time-held>[0,14,9,6][d]){
-  held=P.time;P.cutlassBalance=Math.max(6,before*.3);P.cutlassBalanceUntil=P.time+1.2;const m=P.me(),y0=P.ground(m.x,m.z);quake={x:m.x,z:m.z,t:P.time,r:12+5*d,floor:surface()};
-  P.sound('crack');P.sound('breaker');P.shake=1+.3*d;vista.stage.burst(m.x,y0+.6,m.z,26,'#cbb9a0',13,8,.9);
-  for(const f of P.foes)if(P.far(f.x,f.z)<quake.r&&!f.boss){f.state='rest';f.wind=0;f.t=Math.max(f.t||0,.9+.3*d);f.open=Math.max(f.open||0,.6)}
-  if(from?.boss){from.open=Math.max(from.open||0,.5);from.dodged=true}P.ui.note('It went through you, into the ground.',1500);return true}
+ const before=P.cutlassBalance,guarding=P.cutlassGuard?.(),e=from&&observe(from),y=block(n,from,air);
+ if(y){if(e){e.stand=true;if(R.best(from)>=5)e.strong=true}return y}
+ const d=depth('hold'),c=R.contest(d,K.of(from).hold);
+ if(guarding&&!P.cutlassGuard?.()&&from&&!air&&d&&c.wins&&foot()&&!walking&&P.time-held>R.blockRest(d)){
+  // The broken guard is a limited exception; a one-tier contest consumes additional balance.
+  if(before<c.cost)return false;
+  held=P.time;P.cutlassBalance=Math.max(0,Math.max(6,before*.3)-c.cost);P.cutlassBalanceUntil=P.time+1.2;
+  if(e){e.stand=true;if(R.best(from)>=5)e.strong=true}const m=P.me(),y0=P.ground(m.x,m.z);quake={x:m.x,z:m.z,t:P.time,r:12+3*d,floor:surface()};
+  P.sound('crack');P.sound('breaker');P.shake=1+.18*d;vista.stage.burst(m.x,y0+.6,m.z,26,'#cbb9a0',13,8,.9);
+  for(const f of active())if(P.far(f.x,f.z)<quake.r&&!f.boss&&R.best(f)<d){f.state='rest';f.wind=0;f.t=Math.max(f.t||0,.9+.15*d);f.open=Math.max(f.open||0,.6)}
+  P.ui.note('It went through you, into the ground.',1500);return true}
  return y
 };
 const hurt=P.hurt;P.hurt=(n,why,o={})=>{
- if(P.safe<=0&&!P.busy()&&P.save.hp>0&&foresee(o))return false;
- // The Slack finds less to hold on to in somebody who can feel it coming.
- const d=K.depth('listen'),slack=o.from&&['slack','shade','drowned','bride'].includes(o.from.kind);
- if(d&&slack){n*=[1,.75,.5,.35][d];if(d>1)P.slow=0}
- const near=P.save.hp<=1.5,y=hurt(n,why,o);if(y&&near&&P.save.hp>0)K.grow('hold',2,20);return y
-};
-// Iron in the blade. A heavy cut from the first depth on, every cut from the second: breaks guards, and hurts what has no body.
-const mist=new Set(['slack','shade','drowned','bride','wisp','jelly','slime']);
-K.iron=index=>{const d=K.depth('hold');return !d||!foot()?0:index===4||index===2&&d>1||d>2?d:0};
-const wound=P.cutlassWound;if(wound)P.cutlassWound=(f,index,echo,weapon)=>{
- const d=K.iron(index);if(!d||!(f.hp>0))return wound(f,index,echo,weapon);
- const was=f.hp,guard=f.guarded;f.guarded=9;const y=wound(f,index,echo,weapon),lost=was-f.hp;
- if(!(lost>0)){f.guarded=guard;return y}// a blow that did nothing leaves the guard as it was
- if(y){const more=lost*((mist.has(f.kind)?.5:0)+[0,.1,.2,.35][d]);if(f.hp>0&&more>0){f.safe=0;P.wound(f,more,false)}
-  const y0=P.ground(f.x,f.z);vista.stage.burst(f.x,y0+3,f.z,9+4*d,'#ffb45e',12,7,.4);P.sound('counter');shine=P.time;if(index===4&&f.hp>0&&!f.boss)f.t=Math.max(f.t||0,1)}
+ const e=o.from&&observe(o.from),before=P.save.hp,falls=P.save.falls;
+ if(P.safe<=0&&!P.busy()&&before>0&&foresee(o)){if(e)e.dodge=true;return false}
+ const d=depth('listen'),h=depth('hold'),slack=o.from&&['slack','shade','drowned','bride'].includes(o.from.kind),foe=K.of(o.from);
+ if(d&&slack){n*=[1,.85,.75,.5,.35,.3][d];if(d>=2)P.slow=0}
+ if(h&&o.from&&h>=foe.hold)n*=R.defense(h);
+ // Let existing power adapters see a stronger Spirit blow, but never leave
+ // synthetic flags on an enemy or change environmental/projectile rules.
+ const mark=o.from&&foe.hold>=2&&foe.hold>h,old=mark?{spirit:o.from.spirit,copperCounter:o.from.copperCounter}:null;
+ if(mark){o.from.spirit=true;o.from.copperCounter=true}
+ let y;try{y=hurt(n,why,o)}finally{if(mark)for(const k of Object.keys(old)){if(old[k]===undefined)delete o.from[k];else o.from[k]=old[k]}}
+ if(y&&e&&fight===e&&P.save.falls===falls&&P.save.hp>0){if(!walking&&o.from){e.stand=true;if(R.best(o.from)>=5)e.strong=true}if(P.save.hp<=P.hearts()*.4)e.near=true}
  return y
 };
-let shine=-9;K.shine=()=>P.time-shine<.45?1-(P.time-shine)/.45:P.cutlassProgress?.()&&K.depth('hold')?P.cutlassProgress():0;
+const mist=new Set(['slack','shade','drowned','bride','wisp','jelly','slime']);
+K.iron=index=>{const d=depth('hold');return foot()&&(d>=3||d>=2&&index===4)?d:0};
+K.reach=index=>foot()?R.reach(depth('hold'),index):0;
+let cut=null;
+const wound=P.wound;
+P.wound=(f,n,heavy,timed=false)=>{
+ const e=observe(f),before=f.hp,c=cut?.f===f?cut:null;
+ if(c&&before>0&&!f.safe){
+  const guard=f.guarded;
+  if(c.iron.on)f.guarded=9;
+  const factor=c.iron.bonus*(c.iron.on&&mist.has(f.kind)?1.5:1);
+  // These optional foe fields are for element/armour-bearing opponents. Boss
+  // scripted objectives and invulnerability still cannot be bypassed.
+  const resistance=c.iron.pierce?1:Math.max(0,Math.min(1,Number.isFinite(f.resistance)?f.resistance:1));
+  const amount=n*factor*resistance*(f.elemental&&!c.iron.on?0:1);
+  let y;if(amount>0)y=wound(f,amount,heavy,timed);
+  if(!(f.hp<before))f.guarded=guard;else if(c.iron.on){pay(c.iron.cost);c.hit=true}
+  if(before>0&&f.hp<=0&&e){e.won=true;e.beaten.push(f)}
+  return y
+ }
+ const y=wound(f,n,heavy,timed);
+ if(before>0&&f.hp<=0&&e){e.won=true;e.beaten.push(f)}
+ return y
+};
+const sword=P.cutlassWound;if(sword)P.cutlassWound=(f,index,echo,weapon)=>{
+ if(!foot()||!hostile(f))return sword(f,index,echo,weapon);
+ const d=depth('hold'),iron=R.iron(d,index,K.of(f).hold,P.cutlassBalance);
+ if(K.of(f).hold>=d&&d>0)iron.bonus=1;
+ const c={f,iron,hit:false},previous=cut;cut=c;
+ let y;try{y=sword(f,index,echo,weapon)}finally{cut=previous}
+ if(c.hit){const y0=P.ground(f.x,f.z);vista.stage.burst(f.x,y0+3,f.z,9+3*d,'#ffb45e',12,7,.4);P.sound('counter');shine=P.time}
+ return y
+};
+K.shine=()=>P.time-shine<.45?1-(P.time-shine)/.45:P.cutlassProgress?.()&&depth('hold')>=2?P.cutlassProgress():0;
 // ---- The crew holds you up, once in a while. Not Spirit: friends. The more of them, the sooner again.
 const fall=P.fall;P.fall=why=>{
  const crew=P.save.crew||[],d=crew.length>7?3:crew.length>3?2:crew.length?1:0;
@@ -80,74 +126,62 @@ const fall=P.fall;P.fall=why=>{
   P.ui.note(P.short(who.name)+': “Up. *Up.* Not today.”',2600);P.keep();return}
  return fall(why)
 };
-// What doesn't kill you. Whoever was nearly beaten and still stands when the fight is over grows, and the more so the worse it was.
-let low=0,foe=0,calm=0;
-P.parts.push({combat:true,tick(dt){
- if(!P.on||P.roam||P.busy())return;const s=P.save;
- if(P.fighting?.()){calm=0;foe=Math.max(foe,...P.foes.map(f=>f.boss?3:1));if(s.hp>0&&s.hp<=P.hearts()*.4)low=Math.max(low,s.hp<=1?2:1);return}
- if(!foe||(calm+=dt)<1.6)return;const n=low*foe;low=foe=calm=0;
- if(!n||P.falling||!(s.hp>0))return;
- s.hard=(s.hard||0)+1;for(const k of ['listen','hold'])K.grow(k,n+1,0);if(K.depth('press')||n>=3)K.grow('press',n,0);
- P.ui.note(n>=3?'You should be dead. Something in you has grown.':'That was close. You are stronger for it.',2600);P.keep()
-}});
-const beaten=P.fall;P.fall=why=>{low=foe=0;return beaten(why)};
-const deed=P.deed;P.deed=(what,o)=>{deed?.(what,o);if(what==='beat'&&o.boss)K.grow('press',3,1)};
-// ---- Crown: guard, and don't move
+// A real defeat (including a crew rescue) ends the attempt, not learned Spirit.
+const beaten=P.fall;P.fall=why=>{fight=null;quiet=0;return beaten(why)};
+// ---- King's Spirit
 let still=0,ring=null,rested=0;
-// Fully grown it goes into the blade: a heavy cut that lands sends the front ahead of it.
-{const w=P.cutlassWound;if(w)P.cutlassWound=(f,index,...a)=>{
- const y=w(f,index,...a);if(!y||index!==4||K.depth('press')<3||P.time<rested||!foot()||!pay(18))return y;
- const m=P.me();rested=P.time+4;ring={x:f.x,z:f.z,t:P.time,r:17,floor:surface()};P.sound('breaker');P.shake=1.4;
- for(const o of P.foes.slice())if(o!==f&&!o.hidden&&Math.hypot(o.x-f.x,o.z-f.z)<17)P.wound(o,1.6,true);
- return y}}
-K.reason=f=>{// who has none to stay? People who have seen one of theirs go down, or are hurt; animals that aren't cornered
- if(f.boss)return true;const seen=(P.time-(K.lastBeat||-99))<25,weak=f.hp<=f.max*.6;return !(weak||seen||!f.k.man&&f.max<=3)};
-const beat=P.wound;P.wound=(f,...a)=>{const alive=f.hp>0,y=beat(f,...a);if(alive&&f.hp<=0)K.lastBeat=P.time;return y};
+const blade=P.cutlassWound;if(blade)P.cutlassWound=(f,index,...a)=>{
+ const y=blade(f,index,...a);if(!y||index!==4||depth('press')<5||P.time<rested||!foot()||!pay(18))return y;
+ rested=P.time+4;ring={x:f.x,z:f.z,t:P.time,r:17,floor:surface()};P.sound('breaker');P.shake=1.4;
+ for(const o of active())if(o!==f&&Math.hypot(o.x-f.x,o.z-f.z)<17&&R.best(o)<5&&!P.wallBetween?.(f,o))P.wound(o,1.6,true);
+ return y
+};
 function press(){
- const d=K.depth('press'),m=P.me(),near=P.foes.filter(f=>f.state!=='under'&&!f.hidden&&P.far(f.x,f.z)<20+7*d);
+ const d=depth('press'),m=P.me(),near=active().filter(f=>P.far(f.x,f.z)<(d?R.radius(d):24));
  if(!near.length)return;
- if(!d){// not yet: but standing there and looking is how it begins
-  if(near.some(f=>f.boss||f.max>=5)||near.length>1)K.grow('press',1,8);return}
- if(!pay(26))return;rested=P.time+[0,9,7,5][d];ring={x:m.x,z:m.z,t:P.time,r:20+7*d,floor:surface()};P.sound('roar');P.shake=.7+.25*d;let gone=0,clash=0;P.ui.flash('#5a2f6e',.25+.1*d);
+ const e=observe();if(e&&near.some(f=>R.best(f)>=Math.max(2,d+1)||f.boss))e.strong=true;
+ if(!d||!pay(d===1?14:26))return;
+ rested=P.time+[0,10,9,8,7,5][d];ring={x:m.x,z:m.z,t:P.time,r:R.radius(d),floor:surface()};P.sound('roar');P.shake=.7+.18*d;P.ui.flash('#5a2f6e',.25+.07*d);
+ let dropped=0,clash=0;
  for(const f of near){
-  if(f.boss){clash=1;if(d>1){f.state='rest';f.wind=0;f.t=Math.max(f.t||0,.5+.35*d);f.open=Math.max(f.open||0,.4+.2*d)}continue}
-  const weak=f.max<=[0,3,5,8][d];
-  if(d>1&&weak){// they drop where they stand
-   if(f.k.man)f.recoil={at:P.time,side:1,fall:true};P.wound(f,999,true);gone++;continue}
-  if(!K.reason(f)||weak){f.fear=3.2;f.wind=0;gone++}else{f.state='rest';f.wind=0;f.t=Math.max(f.t||0,.55+.3*d)}
+  const action=R.crown(d,f),gap=d-R.best(f);
+  if(d>=4&&R.best(f)>=3&&gap<=1)clash++;
+  if(action==='drop'){
+   f.spiritRouted=true;P.wound(f,999,true);if(f.hp<=0)dropped++;continue;
+  }
+  if(action==='hesitate'||action==='falter'&&(gap>1||pay(8))){
+   f.state='rest';f.wind=0;f.t=Math.max(f.t||0,action==='hesitate'?.9:1.5);f.open=Math.max(f.open||0,.4)
+  }
  }
- if(clash&&d>1){// two strong wills: the sky feels it
-  P.sound('breaker');P.shake=1.8;P.ui.flash('#d9b8f0',.28)}
- K.grow('press',gone?1:.5,6);P.ui.note(clash&&d>1?'Two wills meet, and the air cracks.':gone?d>1?gone===1?'One of them drops.':gone+' of them drop.':gone===1?'One of them backs away, and runs.':gone+' of them back away, and run.':'They stop. They don’t know why.',1900)
+ if(clash){P.sound('breaker');P.shake=1.8;P.ui.flash('#d9b8f0',.28)}
+ P.ui.note(clash?'Two wills meet, and the air cracks.':dropped?dropped+' fall where they stand.':'They hesitate.',1900)
 }
 P.parts.push({combat:true,tick(dt){
- if(!P.on)return;const d=K.depth('listen'),m=P.me();thick=Math.max(0,thick-dt);
- // The one who strikes next. Everything else goes quiet.
- let next=null,best=.42;if(foot())for(const f of P.foes)if(f.wind>best&&f.state==='wind'&&P.far(f.x,f.z)<30){best=f.wind;next=f}
- if(next&&next!==ear&&d){thick=.16+.07*d;P.sound('tap')}ear=d?next:null;
- const g=P.cutlassGuard?.()&&foot()&&!walking&&P.time>rested;still=g?still+dt:0;if(still>.95){still=-9;press()}if(!g)still=0;
-},draw(l,t){
- if(!P.on)return;const d=K.depth('listen'),m=P.me();
- if(ear&&P.foes.includes(ear)){
-  l.push({id:'keel-ear',kind:'keel-listen',x:ear.x,z:ear.z,
-   rot:Math.atan2(m.x-ear.x,m.z-ear.z),span:Math.max(2.65,3.05*ear.size),phase:ear.wind})
+ if(!P.on||P.roam)return;
+ if(fight&&(!same(fight.scope,scope())||P.falling||!foot())){fight=null;quiet=0}
+ if(!P.busy()&&foot()){
+  const e=observe();if(e&&P.save.hp>0&&P.save.hp<=P.hearts()*.4&&active().length)e.near=true;
+  if(fight&&!active().length&&(!fight.defend||fight.defend.c.step!==fight.defend.step)&&(quiet+=dt)>=1.6)promiseRise();
  }
- // Where everybody is. At first in waves, only as far as you can see; then through walls; then all the time, and much further.
- if(d&&foot()){
-  const beat=(t%6)/2.4,far=[0,46,80,150][d],k=d>2?1:beat<1?Math.sin(beat*Math.PI):0;
+ const d=depth('listen'),m=P.me();thick=Math.max(0,thick-dt);
+ let next=null,best=.42;if(d>=2&&foot())for(const f of active())if(f.wind>best&&f.state==='wind'&&P.far(f.x,f.z)<30&&(d>=3||!P.wallBetween?.(m,f))){best=f.wind;next=f}
+ if(next&&next!==ear){thick=.16+.07*d;P.sound('tap')}ear=d>=2?next:null;
+ const g=P.cutlassGuard?.()&&foot()&&!walking&&!P.busy()&&P.time>rested;still=g?still+dt:0;if(still>.95){still=-9;press()}if(!g)still=0;
+},draw(l,t){
+ if(!P.on||P.roam)return;const d=depth('listen'),m=P.me();
+ if(d>=2&&ear&&P.foes.includes(ear))l.push({id:'keel-ear',kind:'keel-listen',x:ear.x,z:ear.z,rot:Math.atan2(m.x-ear.x,m.z-ear.z),span:Math.max(2.65,3.05*ear.size),phase:ear.wind});
+ if(d>=2&&foot()){
+  const beat=(t%6)/2.4,far=[0,0,46,80,260,260][d],k=d>=4?1:beat<1?Math.sin(beat*Math.PI):0,visible=f=>P.far(f.x,f.z)<=far&&P.far(f.x,f.z)>=9&&(d>=3||!P.wallBetween?.(m,f));
   if(k>.05){
-   P.foes.forEach((f,i)=>{const q=P.far(f.x,f.z);if(q>far||q<9||f===ear||d<2&&P.wallBetween?.(m.x,m.z,f.x,f.z))return;l.push({id:'keel-far'+f.id,kind:'mark',x:f.x,z:f.z,size:(1.9+.25*Math.sin(t*3+i))*k*(f.size||1),fill:.05,tint:'#ff8a7a'})});
-   for(const [n,p] of Object.entries(P.tale.now?.people||{})){const q=P.far(p.x,p.z);if(p.gone||q>far||q<9||d<2&&P.wallBetween?.(m.x,m.z,p.x,p.z))continue;l.push({id:'keel-kin'+n,kind:'mark',x:p.x,z:p.z,size:1.8*k,fill:.05,tint:'#cfe6ff'})}
+   P.foes.forEach((f,i)=>{if(!hostile(f)||!visible(f)||f===ear)return;l.push({id:'keel-far'+f.id,kind:'mark',x:f.x,z:f.z,size:(1.9+.25*Math.sin(t*3+i))*k*(f.size||1),fill:.05,tint:'#ff8a7a'})});
+   for(const [n,p] of Object.entries(P.tale.now?.people||{}))if(!p.gone&&visible(p))l.push({id:'keel-kin'+n,kind:'mark',x:p.x,z:p.z,size:1.8*k,fill:.05,tint:'#cfe6ff'})
   }
  }
  const floor=surface();
  for(const [id,q,kind,life] of [['keel-quake',quake,'keel-crack',.7],['keel-press',ring,'keel-front',.85]]){
   const age=q?P.time-q.t:Infinity;
-  if(age>=0&&age<life&&q.floor===floor&&P.far(q.x,q.z)<95)
-   l.push({id,kind,x:q.x,z:q.z,radius:q.r,phase:age/life,floor})
+  if(age>=0&&age<life&&q.floor===floor&&P.far(q.x,q.z)<95)l.push({id,kind,x:q.x,z:q.z,radius:q.r,phase:age/life,floor})
  }
- if(still>.25&&P.foes.length&&K.depth('press'))
-  l.push({id:'keel-still',kind:'keel-inhale',x:m.x,z:m.z,radius:6.7,phase:Math.min(1,still/.95),floor})
-
+ if(still>.25&&P.foes.length&&depth('press'))l.push({id:'keel-still',kind:'keel-inhale',x:m.x,z:m.z,radius:6.7,phase:Math.min(1,still/.95),floor})
 }});
 }

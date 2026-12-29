@@ -23,7 +23,7 @@ T.spawn=(kind,o={})=>{
  if(f)P.sound('warn');return f
 };
 T.names=Object.fromEntries(foes.flatMap(g=>g[1]));
-const K=()=>P.save.keel=P.save.keel||{};
+
 function lay(){
  pads=[];const s=site('stage'),c=site('castle'),ids=Object.keys(P.strayKinds);
  // Powers in front, in rows of seven; the boards behind stand higher, so that every one can be read from the grass.
@@ -31,7 +31,7 @@ function lay(){
  order.forEach((id,i)=>{const k=P.strayKinds[id],row=Math.floor(i/7);pad('p-'+id,s.x+(i%7-3)*11,front-row*13,k.name,what[id]||k.word||'power',k.tint,()=>T.take(id),()=>P.save.stray?.id===id,row*4.6)});
  const z=front-rows*13,up=rows*4.6;
  pad('none',s.x-33,z,'No power','sword only','#cfc8ba',()=>T.take(null),()=>!P.save.stray?.id,up);
- [['listen','Spirit Sense'],['hold','Warrior’s Spirit'],['press','King’s Spirit']].forEach(([k,n],i)=>pad('s-'+k,s.x+(i-2)*11+0,z,n,'on / off','#ffb45e',()=>{K()[k]=K()[k]>=60?0:60;P.keep();P.sound('tap');P.ui.note(n+(K()[k]?' · fully grown':' · asleep'))},()=>K()[k]>=60,up));
+ [['listen','Spirit Sense'],['hold','Warrior’s Spirit'],['press','King’s Spirit']].forEach(([k,n],i)=>pad('s-'+k,s.x+(i-2)*11+0,z,n,'cycle tiers','#ffb45e',()=>{const d=(P.keel.depth(k)+1)%6;P.keel.testTier(k,d);P.sound('tap');P.ui.note(n+' · '+P.keel.names[d])},()=>P.keel.depth(k)>0,up));
  pad('heal',s.x+11,z,'Heal','hearts and balance','#ff8a8a',()=>{P.save.hp=P.hearts();P.cutlassBalance=100;P.ui.stats();P.sound('win')},null,up);
  pad('night',s.x+22,z,'Day or night','press to change','#9aa8ff',()=>{night=!night;P.sound('tap');P.ui.note(night?'Night.':'Day.')},()=>night,up);
  const b=isle(),dock={x:b.x+b.port.x+3,z:b.y+b.port.shore-52},f=site('fort'),q=ship();

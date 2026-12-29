@@ -80,7 +80,7 @@ S.defend=(s,c)=>{
   t+=dt;callAt-=dt;this.goal.count=Math.ceil(time-t)+' s · holds '+'▮'.repeat(Math.max(0,Math.ceil(hp/2)));
   if(callAt<=0&&t<time-5){callAt=s.every||9;for(let i=0;i<(s.n||2);i++){const q=ring(p,Math.random()*6,6,P.cave?16:48);P.spawn(s.foe,q.x,q.z,{group:'step',stay:1,look:s.look,tint:s.tint})}}
   for(const f of P.foes)if(f.group==='step'){const d=Math.hypot(f.x-p.x,f.z-p.z);if(P.far(f.x,f.z)>17&&d>5&&f.state!=='wind'&&f.state!=='dash'){f.x+=(p.x-f.x)/d*20*dt;f.z+=(p.z-f.z)/d*20*dt}if(d<8){f.gnaw=(f.gnaw||0)+dt;if(f.gnaw>1.5){f.gnaw=0;hp-=1;P.sound('crack')}}}
-  if(hp<=0)return c.fail(s.lost||'It is broken.');if(t>=time){P.clearFoes('step');c.next()}},
+  if(hp<=0)return c.fail(s.lost||'It is broken.');if(t>=time){if(near(p,25))P.keel?.protect?.();P.clearFoes('step');c.next()}},
   draw(l){l.push({id:'keepsafe',kind:s.prop||'beacon',x:p.x,z:p.z,tint:s.tint,tint2:s.tint2,size:s.size||1.3})}}
 };
 S.race=(s,c)=>{
