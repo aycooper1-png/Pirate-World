@@ -125,7 +125,8 @@ P.hurt=(n,why,o={})=>{
  const steady=n<=1&&P.cutlassActive?.();
  P.rollCancel?.();if(!steady)P.cutlassCancel?.();
  if(o.from){const m=P.me(),angle=Math.atan2(o.from.x-m.x,o.from.z-m.z);P.cutlassFlinch={at:P.time,side:Math.sign(P.turn(Math.PI/2-dir,angle))||1}}
- P.save.hp-=n;P.safe=P.greenhorn?.()?1.4:1.15;P.calm=0;P.shake=.9;P.sound('hurt');P.ui.flash('#c4182b');P.ui.stats();
+ // Some don't want anybody dead: their blows leave the last half heart.
+ P.save.hp=o.spare?Math.max(Math.min(.5,P.save.hp),P.save.hp-n):P.save.hp-n;P.safe=P.greenhorn?.()?1.4:1.15;P.calm=0;P.shake=.9;P.sound('hurt');P.ui.flash('#c4182b');P.ui.stats();
  const m=P.me();vista?.stage.burst(m.x,P.ground(m.x,m.z)+3.4,m.z,9,'#ff5a4a',7,7);
  if(o.from){const a=Math.atan2(m.x-o.from.x,m.z-o.from.z);const k=steady?8:n>1?40:22;P.push.x+=Math.sin(a)*k;P.push.z+=Math.cos(a)*k}
  if(P.save.hp<=0)P.fall(why);

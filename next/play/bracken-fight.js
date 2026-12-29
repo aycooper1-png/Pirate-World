@@ -26,8 +26,8 @@ P.parts.push({combat:true,tick(dt){
  if(s.state==='root'&&was!=='root'&&s.fire>0){const n=Math.min(SEEN,s.roots.length);aim=Array.from({length:n},(_,i)=>{const a=i*2.4+P.time,r=i?6+2.6*i:0;return clampHall({x:m.x+Math.sin(a)*r,z:m.z+Math.cos(a)*r})});P.sound('warn')}
  if(s.state==='slam'&&was!=='slam'&&s.fire>0)P.sound('warn');was=s.state;
  for(const e of q.tickBracken(s,dt)){
-  if(e.type==='root'){const ids=s.roots.slice(-SEEN);roots.clear();aim.forEach((p,i)=>{if(ids[i]!=null)roots.set(ids[i],p);vista.stage.burst(p.x,P.ground(p.x,p.z)+.6,p.z,9,'#7a5c44',5,6,.7);if(Math.hypot(p.x-m.x,p.z-m.z)<WIDE&&(typeof jumpHeight!=='function'||jumpHeight()<1.6))B.struckBy=1});if(B.struckBy){B.struckBy=0;P.hurt(1,'A root.')}P.shake=.5;P.sound('fall');aim=[]}
-  else{P.shake=1.3;P.sound('breaker');vista.stage.burst(he.x+Math.sin(he.rot)*7,P.ground(he.x,he.z)+.6,he.z+Math.cos(he.rot)*7,26,'#ff9a4a',9,8,.9);if(d({x:he.x+Math.sin(he.rot)*7,z:he.z+Math.cos(he.rot)*7})<SLAM*.72&&(typeof jumpHeight!=='function'||jumpHeight()<1.6))P.hurt(1.5,'Both fists.')}}
+  if(e.type==='root'){const ids=s.roots.slice(-SEEN);roots.clear();aim.forEach((p,i)=>{if(ids[i]!=null)roots.set(ids[i],p);vista.stage.burst(p.x,P.ground(p.x,p.z)+.6,p.z,9,'#7a5c44',5,6,.7);if(Math.hypot(p.x-m.x,p.z-m.z)<WIDE&&(typeof jumpHeight!=='function'||jumpHeight()<1.6))B.struckBy=1});if(B.struckBy){B.struckBy=0;P.hurt(1,'A root.',{spare:1})}P.shake=.5;P.sound('fall');aim=[]}
+  else{P.shake=1.3;P.sound('breaker');vista.stage.burst(he.x+Math.sin(he.rot)*7,P.ground(he.x,he.z)+.6,he.z+Math.cos(he.rot)*7,26,'#ff9a4a',9,8,.9);if(d({x:he.x+Math.sin(he.rot)*7,z:he.z+Math.cos(he.rot)*7})<SLAM*.72&&(typeof jumpHeight!=='function'||jumpHeight()<1.6))P.hurt(1.5,'Both fists.',{spare:1})}}
  if(s.fire===0){aim=[];say('quiet','The fire is out. Strike him down, or go to him and plant a seed.',5200)}
  P.ui.bar(s.fire>0?'Old Bracken · the fire burns'+(water?' · you carry water':''):'Old Bracken · quiet',s.hp/q.BRACKEN.maxHP);
  if(!P.near||P.near.d>-1){
