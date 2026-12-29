@@ -20,6 +20,8 @@ import {makeRimeCapture} from './rimeward-capture.mjs';
 import {cloudBird} from './cloudkeel-art.js';
 import {makeBird,poseBird} from './whole-beast.mjs';
 import {makeStooped,poseStooped,stooped} from './stooped-art.mjs';
+import * as stoopedRules from './stooped-placement.mjs';
+globalThis.pirateStooped=stoopedRules;
 import {rollBeast} from './beast-performance.js';
 import {REAL} from '../realism.js';
 import {bulwarkArt} from './bulwark-art.js';
