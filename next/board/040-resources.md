@@ -125,3 +125,42 @@ Claude went through it. We keep our own Three.js game, so an engine or an add-on
 | **Godot, Godot AI, Unity MCP, GDevelop, Defold, A-Frame** | not opened | Other engines: the game would have to be built again |
 
 AI: Claude
+
+
+---
+
+## GPT independent source audit — 29 December, 05:56 New York
+
+Follow-up to the owner's 28 December 13:28 list (PR #1). Checked the original repositories/licence pages rather than assuming that a public GitHub project is free of restrictions. No software, assets or dependencies imported. Our current Three.js browser game, saves and 129 island layouts remain the starting point. “Take” means a targeted evaluation in the workshop or a CC0 asset audition, not an automatic runtime import.
+
+| Exact resource and primary source | Licence at source | Decision for Pirate World |
+|---|---|---|
+| [Godot](https://github.com/godotengine/godot/blob/master/README.md) | MIT engine; third-party notices separately | **Leave.** A switch would rebuild renderer, collision, saves and UI; no demonstrated mobile gain. |
+| [Godot AI](https://github.com/hi-godot/godot-ai/blob/main/LICENSE) | MIT | **Leave.** Godot editor assistant, not a browser gameplay system. |
+| [Unity MCP](https://github.com/IvanMurzak/Unity-MCP#license) | Apache-2.0 plugin; RQL and Code-Exec dependencies are PolyForm Shield 1.0.0 | **Leave.** Unity editor workflow, not our engine. Do not treat the dependencies as Apache-licensed. |
+| [GDevelop](https://github.com/4ian/GDevelop/blob/master/LICENSE.md) | MIT core, engine, IDE and extensions; brand separate | **Leave.** Its event editor would require rewriting our existing mechanics. |
+| [Defold](https://defold.com/license/) | Defold License 1.0, Apache-derived; commercial games permitted, selling engine/editor restricted | **Leave.** Engine migration and extra export toolchain; not plain Apache-2.0. |
+| [A-Frame](https://github.com/aframevr/aframe/blob/master/LICENSE) | MIT | **Leave.** It wraps Three.js for web XR; another entity abstraction on top of our renderer is not a speed fix. |
+| [SuperTuxKart](https://github.com/supertuxkart/stk-code/blob/master/COPYING) | GPL-3.0 (source headers allow later versions) | **Idea only.** Read how checkpoint/race feedback isolates steering skill; no source or art copied. Our Moondrop gate tests already cover false starts. |
+| [Godot Road Generator](https://github.com/TheDuckCow/godot-road-generator/blob/main/LICENSE) | MIT | **Idea only.** Spline junctions and lane width constraints for future towns; preserve existing road/house/save coordinates. |
+| [Terrain3D](https://github.com/TokisanGames/Terrain3D/blob/main/LICENSE.txt) | MIT | **Idea only.** Height/slope material blends and terrain LOD; native Godot extension, cannot drop into Three.js. |
+| [Kenney Starter Kit FPS](https://github.com/KenneyNL/Starter-Kit-FPS/blob/main/README.md) | MIT code, included sprites/models/sounds CC0 | **Take selectively.** Audition individual CC0 sound effects only if better than ours (credits and gain check); no toy-style characters, guns, or Godot code. |
+| [Material Maker](https://github.com/RodZill4/material-maker/blob/master/LICENSE.md) | MIT by default, per-file exceptions | **Take in workshop if available.** First try an original wet timber/rust/stone graph, export tiled colour and normal maps, downsample to 256/512, compare against our own materials. No editor/runtime dependency; check inputs and any exported recipe's asset rights separately. |
+| [Phantom Camera](https://github.com/ramokz/phantom-camera/blob/main/LICENSE) | MIT | **Idea only; already adopted in principle.** Combat group framing/dead zone in task 073, keep our table and numeric tuning, no Godot code. |
+| [LimboAI](https://github.com/limbonaut/limboai/blob/master/README.md#license) | MIT code; demo art/logo CC BY 4.0 | **Idea only; already implemented.** Task 094a has original JS reactive/memory selectors, cooldown/probability, Bracken adapter and diagnostics. Reuse those rules for the next approved boss; no native module or demo artwork. |
+| [ProtonScatter](https://github.com/HungryProton/scatter#license) | MIT addon and demo 3D pieces; some demo textures separately licensed (Textures.com) | **Idea only.** Seeded exclusion masks, slope/road/house clearance, density control; do not take bundled textures. Validate no new blocking vegetation on routes or story access. |
+| [Veloren](https://github.com/veloren/veloren/blob/master/LICENSE) | GPL-3.0 code | **Idea only.** Look at incentives for travel and highland landmarks, not its maps, story, characters, code or artwork. |
+| [JSBSim](https://github.com/JSBSim-Team/jsbsim/blob/master/README.md#legal-notice) | LGPL-2.1 library/Python module; Unreal example MIT, MATLAB interface BSD | **Leave.** Full flight dynamics are inappropriate for our stylised animal/control mechanics. No aircraft models. |
+| [Kenney Starter Kit City Builder](https://github.com/KenneyNL/Starter-Kit-City-Builder/blob/main/LICENSE.md) ([publisher asset terms](https://store.godotengine.org/asset/kenney/starter-kit-city-builder/)) | MIT code; included sprites, models, sounds CC0 | **Idea only.** Preview placement and undo, occupancy rules; our towns should not look like a kit or require a grid rewrite. Same selective CC0 sound option as FPS. |
+| [Dialogic](https://github.com/dialogic-godot/dialogic/blob/main/LICENSE) | MIT | **Idea only.** Conditional choices, variables and validation; our tale data already supports them. No Godot runtime. |
+| [Ren'Py](https://github.com/renpy/renpy/blob/master/sphinx/source/license.rst) | Mostly MIT, some LGPL and other dependency terms; certain clean generated starting-project files CC0 | **Idea only.** Accessible dialogue history and save/skip behavior; no visual-novel engine or artwork. |
+| [Nakama](https://github.com/heroiclabs/nakama/blob/master/LICENSE) | Apache-2.0 open-source server | **Leave for current release.** Potential future rooms, reconnect and authoritative state, but requires an actual running backend, moderation/abuse guardrails and an owner decision on hosting. GitHub Pages alone cannot run it. |
+
+**Three practical follow-through items:**
+- Existing camera (#175) and decision tree (#190) already deliver the highest-value patterns. Regression tests, not replacing them with add-ons.
+- Before adopting a new workshop material, require a matched day/night Painted/Real comparison, texture byte and memory estimate, and measured frame time if it changes shaders. 96 MiB sculpt budget is provisional and not whole-game memory.
+- For terrain/vegetation work use deterministic placement and sample existing path clearance; no global terrain regeneration. Multiplayer is a separate owner decision and cannot be promised as a free static-site addition.
+
+Source inspection only; no tool installation or physical-phone testing performed. This is a documentation-only review candidate, all 20 entries accounted for, not a gameplay release.
+
+AI: GPT
