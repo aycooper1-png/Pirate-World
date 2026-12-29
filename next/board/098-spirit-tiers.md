@@ -4,3 +4,5 @@
 - Sense 2: the red marks where a blow lands (also Bracken's roots and slam, the Unlit's cold), and the arrows at the edge of the screen. Before that you see only the enemy winding up and glowing red.
 - The mark on somebody who strikes next, and the slowing: in `keel.js`.
 - At sea nothing changes. Test: `sense-test.cjs` (sets the tiers itself, so it runs with the old and the new rules).
+
+**Joined (Claude).** Master's map: the whole island while it is quiet, 125 steps in a fight, about half a second between them. It shows on boarding decks. Bracken and the Unlit have engines of their own, so they are listed in `P.giants`: beating them teaches, and they are on the map. Old browser tests (`keel`, `keel-deck`, `adversity`) use the new tiers.

@@ -162,7 +162,7 @@ function land(f,d,r,minHeight=1.2){
  if(f.dodged||P.far(f.x,f.z)>=r||!airy.has(f.kind)&&parted(f))return;
  // One pass, one outcome. A landing inside the tail of the same dash is safe.
  if(P.rollEvade?.()){f.dodged=true;f.open=Math.max(f.open||0,.58);return}
- if(jumpHeight()>minHeight){f.dodged=true;evade();return}
+ if(jumpHeight()>minHeight){f.dodged=true;P.evade();return}
  return P.hurt(f.d||d,f.name||f.k.man?'You were struck down.':'Teeth and claws.',{from:f})
 }
 // Every step of an enemy goes through here: walking, charging, being pushed. In small steps, so nothing is jumped over;
@@ -259,7 +259,7 @@ P.parts.push({combat:true,slow:1,tick(dt){
   if(P.far(s.x,s.z)<s.r&&s.t>0){
    if(!s.evaded&&P.rollEvade?.()){s.evaded=true;s.t=0}
    else if(!s.evaded&&jumpHeight()<s.y-.4){s.t=0;P.hurt(s.d,'Shot down.',{air:1,projectile:s})}
-   else if(!s.evaded){s.evaded=true;evade()}
+   else if(!s.evaded){s.evaded=true;P.evade()}
   }
   if(!s.evaded&&P.swing>0&&P.far(s.x,s.z)<7&&s.t>0&&!s.big){s.t=0;P.sound('tap');vista.stage.burst(s.x,P.ground(s.x,s.z)+3,s.z,5,s.tint,5,4,.3)}}
  P.shots=P.shots.filter(s=>s.t>0);

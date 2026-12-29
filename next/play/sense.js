@@ -18,18 +18,19 @@ if(P.keel)P.keel.page=()=>{
 if(P.keel?.shine){const shine=P.keel.shine;P.keel.shine=()=>{const n=tier('hold');return n?Math.min(1.25,Math.max(shine()*(.5+.15*n),n>3&&P.fighting?.()?.22:0)):shine()}}
 // ---- The small map
 const box=document.createElement('canvas');box.id='sense';box.width=box.height=208;box.hidden=true;box.setAttribute('aria-hidden','true');document.body.append(box);
-const c=box.getContext('2d'),R=104,reach=[0,62,82,125,0,0],shapes=new WeakMap();let next=0;
+const c=box.getContext('2d'),R=104,reach=[0,62,82,125,0,0],shapes=new WeakMap();let next=0,shown=0;
 const outline=b=>{if(!shapes.has(b)){shapes.set(b,b.path instanceof Path2D?b.path:null)}return shapes.get(b)};
 P.senseMap={
  // who is on it now: [kind, x, z] seen from the captain
  dots(){
   const n=tier('listen'),m=P.me(),b=P.land(),far=n>3?Infinity:reach[n],out=[];if(!n)return out;
   const near=p=>P.far(p.x,p.z)<=far&&(n>2||!P.wallBetween?.(m,p));
-  for(const f of P.foes)if(f.hp>0&&f.state!=='under'&&!f.hidden&&near(f))out.push([f.boss?'boss':f.wind>0&&n>1?'strikes':'foe',f.x,f.z]);
+  for(const f of [...P.foes,...(P.giants||[]).map(q=>q()).filter(Boolean)])if(f.hp>0&&f.state!=='under'&&!f.hidden&&near(f))out.push([f.boss?'boss':f.wind>0&&n>1?'strikes':'foe',f.x,f.z]);
   const seen=new Set();for(const t of [P.tale?.now,P.tale?.past,P.tale?.side])for(const p of Object.values(t?.people||{}))if(!p.gone&&Number.isFinite(p.x)&&!seen.has(p.name)&&near(p)){seen.add(p.name);out.push(['friend',p.x,p.z])}
   return out
  },
- range(){const n=tier('listen'),b=P.cave?null:P.land();return n>3&&b?260:n>3?125:reach[n]}
+ // A master feels the whole island: all of it when it's quiet, and close by when it isn't.
+ range(){const n=tier('listen'),b=P.cave?null:P.land();return n<4?reach[n]:!b||P.fighting?.()||P.calm<4?125:Math.max(125,Math.hypot(player.x-b.x,player.y-b.y)+Math.max(b.w||0,b.h||0)*.52)}
 };
 // Walls and houses, looked up a few at a time and remembered: cells of four steps.
 const CELL=4;let walls=new Map(),where=null;
@@ -42,7 +43,7 @@ function houses(m,far){
  if(walls.size>9000)walls=new Map()
 }
 function paint(){
- const m=P.me(),b=P.cave?null:P.land(),far=P.senseMap.range(),k=R/far;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,208,208);
+ const m=P.me(),b=P.cave?null:P.land(),want=P.senseMap.range(),far=shown=shown?shown*Math.pow(want/shown,.55):want,k=R/far;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,208,208);
  c.save();c.beginPath();c.arc(R,R,R-1,0,7);c.clip();c.fillStyle=P.cave?'#3a332c':'#2b7f95';c.fillRect(0,0,208,208);
  c.translate(R,R);c.rotate(-yaw);c.scale(k,k);c.translate(-m.x,-m.z);
  const land=b&&outline(b);if(land){c.save();c.translate(b.x,b.y);c.fillStyle='#e8d59c';c.lineWidth=16;c.strokeStyle='#f3e7bd';c.lineJoin='round';c.stroke(land);c.fill(land);c.fillStyle='#7da35c';c.globalAlpha=.75;c.save();c.scale(.9,.9);c.fill(land);c.restore();c.restore();
@@ -53,7 +54,7 @@ function paint(){
  const a=-yaw,x=R+Math.sin(a)*(R-13),y=R-Math.cos(a)*(R-13);c.font='bold 19px Georgia';c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='#fff6da';c.strokeText('N',x,y);c.fillStyle='#8a2416';c.fillText('N',x,y)
 }
 P.parts.push({combat:true,draw(){
- const show=P.on&&!P.busy()&&!!(P.land()||P.cave)&&!P.ship?.aboard&&!P.ride&&!P.ship?.trip&&P.senses(1);
+ const show=P.on&&!P.busy()&&!!(P.land()||P.cave)&&(!P.ship?.aboard||!!P.cave?.plan?.boarding)&&!P.ride&&!P.ship?.trip&&P.senses(1);
  if(box.hidden===show)box.hidden=!show;if(!show||performance.now()<next)return;next=performance.now()+90;paint()
 }})
 }

@@ -11,6 +11,8 @@ U.start=(x,z,r=26)=>{
  // He begins at the far side, with one dark neighbour to step back into.
  s=R().startUnlit({lamps:at.map((_,i)=>({id:'L'+i})),links:ROAD.map(([a,b])=>['L'+a,'L'+b]),start:'L0',initialDark:['L1','L2','L6']});if(!s)return false;flame=null;
  he={...at[0],rot:0};rest=2.4;reach=0;cool=1.5;over=0;t=0;told={};U.on=true;P.sound('toll');say('go','The lamps are going out. Light a dark one from its neighbour, and leave him no dark road.');return true};
+// For Spirit and its map (098): he has an engine of his own and isn't among P.foes.
+let self=null;(P.giants||=[]).push(()=>{if(!U.on||!s||!he){return self=null}self||={id:'the-unlit',kind:'unlit',boss:'The Unlit',engine:true,max:1};self.x=he.x;self.z=he.z;self.hp=over>0?0:1;return self});
 U.stop=()=>{if(!U.on)return;U.on=false;s=null;he=null;flame=null;P.ui.bar(null)};
 U.state=()=>s;U.lamps=()=>at;U.he=()=>he;
 const spot=id=>at[+id.slice(1)],lit=i=>s.lit.includes('L'+i);

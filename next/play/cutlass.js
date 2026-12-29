@@ -181,8 +181,9 @@ if(clock){
   {index:4,elapsed:0,weapon:P.weaponId(),charge:P.cutlassProgress(),
    mode:jumpTime?'drop':null,impact:.45,phase:jumpTime ? .05+.15*P.cutlassProgress() : 0}:null;
  // In reach, in front, and nothing solid between: that is a hit, also when the enemy steps in just after the blade.
+ const spiritReach=()=>P.keel?.reach?.(clock.index)||0;
  const inReach=(o,f)=>{
-  const d=Math.hypot(f.x-o.x,f.z-o.z);if(d-(f.size||1)>profile().reach-1)return false;
+  const d=Math.hypot(f.x-o.x,f.z-o.z);if(d-(f.size||1)>profile().reach-1+spiritReach())return false;
   if(d>3.4&&Math.abs(P.turn(P.attackAngle,Math.atan2(f.x-o.x,f.z-o.z)))>(session.mode==='turn'?2.4:1.12))return false;
   if(!P.airy.has(f.kind)&&Math.abs(P.ground(f.x,f.z)-P.ground(o.x,o.z))>7)return false;
   if(P.wallBetween(o,f))return false;
@@ -202,7 +203,7 @@ if(clock){
   const edges=vista.cutlassSweep?.(index,phase,{air:session.air,rise:session.rise,mode:session.mode,impact:attack.impact,weapon:session.weapon,chainIn,chainOut});
   let struck=false;
   for(const target of P.foes.slice()){
-   if(target.hidden||target.state==='under'||P.far(target.x,target.z)>profile().reach+(target.size||1))continue;
+   if(target.hidden||target.state==='under'||P.far(target.x,target.z)>profile().reach+(target.size||1)+spiritReach())continue;
    if(casting.struck.has(target)||!inReach(origin,target)&&!(edges?.length&&vista.cutlassReaches(origin,target,edges)))continue;
    casting.struck.add(target);struck=P.cutlassWound(target,index,false,session.weapon)||struck;
    if(session!==casting)return
