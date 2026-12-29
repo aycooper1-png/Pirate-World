@@ -8,7 +8,7 @@ for(const hz of [20,30,60,120]){
  yes(events.some(e=>e.type==='slam'&&e.nonlethal));yes(events.some(e=>e.type==='root'&&e.nonlethal));
  const r=B.cutBrackenRoot(s,1);eq(r.grow,[4,5]);eq(s.roots.length,4);eq(B.cutBrackenRoot(s,1).cut,false);
  eq(B.strikeBracken(s,8).hit,true);eq(s.hp,24);eq(B.fireBracken(s,1).healed,4);eq(s.hp,28);
- eq(B.waterBracken(s,2).fire,.5);eq(B.waterBracken(s,2).quiet,true);eq(B.brackenCue(s).fire,0);eq(B.tickBracken(s,20),[]);
+ eq(B.waterBracken(s,2).fire,.5);eq(B.waterBracken(s,2).quiet,true);eq(B.brackenCue(s).fire,0);eq(B.brackenCue(s).kind,'idle');eq(B.tickBracken(s,20),[]);
  eq(B.plantBracken(s,{validPlot:true,seedAvailable:false}).planted,false);eq(B.plantBracken(s,{validPlot:false,seedAvailable:true}).planted,false);
  const reload=JSON.parse(JSON.stringify(s));eq(B.fireBracken(reload,1).fire,.25);eq(B.plantBracken(reload,{validPlot:true,seedAvailable:true}).planted,false);
  B.waterBracken(reload,1);eq(B.plantBracken(reload,{validPlot:true,seedAvailable:true}),{planted:true,consumeSeed:1,history:{harborID:'harbor-'+hz,ending:'restored',planted:true}});

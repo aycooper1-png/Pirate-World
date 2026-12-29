@@ -49,6 +49,6 @@ export function tickBracken(s,dt){
  return out
 }
 export function brackenCue(s){
- const kind=s?.state||'walk',dur=kind==='root'?BRACKEN.rootSeconds:kind==='slam'?BRACKEN.slamSeconds:BRACKEN.walkSeconds;
+ const kind=!s||s.result||s.fire===0?'idle':s.state,dur=kind==='root'?BRACKEN.rootSeconds:kind==='slam'?BRACKEN.slamSeconds:BRACKEN.walkSeconds;
  return {kind,phase:s?sat(s.phaseTime/dur):0,fire:s?.fire??0,quiet:!!s&&s.fire===0,locked:!!s&&s.harborLocked}
 }
