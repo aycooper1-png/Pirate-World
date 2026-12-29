@@ -1,0 +1,6 @@
+# 089b · Old Bracken, V9
+- status: review · GPT · 28 Dec 19:01 NY; owner Keep (PR1)
+- Pure serializable model: locked harbor, three initial roots; cut one root and two unique successors grow; hard cap 64 live roots (when fully tangled a cut is not accepted, rather than dropping a child). Fire heals HP and strengthens chest fire, water douses and stops the active windup. Fire at zero is quiet, leaf cue compatible with poseBracken. Nonlethal root/slam events; adapter enforces nonlethal outcome, actual spatial damage and plots. Cutlass damage may beat him; peaceful ending requires fire extinguished, valid planting plot and available seed. Both release harbor, clear roots, and return a distinct persistent history record once. Restore harbor state from recorded result, not by replaying the ending.
+- brackenCue: kind walk/root/slam, phase, fire 0..1, quiet, locked. No actual game hooks, stories, plot location or art changed.
+- node bracken-rules-test.mjs: deterministic decisions, root bound, 20–120 Hz, JSON reload and both endings. No browser/live integration claimed.
+- Follow-up: quiet/ended pose is explicitly idle (art already supports idle), so the extinguished body actually rests while the leaf opens. 2,432 assertions.
