@@ -29,7 +29,7 @@ import * as brackenRules from './bracken-rules.mjs';
 import {dress,leave,dressPieces,unpack as sculptUnpack} from './sculpted.mjs';
 // Which creatures in pieces have a body from Blender (sculpt/b-…).
 const HERD=new Set('archcrab bat beetle bellreef boar brass bride bull cap cat cliffcrow crab crow driftwood drowned dunesail dusthound eel fin glassmoth golem hound ice leviathan lizard mossman moth puppet rat rimehorn scarecrow shade skipper slack slime snake spider sporecap stag threadwing tidebeetle urchin wasp whale worm'.split(' '));
-globalThis.pirateSculpt={unpack:sculptUnpack};
+globalThis.pirateSculpt={unpack:sculptUnpack,herd:[...HERD]};
 // The body from Blender, as soon as it has come.
 const sculpt=(s,name,group,real)=>{dress(s,name,!real).then(ok=>{group.userData.sculpted=ok})};
 import {makeBracken,poseBracken,makeRoot} from './bracken-art.mjs';
@@ -375,7 +375,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   if(o.kind==='unlitlamp'){const s=makeLamp();return {group:s.group,seaMonster:s.pose}}
   if(stooped.includes(o.kind)){const s=makeStooped(o.kind,!REAL),group=new T.Group();sculpt(s,o.kind,group,REAL);s.root.scale.setScalar(1.06);group.add(s.root);return {group,seaMonster:(o,t)=>poseStooped(s,o,t),pad:s.free}}
   if(beasts[o.kind]){const made=buildBeast(o.kind,o.tint,o.tint2,o.eye);if(HERD.has(o.kind)&&made.warn){
-   const s={pieces:[],rests:[]};made.group.updateMatrixWorld(true);made.group.traverse(m=>{if(m.isMesh&&m.material.vertexColors){s.pieces.push(m);s.rests.push(m.getWorldPosition(new T.Vector3()).toArray())}});const c=made.o.c,warn=made.warn;
+   made.group.userData.sculptKind=o.kind;const s={pieces:[],rests:[]};made.group.updateMatrixWorld(true);made.group.traverse(m=>{if(m.isMesh&&m.material.vertexColors){s.pieces.push(m);s.rests.push(m.getWorldPosition(new T.Vector3()).toArray())}});const c=made.o.c,warn=made.warn;
    dressPieces(s,o.kind,!REAL,[o.tint||c[0],o.tint2||c[1],o.eye||c[2]]).then(ok=>{made.group.userData.sculpted=ok});
    // The red breath before an attack: the whole body a little, the limb that strikes more.
    const {o:shape,moving}=made,arms=attack=>shape.golem||shape.ghost?[moving[0],attack==='slam'&&moving[2]]:shape.claws?moving.slice(-2):[];

@@ -31,7 +31,8 @@ for bone,q in enumerate(d['parts']):
     who=np.array([root(t[0]) for t in T]);big=[];small=[]
     span=np.ptp(P,0).max();cell=max(span/85,tall*.0075)
     for w in np.unique(who):
-        t=np.where(who==w)[0];v=pts[np.unique(T[t])];v=v-v.mean(0);e=np.sort(np.ptp(v@np.linalg.svd(v,full_matrices=False)[2].T,0)) if len(v)>2 else np.zeros(3);(small if e[2]<tall*.085 or e[1]<max(tall*.03,cell*4) else big).append(t)
+        t=np.where(who==w)[0];v=pts[np.unique(T[t])];v=v-v.mean(0);e=np.sort(np.ptp(v@np.linalg.svd(v,full_matrices=False)[2].T,0)) if len(v)>2 else np.zeros(3);A,Bq,Cq=(P[t*3+j]-P.mean(0) for j in range(3));X=np.cross(Bq-A,Cq-A);thick=2*abs((A*X).sum()/6)*4/max(1e-9,np.linalg.norm(X,axis=1).sum())  # of a long pipe, however it bends
+        (small if e[2]<tall*.085 or .3*cell<thick<cell*3.2 or e[1]<max(tall*.03,cell*4) else big).append(t)
     axis=np.linalg.svd(P-P.mean(0),full_matrices=False)[2][0];axis=axis*(-1 if axis[1]*1.0+axis[2]*.6>0 else 1)
     if FUR=='cloth':axis=np.array([0,-1.,0])
     if big:
