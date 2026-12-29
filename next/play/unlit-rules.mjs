@@ -15,12 +15,20 @@ export function startUnlit({lamps,links,start,initialDark=[]}={}){
  const ids=lamps.map(l=>l?.id);
  if(!ids.every(ID)||new Set(ids).size!==ids.length||!has(ids,start)||ids.some(x=>['__proto__','prototype','constructor'].includes(x)))return null;
  const edges=Object.fromEntries(ids.map(x=>[x,[]])),pages=Object.fromEntries(lamps.map(l=>[l.id,ID(l.page)?l.page:null]));
+ const occupants=Object.fromEntries(lamps.map(l=>[l.id,l.occupants??[]])),seen=new Set();
+ for(const v of Object.values(occupants)){if(!Array.isArray(v)||!v.every(ID))return null;for(const i of v){if(seen.has(i))return null;seen.add(i)}}
+ for(const i of ids)occupants[i]=[...occupants[i]];
  for(const pair of links){if(!Array.isArray(pair)||pair.length!==2||!pair.every(x=>has(ids,x))||pair[0]===pair[1])return null;const [a,b]=pair;if(!has(edges[a],b)){edges[a].push(b);edges[b].push(a)}}
  const dark=[...new Set([start,...initialDark])];if(!dark.every(x=>has(ids,x)))return null;
- const s={version:1,kind:'unlit',ids,edges,pages,lit:ids.filter(x=>!has(dark,x)),at:start,move:null,phaseTime:0, state:'walk',lost:[],restored:[],hp:UNLIT.lampHP,result:null};
+ const s={version:1,kind:'unlit',ids,edges,pages,occupants,lit:ids.filter(x=>!has(dark,x)),at:start,move:null,phaseTime:0, state:'walk',lost:[],restored:[],hp:UNLIT.lampHP,result:null};
  // Keep at least one relighting source in every component; no impossible all-dark puzzle.
  if(ids.some(id=>!component(s,id).some(x=>has(s.lit,x))))return null;
  dark.forEach(id=>lose(s,id));reset(s);return s
+}
+// Visibility is derived, never destructive. Actual entity data belongs to the world adapter.
+export function unlitHidden(s){
+ if(!s||s.result)return [];
+ return s.ids.filter(x=>!has(s.lit,x)).flatMap(x=>s.occupants?.[x]||[])
 }
 export function walkUnlit(s,to){
  if(!s||s.result||s.move||!has(darkRoads(s),to))return false;
@@ -46,7 +54,7 @@ export function tickUnlit(s,dt){
  if(s.phaseTime<dur-1e-8)return [];
  const {to}=s.move,events=[];
  if(s.state==='drink'&&!caught(s)&&has(s.lit,to)&&component(s,to).filter(x=>has(s.lit,x)).length>1){
-  s.lit=s.lit.filter(x=>x!==to);lose(s,to);events.push({type:'drunk',id:to,page:s.pages[to]})
+  s.lit=s.lit.filter(x=>x!==to);lose(s,to);events.push({type:'drunk',id:to,page:s.pages[to],hidden:[...(s.occupants?.[to]||[])]})
  }else if(s.state==='walk'&&has(darkRoads(s),to)){s.at=to;events.push({type:'arrival',id:to})}
  reset(s);return events
 }
