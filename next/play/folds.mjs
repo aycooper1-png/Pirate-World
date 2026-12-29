@@ -14,11 +14,12 @@ export function wearFolds(s,deep=1){
  s.fragmentShader='varying vec3 restNormal; uniform sampler2D folds; uniform float foldsIn; float foldH=.5,foldK=0.;\n'+s.fragmentShader
  .replace('#include <lights_lambert_fragment>',`
   vec3 bodyNormal=normal;
-  if(foldK>0.){
-   // how the height changes across the screen tips the surface
-   vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px);float area=dot(px,r1);
-   vec3 tip=sign(area)*(dFdx(foldH)*r1+dFdy(foldH)*r2);
-   tip*=foldK/max(abs(area),1e-9);tip*=min(1.,.95/max(length(tip),1e-6));normal=normalize(normal-tip);
+  // how the height changes across the screen tips the surface; the differences are taken for every point, wherever folds end
+  highp vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);highp float hx=dFdx(foldH),hy=dFdy(foldH);
+  highp vec3 r1=cross(py,normal),r2=cross(normal,px);highp float area=dot(px,r1);
+  if(foldK>0.&&abs(area)>1e-7){
+   highp vec3 tip=(hx*r1+hy*r2)*(foldK/area);highp float steep=max(max(abs(tip.x),abs(tip.y)),abs(tip.z));
+   if(steep<1e3){tip*=min(1.,.95/max(length(tip),1e-4));normal=normalize(normal-tip);}
   }
   #include <lights_lambert_fragment>`)
  // Glints and the bright rim follow the body, not every wrinkle.
