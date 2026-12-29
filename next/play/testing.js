@@ -43,7 +43,8 @@ function lay(){
  pad('back1',s.x+44,s.z+34,'The castle','try it on enemies','#8ff0e4',places[1][3]);pad('back2',c.x+22,c.z+44,'The stage','another power','#8ff0e4',places[0][3]);pad('back3',c.x-22,c.z+44,'The dock','go there','#8ff0e4',go(dock.x,dock.z));
  // Enemies: four rows of ten along the front of the hall; the middle stays free as a fighting ground.
  foes.forEach(([,list],j)=>list.forEach(([kind,name],i)=>{const side=j<2?-1:1,row=j%2,own=j===4;/* the Stooped have a row of their own across the back */pad('e-'+kind,own?c.x+[-29,-16,16][i]:c.x+side*(53-row*13),own?c.z-38:c.z-42+i*8.6,name,['animal','small','monster','person','at night'][j],['#8fc46a','#7fc8d8','#c08ae0','#ff9a6a','#b9c4c0'][j],()=>T.spawn(kind),null,(1-row)*3.2)}));
- pad('clear',c.x-7,c.z+38,'Clear','all enemies gone','#f3ead4',()=>{P.foes=[];P.shots=[];P.sound('tap')});
+ if(P.unlitFight)pad('unlit',c.x+29,c.z-38,'The Unlit','lamps against the dark','#ffcf87',()=>{if(P.unlitFight.on){P.unlitFight.stop();return}night=true;P.foes=[];P.unlitFight.start(c.x,c.z)},()=>P.unlitFight.on,0);
+ pad('clear',c.x-7,c.z+38,'Clear','all enemies gone','#f3ead4',()=>{P.foes=[];P.shots=[];P.unlitFight?.stop();P.sound('tap')});
  pad('boss',c.x+7,c.z+38,'Captains','make the next ones great','#ffd257',()=>{boss=!boss;P.sound('tap');P.ui.note(boss?'The next enemies come as captains: bigger and tougher.':'Ordinary enemies again.')},()=>boss)
 }
 // Out to deep water, with a whole ship, and the creature of your choice on its way.

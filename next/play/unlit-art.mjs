@@ -40,3 +40,10 @@ export function poseUnlit(s,t,cue={}){
  s.staff.position.set(2.75-.5*d,.15*sin(t*.9)+.5*d,.95+1.6*d);s.staff.rotation.set(.06*sin(t*.5)+.42*d+.10*w,0,-.04+.25*c);s.sun.material.uniforms.t.value=t;s.sun.material.uniforms.k.value=(.85+.15*sin(t*3))*(1-.65*c);s.sun.scale.setScalar(1+.55*d+.03*sin(t*2.3));
  s.lamps.forEach((m,i)=>{m.material.opacity=(.35+.65*sat(.5+.7*sin(t*(.7+.13*i)+i*2)))*(i<3+6*(cue.lamps??1)?1:0)});for(const h of s.hem)h.move(t*1.25,.35+w*1.2);for(const r of s.cuffs)r.move(t,.3+w)
 }
+// A lamp of the ring: an iron post with a glass; lit it throws a warm pool, dark it is only a shape.
+export function makeLamp(){
+ const g=new Group(),iron=new MeshLambertMaterial({color:'#3a3d48',emissive:'#0b0c12'}),glass=new MeshLambertMaterial({color:'#50505a',emissive:'#ffb34d',emissiveIntensity:0}),put=(geo,m,y,x=0,z=0)=>{const q=new Mesh(geo,m);q.position.set(x,y,z);q.castShadow=true;g.add(q);return q};
+ put(new CylinderGeometry(.55,.75,.5,8),iron,.25);put(new CylinderGeometry(.13,.2,5,7),iron,2.9);put(new CylinderGeometry(.5,.28,.25,6),iron,5.4);put(new CylinderGeometry(.42,.34,1.25,6),glass,6.1);put(new CylinderGeometry(.06,.62,.55,6),iron,7.0);for(let i=0;i<6;i++)put(new CylinderGeometry(.035,.035,1.3,4),iron,6.1,sin(i*PI/3)*.44,cos(i*PI/3)*.44);
+ const pool=new Mesh(new PlaneGeometry(2,2),new ShaderMaterial({transparent:true,depthWrite:false,uniforms:{k:{value:0}},vertexShader:'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform float k;void main(){float r=length(v);float a=pow(max(0.,1.-r),1.6)*.62*k;gl_FragColor=vec4(1.,.68,.30,a);\n#include <colorspace_fragment>\n}'}));pool.rotation.x=-PI/2;pool.position.y=.12;pool.scale.setScalar(9);pool.renderOrder=2;g.add(pool);
+ let k=0,last=null;return {group:g,pose(o,t){const dt=last===null?0:max(0,min(.1,t-last));last=t;k+=((o.lit?1:0)-k)*(1-exp(-dt*(o.lit?9:4)));const f=k*(.93+.07*sin(t*9+(o.x||0)));glass.emissiveIntensity=1.5*f;pool.material.uniforms.k.value=f}}
+}
