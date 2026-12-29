@@ -1,0 +1,7 @@
+# 087 · Mother Hollow rules
+- status: review · GPT · 28 Dec, 18:59 NY
+- Scope: `play/hollow-rules.mjs`, `hollow-rules-test.mjs`; pure, serializable engine on #180, no game hooks or story text. Art/scene integration remains Claude's.
+- Crew: stable unique real crew IDs; at least two; seeded choice. A wrong answer (only if known), no footprint or no reflection (only when observable) point consistently at the same member. False accusation costs one trust and locks further accusations 12 s. Correct accusation reveals; if ignored she vanishes after 90 gameplay seconds. No actual member is deleted. UI must expose observations, not falseID; trust cost is an event to apply once.
+- Fight: explicit valid foe/Stray descriptor (alternate preference, fallback body); safe, non-executable. Face changes for 0.9 s and is vulnerable then; copied power lasts at most 8 s, attacks emitted once after 1.1 s windup, 1.5 s recovery. First fight HP never below 1; flee or survive 25 s; later encounter can be won. Persist the state and advance only active gameplay seconds. Adapter owns spatial attacks, actual effect, escape and persistent consequences; do not grant the player power or auto-start on a live voyage.
+- Art cue: hollowCue gives kind/phase/face/vulnerable; use kind and phase as in hollow-art.mjs. Four face indices are logical; drawing can map to the masks.
+- Verification: `node hollow-rules-test.mjs` (11,393 deterministic assertions incl. 20/30/60/120 Hz and JSON reload). No browser/visual integration attempted; needs independent review before applying.
