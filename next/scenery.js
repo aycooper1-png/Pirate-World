@@ -12,6 +12,7 @@ globalThis.pirateFleetLayout=fleetLayout;
 import {knockseed,KNOCKSEED} from './play/knockseed.js';
 import {knockseedImpact} from './play/knockseed-fx.js';
 import {halfBeast} from './play/half-beast.mjs';
+import {dress as sculpted} from './play/sculpted.mjs';
 import {makeCrownback,poseCrownback,hybridMotion,crownbackImpact} from './play/crownback-mesh.js';
 import {shipWater} from './play/ship-water.mjs';
 import {duskpoolShadow} from './play/duskpool-shadow.mjs';
@@ -2175,9 +2176,9 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const wantHalf=play&&land&&!sailing&&!trip&&({cloudkeel:Play.cloudkeel?.form===1&&'albatross',lanternstag:Play.halfShapes?.lanternstag?.on&&!Play.lanternstag?.form&&'stag',eightwake:Play.halfShapes?.eightwake?.on&&'octopus'})[Play.save.stray?.id]||null;
   if(halfNow&&(halfNow.kind!==wantHalf||halfNow.hero!==hero.group)){halfNow.body?.show(false);halfNow=null}
   if(bearWas&&(form!==1||bearHero!==hero.group)){bearHybrid?.show(false);bearWas=false}
-  if(form===1&&bearHero!==hero.group){bearHero=hero.group;bearHybrid=halfBeast(hero.group,'bear',!REAL);bearWas=true}
+  if(form===1&&bearHero!==hero.group){bearHero=hero.group;bearHybrid=halfBeast(hero.group,'bear',!REAL);if(bearHybrid)sculpted(bearHybrid,'bear',!REAL);bearWas=true}
   if(form===1&&!bearWas){bearHybrid.show(true);bearWas=true}
-  if(wantHalf&&!halfNow&&!bearWas){const map=hero.group.userData.halves||={};map[wantHalf]||=halfBeast(hero.group,wantHalf,!REAL);map[wantHalf]?.show(true);halfNow={kind:wantHalf,hero:hero.group,body:map[wantHalf]}}
+  if(wantHalf&&!halfNow&&!bearWas){const map=hero.group.userData.halves||={};if(!map[wantHalf]){map[wantHalf]=halfBeast(hero.group,wantHalf,!REAL);if(map[wantHalf])sculpted(map[wantHalf],wantHalf,!REAL)}map[wantHalf]?.show(true);halfNow={kind:wantHalf,hero:hero.group,body:map[wantHalf]}}
   if(form===2&&!bearModel){bearModel=makeCrownback(!REAL);scene.add(bearModel.group)}
   if(bearModel)bearModel.group.visible=form===2&&!eyes;
   const bearPose=form?beastPerformance(Play,{walking,speed:groundSpeed,time:t,lift,form,previous:bearTransition}):null;
@@ -2197,7 +2198,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    hybridMotion(hero.group,walking&&groundSpeed>25,B.action?B.phase:B.gait,B.action,bearPose);
   }
   const stag=play&&land&&!sailing&&!trip?Play.lanternstag:null;
-  if(stag?.form&&!stagModel){stagModel=makeStag(!REAL);scene.add(stagModel.root)}
+  if(stag?.form&&!stagModel){stagModel=makeStag(!REAL);sculpted(stagModel,'wholestag',!REAL);scene.add(stagModel.root)}
   if(stagModel)stagModel.root.visible=!!stag?.form&&!eyes;
   if(stag?.form){
    hero.group.visible=false;

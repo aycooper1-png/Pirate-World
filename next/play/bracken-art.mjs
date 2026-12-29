@@ -3,6 +3,7 @@
 import {Group,Mesh,BufferGeometry,Float32BufferAttribute,MeshLambertMaterial,PointLight,DoubleSide} from 'three';
 import {kinds,ball,limb,both} from './half-beast.mjs';
 import {wholeBeast} from './whole-beast.mjs';
+import {leave} from './sculpted.mjs';
 const {sin,cos,PI,max,min,abs,exp,hypot}=Math,sat=v=>max(0,min(1,v)),ease=v=>{v=sat(v);return v*v*(3-2*v)};
 // roots wound round a line from a to b
 const wound=(bone,a,b,R,r,n,turns,seed=0,col='root')=>{const o=[],N=7,d=a.map((v,i)=>b[i]-v),l=hypot(...d),D=d.map(v=>v/l),U0=abs(D[1])<.8?[D[2],0,-D[0]]:[1,0,0],dot=U0.reduce((q,v,i)=>q+v*D[i],0),U1=U0.map((v,i)=>v-dot*D[i]),ul=hypot(...U1),U=U1.map(v=>v/ul),V=[D[1]*U[2]-D[2]*U[1],D[2]*U[0]-D[0]*U[2],D[0]*U[1]-D[1]*U[0]];
@@ -32,7 +33,7 @@ export function makeBracken(painted){
  const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(P,3));g.setAttribute('normal',new Float32BufferAttribute(N,3));g.setAttribute('color',new Float32BufferAttribute(K,3));g.setIndex(I);s.coal=new Mesh(g,new MeshLambertMaterial({vertexColors:true,emissive:'#ff5a12',emissiveIntensity:.8}));b.chest.add(s.coal);
  s.light=new PointLight('#ff7a2c',60,16,2);s.light.position.set(0,2.0,1.2);b.chest.add(s.light);
  s.eyes=[-1,1].map(d=>{const m=new Mesh(g.clone(),s.coal.material);m.geometry.setDrawRange(0,24);m.geometry.translate(-P[0],-P[1]+.12,-P[2]);m.scale.setScalar(.5);m.position.set(d*.34,.52,2.52);b.head.add(m);return m});
- s.leaf=leaf();s.leaf.position.set(.75,1.45,1.9);s.leaf.rotation.set(-.5,.5,-.5);b.head.add(s.leaf);s.last=null;s.go=0;s.fire=1;s.cycle=0;return s
+ s.leaf=leaf();s.leaf.position.set(.75,1.45,1.9);s.leaf.rotation.set(-.5,.5,-.5);b.head.add(s.leaf);s.free=()=>leave(s,s.coal.material,s.leaf.material);s.last=null;s.go=0;s.fire=1;s.cycle=0;return s
 }
 // cue: {kind:'idle'|'walk'|'root'|'slam', phase 0..1, fire 0..1 (1 burning, 0 put out)}
 export function poseBracken(s,t,cue={}){

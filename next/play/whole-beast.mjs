@@ -37,11 +37,11 @@ kinds.wholestag={scale:1,box:[[-2.0,-.1,-4.7],[2.0,10.7,6.6]],cell:.145,shine:.4
  eyes:[[.56,9.6,4.55],.125],band:[0,0,0,0],scarf:{at:[0,7.35,2.85],r:1.0,tube:.24,tilt:1.35,tail:[.35,2.1,2.75]},dress:()=>null};
 
 export function wholeBeast(kind,painted,cloth={coat:'#2f5f9e',trim:'#d8a63c',breeches:'#4a4766',scarf:'#c43128'}){
- const {spec,P,N,K:C,B,W,I}=form(kind,cloth),names=Object.keys(spec.joints),bones=Object.fromEntries(names.map(n=>{const b=new Bone();b.name=n;return [n,b]})),root=new Group(),body=new Group();root.add(body);
+ const {spec,P,N,K:C,B,W,I,eyes}=form(kind,cloth),names=Object.keys(spec.joints),bones=Object.fromEntries(names.map(n=>{const b=new Bone();b.name=n;return [n,b]})),root=new Group(),body=new Group();root.add(body);
  for(const n of names){const p=spec.joints[n],a=spec.above[n],o=a?spec.joints[a]:[0,0,0];bones[n].position.set(p[0]-o[0],p[1]-o[1],p[2]-o[2]);bones[n].userData.home=bones[n].position.clone();(a?bones[a]:body).add(bones[n])}
- const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(P,3));g.setAttribute('normal',new Float32BufferAttribute(N,3));g.setAttribute('color',new Float32BufferAttribute(C,3));g.setAttribute('skinIndex',new Uint16BufferAttribute(B.map(k=>names.indexOf(k)),4));g.setAttribute('skinWeight',new Float32BufferAttribute(W,4));g.setIndex(I);g.computeBoundingSphere();
+ const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(P,3));g.setAttribute('normal',new Float32BufferAttribute(N,3));g.setAttribute('color',new Float32BufferAttribute(C,3));g.setAttribute('skinIndex',new Uint16BufferAttribute(B.map(k=>names.indexOf(k)),4));g.setAttribute('skinWeight',new Float32BufferAttribute(W,4));g.setIndex(I);g.computeBoundingSphere();g.userData.eyes=eyes;
  const m=new SkinnedMesh(g,skinOf(painted));m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.name='whole-'+kind;body.add(m);m.bind(new Skeleton(names.map(n=>bones[n]),names.map(n=>new Matrix4().makeTranslation(...spec.joints[n]).invert())),new Matrix4());
- return {root,body,bones,mesh:m}
+ return {root,body,bones,mesh:m,names,cloth}
 }
 export function makeStag(painted){const s=wholeBeast('wholestag',painted);s.root.name='Lanternstag whole stag';s.light=new PointLight('#ffae57',112,22,2);s.light.position.set(0,12.5,4.2);s.body.add(s.light);s.cycle=0;s.go=0;s.fast=0;s.last=null;return s}
 // One leg over one stride: on the ground it sweeps back, in the air it folds and reaches out again.

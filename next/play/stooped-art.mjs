@@ -2,6 +2,7 @@
 // stooplong (nurse): arms to the ground, a sudden leap. stoopheavy (baker): fists like anvils. stoopback (watchman): body and feet turned away, the face towards you; moves only while nobody looks.
 import {kinds,ball,limb,both,skinOf} from './half-beast.mjs';
 import {wholeBeast} from './whole-beast.mjs';
+import {leave} from './sculpted.mjs';
 import {Mesh,SphereGeometry,MeshBasicMaterial,Group} from 'three';
 const {sin,cos,PI,max,min,abs,exp}=Math,sat=v=>max(0,min(1,v)),ease=v=>{v=sat(v);return v*v*(3-2*v)};
 const above={chest:'hips',head:'chest',...Object.fromEntries(both((s,k)=>[['upper'+k,'chest'],['forearm'+k,'upper'+k],['hand'+k,'forearm'+k],['thigh'+k,'hips'],['shin'+k,'thigh'+k],['foot'+k,'shin'+k]]))};
@@ -45,7 +46,7 @@ export function makeStooped(kind,painted){
  const s=wholeBeast(kind,painted,{}),eye=new MeshBasicMaterial({color:'#c3cdbb',fog:true}),spec=kinds[kind],h=spec.forms.filter(f=>f.col==='hole').slice(0,2),J=spec.joints.head,C=kind==='stooplong'?[0,4.75,1.95,1]:kind==='stoopheavy'?[0,4.6,1.85,.92]:[0,6.2,.8,1];
  s.kind=kind;s.root.name=kind;s.eyes=[];for(const d of [-1,1]){const m=new Mesh(dot,eye);m.position.set(d*.2*C[3]-J[0],C[1]+.05*C[3]-J[1],C[2]+.60*C[3]-J[2]);s.bones.head.add(m);s.eyes.push(m)}
  s.last=null;s.cycle=Math.random()*6;s.go=0;s.up=0;s.hit=0;s.was=0;s.seed=Math.random()*9;
- s.free=()=>{s.mesh.geometry.dispose();s.mesh.material.dispose();s.mesh.skeleton.dispose();eye.dispose()};return s
+ s.free=()=>leave(s,eye);return s
 }
 // o: move 0..1, wind 0..1 (readying a blow), hurt, open
 export function poseStooped(s,o,t){

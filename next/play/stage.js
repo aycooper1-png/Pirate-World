@@ -26,7 +26,10 @@ import * as unlitRules from './unlit-rules.mjs';
 import {makeUnlit,poseUnlit,makeLamp} from './unlit-art.mjs';
 globalThis.pirateUnlit=unlitRules;
 import * as brackenRules from './bracken-rules.mjs';
-import {dress} from './sculpted.mjs';
+import {dress,leave,unpack as sculptUnpack} from './sculpted.mjs';
+globalThis.pirateSculpt={unpack:sculptUnpack};
+// The body from Blender, as soon as it has come.
+const sculpt=(s,name,group,real)=>{dress(s,name,!real).then(ok=>{group.userData.sculpted=ok})};
 import {makeBracken,poseBracken,makeRoot} from './bracken-art.mjs';
 globalThis.pirateBracken=brackenRules;
 import {rollBeast} from './beast-performance.js';
@@ -200,7 +203,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    return {group}
   }
   if(o.kind?.startsWith('keel-'))return keelArt(o.kind);
-  if(o.kind==='cloudbird'){const bird=makeBird(!REAL),group=new T.Group();bird.root.scale.setScalar(1/2.08);group.add(bird.root);return {group,cloudBird:(t,o,pose,ground)=>{poseBird(bird,t,!!o.airborne,pose);if(pose?.kind==='roll')rollBeast(group,pose,ground)}}}
+  if(o.kind==='cloudbird'){const bird=makeBird(!REAL),group=new T.Group();sculpt(bird,'wholealbatross',group,REAL);bird.root.scale.setScalar(1/2.08);group.add(bird.root);return {group,cloudBird:(t,o,pose,ground)=>{poseBird(bird,t,!!o.airborne,pose);if(pose?.kind==='roll')rollBeast(group,pose,ground)},pad:()=>leave(bird)}}
   if(o.kind==='cloudwings')return cloudBird(Batch,true);
   if(o.kind==='rimebody')return rimeBody();
   if(o.kind==='person')return buildPerson(o);
@@ -363,11 +366,11 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    const m=new T.Mesh(new T.CylinderGeometry(.2,.2,1,6),new T.MeshBasicMaterial({color:o.tint||'#ffe08a'}));const g=new T.Group();g.add(m);return {group:g,line:m}
   }
   if(props[o.kind])return buildProp(o.kind,o.tint,o.tint2);
-  if(o.kind==='unlit'){const s=makeUnlit(!REAL),group=new T.Group();group.add(s.root);return {group,seaMonster:(o,t)=>{poseUnlit(s,t,o.cue);s.root.scale.setScalar(1.3*max(.001,o.whole??1))},pad:s.free}}
-  if(o.kind==='bracken'){const s=makeBracken(!REAL),group=new T.Group();dress(s,'bracken',!REAL).then(ok=>{group.userData.sculpted=ok});group.add(s.root);return {group,seaMonster:(o,t)=>{poseBracken(s,t,o.cue);s.root.scale.setScalar(1.12*max(.001,o.whole??1))},pad:s.free}}
+  if(o.kind==='unlit'){const s=makeUnlit(!REAL),group=new T.Group();sculpt(s,'unlit',group,REAL);group.add(s.root);return {group,seaMonster:(o,t)=>{poseUnlit(s,t,o.cue);s.root.scale.setScalar(1.3*max(.001,o.whole??1))},pad:s.free}}
+  if(o.kind==='bracken'){const s=makeBracken(!REAL),group=new T.Group();sculpt(s,'bracken',group,REAL);group.add(s.root);return {group,seaMonster:(o,t)=>{poseBracken(s,t,o.cue);s.root.scale.setScalar(1.12*max(.001,o.whole??1))},pad:s.free}}
   if(o.kind==='brackenroot'){const s=makeRoot();return {group:s.group,seaMonster:s.pose}}
   if(o.kind==='unlitlamp'){const s=makeLamp();return {group:s.group,seaMonster:s.pose}}
-  if(stooped.includes(o.kind)){const s=makeStooped(o.kind,!REAL),group=new T.Group();s.root.scale.setScalar(1.06);group.add(s.root);return {group,seaMonster:(o,t)=>poseStooped(s,o,t),pad:s.free}}
+  if(stooped.includes(o.kind)){const s=makeStooped(o.kind,!REAL),group=new T.Group();sculpt(s,o.kind,group,REAL);s.root.scale.setScalar(1.06);group.add(s.root);return {group,seaMonster:(o,t)=>poseStooped(s,o,t),pad:s.free}}
   if(beasts[o.kind])return buildBeast(o.kind,o.tint,o.tint2,o.eye);
   console.warn('Unknown actor',o.kind);return buildProp('crate')
  }

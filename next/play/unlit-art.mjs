@@ -3,6 +3,7 @@
 import {Group,Mesh,SphereGeometry,TorusGeometry,CylinderGeometry,MeshBasicMaterial,MeshLambertMaterial,BufferGeometry,Float32BufferAttribute,ShaderMaterial,PlaneGeometry,DoubleSide} from 'three';
 import {kinds,ball,limb,both,skinOf} from './half-beast.mjs';
 import {wholeBeast} from './whole-beast.mjs';
+import {leave} from './sculpted.mjs';
 import {rags} from './hollow-art.mjs';
 const {sin,cos,PI,max,min,abs,exp}=Math,sat=v=>max(0,min(1,v)),ease=v=>{v=sat(v);return v*v*(3-2*v)};
 kinds.unlit={scale:1,belt:false,smooth:1,crisp:40,box:[[-2.9,1.2,-2.2],[2.9,10.2,2.2]],cell:.12,
@@ -29,7 +30,7 @@ export function makeUnlit(painted){
  const dark=new Mesh(new SphereGeometry(1,16,12),new MeshBasicMaterial({color:'#010104',fog:false}));dark.scale.set(.56,.80,.36);dark.position.set(0,.80,.40);b.head.add(dark);
  // lamps far inside the hood: each a point that shifts against the others when you walk past
  s.lamps=[];const dot=new SphereGeometry(.022,5,4);for(let i=0;i<9;i++){const m=new Mesh(dot,new MeshBasicMaterial({color:'#ffcf87',transparent:true}));const a=i*2.4,r=.07+.036*i;m.position.set(sin(a)*r*.75,.84+cos(a)*r*1.05,.80-.30*(r*r)*3+.02);m.scale.setScalar(.45+.7*abs(sin(i*5.3)));b.head.add(m);s.lamps.push(m)}
- s.last=null;s.go=0;return s
+ s.free=()=>leave(s,...[...s.hem,...s.cuffs].map(r=>r.mesh.geometry),mat,wood,iron,s.sun.material,...s.lamps.map(m=>m.material));s.last=null;s.go=0;return s
 }
 // cue: {kind:'idle'|'walk'|'drink'|'caught', phase 0..1}
 export function poseUnlit(s,t,cue={}){
