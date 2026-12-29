@@ -2,7 +2,7 @@
 # A very fine copy gets its grooves; light, form and colour of that copy are baked into two pictures for the light model that a phone draws.
 import bpy,json,sys,time,struct,os
 import numpy as np
-src,out,name=sys.argv[1:4];TRIS=int(sys.argv[4]) if len(sys.argv)>4 else 12000;SIZE=1024
+src,out,name=sys.argv[1:4];TRIS=int(sys.argv[4]) if len(sys.argv)>4 else 12000;SIZE=int(sys.argv[5]) if len(sys.argv)>5 else 1024
 d=json.load(open(src));T=time.time();say=lambda *a:print('%5.1f'%(time.time()-T),*a,flush=True)
 P=np.array(d['P'],float).reshape(-1,3);C=np.array(d['C'],float).reshape(-1,3);W=np.array(d['way'],float).reshape(-1,3);I=np.array(d['I']).reshape(-1,3);B=np.array(d['B']).reshape(-1,4);S=np.array(d['W'],float).reshape(-1,4)
 ends=np.concatenate([I[:,[0,1]],I[:,[1,2]],I[:,[2,0]]]);ends=np.concatenate([ends,ends[:,::-1]])
@@ -20,7 +20,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;sc.world=b
 m=bpy.data.meshes.new('low');m.from_pydata(up(P).tolist(),[],I.tolist());o=bpy.data.objects.new('low',m);sc.collection.objects.link(o)
 for k,v in (('Col',SKIN),('Wear',WEAR)):m.color_attributes.new(k,'FLOAT_COLOR','POINT').data.foreach_set('color',np.c_[v,np.ones(len(v))].ravel())
 m.attributes.new('way','FLOAT_VECTOR','POINT').data.foreach_set('vector',up(W).ravel())
-M=np.array(d['made']);KINDS=['bare','fur','feather','hide','bark','cloth']
+M=np.array(d['made']);KINDS=['bare','fur','feather','hide','bark','cloth','stone','metal']
 for i,k in enumerate(KINDS):m.attributes.new(k,'FLOAT','POINT').data.foreach_set('value',(M==i).astype(np.float32))
 sl=np.array(d['slot']);one=np.zeros((len(sl),4));one[:,3]=1
 for i,c in enumerate([(0,0,0),(1,0,0),(0,1,0),(0,0,1),(1,1,0)]):one[sl==i,:3]=c
@@ -35,7 +35,7 @@ def only(x,*more):
     bpy.context.view_layer.objects.active=x
 only(o);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.remove_doubles(threshold=.004);bpy.ops.mesh.normals_make_consistent(inside=False);bpy.ops.object.mode_set(mode='OBJECT');bpy.ops.object.shade_smooth()
 hi=o.copy();hi.data=o.data.copy();hi.name='high';sc.collection.objects.link(hi);only(hi)
-q=hi.modifiers.new('s','SUBSURF');q.levels=3 if len(m.polygons)<12000 else 2;bpy.ops.object.modifier_apply(modifier='s');h=hi.data;n=len(h.vertices);say('fine copy',n,'points')
+q=hi.modifiers.new('s','SUBSURF');q.levels=3 if len(m.polygons)<12000 else 2 if len(m.polygons)<34000 else 1;bpy.ops.object.modifier_apply(modifier='s');h=hi.data;n=len(h.vertices);say('fine copy',n,'points')
 def arr(coll,key,k):
     a=np.empty(len(coll)*k,np.float32);coll.foreach_get(key,a);return a.reshape(-1,k).astype(float)
 co=arr(h.vertices,'co',3);no=arr(h.vertices,'normal',3);wy=arr(h.attributes['way'].data,'vector',3);wy/=np.maximum(1e-6,np.linalg.norm(wy,axis=1))[:,None]
@@ -86,9 +86,22 @@ def hide():
 def cloth():
     fold=drawn(1.9*Z,.95/Z,shift=2);deep=rise(1-drawn(3.1*Z,.6/Z,shift=6),.68,1);crease=rise(drawn(2.6*Z,.34/Z,across,shift=4),.76,1);weave=noise(co*34*Z);worn=fbm(co*1.4*Z+13)
     return (.19*(fold-.5)-.11*deep-.045*crease-.005*weave)/Z,1.0+.32*(fold-.5)-.34*deep-.16*crease-.08*(weave-.5)+.24*(worn-.5)
+def stone():
+    # broken faces with deep joints, chips along the edges, grit
+    q=co*1.25*Z;f=np.floor(q);d1=np.full(n,9.);d2=np.full(n,9.);who=np.zeros(n)
+    for x in (-1,0,1):
+        for y in (-1,0,1):
+            for z in (-1,0,1):
+                c=f+[x,y,z];pt=c+.5+.42*(np.stack([hsh(c),hsh(c+[31,0,0]),hsh(c+[0,57,0])],1)*2-1);dd=np.linalg.norm(q-pt+(fbm(co*3*Z)-.5)[:,None]*.35,axis=1);near=dd<d1;d2=np.where(near,d1,np.minimum(d2,dd));who=np.where(near,hsh(c+[9,9,9]),who);d1=np.where(near,dd,d1)
+    joint=1-np.clip((d2-d1)/.10,0,1);grit=noise(co*16*Z);chip=fbm(co*4*Z+9)
+    return (-.10*joint+.07*(who-.5)+.06*(chip-.5)+.012*grit)/Z,1.0-.42*joint+.24*(who-.5)+.30*(chip-.5)+.14*(grit-.5)
+def metal():
+    # beaten plates: soft dents, scratches, dark in the hollows
+    dent=noise(co*2.6*Z);small=noise(co*6*Z+4);scratch=rise(drawn(17*Z,.35/Z,across,shift=5),.72,1);worn=fbm(co*1.6*Z+3)
+    return (.06*(dent-.5)+.025*(small-.5)-.012*scratch)/Z,1.0+.24*(dent-.5)+.16*(small-.5)+.18*scratch+.34*(worn-.5)
 def bare():
     s=noise(long*7*Z);return -.012*s/Z,1.03-.12*s
-for k,f in (('bark',bark),('fur',fur),('feather',feather),('hide',hide),('cloth',cloth),('bare',bare)):add(k,f)
+for k,f in (('bark',bark),('fur',fur),('feather',feather),('hide',hide),('cloth',cloth),('stone',stone),('metal',metal),('bare',bare)):add(k,f)
 edge=np.maximum.reduce([part(k) for k in KINDS]);tone=tone/np.maximum(total,1e-3);dh=dh*np.clip(2*edge-1,0,1)
 h.vertices.foreach_set('co',(co+no*dh[:,None]).astype(np.float32).ravel())
 c=arr(h.color_attributes['Col'].data,'color',4)
