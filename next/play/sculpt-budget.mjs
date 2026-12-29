@@ -2,7 +2,7 @@
 // Each lease pins its body and skin until the owner goes away, including pending loads.
 // If the budget is occupied by live/pending entries, keep the procedural fallback.
 export const MiB=1024*1024;
-export const SCULPT_PHONE_LIMITS=Object.freeze({bodies:6,skins:12,bytes:64*MiB});
+export const SCULPT_PHONE_LIMITS=Object.freeze({bodies:10,skins:16,bytes:96*MiB});
 // Conservative estimates: decoded RGBA for source colour, normal, optional mask;
 // uploaded RGBA + mipmaps for colour and normal; model buffers and their derived
 // piece/fit buffers (CPU+GPU); tint canvas and uploaded mip chain for each skin.

@@ -27,10 +27,10 @@ import {makeUnlit,poseUnlit,makeLamp} from './unlit-art.mjs';
 globalThis.pirateUnlit=unlitRules;
 import * as brackenRules from './bracken-rules.mjs';
 import {dispose as letGo} from '../painted-cast/captain.js';
-import {dress,leave,dressPieces,unpack as sculptUnpack} from './sculpted.mjs';
+import {dress,leave,letBack,store,dressPieces,unpack as sculptUnpack} from './sculpted.mjs';
 // Which creatures in pieces have a body from Blender (sculpt/b-…).
 const HERD=new Set('archcrab bat beetle bellreef boar brass bride bull cap cat cliffcrow crab crow driftwood drowned dunesail dusthound eel fin glassmoth golem hound ice leviathan lizard mossman moth puppet rat rimehorn scarecrow shade skipper slack slime snake spider sporecap stag threadwing tidebeetle urchin wasp whale worm'.split(' '));
-globalThis.pirateSculpt={unpack:sculptUnpack,letGo,herd:[...HERD]};
+globalThis.pirateSculpt={store,unpack:sculptUnpack,letGo,herd:[...HERD]};
 // The body from Blender, as soon as it has come.
 const sculpt=(s,name,group,real)=>{dress(s,name,!real).then(ok=>{group.userData.sculpted=ok})};
 import {makeBracken,poseBracken,makeRoot} from './bracken-art.mjs';
@@ -377,10 +377,10 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   if(stooped.includes(o.kind)){const s=makeStooped(o.kind,!REAL),group=new T.Group();sculpt(s,o.kind,group,REAL);s.root.scale.setScalar(1.06);group.add(s.root);return {group,seaMonster:(o,t)=>poseStooped(s,o,t),pad:s.free}}
   if(beasts[o.kind]){const made=buildBeast(o.kind,o.tint,o.tint2,o.eye);if(HERD.has(o.kind)&&made.warn){
    made.group.userData.sculptKind=o.kind;const s={pieces:[],rests:[]};made.group.updateMatrixWorld(true);made.group.traverse(m=>{if(m.isMesh&&m.material.vertexColors){s.pieces.push(m);s.rests.push(m.getWorldPosition(new T.Vector3()).toArray())}});const c=made.o.c,warn=made.warn;
-   dressPieces(s,o.kind,!REAL,[o.tint||c[0],o.tint2||c[1],o.eye||c[2]]).then(ok=>{made.group.userData.sculpted=ok});
+   let last=null;/* a body that arrives in the middle of a warning is red at once */dressPieces(s,o.kind,!REAL,[o.tint||c[0],o.tint2||c[1],o.eye||c[2]]).then(ok=>{made.group.userData.sculpted=ok;if(ok&&last)made.warn(...last)});
    // The red breath before an attack: the whole body a little, the limb that strikes more.
    const {o:shape,moving}=made,arms=attack=>shape.golem||shape.ghost?[moving[0],attack==='slam'&&moving[2]]:shape.claws?moving.slice(-2):[];
-   made.warn=(on,attack)=>{if(!s.sculpted){warn(on,attack);return}const hot=on?arms(attack):[];for(const m of s.pieces)m.material=s.skins[!on?0:hot.includes(m)?2:1]};made.pad=()=>{s.gone=true}}
+   made.warn=(on,attack)=>{last=[on,attack];if(!s.sculpted){warn(on,attack);return}const hot=on?arms(attack):[];for(const m of s.pieces)m.material=s.skins[!on?0:hot.includes(m)?2:1]};made.pad=()=>{s.gone=true;letBack(s)}}
    return made}
   console.warn('Unknown actor',o.kind);return buildProp('crate')
  }
@@ -488,7 +488,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    const m=a.moving;
    if(m){
     const d=g.userData;
-    if(a.warning!==(wind>0)){a.warning=wind>0;a.warn(a.warning,o.attack)}
+    if(a.warning!==(wind>0)||wind>0&&a.warnFor!==o.attack){a.warning=wind>0;a.warnFor=o.attack;a.warn(a.warning,o.attack)}
     if(d.fans)m.forEach((c,i)=>c.rotation.z=.09*sin(t*1.08-i*.4));
     else if(o.kind==='dunesail')m.forEach((c,i)=>{if(c.userData.retract){c.scale.y=1-.95*(o.shell||0)}else c.rotation.x=.3*move*sin(u*5+i)})
     else if(o.kind==='skipper')m.forEach((c,i)=>{const p=u*10+i*PI*.5;c.rotation.x=.47*sin(p)*move;c.position.y=2.16+.17*max(0,cos(p))*move});

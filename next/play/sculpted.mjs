@@ -1,8 +1,12 @@
 // 094 · Puts a body made in Blender (tools/blender) on a creature that already stands there, bone for bone. Until it has arrived, or if it never does or is damaged, the drawn-in-code body simply stays.
 // Eyes and flames stay the old ones, so that they are sharp and glow. The captain's clothes keep the captain's colours.
 import {BufferGeometry,BufferAttribute,SkinnedMesh,MeshLambertMaterial,DoubleSide,TextureLoader,CanvasTexture,SRGBColorSpace,NoColorSpace,Vector2,Color,Matrix4} from 'three';
-export const SCULPT=2;
-const bodies=new Map(),fits=new Map(),skins=new Map(),bad=m=>{throw Error('sculpt: '+m)};
+import {SculptBudget} from './sculpt-budget.mjs';
+import {costFor} from './sculpt-costs.mjs';
+export const SCULPT=3;
+// How much of it a phone holds at once (095, GPT): whoever wears a body holds a lease; what nobody wears goes when room is needed.
+export const store=new SculptBudget();
+const fits=new Map(),bad=m=>{throw Error('sculpt: '+m)};
 export function unpack(buffer){
  if(buffer.byteLength<8)bad('empty');const l=new DataView(buffer).getUint32(0,true);if(l<2||l>65536||4+l>buffer.byteLength||l%4)bad('header');const h=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,l))),n=h.points,k=h.corners,wide=n>=65536,whole=v=>Number.isInteger(v)&&v>0;
  if(!whole(n)||!whole(k)||k%3||!(h.span>0)||!Number.isFinite(h.span)||h.low?.length!==3||!h.low.every(Number.isFinite)||!Array.isArray(h.bones)||!h.bones.length)bad('numbers');if(buffer.byteLength!==4+l+n*24+k*(wide?4:2))bad('length');
@@ -28,9 +32,16 @@ export function dye(picture,mask,cloth){
  for(let i=0;i<a.length;i+=4){const s=Math.round(m[i]/60);if(!s)continue;const t=table[s-1];a[i]=t[0][a[i]];a[i+1]=t[1][a[i+1]];a[i+2]=t[2][a[i+2]]}
  x.putImageData(im,0,0);return new CanvasTexture(c)
 }
-const again=(map,id,make)=>{if(!map.has(id))map.set(id,make().catch(e=>{map.delete(id);console.warn(e.message);return null}));return map.get(id)};
-const body=(name,base)=>again(bodies,name,()=>{const T=new TextureLoader(),v='?v='+SCULPT;return fetch(base+name+'.bin'+v).then(r=>r.ok?r.arrayBuffer():bad(name+' '+r.status)).then(unpack).then(b=>Promise.all([b,T.loadAsync(base+name+'-colour.jpg'+v),T.loadAsync(base+name+'-form.jpg'+v),b.worn?T.loadAsync(base+name+'-worn.png'+v):null]))});
-const load=(name,painted,cloth,base,back)=>again(skins,[name,painted,...SLOTS.map(k=>cloth?.[k])].join(),()=>body(name,base).then(r=>{if(!r)bad(name+' is missing');const [b,c,f,w]=r;return {body:b,skin:sculptedSkin(w?dye(c.image,w.image,cloth||{}):c,f,painted,back)}}));
+const fetchBody=async(name,base)=>{const T=new TextureLoader(),v='?v='+SCULPT,r=await fetch(base+name+'.bin'+v);if(!r.ok)bad(name+' '+r.status);const b=unpack(await r.arrayBuffer());
+ const got=await Promise.allSettled(['-colour.jpg','-form.jpg',...b.worn?['-worn.png']:[]].map(k=>T.loadAsync(base+name+k+v)));if(got.some(q=>q.status!=='fulfilled')){for(const q of got)q.value?.dispose();b.geometry.dispose();bad(name+' is missing a picture')}
+ const [c,f,w]=got.map(q=>q.value);return {b,c,f,w:w||null}};
+const dropBody=({b,c,f,w})=>{const id=b.geometry.uuid;for(const [k,g] of fits)if(k.startsWith(id)){g.dispose();fits.delete(k)}for(const g of cuts.get(id)||[])g.dispose();cuts.delete(id);b.geometry.dispose();for(const t of [c,f,w])t?.dispose()};
+// Fetches a body and its skin for s. When there is no room the old body stays, and it asks again while it is there.
+const lend=(s,name,painted,cloth,base,back)=>{if(s.gone)return Promise.resolve(null);
+ const cost=costFor(name),lease=store.acquire({bodyKey:base+name+SCULPT,skinKey:[painted,back,...SLOTS.map(k=>cloth?.[k])].join(),...cost,loadBody:()=>fetchBody(name,base).catch(e=>{console.warn(e.message);throw e}),disposeBody:dropBody,
+  loadSkin:({b,c,f,w})=>{const own=w?dye(c.image,w.image,cloth||{}):null;return {body:b,own,skin:sculptedSkin(own||c,f,painted,back)}},disposeSkin:v=>{v.own?.dispose();for(const m of v.all||[v.skin])m.dispose()}});
+ if(!lease)return new Promise(r=>setTimeout(r,1500)).then(()=>lend(s,name,painted,cloth,base,back));s.lease=lease;return lease.ready.then(r=>r?.skin||null)};
+export const letBack=s=>{s.lease?.release();s.lease=null};
 // Only what glows (much brighter than paper: flames, not white feathers) and the eyes, cut out of the old body.
 export function bright(g){
  const c=g.attributes.color,ix=g.index,[a,b]=g.userData.eyes||[0,0],keep=[];for(let t=0;t<ix.count;t+=3){const q=[ix.getX(t),ix.getX(t+1),ix.getX(t+2)];if(t>=a&&t<b||q.some(i=>Math.max(c.getX(i),c.getY(i),c.getZ(i))>1.8))keep.push(...q)}
@@ -44,9 +55,9 @@ export function wear(s,b,skin){
  // Hats, wings and rags may share the old skin, so its owner lets it go, not we.
  old.dispose();s.sculpted=true;s.skinWas=skinWas;return true
 }
-export const dress=(s,name,painted,base='sculpt/')=>load(name,painted,s.cloth,base).then(r=>!!r&&wear(s,r.body,r.skin));
+export const dress=(s,name,painted,base='sculpt/')=>lend(s,name,painted,s.cloth,base).then(r=>{const ok=!!r&&wear(s,r.body,r.skin);if(!ok)letBack(s);return ok});
 // When a creature leaves: its own skeleton, its own old body and skin. What all of its kind share stays for the next one.
-export function leave(s,...more){if(s.gone)return;s.gone=true;s.mesh.skeleton.dispose();s.bright?.geometry.dispose();if(!s.sculpted){s.mesh.geometry.dispose();s.mesh.material.dispose()}else s.skinWas.dispose();for(const m of more)m?.dispose()}
+export function leave(s,...more){if(s.gone)return;s.gone=true;letBack(s);s.mesh.skeleton.dispose();s.bright?.geometry.dispose();if(!s.sculpted){s.mesh.geometry.dispose();s.mesh.material.dispose()}else s.skinWas.dispose();for(const m of more)m?.dispose()}
 // ---- Creatures in pieces (play/beasts.js). Each piece keeps its own place and movement; only its surface changes.
 const TINTS=['coat','trim','breeches'],cuts=new Map();
 function cut(b,rests){
@@ -60,4 +71,4 @@ export function wearPieces(s,b,skins){
  if(s.gone||s.sculpted||b.bones.length!==s.pieces.length)return false;const list=cut(b,s.rests);s.pieces.forEach((m,i)=>{if(!list[i].index.count)return;m.geometry.dispose();m.geometry=list[i];m.material=skins[0]});s.sculpted=true;s.skins=skins;return true
 }
 const warnSkin=(m,hex,fill)=>{const w=m.clone();w.emissive=new Color(hex);w.emissiveIntensity=1;w.userData={keep:true};w.onBeforeCompile=q=>{m.onBeforeCompile(q);q.fragmentShader=q.fragmentShader.replace('totalEmissiveRadiance+=diffuseColor.rgb','totalEmissiveRadiance=totalEmissiveRadiance*'+fill+'+diffuseColor.rgb')};w.customProgramCacheKey=()=>m.customProgramCacheKey()+fill;return w};
-export const dressPieces=(s,kind,painted,colours,base='sculpt/')=>{const cloth=Object.fromEntries(TINTS.map((k,i)=>[k,colours[i]]));return load('b-'+kind,painted,cloth,base,painted?.16:.10).then(r=>{if(!r)return false;r.all||=[r.skin,warnSkin(r.skin,'#bb2a06','.25'),warnSkin(r.skin,'#954008','1.')];return wearPieces(s,r.body,r.all)})};
+export const dressPieces=(s,kind,painted,colours,base='sculpt/')=>{const cloth=Object.fromEntries(TINTS.map((k,i)=>[k,colours[i]]));return lend(s,'b-'+kind,painted,cloth,base,painted?.16:.10).then(r=>{if(!r||s.gone){letBack(s);return false}r.all||=[r.skin,warnSkin(r.skin,'#bb2a06','.25'),warnSkin(r.skin,'#954008','1.')];const ok=wearPieces(s,r.body,r.all);if(!ok)letBack(s);return ok})};

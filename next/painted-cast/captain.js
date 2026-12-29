@@ -30,7 +30,7 @@ function load(){
 // and a body from Blender that is still on its way finds him gone.
 export function dispose(actor){
  actor.group.removeFromParent();const own=new Set(),maps=new Set(),skin=m=>{if(!m||m.userData.keep)return;own.add(m);if(m.map)maps.add(m.map)};
- for(const s of actor.group.userData.forms||[]){s.gone=true;skin(s.skinWas)}
+ for(const s of actor.group.userData.forms||[]){s.gone=true;s.lease?.release();s.lease=null;skin(s.skinWas)}
  actor.group.traverse(m=>{if(!m.isMesh)return;if(m.skeleton)own.add(m.skeleton);if(!m.geometry.userData.keep)own.add(m.geometry);for(const q of [m.material].flat())skin(q)});
  for(const q of [...maps,...own])q.dispose()
 }

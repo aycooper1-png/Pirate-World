@@ -1,6 +1,7 @@
 // 084 · Half animal: a body of its own on the captain's skeleton, so that every walk, roll and cut of the captain works for it.
 // Sculpted from soft forms that melt into each other, skinned to the same bones; hat and colours of the clothes come from the captain.
 // halfBeast(figure, kind, painted) → {show(on)}.   kinds: bear
+import {leave} from './sculpted.mjs';
 import {Group,BufferGeometry,Float32BufferAttribute,Uint16BufferAttribute,SkinnedMesh,Skeleton,Matrix4,Vector3,Color,MeshLambertMaterial,DoubleSide} from 'three';
 const {min,max,sqrt,abs,exp,sin,cos,floor,hypot,PI}=Math,mix=(a,b,t)=>a+(b-a)*t,sat=t=>max(0,min(1,t));
 const hash=(x,y,z)=>{const s=sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-floor(s)};
@@ -164,7 +165,13 @@ function clothesOf(mesh,bones){
 }
 // Fur drinks light: a part of its own colour shines back, so that a dark back still reads as fur in the shade.
 export const skinOf=painted=>{const m=new MeshLambertMaterial({vertexColors:true,side:DoubleSide});m.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=vColor.rgb*'+(painted?'.40':'.24')+';')};m.customProgramCacheKey=()=>'half'+painted;return m};
+// Another power, another shape: the one before goes, with all that was its own (the captain's own skin on the hat is not).
+function retire(s){
+ s.show(false);const own=s.captainSkin;for(const q of [s.mesh,s.hat,s.holder])q?.removeFromParent();if(s.hat){s.hat.geometry.dispose();if(s.hat.skeleton!==s.mesh.skeleton)s.hat.skeleton.dispose();if(s.hat.material!==own&&s.hat.material!==s.mesh.material&&s.hat.material!==s.skinWas)s.hat.material.dispose()}
+ s.holder?.traverse(m=>{if(m.isMesh&&!m.geometry.userData.keep)m.geometry.dispose()});leave(s)
+}
 export function halfBeast(figure,kind,painted,wear){
+ for(const s of figure.userData.forms||[])retire(s);figure.userData.forms=[];
  const bones=figure.userData.bones;let body=null;figure.traverse(o=>{if(!body&&o.isSkinnedMesh)body=o});if(!body||!kinds[kind])return null;
  const cloth=wear||clothesOf(body,bones),{spec,P,N,K,B,W,I,eyes}=form(kind,cloth),names=Object.keys(bones),list=names.map(k=>bones[k]);
  // Rest places of the joints: the captain's own, but wider where this body is wider.
@@ -185,5 +192,5 @@ export function halfBeast(figure,kind,painted,wear){
  const show=v=>{v=!!v;m.visible=v;if(hat)hat.visible=v;/* with hands a kind keeps the captain's weapon: only the body's own mesh is left out, not what hangs on its bones */if(spec.blade)body.layers.mask=v?0:1;else body.visible=!v;if(arms)arms.root.visible=v;if(wings)for(const w of wings.pair)w.arm.visible=v;if(v===on)return;on=v;figure.scale.copy(size);if(v)figure.scale.multiplyScalar(spec.scale);for(const q of moved)q.b.position.copy(v?q.to:q.was)};
  let wings=null,arms=null;if(spec.wings||spec.arms){if(spec.wings)wings=featherWings({...spec.wings,material:m.material});else arms=freeArms({...spec.arms,material:m.material});const c=rest.get(bones.chest),holder=new Group(),chest=bones.chest,own=holder.updateMatrixWorld;holder.name='half-wings';holder.matrixAutoUpdate=false;/* the bones hang under the hidden captain, so the wings stand beside him and follow the chest */holder.updateMatrixWorld=function(f){this.matrix.copy(this.parent.matrixWorld).invert().multiply(chest.matrixWorld);this.matrixWorldNeedsUpdate=true;own.call(this,f)};body.parent.add(holder);if(arms){arms.root.position.set(spec.arms.at[0]-c.x,spec.arms.at[1]-c.y,spec.arms.at[2]-c.z);arms.root.visible=false;holder.add(arms.root)}else for(const w of wings.pair){w.arm.position.set(spec.wings.at[0]*w.side-c.x,spec.wings.at[1]-c.y,spec.wings.at[2]-c.z);w.arm.visible=false;holder.add(w.arm)}}
  m.visible=false;if(hat)hat.visible=false;show(true);
- const s={wings,arms,show,mesh:m,names,cloth,hat,spec,triangles:I.length/3};(figure.userData.forms||=[]).push(s);return s
+ const s={wings,arms,show,mesh:m,names,cloth,hat,holder:wings||arms?body.parent.children.find(q=>q.name==='half-wings'):null,captainSkin:body.material,spec,triangles:I.length/3};(figure.userData.forms||=[]).push(s);return s
 }

@@ -33,7 +33,11 @@ def only(x,*more):
     bpy.ops.object.select_all(action='DESELECT')
     for q in (x,*more):q.select_set(True)
     bpy.context.view_layer.objects.active=x
-only(o);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.remove_doubles(threshold=.004);bpy.ops.mesh.normals_make_consistent(inside=False);bpy.ops.object.mode_set(mode='OBJECT');bpy.ops.object.shade_smooth()
+# Pieces that move by themselves must never be welded to one another: while points are joined, each piece stands far from the next.
+def apart(k):
+    if d.get('rigid'):
+        for v in m.vertices:v.co.x+=k*512*v.groups[0].group
+apart(1);only(o);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.remove_doubles(threshold=.004);bpy.ops.mesh.normals_make_consistent(inside=False);bpy.ops.object.mode_set(mode='OBJECT');apart(-1);bpy.ops.object.shade_smooth()
 hi=o.copy();hi.data=o.data.copy();hi.name='high';sc.collection.objects.link(hi);only(hi)
 q=hi.modifiers.new('s','SUBSURF');q.levels=3 if len(m.polygons)<12000 else 2 if len(m.polygons)<34000 else 1;bpy.ops.object.modifier_apply(modifier='s');h=hi.data;n=len(h.vertices);say('fine copy',n,'points')
 def arr(coll,key,k):
@@ -144,6 +148,7 @@ for i,v in enumerate(vi):
     g=sorted(((e.weight,e.group) for e in m.vertices[int(v)].groups),reverse=True)[:4];s=sum(w for w,_ in g) or 1
     for j,(w,b) in enumerate(g):bi[i,j]=b;bw[i,j]=round(255*w/s)
     bw[i,0]=np.uint8(int(bw[i,0])+255-int(bw[i].astype(int).sum()))
+if d.get('rigid'):t3=bi[np.array(ix).reshape(-1,3),0];assert (bw[:,0]==255).all() and (t3==t3[:,:1]).all(),'a triangle joins two pieces'
 back=lambda v:np.stack([v[:,0],v[:,2],-v[:,1]],1);p=back(vs[vi]);lo=p.min(0);sp=(p.max(0)-lo).max()
 head=json.dumps({'points':n,'corners':len(ix),'low':lo.tolist(),'span':float(sp),'bones':d['names'],'worn':d['worn']}).encode();head+=b' '*(-(len(head)+4)%4)
 pos=np.c_[np.round((p-lo)/sp*65535),np.zeros(n)].astype(np.uint16);nn=np.c_[np.round(back(vn[vi])*127),np.zeros(n)].astype(np.int8);tex=np.round(np.array([k[1:] for k in order]).clip(0,1)*65535).astype(np.uint16)

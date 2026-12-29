@@ -2176,9 +2176,9 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const wantHalf=play&&land&&!sailing&&!trip&&({cloudkeel:Play.cloudkeel?.form===1&&'albatross',lanternstag:Play.halfShapes?.lanternstag?.on&&!Play.lanternstag?.form&&'stag',eightwake:Play.halfShapes?.eightwake?.on&&'octopus'})[Play.save.stray?.id]||null;
   if(halfNow&&(halfNow.kind!==wantHalf||halfNow.hero!==hero.group)){halfNow.body?.show(false);halfNow=null}
   if(bearWas&&(form!==1||bearHero!==hero.group)){bearHybrid?.show(false);bearWas=false}
-  if(form===1&&bearHero!==hero.group){bearHero=hero.group;bearHybrid=halfBeast(hero.group,'bear',!REAL);if(bearHybrid)sculpted(bearHybrid,'bear',!REAL);bearWas=true}
+  if(form===1&&(bearHero!==hero.group||bearHybrid?.gone)){bearHero=hero.group;bearHybrid=halfBeast(hero.group,'bear',!REAL);if(bearHybrid)sculpted(bearHybrid,'bear',!REAL);bearWas=true}
   if(form===1&&!bearWas){bearHybrid.show(true);bearWas=true}
-  if(wantHalf&&!halfNow&&!bearWas){const map=hero.group.userData.halves||={};if(!map[wantHalf]){map[wantHalf]=halfBeast(hero.group,wantHalf,!REAL);if(map[wantHalf])sculpted(map[wantHalf],wantHalf,!REAL)}map[wantHalf]?.show(true);halfNow={kind:wantHalf,hero:hero.group,body:map[wantHalf]}}
+  if(wantHalf&&!halfNow&&!bearWas){const map=hero.group.userData.halves||={};if(!map[wantHalf]||map[wantHalf].gone){map[wantHalf]=halfBeast(hero.group,wantHalf,!REAL);if(map[wantHalf])sculpted(map[wantHalf],wantHalf,!REAL)}map[wantHalf]?.show(true);halfNow={kind:wantHalf,hero:hero.group,body:map[wantHalf]}}
   if(form===2&&!bearModel){bearModel=makeCrownback(!REAL);scene.add(bearModel.group)}
   if(bearModel)bearModel.group.visible=form===2&&!eyes;
   const bearPose=form?beastPerformance(Play,{walking,speed:groundSpeed,time:t,lift,form,previous:bearTransition}):null;
