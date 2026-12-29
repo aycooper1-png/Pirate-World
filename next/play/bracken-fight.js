@@ -44,7 +44,7 @@ P.parts.push({combat:true,tick(dt){
  l.push({id:'old-bracken',kind:'bracken',x:he.x,z:he.z,rot:he.rot,size:1,cue:{kind:c.kind,phase:c.phase,fire:end==='beaten'?0:c.fire},whole:end==='beaten'?Math.max(0,Math.min(1,(over-.8)/1.6)):over>0?Math.min(1,over):1});
  for(const [id,p] of roots)l.push({id:'bracken-root'+id,kind:'brackenroot',x:p.x,z:p.z,rot:id*2.1,size:1});
  if(!over){for(const [i,b] of butts.entries()){l.push({id:'bracken-butt'+i,kind:'barrel',x:b.x,z:b.z,rot:i,size:1.5});l.push({id:'bracken-wet'+i,kind:'mark',x:b.x,z:b.z,size:4,tint:'#7fd0ff',fill:fill?.b===b?fill.t:b.dry?.02:water?.3:1})}}
- if(s.state==='root'&&aim.length)aim.forEach((p,i)=>l.push({id:'bracken-aim'+i,kind:'mark',x:p.x,z:p.z,size:WIDE,fill:c.phase}));
- if(s.state==='slam'&&s.fire>0&&!over)l.push({id:'bracken-slam',kind:'mark',x:he.x+Math.sin(he.rot)*7,z:he.z+Math.cos(he.rot)*7,size:SLAM*.72,fill:c.phase});
+ const sees=P.senses?.(2)??true;if(sees&&s.state==='root'&&aim.length)aim.forEach((p,i)=>l.push({id:'bracken-aim'+i,kind:'mark',x:p.x,z:p.z,size:WIDE,fill:c.phase}));
+ if(sees&&s.state==='slam'&&s.fire>0&&!over)l.push({id:'bracken-slam',kind:'mark',x:he.x+Math.sin(he.rot)*7,z:he.z+Math.cos(he.rot)*7,size:SLAM*.72,fill:c.phase});
 }});
 }

@@ -115,7 +115,7 @@
   const P=Play,marks=[];
   function hide(){for(const m of marks)m.hidden=true}
   P.threatWarnings={hide,paint(project,w,h){
-   if(!P.on||P.busy?.()||!(P.land()||P.cave)||P.ride||P.ship?.trip||P.ship?.aboard&&!P.cave?.plan?.boarding){hide();return []}
+   if(!P.on||P.busy?.()||P.senses&&!P.senses(2)||!(P.land()||P.cave)||P.ride||P.ship?.trip||P.ship?.aboard&&!P.cave?.plan?.boarding){hide();return []}
    const me=P.me(),items=select(P.foes,me,project,w,h,f=>!P.airy?.has(f.kind)&&P.wallBetween?.(me,f),()=>hudRects(document));
    while(marks.length<items.length){
     const e=document.createElement('div');e.className='threat-warning';e.setAttribute('aria-hidden','true');

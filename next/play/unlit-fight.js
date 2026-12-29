@@ -53,6 +53,6 @@ P.parts.push({combat:true,tick(dt){
  at.forEach((p,i)=>l.push({id:'unlit-lamp'+i,kind:'unlitlamp',x:p.x,z:p.z,lit:lit(i),size:1,rot:0}));
  l.push({id:'the-unlit',kind:'unlit',x:he.x,z:he.z,rot:he.rot,size:1,cue:{kind:c.kind==='walk'&&!s.move?'idle':c.kind,phase:c.phase,lamps:c.lamps},whole:over>0?Math.max(0,(over-1.9)/1.5):1});
  if(flame)l.push({id:'unlit-flame',kind:'mark',x:at[flame.i].x,z:at[flame.i].z,size:3.4,tint:'#ffcf87',fill:flame.t});
- if(reach>0)l.push({id:'unlit-cold',kind:'mark',x:he.x,z:he.z,size:REACH,fill:reach});
+ if(reach>0&&(P.senses?.(2)??true))l.push({id:'unlit-cold',kind:'mark',x:he.x,z:he.z,size:REACH,fill:reach});
 }});
 }

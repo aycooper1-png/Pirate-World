@@ -285,7 +285,7 @@ P.parts.push({combat:true,slow:1,tick(dt){
   if(f.recoil)o.recoil={time:P.time-f.recoil.at,side:f.recoil.side,fall:f.recoil.fall};
   list.push(o);
   const ai=f.attack||f.ai;
-  if(f.wind>0&&ai!=='drain'){
+  if(f.wind>0&&ai!=='drain'&&(P.senses?.(2)??true)){
    const tint=f.wind>.6?'#ff3a24':'#ffb03a';
    if(runs[ai]||ai==='shoot'){
     const [speed,duration]=runs[ai]||[38,2.2];
