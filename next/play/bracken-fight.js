@@ -7,7 +7,7 @@ const SEEN=9,WIDE=4.6,SLAM=15;// at most nine roots are drawn and strike, howeve
 let s=null,he=null,home=null,roots=new Map(),butts=[],water=0,aim=[],over=0,end='',told={},was='',fill=null;
 const say=(k,x,ms=4200)=>{if(told[k])return;told[k]=1;P.ui.note(x,ms)};
 const d=(a,b=P.me())=>Math.hypot(a.x-b.x,a.z-b.z),clampHall=q=>{const x=q.x-home.x,z=q.z-home.z;return {x:home.x+Math.max(-34,Math.min(34,x)),z:home.z+Math.max(-28,Math.min(34,z))}};
-B.start=(x,z)=>{s=R().startBracken('test-hall');if(!s)return false;home={x,z};he={x,z:z-22,rot:0};water=0;fill=null;aim=[];over=0;end='';told={};was='';roots=new Map();
+B.start=(x,z)=>{s=R().startBracken('test-hall',1+Math.floor(Math.random()*4294967294));if(!s)return false;home={x,z};he={x,z:z-22,rot:0};water=0;fill=null;aim=[];over=0;end='';told={};was='';roots=new Map();
  s.roots.forEach((id,i)=>roots.set(id,{x:x+[-13,13,0][i],z:z+[-8,-8,2][i]}));butts=[{x:x-30,z:z+24},{x:x+30,z:z+24},{x,z:z+33}];B.on=true;P.sound('roar');say('go','He burns inside, and every cut root grows two. There is water by the walls.',5200);return true};
 B.stop=()=>{if(!B.on)return;B.on=false;s=he=null;roots.clear();aim=[];P.ui.bar(null)};
 B.state=()=>s;B.he=()=>he;B.roots=()=>roots;B.butts=()=>butts;B.carries=()=>water;B.history=()=>B.last;
@@ -22,10 +22,10 @@ P.parts.push({combat:true,tick(dt){
  if(fill){if(d(fill.b)>6.6)fill=null;else if((fill.t+=dt/.8)>=1){fill.b.dry=7;fill=null;water=1;P.sound('splash')}}
  // He comes slowly. Under a wind-up he stands, and the marks show where the roots will rise.
  const to=Math.atan2(m.x-he.x,m.z-he.z);if(s.fire>0&&s.state!=='slam')he.rot+=P.turn(he.rot,to)*(1-Math.exp(-dt*2.6));
- if(s.fire>0&&s.state==='walk'&&d(he)>9){const p=clampHall({x:he.x+Math.sin(to)*dt*9.5,z:he.z+Math.cos(to)*dt*9.5});he.x=p.x;he.z=p.z}
+ if(s.fire>0&&s.state==='walk'){const distance=d(he),back=s.intent==='retreat'&&distance<15,follow=s.intent==='follow'&&distance>9; if(back||follow){const speed=back?-6:9.5,p=clampHall({x:he.x+Math.sin(to)*dt*speed,z:he.z+Math.cos(to)*dt*speed});he.x=p.x;he.z=p.z}}
  if(s.state==='root'&&was!=='root'&&s.fire>0){const n=Math.min(SEEN,s.roots.length);aim=Array.from({length:n},(_,i)=>{const a=i*2.4+P.time,r=i?6+2.6*i:0;return clampHall({x:m.x+Math.sin(a)*r,z:m.z+Math.cos(a)*r})});P.sound('warn')}
  if(s.state==='slam'&&was!=='slam'&&s.fire>0)P.sound('warn');was=s.state;
- for(const e of q.tickBracken(s,dt)){
+ for(const e of q.tickBracken(s,dt,{distance:d(he)})){
   if(e.type==='root'){const ids=s.roots.slice(-SEEN);roots.clear();aim.forEach((p,i)=>{if(ids[i]!=null)roots.set(ids[i],p);vista.stage.burst(p.x,P.ground(p.x,p.z)+.6,p.z,9,'#7a5c44',5,6,.7);if(Math.hypot(p.x-m.x,p.z-m.z)<WIDE&&(typeof jumpHeight!=='function'||jumpHeight()<1.6))B.struckBy=1});if(B.struckBy){B.struckBy=0;P.hurt(1,'A root.',{spare:1})}P.shake=.5;P.sound('fall');aim=[]}
   else{P.shake=1.3;P.sound('breaker');vista.stage.burst(he.x+Math.sin(he.rot)*7,P.ground(he.x,he.z)+.6,he.z+Math.cos(he.rot)*7,26,'#ff9a4a',9,8,.9);if(d({x:he.x+Math.sin(he.rot)*7,z:he.z+Math.cos(he.rot)*7})<SLAM*.72&&(typeof jumpHeight!=='function'||jumpHeight()<1.6))P.hurt(1.5,'Both fists.',{spare:1})}}
  if(s.fire===0){aim=[];say('quiet','The fire is out. Strike him down, or go to him and plant a seed.',5200)}
