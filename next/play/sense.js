@@ -20,6 +20,8 @@ if(P.keel?.shine){const shine=P.keel.shine;P.keel.shine=()=>{const n=tier('hold'
 const box=document.createElement('canvas');box.id='sense';box.width=box.height=208;box.hidden=true;box.setAttribute('aria-hidden','true');document.body.append(box);
 const c=box.getContext('2d'),R=104,reach=[0,62,82,125,0,0],shapes=new WeakMap();let next=0,shown=0;
 const outline=b=>{if(!shapes.has(b)){shapes.set(b,b.path instanceof Path2D?b.path:null)}return shapes.get(b)};
+// How far away the furthest point of the coast is, with a small margin.
+const shore=b=>{const x=player.x-b.x,z=player.y-b.y;let far=0;for(const [px,pz] of b.points||[])far=Math.max(far,Math.hypot(px-x,pz-z));return far*1.04||Math.hypot(x,z)+Math.hypot(b.w||0,b.h||0)*1.5};
 P.senseMap={
  // who is on it now: [kind, x, z] seen from the captain
  dots(){
@@ -30,7 +32,7 @@ P.senseMap={
   return out
  },
  // A master feels the whole island: all of it when it's quiet, and close by when it isn't.
- range(){const n=tier('listen'),b=P.cave?null:P.land();return n<4?reach[n]:!b||P.fighting?.()||P.calm<4?125:Math.max(125,Math.hypot(player.x-b.x,player.y-b.y)+Math.max(b.w||0,b.h||0)*.52)}
+ range(){const n=tier('listen'),b=P.cave?null:P.land();return n<4?reach[n]:!b||P.fighting?.()||P.calm<4?125:Math.max(125,shore(b))}
 };
 // Walls and houses, looked up a few at a time and remembered: cells of four steps.
 const CELL=4;let walls=new Map(),where=null;

@@ -4,13 +4,13 @@
 {
 const P=Play,R=()=>globalThis.pirateBracken,B=P.brackenFight={on:false};
 const SEEN=9,WIDE=4.6,SLAM=15;// at most nine roots are drawn and strike, however many he has
-let s=null,he=null,home=null,roots=new Map(),butts=[],water=0,aim=[],over=0,end='',told={},was='',fill=null;
+let s=null,he=null,home=null,roots=new Map(),butts=[],water=0,aim=[],over=0,end='',told={},was='',fill=null,self=null;
 const say=(k,x,ms=4200)=>{if(told[k])return;told[k]=1;P.ui.note(x,ms)};
 const d=(a,b=P.me())=>Math.hypot(a.x-b.x,a.z-b.z),clampHall=q=>{const x=q.x-home.x,z=q.z-home.z;return {x:home.x+Math.max(-34,Math.min(34,x)),z:home.z+Math.max(-28,Math.min(34,z))}};
-B.start=(x,z)=>{s=R().startBracken('test-hall',1+Math.floor(Math.random()*4294967294));if(!s)return false;home={x,z};he={x,z:z-22,rot:0};water=0;fill=null;aim=[];over=0;end='';told={};was='';roots=new Map();
+B.start=(x,z)=>{self=null;s=R().startBracken('test-hall',1+Math.floor(Math.random()*4294967294));if(!s)return false;home={x,z};he={x,z:z-22,rot:0};water=0;fill=null;aim=[];over=0;end='';told={};was='';roots=new Map();
  s.roots.forEach((id,i)=>roots.set(id,{x:x+[-13,13,0][i],z:z+[-8,-8,2][i]}));butts=[{x:x-30,z:z+24},{x:x+30,z:z+24},{x,z:z+33}];B.on=true;P.sound('roar');say('go','He burns inside, and every cut root grows two. There is water by the walls.',5200);return true};
 // For Spirit and its map (098): he has an engine of his own and isn't among P.foes.
-let self=null;(P.giants||=[]).push(()=>{if(!B.on||!s||!he){return self=null}self||={id:'old-bracken',kind:'bracken',boss:'Old Bracken',engine:true,max:1};self.x=he.x;self.z=he.z;self.hp=over?0:1;return self});
+(P.giants||=[]).push(()=>{if(!B.on||!s||!he){return self=null}self||={id:'old-bracken',kind:'bracken',boss:'Old Bracken',engine:true,max:1};self.x=he.x;self.z=he.z;self.hp=over?0:1;return self});
 B.stop=()=>{if(!B.on)return;B.on=false;s=he=null;roots.clear();aim=[];P.ui.bar(null)};
 B.state=()=>s;B.he=()=>he;B.roots=()=>roots;B.butts=()=>butts;B.carries=()=>water;B.history=()=>B.last;
 function finish(h){B.last=h;end=h.ending;over=end==='restored'?9:3.2;roots.clear();aim=[];water=0;P.ui.bar(null);P.sound('win');

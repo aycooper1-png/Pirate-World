@@ -3,16 +3,16 @@
 // So far only on Test Island. Where and when he comes to the islands is a story, and stories wait for the owner.
 {
 const P=Play,R=()=>globalThis.pirateUnlit,U=P.unlitFight={on:false};
-let flame=null,s=null,at=[],he=null,rest=0,reach=0,cool=0,told={},over=0,t=0;
+let flame=null,s=null,at=[],he=null,rest=0,reach=0,cool=0,told={},over=0,t=0,self=null;
 const LIGHT=8.5,REACH=10,ROAD=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,0],[7,0],[7,2],[7,5]];
 const say=(k,x)=>{if(told[k])return;told[k]=1;P.ui.note(x,4200)};
-U.start=(x,z,r=26)=>{
+U.start=(x,z,r=26)=>{self=null;
  at=Array.from({length:8},(_,i)=>i===7?{x,z:z-1}:{x:x+Math.sin(i/7*Math.PI*2+Math.PI)*r,z:z-1+Math.cos(i/7*Math.PI*2+Math.PI)*r});
  // He begins at the far side, with one dark neighbour to step back into.
  s=R().startUnlit({lamps:at.map((_,i)=>({id:'L'+i})),links:ROAD.map(([a,b])=>['L'+a,'L'+b]),start:'L0',initialDark:['L1','L2','L6']});if(!s)return false;flame=null;
  he={...at[0],rot:0};rest=2.4;reach=0;cool=1.5;over=0;t=0;told={};U.on=true;P.sound('toll');say('go','The lamps are going out. Light a dark one from its neighbour, and leave him no dark road.');return true};
 // For Spirit and its map (098): he has an engine of his own and isn't among P.foes.
-let self=null;(P.giants||=[]).push(()=>{if(!U.on||!s||!he){return self=null}self||={id:'the-unlit',kind:'unlit',boss:'The Unlit',engine:true,max:1};self.x=he.x;self.z=he.z;self.hp=over>0?0:1;return self});
+(P.giants||=[]).push(()=>{if(!U.on||!s||!he){return self=null}self||={id:'the-unlit',kind:'unlit',boss:'The Unlit',engine:true,max:1};self.x=he.x;self.z=he.z;self.hp=over>0?0:1;return self});
 U.stop=()=>{if(!U.on)return;U.on=false;s=null;he=null;flame=null;P.ui.bar(null)};
 U.state=()=>s;U.lamps=()=>at;U.he=()=>he;
 const spot=id=>at[+id.slice(1)],lit=i=>s.lit.includes('L'+i);
