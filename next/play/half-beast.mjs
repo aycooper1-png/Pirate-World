@@ -9,7 +9,7 @@ import {featherWings} from './feather-wing.mjs';
 import {freeArms} from './free-arms.mjs';
 // ---- Soft forms: ball(bone,colour,centre,radii) and limb(bone,colour,from,to,r1,r2). k = how far it melts into its neighbours.
 export const ball=(bone,col,c,r,k=.28)=>({bone,col,k,d:(x,y,z)=>{const a=(x-c[0])/r[0],b=(y-c[1])/r[1],e=(z-c[2])/r[2],l=hypot(a,b,e),g=hypot(a/r[0],b/r[1],e/r[2]);return g<1e-6?-min(...r):l*(l-1)/g}});
-export const limb=(bone,col,a,b,r1,r2,k=.28)=>{const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=u[0]**2+u[1]**2+u[2]**2;return {bone,col,k,d:(x,y,z)=>{const t=sat(((x-a[0])*u[0]+(y-a[1])*u[1]+(z-a[2])*u[2])/L);return hypot(x-a[0]-u[0]*t,y-a[1]-u[1]*t,z-a[2]-u[2]*t)-mix(r1,r2,t)}}};
+export const limb=(bone,col,a,b,r1,r2,k=.28)=>{const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=u[0]**2+u[1]**2+u[2]**2;return {bone,col,k,a,b,d:(x,y,z)=>{const t=sat(((x-a[0])*u[0]+(y-a[1])*u[1]+(z-a[2])*u[2])/L);return hypot(x-a[0]-u[0]*t,y-a[1]-u[1]*t,z-a[2]-u[2]*t)-mix(r1,r2,t)}}};
 export const both=f=>[-1,1].flatMap(s=>f(s,s<0?'-':'+'));
 
 export const kinds={
