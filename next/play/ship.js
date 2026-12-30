@@ -156,7 +156,14 @@
   const top=258*(P.on?P.pace(null,power,dt):1);
   const drive=power*top*(trim?.drive??1)*(S.scrape>0?.62:1)*Math.max(S.scrape>0?.45:.12,Math.cos(turn));
   const carry=P.sea?.sternCarry?.(S.course)??0;
-  const target=trim?.anchor?0:drive+carry;
+  const resistance=stillWaterDrive(player.y);
+  // Include favorable waves and pace boosts: neither can bypass the belt.
+  // A full sail retains positive way even in the deepest calm, so the
+  // captain can always turn back rather than be permanently stranded.
+  const inStill=resistance<.88;
+  if(P.on&&inStill&&!S.still&&power>.15)P.ui.note('The wind is dying. Keep sail trimmed; the Stillwater Belt is slow and dangerous.',4300);
+  S.still=inStill;
+  const target=trim?.anchor?0:(drive+carry)*resistance;
   S.speed+=(target-S.speed)*(1-Math.exp(-dt*(trim?.anchor?5.2:power?2.8:2.35)));
   if(S.speed<.6&&(!power||trim?.anchor))S.speed=0;
   walking=S.speed>0;
