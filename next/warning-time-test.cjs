@@ -16,7 +16,7 @@ const {chromium}=require('playwright');
    await p.goto('http://localhost:8765/?look='+look,{timeout:90000});
    await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&vista,{},{timeout:60000});
    const rows=await p.evaluate(()=>{
-    const P=Play;frame(12000);P.ui.close();P.panel=false;P.talking=false;$('tip').hidden=true;
+    let bad=0;const P=Play;frame(12000);P.ui.close();P.panel=false;P.talking=false;$('tip').hidden=true;
     const out=[];
     const laneFor=f=>vista.stage.group.children.find(g=>
       Math.hypot(g.position.x-f.x,g.position.z-f.z)<.01&&

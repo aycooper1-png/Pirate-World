@@ -12,7 +12,7 @@ const {chromium}=require('playwright');
  await p.addInitScript(()=>{window.requestAnimationFrame=()=>0;Element.prototype.setPointerCapture=()=>0});
  await p.goto(process.env.URL||'http://localhost:8765/?test&look=painted',{timeout:90000});
  await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&vista,{},{timeout:60000});
- const rows=await p.evaluate(async()=>{
+ const rows=await p.evaluate(async want=>{
   const P=Play;let ct=2e4,notes=[];
   P.fade=m=>m();$('tip').hidden=true;
   const F=n=>{for(let i=0;i<n;i++){ct+=33.4;step(1/30,ct);P.tick(1/30,ct)}};
@@ -22,7 +22,7 @@ const {chromium}=require('playwright');
   const press=(which,sec)=>{const e=$(which?'copper-action-'+(which+1):'copper-action');if(!e||e.hidden)return false;const real=performance.now.bind(performance);let t=5000;performance.now=()=>t;const ev=k=>{const v=new PointerEvent(k,{bubbles:true,cancelable:true,pointerId:5});Object.defineProperty(v,'timeStamp',{value:t});e.dispatchEvent(v)};ev('pointerdown');for(let i=0;i<Math.max(1,Math.round(sec*30));i++){t+=33.4;F(1)}t=5000+sec*1000;ev('pointerup');performance.now=real;return true};
   const snap=(f)=>({x:P.me().x,z:P.me().z,hp:f?.hp??0,balance:P.cutlassBalance,safe:P.safe,air:P.air?.on?P.air.h:0,dodge:!!P.dodge,cut:!!P.cutlassActive?.(),shots:P.shots?.length??0,notes:notes.length,form:[P.crownback?.form,P.cloudkeel?.form,P.highreach?.giant,!!P.lanternstag?.form,P.strayPlug?.()?.form?.(),P.strayMore?.()?.half?.on].join('|')});
   const oldNote=P.ui.note;P.ui.note=(...a)=>{notes.push(a[0]);return oldNote(...a)};
-  const ids=process.env.IDS?process.env.IDS.split(','):Object.keys(P.strayKinds||{});
+  const ids=want?want.split(','):Object.keys(P.strayKinds||{});
   const contexts={
    ground:()=>{},
    cut:()=>{P.cutlassPress();F(1)},
@@ -38,7 +38,7 @@ const {chromium}=require('playwright');
    out.push({id,context,which,gesture:sec>.4?'hold':'tap',ok,changed,before,after});
   }
   return out
- });
+ },process.env.IDS||'');
  for(const r of rows){
   if(r.skip){console.log('skip '+r.id+' · '+r.context+' · button '+(r.which+1)+' hidden');continue}
   const label=r.id+' · '+r.context+' · '+(r.which+1)+' · '+r.gesture;
