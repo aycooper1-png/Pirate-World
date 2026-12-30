@@ -61,7 +61,7 @@ function portraitMap(o){
     g.fillStyle=gradient(-44,29,'#9c6c75','#f6e1d3','#fff7da');g.fillRect(-130,-80,260,160);
     g.translate(-4,hero?-1:merchant?2:6);
     ellipse('#211325',0,0,49,53);
-    const hue=hero?'#177780':iris;
+    const hue=hero&&!o.customIris?'#177780':iris;
     ellipse(gradient(-43,46,'#171023','#201629',hue,shade(hue,'#ffdd69',.60)),0,0,43,48);
     for(let j=0;j<15;j++){
      const a=.32+j*.17;
