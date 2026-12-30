@@ -399,6 +399,10 @@ uniform vec2 home;
 float way(vec2 q,vec2 k){return dot(q,k)+mod(dot(home,k),6.28318530718);}
 vec2 lay(vec2 q,vec2 k){return q*k+fract(home*k);}
 vec2 lay(vec2 q,mat2 m,float k){return m*q*k+fract(m*home*k);}
+// Original footprint filter, following the Shader Skills resource's pixel-size
+// fading idea. Half a phase cycle in a pixel is beyond useful detail.
+float pixelBand(vec2 uv){return 1.-smoothstep(.24,.57,max(length(dFdx(uv)),length(dFdy(uv))));}
+float phaseBand(float a){return pixelBand(vec2(a/6.28318530718,0.));}
 `;
 export const realSea=horizon=>horizon+photoLib+seaCount+`
 uniform vec3 seaTone;
@@ -415,8 +419,9 @@ void main(){
  mat2 turnB=mat2(.86,.5,-.5,.86),turnC=mat2(.64,-.77,.77,.64);
  vec2 pa=p-vec2(.8,.6)*5.2*t,pb=p-vec2(.95,.31)*3.4*t;
  vec2 a=lay(pa,vec2(1./210.)),b=lay(pb,turnB,1./67.),c=lay(p-vec2(.55,.83)*2.1*t,turnC,1./19.),b2=lay(p-vec2(.62,.79)*2.9*t,turnC,1./88.)+.37;
- float near=1.-smoothstep(30.,260.,dist),mid=1.-smoothstep(200.,1500.,dist);
- vec2 slope=bump(a,8.)*.17+(bump(b,8.)*.6+bump(b2,8.)*.6)*.15*mid+bump(c,8.)*.085*near;
+ float near=(1.-smoothstep(30.,260.,dist))*pixelBand(c*8.),mid=(1.-smoothstep(200.,1500.,dist))*pixelBand(b*8.);
+ float broad=pixelBand(a*8.);
+ vec2 slope=bump(a,8.)*.17*broad+(bump(b,8.)*.6+bump(b2,8.)*.6)*.15*mid+bump(c,8.)*.085*near;
  slope*=(.62+.55*storm)*(1.-.55*smoothstep(500.,3500.,dist));
  vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
  float facing=max(0.,dot(n,-view));
@@ -430,7 +435,7 @@ void main(){
  above=mix(above,lin(mix(mix(vec3(.93),vec3(.95,.64,.48),dusk),vec3(.10,.12,.18),night)),.5*smoothstep(.52,.68,dot(clouds,vec4(.46,.28,.17,.09)))*(1.-storm));
  above=mix(above,lin(realmSky)*.8,min(.8,gloom*.76+spell*.33));
  float day=(1.-.93*night)*(1.-.45*dusk)*(1.-.4*storm);
- float height=texture(surfaces,vec3(a,8.)).r+.5*texture(surfaces,vec3(b,8.)).r-.75;
+ float height=(texture(surfaces,vec3(a,8.)).r-.5)*broad+.5*(texture(surfaces,vec3(b,8.)).r-.5)*mid;
  vec3 deep=mix(vec3(.004,.035,.062),vec3(.008,.095,.115),clamp(.45+height*1.5,0.,1.));
  deep+=vec3(.0,.055,.05)*pow(max(0.,dot(view,vec3(solar.x,0.,solar.z))),3.)*max(0.,height)*2.;
  deep*=mix(seaTone,vec3(1.),.3);
@@ -442,7 +447,7 @@ void main(){
  // Whitecaps only where waves pile up.
  float cap=texture(surfaces,vec3(lay(pb,turnB,1.3/67.),8.)).r*.55+texture(surfaces,vec3(lay(pa,vec2(1.7/210.)),8.)).r*.45;
  float lace=texture2D(grain,lay(p,vec2(.055))+slope*.3).a*.6+texture2D(grain,lay(p,vec2(.17))).g*.4;
- float foam=smoothstep(.69-.13*storm,.80-.1*storm,cap)*smoothstep(.42,.62,lace)*(1.-smoothstep(250.,900.,dist));
+ float foam=smoothstep(.69-.13*storm,.80-.1*storm,cap)*smoothstep(.42,.62,lace)*(1.-smoothstep(250.,900.,dist))*pixelBand(p*.17);
  col=mix(col,vec3(.62,.67,.69)*(day+.05),foam*.8);
  col*=.96;col=clamp((col*(2.51*col+.03))/(col*(2.43*col+.59)+.14),0.,1.);
  col=pow(col,vec3(1./2.2));

@@ -1505,9 +1505,11 @@ void main(){
  float rim=pow(max(0.,1.+view.y),4.);
  float glare=max(0.,dot(view,reflect(mix(solar,luna,night),vec3(0.,1.,0.))));
  // Every wave runs with the wind, the long ones faster than the short ones, and they bend round each other instead of boiling on the spot.
- float swell=sin(way(p,vec2(.056,.042))-t*1.02)+cos(way(p,vec2(.034,.071))-t*1.1);
+ float longA=way(p,vec2(.056,.042))-t*1.02,longB=way(p,vec2(.034,.071))-t*1.1;
+ float swell=sin(longA)*phaseBand(longA)+cos(longB)*phaseBand(longB);
  vec2 bent=p+vec2(1.9,-2.3)*sin(way(p,vec2(-.061,.083))-t*.42)+vec2(-1.2,1.5)*sin(way(p,vec2(.13,-.05))+t*.31);
- float v=sin(way(bent,vec2(.24,.13))-t*1.5)+sin(way(bent,vec2(.31,.55))-t*2.1+.7*swell)+sin(way(bent,vec2(.93,.42))-t*2.7);
+ float wA=way(bent,vec2(.24,.13))-t*1.5,wB=way(bent,vec2(.31,.55))-t*2.1+.7*swell,wC=way(bent,vec2(.93,.42))-t*2.7;
+ float v=sin(wA)*phaseBand(wA)+sin(wB)*phaseBand(wB)+sin(wC)*phaseBand(wC);
  float band=seaBrush(p-vec2(2.125,1.5625)*t,.016);
  vec3 col=mix(vec3(.01,.36,.67),vec3(.02,.85,.83),.17+band*.67+v*.021+.067*swell);
  col=mix(col,vec3(.18,.48,.73),rim*.59);
@@ -1526,20 +1528,20 @@ void main(){
  col+=reflection*stripe*(.1+.86*chop)*(.41+.54*dusk+.18*night)*(1.-.8*storm)*(1.-.7*gloom);
  col+=vec3(.11,.25,.24)*clamp(world.y,0.,1.)*(.9-.68*night);
 
- float crest=sin(way(bent,vec2(.17,.23))+1.25*swell-t*1.4);
+ float crestPhase=way(bent,vec2(.17,.23))+1.25*swell-t*1.4;float crest=sin(crestPhase)*phaseBand(crestPhase);
  float streak=smoothstep(.978,.998,crest)*smoothstep(.43,.76,band+.18*swell);
  float glitter=smoothstep(2.47-pow(glare,12.)*.95,2.87,v);
  col+=vec3(.78,.99,1.)*(glitter+.38*streak)*(.94-.28*night-.32*storm)*(1.-smoothstep(80.,360.,dist));
  vec2 shoal=vec2(way(p,vec2(.36,0.)),way(p,vec2(0.,.36)))+.36*vec2(.31*sin(way(p,vec2(0.,.37))+t),.37*cos(way(p,vec2(.5,0.))-t));
  float lattice=sin(shoal.x+cos(shoal.y+t*.43))+sin(shoal.y+sin(shoal.x-.31*t));
- float caustic=(1.-smoothstep(.0,.095,abs(lattice)))*smoothstep(.41,.76,band)*(1.-smoothstep(24.,88.,dist));
+ float caustic=(1.-smoothstep(.0,.095,abs(lattice)))*smoothstep(.41,.76,band)*(1.-smoothstep(24.,88.,dist))*pixelBand(shoal/6.28318530718);
  col+=vec3(.34,.68,.73)*caustic*.51*(1.-night);
  vec2 waveUV=lay(p,vec2(.008,.017))-vec2(.013,.02)*t;
  vec4 curls=texture2D(grain,waveUV+.013*swell);
  float ribbons=dot(curls,vec4(.54,.29,.13,.04));
  float ice=1.-smoothstep(.003,.021,abs(ribbons-.64));
  float lace=ice*smoothstep(.31,.75,band+.19*swell);
- float shallows=1.-smoothstep(90.,315.,dist);
+ float shallows=(1.-smoothstep(90.,315.,dist))*pixelBand(waveUV*8.);
  col*=mix(seaTone,vec3(1.),.45*night);
  col=mix(col,vec3(.05,.94,.85),smoothstep(.56,.69,ribbons)*.35*shallows*(1.-night)*(1.-storm));
  col=mix(col,vec3(.84,1.,1.),lace*shallows*(.72-.42*night));

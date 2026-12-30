@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),{chromium}=require('playwright'),fs=require('node:fs');
+const fade=x=>{const t=Math.max(0,Math.min(1,(x-.24)/(.57-.24)));return 1-t*t*(3-2*t)};
+assert.equal(fade(0),1);assert.equal(fade(1),0);for(let i=0;i<1000;i++)assert(fade(i/1000)>=fade((i+1)/1000));
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try{for(const [look,width,height] of [['painted',844,390],['real',390,844]]){
+ const p=await b.newPage({viewport:{width,height},isMobile:true,hasTouch:true});const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource|404/.test(m.text()))errors.push(m.text())});
+ await p.addInitScript(()=>{requestAnimationFrame=()=>0;Element.prototype.setPointerCapture=()=>0});
+ await p.goto('http://127.0.0.1:8773/?test&look='+look,{waitUntil:'commit',timeout:90000});await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&vista,{},{timeout:120000,polling:50});
+ let res=await p.evaluate(()=>{const P=Play,S=P.ship;P.panel=P.talking=P.fading=false;P.fade=m=>m();$('tip').hidden=true;P.tale.leave();P.sea.clear();const b=P.isle('Sweetwater');player.x=b.x;player.y=b.y+b.h*1.3+3500;S.x=player.x;S.y=player.y;S.gangway=null;S.aboard=true;S.deck=null;S.course=dir=1.2;yaw=dir+Math.PI/2;pitch=.11;let t=20000;for(let i=0;i<5;i++)frame(t+=33.4);$('wash').style.opacity=0;$('note').classList.remove('on');const c=document.createElement('canvas');c.width=160;c.height=90;const ctx=c.getContext('2d');ctx.drawImage($('vista'),0,0,160,90);const d=ctx.getImageData(0,0,160,90).data;return {water:!islandAt(player.x,player.y),colors:new Set(Array.from({length:d.length/4},(_,i)=>d[i*4]+','+d[i*4+1]+','+d[i*4+2])).size}});
+ assert(res.water&&res.colors>100,JSON.stringify(res));assert.equal(errors.length,0,errors.join('\n'));if(process.env.SHOTS){fs.mkdirSync(process.env.SHOTS,{recursive:true});await p.screenshot({path:process.env.SHOTS+'/'+look+'.jpg',type:'jpeg',quality:88})}console.log('PASS',look,res,errors);await p.close()
+}}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
