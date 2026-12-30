@@ -557,7 +557,15 @@ function step(dt,time){
  const X=next.x,Y=next.y;
  if(!vista||(!ship||Play.footAt(X,player.y)===foot)&&!vista.blocked(X,player.y)&&(!Play.strayFootClear||Play.strayFootClear(X,player.y)))Play.moveFeet(X,player.y);
  if(!vista||(!ship||Play.footAt(player.x,Y)===foot)&&!vista.blocked(player.x,Y)&&(!Play.strayFootClear||Play.strayFootClear(player.x,Y)))Play.moveFeet(player.x,Y);
- // A diagonal can jam on both axis checks even when the line ahead is clear.
+ // Both axis detours can be blocked even though a narrow diagonal is open.
+ // Only when neither axis moved, try the intended diagonal in short probes.
+ // Preserve sliding, shore checks, form clearance, and the ordinary climb path.
+ if(vista&&foot&&v>0&&player.x===ox&&player.y===oy&&Math.abs(X-ox)>.001&&Math.abs(Y-oy)>.001){
+  const n=Math.max(2,Math.ceil(Math.hypot(X-ox,Y-oy)/.3));let clear=true;
+  for(let i=1;i<=n;i++){const u=ox+(X-ox)*i/n,w=oy+(Y-oy)*i/n;
+   if((ship&&Play.footAt(u,w)!==foot)||vista.blocked(u,w)||(Play.strayFootClear&&!Play.strayFootClear(u,w))){clear=false;break}}
+  if(clear)Play.moveFeet(X,Y)
+ }
  Play.wallStop=!!(vista&&foot&&v>0&&player.x===ox&&player.y===oy);
  if(vista&&foot){
   const before=gait;
