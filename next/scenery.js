@@ -1,3 +1,5 @@
+import {boomLength,boomNearCircle} from './play/camera-boom.mjs';
+import {cameraHitSolver} from './play/camera-hit.mjs';
 import * as deckLayout from './play/ship-deck-layout.js';
 import {rivetWardrobe} from './play/second-art.mjs';
 import {emberCostume} from './play/ember-performance-art.mjs';
@@ -1880,7 +1882,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  render.sharpness=()=>[ratio,sharp];
  render.deckHeight=()=>hero.group.position.y;
  render.deckLocal=()=>boat.worldToLocal(hero.group.getWorldPosition(new T.Vector3())).toArray();
- render.cameraProbe=()=>({eye:cam.position.toArray(),hero:hero.group.position.toArray(),direction:cam.getWorldDirection(new T.Vector3()).toArray()});
+ render.cameraProbe=()=>({eye:cam.position.toArray(),hero:hero.group.position.toArray(),direction:cam.getWorldDirection(new T.Vector3()).toArray(),landBoom:landBoomProbe});
  render.moor=(x,z)=>buoy.set(x,z);// for the test: the same water, counted from somewhere else
  // A sheet of moving water laid over the land: rows of [number, x, z, heading, half width, how full].
  const flowRows=40,flowCols=9,flowGeo=new T.BufferGeometry(),flowAt=new Map(),flowPos=new Float32Array(flowRows*flowCols*3),flowCol=new Float32Array(flowRows*flowCols*3);
@@ -1919,27 +1921,70 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  let lastAngle=PI,lastDir=null,ratio=1,prev=0,frameCount=0,interval=0,deckCameraFoot=1;
  const cameraRay=new T.Raycaster(),cameraRayDown=vec(0,-1,0),cameraRayStart=vec();
  let cameraRoofDistricts,cameraRoofMeshes=[],cameraRoofs=new Map(),airCameraLift=0;
- function cameraRoof(b,x,z){
+ function cameraDistrictMeshes(b){
   const districts=nearby.get(b)?.near;
-  if(!districts?.length)return -Infinity;
+  if(!districts?.length)return [];
   if(cameraRoofDistricts!==districts){
    cameraRoofDistricts=districts;cameraRoofs.clear();cameraRoofMeshes=[];
    for(const district of districts){
     district.updateMatrixWorld(true);
-    district.traverse(object=>{if(object.isMesh&&!object.isInstancedMesh&&object.visible)cameraRoofMeshes.push(object)});
+    district.traverse(object=>{if(object.isMesh&&!object.isInstancedMesh&&object.visible){
+      if(!object.geometry.boundingBox)object.geometry.computeBoundingBox();
+      cameraRoofMeshes.push(object);
+    }});
    }
   }
+  return cameraRoofMeshes
+ }
+ function cameraRoof(b,x,z){
+  const meshes=cameraDistrictMeshes(b);if(!meshes.length)return -Infinity;
   const size=.75,i=Math.floor(x/size),j=Math.floor(z/size),key=i*1048576+j;
   if(cameraRoofs.has(key))return cameraRoofs.get(key);
   // Read the actual roof triangles, including flat caps over empty rooms.
   // This probe belongs only to the camera. The explorer still uses normal collision.
   const ground=groundAt(b,x,z);
   cameraRay.set(cameraRayStart.set(x,ground+220,z),cameraRayDown);
-  cameraRay.far=222;
-  const hit=cameraRay.intersectObjects(cameraRoofMeshes,false)[0];
+  cameraRay.near=0;cameraRay.far=222;
+  const hit=cameraRay.intersectObjects(meshes,false)[0];
   const top=hit?.point.y??-Infinity;
   if(cameraRoofs.size>384)cameraRoofs.clear();
   cameraRoofs.set(key,top);return top;
+ }
+ // Separate state from flight lift and ship framing. Geometric ray is
+ // nominated only by nearby building footprints or an architectural site.
+ // No ray through open landscape, and a tiny dead-zone avoids recasting while
+ // a stationary camera shakes/breathes by a fraction of a world unit.
+ const boomOrigin=vec(),boomDirection=vec(),boomGoal=vec(),boomResolved=vec(),firstCameraHit=cameraHitSolver();
+ let landBoom=null,landBoomProbe=null,boomCache=null;
+ function clearLandBoom(){landBoom=null;landBoomProbe=null;boomCache=null}
+ function cameraLandBoom(b,tx,ty,tz,cx,cy,cz,dt){
+  const desired=boomDirection.set(cx-tx,cy-ty,cz-tz).length();
+  if(desired<.001){clearLandBoom();return boomResolved.set(cx,cy,cz)}
+  boomDirection.multiplyScalar(1/desired);
+  const e=nearby.get(b);
+  const near=e?.near?.length&&(
+   e.blocks.some(([u,v,r,low])=>!low&&r>=3&&boomNearCircle(tx,tz,cx,cz,b.x+u,b.y+v,r+2.1))||
+   b.sites.some(s=>['fort','castle','stage','fortress-port','capital','manor'].includes(s.kind)&&boomNearCircle(tx,tz,cx,cz,b.x+s.x,b.y+s.z,s.kind==='fortress-port'?300:155))
+  );
+  let clear=desired,hit=null,castMs=0,cast=false;
+  if(near){
+   const c=boomCache;
+   if(c&&c.districts===e.near&&abs(c.tx-tx)+abs(c.ty-ty)+abs(c.tz-tz)<.18&&abs(c.cx-cx)+abs(c.cy-cy)+abs(c.cz-cz)<.18){
+    clear=Math.min(desired,c.clear);hit=c.hit;
+   }else{
+    const start=performance.now(),meshes=cameraDistrictMeshes(b);
+    const h=firstCameraHit(meshes,boomOrigin.set(tx,ty,tz),boomDirection,desired);
+    // Keep the camera slightly in front of the encountered surface.
+    if(h!==null){hit=h;clear=Math.max(.35,hit-1.15)}
+    castMs=performance.now()-start;cast=true;
+    boomCache={districts:e.near,tx,ty,tz,cx,cy,cz,clear,hit}
+   }
+  }else boomCache=null;
+  const reset=!landBoom||landBoom.b!==b||Math.hypot(tx-landBoom.x,tz-landBoom.z)>10;
+  const length=boomLength(landBoom?.length,desired,clear,dt,reset);
+  landBoom={b,x:tx,z:tz,length};
+  landBoomProbe={desired,clear,length,hit,cast,castMs};
+  return boomResolved.copy(boomGoal.set(tx,ty,tz)).addScaledVector(boomDirection,length)
  }
  function resize(){
   const lite=settings.mode==='lite',ultra=settings.mode==='ultra';
@@ -1958,7 +2003,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   dressHighreach();
   sandCostume.restore();
   const play=typeof Play!=='undefined'&&(Play.on||Play.roam);
-  if(play&&Play.cave&&theater.below){shadowPools?.hide();atmosphere.shadowDim.value=0;if(bearModel)bearModel.group.visible=false;if(bearWas){bearHybrid?.show(false);bearWas=false}if(copperFX){copperFX.restore();copperFX.mesh.visible=false}under(time,yaw,pitch,eyes);speedMeter?.sample(performance.now());return}
+  if(play&&Play.cave&&theater.below){clearLandBoom();shadowPools?.hide();atmosphere.shadowDim.value=0;if(bearModel)bearModel.group.visible=false;if(bearWas){bearHybrid?.show(false);bearWas=false}if(copperFX){copperFX.restore();copperFX.mesh.visible=false}under(time,yaw,pitch,eyes);speedMeter?.sample(performance.now());return}
   if(resting){for(const o of resting)o.visible=true;resting=null;scene.background=null;lantern.color.set(0xffc681)}
   const eight=play&&land&&Play.save.stray?.id==='eightwake'?Play.eightwake:null;
   const traverse=eight?.getTravel(),rimeRide=play&&Play.rimeIceRide;
@@ -2324,7 +2369,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
 
   if(play&&Play.dodge&&land&&!sailing&&!trip&&form!==2&&!stag?.form&&!cloudForm)drawRoll(x,y,z,lift);
   if(eyes){
-   airCameraLift=0;cam.position.set(x,y+dy,z);cam.lookAt(x+sin(yaw),y+dy+Math.tan(.28-pitch),z-cos(yaw))
+   clearLandBoom();airCameraLift=0;cam.position.set(x,y+dy,z);cam.lookAt(x+sin(yaw),y+dy+Math.tan(.28-pitch),z-cos(yaw))
   }else{
    const iceView=rimeGlide ? .56*min(1,ice.life*6,(ice.max-ice.life)*6) : 0;
    const angle=yaw+iceView;
@@ -2340,7 +2385,17 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    else if(form===2)cam.lookAt(x+sin(yaw)*10,y+dy*.70,z-cos(yaw)*10);
    else if(bird||flight||play&&Play.air?.on)cam.lookAt(x,y+lift+2.4,z);
    else if(rimeGlide)cam.lookAt(x+sin(yaw)*1.5,y+1.85,z-cos(yaw)*1.5);
-   else cam.lookAt(x,y+dy+(land?min(dist*.135,dist*.42-5.1):dist*.173),z)
+   else{
+    const targetY=y+dy+(land?min(dist*.135,dist*.42-5.1):dist*.173);
+    // Only the ordinary walking/standing camera. The carefully tuned
+    // transformation, giant, locked combat, flight, ride, deck and
+    // overhead fort cameras keep their existing framing.
+    const ordinary=play&&land&&!sailing&&!onDeck&&!trip&&!giant&&!form&&!halfNow&&!stag?.form&&!bird&&!flight&&!rimeGlide&&!Play.air?.on&&!Play.ride&&!Play.knockPerch&&!Play.vault&&!Play.dodge&&!Play.focus?.lock&&!Play.focus?.frame&&!(Play.watch?.view>.01);
+    if(ordinary){const safe=cameraLandBoom(land,x,targetY,z,cx,naturalHeight,cz,since);cam.position.copy(safe)}
+    else clearLandBoom();
+    cam.lookAt(x,targetY,z)
+   }
+   if(giant||form===2||bird||flight||play&&Play.air?.on||rimeGlide)clearLandBoom();
   }
   if(onDeck||trip?.walked){
    // Track the visible captain, not the navigation pivot (which is the hull's
