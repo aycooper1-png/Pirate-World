@@ -25,9 +25,9 @@ function loose(hp){
  for(const l of at)if(!lit(at.indexOf(l)))vista.stage.burst(l.x,P.ground(l.x,l.z)+6,l.z,8,'#ffcf87',3,5,.8);P.sound('roar');P.shake=.9;rest=1.1;reach=0;cool=1.4;flame=null;delete told.caught}
 // A blow on him, from the sword or from any power, by the same rule: only when he has no road left.
 function blow(){
- if(!U.on||over>0||!s)return;const r=R().strikeUnlit(s,1);if(!r.hit){say('through','It goes through him. First take his roads away.');P.sound('miss');return}
+ if(!U.on||over>0||!s)return false;const r=R().strikeUnlit(s,1);if(!r.hit){say('through','It goes through him. First take his roads away.');P.sound('miss');return false}
  P.sound('hit');P.shake=.5;vista.stage.burst(he.x,P.ground(he.x,he.z)+8,he.z,18,'#c9bfff',6,5,.7);
- if(r.broken){over=3.4;P.engineFoe.gone(self);P.sound('win');P.ui.bar(null);P.ui.note('His lamp breaks, and every light he took comes home.',4200)}else loose(s.hp)}
+ if(r.broken){over=3.4;P.engineFoe.gone(self);P.sound('win');P.ui.bar(null);P.ui.note('His lamp breaks, and every light he took comes home.',4200)}else loose(s.hp);return true}
 // Whoever carries fire, light or lightning lights a lamp much faster.
 const quick=()=>['emberwake','daylace','copperflash'].includes(P.save.stray?.id)?.35:.85;
 function choose(){

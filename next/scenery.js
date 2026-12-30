@@ -1878,6 +1878,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  render.sharpness=()=>[ratio,sharp];
  render.deckHeight=()=>hero.group.position.y;
  render.deckLocal=()=>boat.worldToLocal(hero.group.getWorldPosition(new T.Vector3())).toArray();
+ render.cameraProbe=()=>({eye:cam.position.toArray(),hero:hero.group.position.toArray(),direction:cam.getWorldDirection(new T.Vector3()).toArray()});
  render.moor=(x,z)=>buoy.set(x,z);// for the test: the same water, counted from somewhere else
  // A sheet of moving water laid over the land: rows of [number, x, z, heading, half width, how full].
  const flowRows=40,flowCols=9,flowGeo=new T.BufferGeometry(),flowAt=new Map(),flowPos=new Float32Array(flowRows*flowCols*3),flowCol=new Float32Array(flowRows*flowCols*3);
@@ -1913,7 +1914,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  render.facing=()=>new T.Vector3(0,0,1).applyQuaternion(hero.group.quaternion);
  render.stage=theater;render.folk=population;
  let sharp=1,steady=0,fell=0,tries=0;
- let lastAngle=PI,ratio=1,prev=0,frameCount=0,interval=0;
+ let lastAngle=PI,ratio=1,prev=0,frameCount=0,interval=0,deckCameraFoot=1;
  const cameraRay=new T.Raycaster(),cameraRayDown=vec(0,-1,0),cameraRayStart=vec();
  let cameraRoofDistricts,cameraRoofMeshes=[],cameraRoofs=new Map(),airCameraLift=0;
  function cameraRoof(b,x,z){
@@ -2152,7 +2153,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
      const f=onDeck*onDeck*(3-2*onDeck);
      const start=trip.up?trip.start:trip.end;
      const foot=new T.Vector3(start.x,groundAt(islandAt(start.x,start.y),start.x,start.y),start.y);
-     if(trip.walked){const k=max(0,1-trip.t*7);hero.group.position.lerpVectors(pier,deck,min(1,trip.t/.93));if(trip.t>.93){helmPos.set(0,5.62,-7.9);boat.localToWorld(helmPos);hero.group.position.lerp(helmPos,(trip.t-.93)/.07)}hero.group.position.x+=trip.off.x*k;hero.group.position.z+=trip.off.y*k}
+     if(trip.walked){const k=max(0,1-trip.t*7);hero.group.position.lerpVectors(pier,deck,min(1,trip.t/.93));if(trip.t>.93){const q=trip.fromDeck;helmPos.set(q?.x??0,q?.y??5.62,q?.z??-7.9);boat.localToWorld(helmPos);hero.group.position.lerp(helmPos,(trip.t-.93)/.07)}hero.group.position.x+=trip.off.x*k;hero.group.position.z+=trip.off.y*k}
      else if(f<.18)hero.group.position.lerpVectors(foot,pier,f/.18);
      else if(f<.85)hero.group.position.lerpVectors(pier,deck,(f-.18)/.67);
      else hero.group.position.lerpVectors(deck,helmPos,(f-.85)/.15)
@@ -2336,17 +2337,24 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    else if(rimeGlide)cam.lookAt(x+sin(yaw)*1.5,y+1.85,z-cos(yaw)*1.5);
    else cam.lookAt(x,y+dy+(land?min(dist*.135,dist*.42-5.1):dist*.173),z)
   }
-  if(onDeck){
-   const high=pitch+(vessel?.deck?.x!=null?.38:.26)*onDeck-.07*((play&&Play.monsters?.view||1)-1),side=(vessel?.deck?.x!=null?3:8)*onDeck/zoom;
+  if(onDeck||trip?.walked){
+   // Track the visible captain, not the navigation pivot (which is the hull's
+   // centre). Blend the shore framing into the deck framing by plank progress.
+   // Never orbit over the zenith: that reverses the view at maximum pitch.
+   const blend=onDeck*onDeck*(3-2*onDeck),foot=!!(vessel?.deck||trip?.walked);
+   deckCameraFoot+=(Number(foot)-deckCameraFoot)*(1-Math.exp(-since*9));
+   const high=clamp(pitch+(.26+.12*deckCameraFoot)*blend-.07*((play&&Play.monsters?.view||1)-1),-.42,1.30),side=(8-5*deckCameraFoot)*blend/zoom,
+    shoreDist=max(12,(20.5+6*brawlView)/zoom),deckDist=max(18,(37-9*deckCameraFoot)/zoom)*(play&&Play.monsters?.view||1),radius=shoreDist+(deckDist-shoreDist)*blend;
    const hx=hero.group.position.x,hz=hero.group.position.z,hy=hero.group.position.y+5.4;
    if(eyes){
     cam.position.set(hx,hy,hz);cam.lookAt(hx+sin(yaw),hy+Math.tan(.28-pitch),hz-cos(yaw))
    }else{
-    cam.position.set(hx-sin(yaw)*dist*cos(high)+side*cos(yaw),hy+sin(high)*dist,hz+cos(yaw)*dist*cos(high)+side*sin(yaw));
+    cam.position.set(hx-sin(yaw)*radius*cos(high)+side*cos(yaw),hy+sin(high)*radius,hz+cos(yaw)*radius*cos(high)+side*sin(yaw));
+    cam.position.y=max(cam.position.y,2+groundAt(islandAt(cam.position.x,cam.position.z),cam.position.x,cam.position.z));
     if(swelling)cam.position.y=max(cam.position.y,Play.sea.waveHeight(cam.position.x,cam.position.z,Play.time)+6);
-    const ahead=vessel?.deck?.x!=null?7:17;cam.lookAt(hx+side*cos(yaw)+sin(yaw)*onDeck*ahead,hy+onDeck*1.5,hz+side*sin(yaw)-cos(yaw)*onDeck*ahead)
+    const ahead=13-9*deckCameraFoot,landTarget=min(shoreDist*.135,shoreDist*.42-5.1);cam.lookAt(hx+side*cos(yaw)+sin(yaw)*blend*ahead,hy+landTarget*(1-blend)+blend*1.5,hz+side*sin(yaw)-cos(yaw)*blend*ahead)
    }
-  }
+  }else deckCameraFoot=1;
   // Inside a guarded base the walls would hide the watch: the camera climbs and looks down over them.
   const over=play&&land&&!onDeck&&!eyes&&!sailing&&!trip?Play.watch?.view||0:0;
   if(over>.01){

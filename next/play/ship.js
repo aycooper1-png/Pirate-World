@@ -86,14 +86,20 @@
  };
  // ---- Walking aboard. The plank is a way like any other: the stick carries you along it, and back again if you change your mind.
  const unit=(a,b)=>{const l=dist(a,b)||1;return {x:(b.x-a.x)/l,y:(b.y-a.y)/l,l}};
- S.stepOn=(x,y)=>{
-  const g=S.gangway;if(!P.on||S.aboard||S.trip||!g||P.vault||jumpTime||P.dodge||dist(player,g)>4.4||!pirateDeckLayout)return false;
-  const u=unit(g,S);if((x*u.x+y*u.y)/(Math.hypot(x,y)||1)<.8)return false;
+ const canBoard=()=>{const g=S.gangway;return P.on&&!S.aboard&&!S.trip&&g&&!P.vault&&!jumpTime&&!P.dodge&&dist(player,g)<=5.5&&globalThis.pirateDeckLayout};
+ const board=(auto=false)=>{
+  if(!canBoard())return false;const g=S.gangway;
   P.helm?.release();S.deck=null;P.near=null;S.speed=S.heel=0;
-  S.trip={walked:true,up:true,start:{...g},end:{x:S.x,y:S.y},t:.004,flip:!!P.rule?.flip,off:{x:player.x-g.x,y:player.y-g.y}};P.sound('tap');return true
+  S.trip={walked:true,up:true,start:{...g},end:{x:S.x,y:S.y},t:0,auto:auto?1:0,flip:!!P.rule?.flip,off:{x:player.x-g.x,y:player.y-g.y}};P.sound('tap');return true
+ };
+ S.stepOn=(x,y)=>{
+  if(!canBoard())return false;const g=S.gangway,u=unit(g,S);
+  if((x*u.x+y*u.y)/(Math.hypot(x,y)||1)<.65||Math.abs((player.x-g.x)*u.y-(player.y-g.y)*u.x)>2.4)return false;
+  return board()
  };
  S.plankWalk=(dt,x,y)=>{
-  const c=S.trip,u=unit(c.start,c.end),along=clamp(x*u.x+y*u.y,-1,1);
+  const c=S.trip,u=unit(c.start,c.end);if(Math.hypot(x,y)>.08)c.auto=0;
+  const along=c.auto||clamp(x*u.x+y*u.y,-1,1);
   c.t=clamp(c.t+along*dt*16/Math.max(12,u.l-sternReach()),0,1);
   walking=Math.abs(along)>.08;if(walking){dir=Math.atan2(u.y,u.x)+(along<0?Math.PI:0);gait+=dt*9*Math.abs(along)}
   const k=Math.max(0,1-c.t*7);player.x=c.start.x+(c.end.x-c.start.x)*c.t+c.off.x*k;player.y=c.start.y+(c.end.y-c.start.y)*c.t+c.off.y*k;dirty=true;
@@ -102,9 +108,10 @@
   }else if(c.t<=0&&along<0){S.trip=null;S.aboard=false;S.moor=null;S.deck=null;P.save.ownDeck=null;player.x=c.start.x+c.off.x;player.y=c.start.y+c.off.y;S.gangway={...c.start};S.island=at(player);walking=false;P.keep()}
  };
  // From the deck back on to the plank.
- S.stepOff=(x,y)=>{
-  const m=S.moor;if(!m||m.t<1||S.trip)return false;const u=unit(m.g,m);if((x*u.x+y*u.y)/(Math.hypot(x,y)||1)>-.55)return false;
-  S.trip={walked:true,up:true,start:{...m.g},end:{x:S.x,y:S.y},t:.985,off:{x:0,y:0}};S.deck=null;P.near=null;P.sound('tap');return true
+ S.atPlank=()=>!!(S.moor&&S.moor.t>=1&&S.deck&&!S.deck.climb&&!S.deck.level&&S.deck.z<-7.45&&Math.abs(S.deck.x)<.72);
+ S.stepOff=(x,y,auto=false)=>{
+  const m=S.moor;if(!S.atPlank()||S.trip)return false;const u=unit(m.g,m);if(!auto&&(x*u.x+y*u.y)/(Math.hypot(x,y)||1)>-.55)return false;
+  S.trip={walked:true,up:true,start:{...m.g},end:{x:S.x,y:S.y},t:1,auto:auto?-1:0,fromDeck:{x:S.deck.x,y:S.deck.y,z:S.deck.z},off:{x:0,y:0}};S.deck=null;P.near=null;P.sound('tap');return true
  };
  // She swings her stern to the shore by herself, and the plank goes out.
  S.moorAt=g=>{
@@ -132,7 +139,7 @@
   if(P.near?.d<0)return;
   const up=!S.aboard;
   if(P.on&&S.moorAt&&globalThis.pirateDeckLayout){
-   if(up){if(!P.save.shown.plank){P.save.shown.plank=1;P.ui.note('Your ship. Walk straight up the plank.',3600)}return}
+   if(up){if(!P.save.shown.plank){P.save.shown.plank=1;P.ui.note('Walk up the gangway, or tap Board ship.',3600)}if(canBoard())P.near={label:'Board ship',d:0,fn:()=>board(true)};return}
    P.near={label:'Drop anchor',d:0,fn:()=>S.moorAt(g)};return
   }
   P.near={label:up?'Climb aboard':'Drop anchor',d:0,fn:()=>climb(g,up)}
