@@ -20,7 +20,7 @@ function bulwarkEngine(env, placement){
    x:p.x+fx*(kind==='wall'?away:kind==='meeting'?3.1:8.6),
    z:p.z+fz*(kind==='wall'?away:kind==='meeting'?3.1:8.6)
   };
-  const w={...s,...at,angle:yaw+(kind==='wall'?.31:kind==='step'?-Math.PI/2:0),kind};
+  const w={...s,...at,angle:yaw+(kind==='wall'?foe?0:.31:kind==='step'?-Math.PI/2:0),kind};
   const reason=env.check(w);
   if(reason){env.notice(reason);return false}
   if(!env.spend(s.cost)){env.notice('Not enough Balance.');return false}

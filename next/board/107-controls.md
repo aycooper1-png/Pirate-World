@@ -18,7 +18,7 @@
 - Not tested: a real phone.
 
 ## The monkey (bug hunt, Claude)
-`monkey-test.cjs` presses everything at random with every power on many islands and stops at what must never happen (inside a wall, never coming down, frozen for ever, not a number, sudden jumps, page errors). About 350,000 pictures played. Found and fixed:
+`monkey-test.cjs` presses everything at random with every power on many islands and stops at what must never happen (inside a wall, never coming down, frozen for ever, not a number, sudden jumps, page errors). About 860,000 pictures played, before and after the fixes. Found and fixed:
 1. Your own stone stairs and steps counted as solid: you stood "inside a wall" on them and could not fly or chain jumps over them.
 2. An enemy could stay caged for ever (seen once in about 100,000 pictures). The exact path was not found; now anybody frozen, glued or caged is free half a second after their time, whatever happened.
 3. In #208 a comment held the whole line that sets background and fog for every cave and hold; repaired.
