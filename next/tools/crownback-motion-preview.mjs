@@ -1,0 +1,12 @@
+// npx esbuild tools/crownback-motion-preview.mjs --bundle --format=iife --outfile=crownback-motion-preview.js
+import * as T from 'three';
+import {makeCrownback,poseCrownback,crownbackBounds} from '../play/crownback-mesh.js';
+import {piecesOf,dressPieces} from '../play/sculpted.mjs';
+(async()=>{const painted=new URLSearchParams(location.search).get('look')!=='real',renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setClearColor('#a8b5a2');const scene=new T.Scene(),camera=new T.PerspectiveCamera(37,1,.1,250),sun=new T.DirectionalLight('#fff0cf',2.3);sun.position.set(-4,7,5);scene.add(sun,new T.HemisphereLight('#deebee','#625b43',1.7));
+const bear=poseCrownback(makeCrownback(painted),'idle',0),g=bear.group,s=piecesOf(g,.5);scene.add(g);const floor=new T.Mesh(new T.PlaneGeometry(130,130),new T.MeshLambertMaterial({color:'#a8b5a2'}));floor.rotation.x=-Math.PI/2;floor.position.y=-.015;scene.add(floor);
+if(!await dressPieces(s,'bigbear',painted,[]))throw Error('Missing original Crownback sculpture or piece mismatch');const options=document.getElementById('options');let kind='walk',fixed=null,t0=performance.now();const buttons={};for(const [n,label] of [['walk','Walk'],['run','Run'],['idle','Idle'],['roar','Roar'],['swipe','Swipe'],['guard','Guard'],['jump','Jump']]){const b=document.createElement('button');b.textContent=label;buttons[n]=b;b.setAttribute('aria-pressed',n===kind);b.onclick=()=>{kind=n;fixed=null;t0=performance.now();for(const [j,x] of Object.entries(buttons))x.setAttribute('aria-pressed',j===kind)};options.append(b)}
+function size(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;g.rotation.y=w<h?-.25:-.15;camera.position.set(w<h?45:43,w<h?47:28,w<h?66:39);camera.lookAt(0,11.5,0);camera.updateProjectionMatrix()}addEventListener('resize',size);size();
+function draw(t){poseCrownback(bear,kind,fixed??((t-t0)/1800%1));renderer.render(scene,camera)}
+window.bearPreview=(k,u)=>{kind=k;fixed=u;for(const [j,x] of Object.entries(buttons))x.setAttribute('aria-pressed',j===kind);draw(performance.now());const box=crownbackBounds(g);return {...box,parts:s.pieces.length,sculpted:s.sculpted}};
+window.bearPreviewReady=true;function loop(t){draw(t);requestAnimationFrame(loop)}requestAnimationFrame(loop)
+})().catch(e=>{document.body.dataset.error=e.message;console.error(e)});
