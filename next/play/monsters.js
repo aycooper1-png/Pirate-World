@@ -117,14 +117,14 @@ K.finned={beast:'serpent',hp:64,v:150,pay:110,name:'The finned dragon',size:2.7,
 
 // ---- The deep one: small heads on long necks, one for every part of the deck, and then the great mouth they feed.
 const DECK=[['bow',30,0],['port rail',2,-1],['starboard rail',2,1],['stern',-30,0],['bow again',18,-1]];
-K.deephead={beast:'serpent',hp:4.5,v:0,pay:0,name:'A biting head',size:.8,rad:13,brain(e,h,dt){
+K.deephead={beast:'deephead',hp:4.5,v:0,pay:0,name:'A biting head',size:.8,rad:13,brain(e,h,dt){
  const o=e.owner;if(!o||o.hp<=0||h.d>260){e.gone=1;return}e.mt=(e.mt||0)+dt;
  const c=P.ship?.aboard?P.ship.course:dir,[,f,s]=DECK[e.at],x=h.m.x+cos(c)*f*1.35-sin(c)*s*34,z=h.m.z+sin(c)*f*1.35+cos(c)*s*34;
  h.place(x+sin(P.time*1.3+e.at)*3,z+cos(P.time*1.1+e.at)*3,h.to);e.under=e.mt<.6;e.wind=Math.max(0,(e.wind||0)-dt*.9);
  // They bite one after the other, never all at once.
  if(e.mt>1.2&&o.turn===e.at&&o.bite<=0){o.bite=e.owner.pace;e.wind=1;P.sound('warn');const p=lead(1.2,.9);h.lob(p.x+cos(c)*f*.3,p.z+sin(c)*f*.3,14,1.2,1,e)}
 }};
-K.deepone={beast:'arms',hp:72,v:0,pay:150,name:'The deep one',size:2.5,rad:32,weather:{storm:.25,swell:.35},brain(e,h,dt){
+K.deepone={beast:'deepone',hp:72,v:0,pay:150,name:'The deep one',size:2.5,rad:32,weather:{storm:.25,swell:.35},brain(e,h,dt){
  if(!e.mode){mode(e,'below');e.round=0}e.mt+=dt;const heads=A.list().filter(a=>a.owner===e&&a.hp>0);
  if(e.mode==='below'){e.under=true;const s=Math.min(1,dt*.9);h.place(e.x+(h.m.x-e.x)*s,e.z+(h.m.z-e.z)*s,e.rot);
   if(once(e,.8)){P.hush=1;P.sound('whisper');if(!e.round)say('The birds have gone quiet. Something under you has more than one pair of eyes.',3200)}
