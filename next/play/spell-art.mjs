@@ -1,6 +1,7 @@
 // 055 · What powers look like in the air and on the ground: balls of fire, lightning, ice, sand. Each kind is built once and moved every frame.
 import * as T from 'three';
 import {REAL} from '../realism.js';
+import {duskpoolEffectModels} from './duskpool-effects.mjs';
 import {secondaryModels} from './second-art.mjs';
 import {lanternstagEffectModels} from './lanternstag-effects.mjs';
 import {eightwakeEffectModels} from './eightwake-effects.mjs';
@@ -33,6 +34,7 @@ const flameGeo=new T.PlaneGeometry(1,1,1,6);flameGeo.translate(0,.5,0);flameGeo.
 const flameMat=(colors)=>living('p.x+=sin(p.y*4.-t*7.+vs*5.)*.13*p.y;',`vec2 q=vec2(vu.x*2.-1.,vu.y);float n=fbm(vec3(q.x*1.7+vs*3.,q.y*2.3-t*2.6,vs+t*.4));float w=(1.-q.y)*(.55+.45*smoothstep(0.,.2,q.y));float h=w*1.25-abs(q.x)*.85+(n-.52)*1.05-.12*q.y;a=smoothstep(.02,.2,h);c=ramp(clamp(h*1.25,0.,1.),A,B,C,D);`,colors);
 const makers={
  ...secondaryModels,
+ ...duskpoolEffectModels,
  ...eightwakeEffectModels,
  ...lanternstagEffectModels,
  ...daylaceModels,
