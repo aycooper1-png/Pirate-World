@@ -1,5 +1,6 @@
 // Painted and Realistic heroes call this; Realistic brings its own skin and hair tones. The chart pauses world rendering while fitting.
 import {Scene,OrthographicCamera,WebGLRenderer,HemisphereLight,DirectionalLight} from 'three';
+import {colors,faces,labels,fitTones,normalizeCaptain,captainChoices} from './captain-profile.mjs';
 // Fit the captain for the save slot, not its current allegiance. Keep the
 // Adventure's original appearance key and give the other voyages their own.
 const door=(()=>{
@@ -10,21 +11,9 @@ const door=(()=>{
  }catch{}
  return 'adventure'
 })(),key='pirate-next.captain'+(door==='adventure'?'':'.'+door)+'.v1';
-const colors={
- skin:['#f1a574','#ffdbbe','#cc8052','#995536','#603426'],
- hair:['#492035','#211f30','#ad4826','#f0bb62','#e0e6ed'],
- coat:['#194479','#87253e','#116354','#693d8c','#322f45']
-};
-const trims=['#188691','#eb9147','#76d5ba','#e6aeec','#e4c168'];
-const faces=['Woman','Shaven man','Bearded man'];
-const labels={skin:['Honey','Peach','Bronze','Chestnut','Umber'],hair:['Plum','Ink','Copper','Gold','Silver'],coat:['Ocean','Claret','Jade','Violet','Midnight']};
 function load(){
- let s;
- try{s=JSON.parse(localStorage.getItem(key))}catch{}
- const profile={name:typeof s?.name==='string'?s.name.slice(0,20):'',face:[1,2].includes(s?.face)?s.face:0};
- for(const k in colors)profile[k]=Number.isInteger(s?.[k])&&colors[k][s[k]]?s[k]:0;
- if(!s)Object.defineProperty(profile,'none',{value:true});
- return profile
+ let s;try{s=JSON.parse(localStorage.getItem(key))}catch{}
+ return normalizeCaptain(s)
 }
 // Lets a captain go with every shape he can take. Each thing once; what all shapes of a kind share (userData.keep) stays,
 // and a body from Blender that is still on its way finds him gone.
@@ -35,7 +24,7 @@ export function dispose(actor){
  for(const q of [...maps,...own])q.dispose()
 }
 export function fitCaptain(make,own){
- const tones=own||colors;
+ const tones=fitTones(own);
  const regalia=()=>{
   if(typeof location!=='undefined'&&new URLSearchParams(location.search).has('roam'))return -1;
   if(typeof Play!=='undefined'&&Play.mode==='roam')return -1;
@@ -43,9 +32,7 @@ export function fitCaptain(make,own){
   try{const save=JSON.parse(localStorage.getItem('pirate-next.play'+(door==='adventure'?'':'.'+door)+'.v1'));return (save?.side||door)==='marine'&&save?.assize!=='break'?Math.max(0,Math.min(9,Math.trunc(Number(save?.rank)||0))):-1}catch{return door==='marine'?0:-1}
  };
  const build=(p,rank=regalia())=>{
-  const choices=own&&p.none?{}:{skin:tones.skin[p.skin],hair:tones.hair[p.hair],female:!p.face,seed:p.face===2?17:16,
-   youth:!!own&&p.face===1,uniform:[colors.coat[p.coat],trims[p.coat]]};
-  if(rank>=0)Object.assign(choices,{marine:true,marineRank:rank,uniform:['#edf0e6','#274b63']});
+  const choices=captainChoices(p,own,rank);
   const a=make(choices);a.group.userData.marineRank=rank;return a
  };
  let saved=load();
@@ -55,14 +42,21 @@ export function fitCaptain(make,own){
  style.textContent=`
  #fitHero{display:none;position:absolute;left:var(--edge);top:calc(var(--top) + 150px);min-height:42px;font-size:15px;padding:0 15px}
  .atlas.vista #fitHero{display:flex}
- #tailor{padding:10px;border:2px solid #dab36b;border-radius:17px;background:#102e40;color:#ffefce;width:min(624px,93vw);max-height:96dvh;touch-action:pan-y;overflow:auto}
- #tailor[open]{display:grid;grid-template-columns:40% 1fr;gap:14px}
+ #tailor{padding:10px;border:2px solid #dab36b;border-radius:17px;background:#102e40;color:#ffefce;width:min(740px,95vw);max-height:96dvh;touch-action:pan-y;overflow:auto}
+ #tailor[open]{display:grid;grid-template-columns:31% 1fr;gap:12px}
  #tailor::backdrop{background:#041425be}
- .sideways #tailor{position:fixed;inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%) rotate(90deg);width:min(624px,93dvh);max-width:93dvh;max-height:96vw}
+ .sideways #tailor{position:fixed;inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%) rotate(90deg);width:min(740px,95dvh);max-width:95dvh;max-height:96vw}
  #tailor section{display:grid;gap:5px;align-content:center;min-width:0}
+ #tailor select{flex:1;min-width:0;min-height:42px;font:16px Georgia;padding:6px;border-radius:7px;background:#fff1cd;color:#143043}
+ #tailor .swatches{display:flex;overflow-x:auto;gap:5px;flex:1;min-width:0;scrollbar-width:thin;touch-action:pan-x}
+ #tailor .swatches button{min-width:35px;min-height:38px;flex:1 0 35px}
+ #tailor .details{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ #tailor .details .row{min-width:0}
+ #tailor .details label{width:42px;flex-basis:42px}
+ #tailor .portrait{min-height:240px}
  #tailor .row[hidden]{display:none}
  #tailor .row{display:flex;align-items:center;gap:5px}
- #tailor label,#tailor .label{width:50px;font-size:15px}
+ #tailor label,#tailor .label{width:65px;flex:0 0 65px;font-size:15px}
  #tailor input{width:0;flex:1;min-width:0;font:16px Georgia;padding:8px;border-radius:7px;background:#fff1cd;color:#143043;user-select:text;-webkit-user-select:text}
  #tailor button{min-height:42px;min-width:0;flex:1;font-size:15px}
  #tailor button[aria-pressed=true]{color:white;box-shadow:inset 0 0 0 2px #041829,0 0 0 1px #ffe8a8}
@@ -86,6 +80,8 @@ export function fitCaptain(make,own){
  <div class="row" data-k="skin"><span class="label">Skin</span></div>
  <div class="row" data-k="hair"><span class="label">Hair</span></div>
  <div class="row" data-k="coat"><span class="label">Coat</span></div>
+ <div class="details"><div class="row" data-k="headwear"><label for="captainHeadwear">Hat</label><select id="captainHeadwear"></select></div>
+ <div class="row" data-k="iris"><label for="captainIris">Eyes</label><select id="captainIris"></select></div></div>
  <div role="alert"></div><div class="row"><button class="cancel">Cancel</button><button class="save">Save</button></div></section>`;
  document.head.append(style);document.body.append(open,box);
  const name=box.querySelector('input'),warning=box.querySelector('[role=alert]'),zoom=box.querySelector('.portrait button');
@@ -97,7 +93,7 @@ export function fitCaptain(make,own){
  // icon. Cache once for each fit, then dispose the temporary GL context.
  let likenessKey='',likeness='';
  globalThis.pirateCaptainLikeness=()=>{
-  const sig=[saved.skin,saved.hair,saved.face,saved.coat,!!saved.none,regalia()].join('/');
+  const sig=[saved.skin,saved.hair,saved.face,saved.coat,saved.headwear,saved.iris,!!saved.none,regalia()].join('/');
   if(likenessKey===sig)return likeness;
   if(renderer)return '';
   let r,a;
@@ -129,12 +125,21 @@ export function fitCaptain(make,own){
    const active=draft[row.dataset.k]===i;
    b.setAttribute('aria-pressed',String(active));if(b.className==='tone')b.textContent=active?'✓':''
   });
-  const rank=regalia(),coat=box.querySelector('[data-k=coat]');coat.hidden=rank>=0;
+  for(const select of box.querySelectorAll('select'))select.value=String(draft[select.closest('[data-k]').dataset.k]);
+  const rank=regalia();for(const k of ['coat','headwear'])box.querySelector('[data-k='+k+']').hidden=rank>=0;
+  box.querySelector('.details').style.gridTemplateColumns=rank>=0?'1fr':'';
   if(preview)dispose(preview);
   preview=build(draft);scene.add(preview.group);draw()
  }
  for(const row of rows){
   const k=row.dataset.k;
+  const select=row.querySelector('select');
+  if(select){
+   labels[k].forEach((label,i)=>select.add(new Option(label,String(i))));
+   select.onchange=()=>{draft[k]=Number(select.value);refresh()};continue
+  }
+  let target=row;
+  if(k!=='face'){target=document.createElement('div');target.className='swatches';row.append(target)}
   (labels[k]||['A','B','C']).forEach((label,i)=>{
    const b=document.createElement('button');
    if(k==='face'){
@@ -144,23 +149,31 @@ export function fitCaptain(make,own){
     caption.id='captainFace'+label;caption.textContent=faces[i];
     b.append(caption);b.setAttribute('aria-labelledby',caption.id)
    }
-   else{b.className='tone';b.style.background=colors[k][i];b.title=label}
+   else{b.className='tone';b.style.background=tones[k][i];b.title=label}
    b.setAttribute('aria-label',k+' '+label);
-   b.onclick=()=>{draft[k]=i;refresh()};row.append(b)
+   b.onclick=()=>{draft[k]=i;refresh()};target.append(b)
   })
  }
  function caption(){open.textContent=saved.name?'Captain · '+saved.name.slice(0,10):'Captain'}
  caption();
  // The voyage's log can change the name too. A captain nobody has dressed yet stays undressed.
  addEventListener('captain-name',e=>{saved.name=e.detail;caption();try{if(localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(saved))}catch{}});
+ function releasePreview(){
+  if(preview){dispose(preview);preview=null}
+  if(renderer){renderer.domElement.remove();renderer.dispose();renderer.forceContextLoss();renderer=null}
+ }
  open.onclick=()=>{
+  releasePreview();
   draft={...saved};name.value=saved.name;warning.textContent='';full=false;zoom.textContent='Full view';
   box.showModal();zoom.focus();
   try{
    renderer=new WebGLRenderer({alpha:true,antialias:true});renderer.setSize(400,500,false);
    zoom.before(renderer.domElement)
   }catch{warning.textContent='Preview unavailable. You can still save.'}
-  refresh()
+  refresh();
+  for(const strip of box.querySelectorAll('.swatches')){
+   const b=strip.querySelector('[aria-pressed=true]');if(b)strip.scrollLeft=Math.max(0,b.offsetLeft-strip.offsetLeft-strip.clientWidth/2+b.clientWidth/2)
+  }
  };
  zoom.onclick=()=>{full=!full;zoom.textContent=full?'Portrait':'Full view';draw()};
  box.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&e.target===name)name.blur()};
@@ -174,9 +187,6 @@ export function fitCaptain(make,own){
   dispose(hero);Object.assign(hero,preview);parent?.add(hero.group);
   preview=null;saved=draft;caption();name.value=saved.name;dispatchEvent(new CustomEvent('captain-saved',{detail:saved.name}));box.close()
  };
- box.onclose=()=>{
-  if(preview){dispose(preview);preview=null}
-  if(renderer){renderer.domElement.remove();renderer.dispose();renderer.forceContextLoss();renderer=null}
- };
+ box.onclose=()=>{if(!box.open)releasePreview()};
  return hero
 }
