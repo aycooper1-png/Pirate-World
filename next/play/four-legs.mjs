@@ -39,7 +39,7 @@ export function rigFour(group,legs,body,o,kind){
  const skeleton=new Skeleton(bones,joints.map(k=>new Matrix4().makeTranslation(-rest[k][0],-rest[k][1],-rest[k][2])));
  const pieces=[...legs,body].map((m,i)=>{const s=new SkinnedMesh(m.geometry,m.material);weigh(s.geometry,i,B);s.name=m.name;s.position.copy(m.position);s.castShadow=m.castShadow;s.receiveShadow=m.receiveShadow;group.children[group.children.indexOf(m)]=s;s.parent=group;m.parent=null;
   s.updateMatrix();s.bind(skeleton,s.matrix.clone());s.boundingSphere=new Sphere(new Vector3(0,y,0).sub(s.position),(l+H+tail)*1.5+y);return s});
- const legZ=joints.map((k,i)=>i).filter(i=>/foot/.test(joints[i])),pose={q:joints.map(()=>new Quaternion()),h:[0,0,0]},world=joints.map(()=>({q:new Quaternion(),p:new Vector3()})),who=gaits[kind];
+ const legZ=joints.map((k,i)=>i).filter(i=>/foot/.test(joints[i])),pose={q:joints.map(()=>new Quaternion()),h:[0,0,0]},world=joints.map(()=>({q:new Quaternion(),p:new Vector3()})),who=gaits[kind],long={lizard:.65,rat:.4}[kind]||0;
  const s={kind,pace:0,phase:0,go:0,fast:0,last:null,x:0,z:0,act:null,actAt:0,wind:0,windOn:'',rest:2,n:0,calm:0};
  // one: play exactly this move at this place (for pictures and tests).
  function update(t,o,seed=0,one=null){
@@ -61,8 +61,10 @@ export function rigFour(group,legs,body,o,kind){
   if(quiet&&!s.act&&s.calm>s.rest){s.n++;s.rest=4+7*abs(sin(seed*3.1+s.n*2.7));s.calm=0;const m=who==='hoof'?kind==='rimehorn'?null:'hoof-eat':kind==='lizard'?null:'paw-shake';if(m){s.act=[m,0,1,get(m).time*(m==='hoof-eat'?2:1)];s.act.idle=1;s.actAt=t}}
   if(s.act){const [m,a,b,time]=s.act,u=(t-s.actAt)/time;if(u>=1)s.act=null;else{const turns=m==='hoof-eat'?2:1,k=soft(u*(s.act.idle?7:12))*soft((1-u)*(s.act.idle?7:3.5))*(m==='hoof-eat'?stoop[kind]||1:1);mix(pose,m,turns>1?(u*turns)%1:a+(b-a)*u,k,!s.act.idle&&s.go>.4?front:undefined)}}
   if(one){for(const q of pose.q)q.identity();pose.h.fill(0);mix(pose,who+'-idle',0,1);mix(pose,one[0],one[1],/eat|low/.test(one[0])?stoop[kind]||1:1)}
+  // On a long, low body the same turn of the back would lift whole feet off the ground.
+  if(long)for(const k of ['hips','spine','chest'])pose.q[at[k]].slerp(qc.identity(),long);
   // A lizard winds its whole back at every step.
-  if(kind==='lizard'){const a=sin(s.phase*2*PI)*.3*s.go+.05*sin(t*1.3+seed);for(const [k,f] of [['spine',1],['chest',-.8],['neck',-.9],['tail',-1.3],['tip',1.1]])pose.q[at[k]].premultiply(qc.setFromAxisAngle(Y,a*f))}
+  if(kind==='lizard'){const a=sin(s.phase*2*PI)*.22*s.go+.04*sin(t*1.3+seed);for(const [k,f] of [['hips',1],['bup-',-1],['bup+',-1],['spine',-2],['fup-',1],['fup+',1],['neck',1.6],['tail',-2.2],['tip',1.6]])pose.q[at[k]].premultiply(qc.setFromAxisAngle(Y,a*f))}
   if(o.hurt>0){pose.q[at.neck].premultiply(qc.setFromAxisAngle(X,-.5*o.hurt));pose.q[at.spine].premultiply(qc.setFromAxisAngle(X,-.18*o.hurt))}
   // Out of breath after a blow that missed: the head hangs. That is the moment to strike.
   if(o.open>0&&!wind){const k=min(1,o.open*8);for(const [j,a] of [['spine',.12],['neck',.42],['head',.2]])pose.q[at[j]].premultiply(qc.setFromAxisAngle(X,a*k))}
