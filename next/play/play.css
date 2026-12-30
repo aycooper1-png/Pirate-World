@@ -134,3 +134,6 @@ dialog.log::backdrop{background:#02111ea8}
 /* 074 · What people call to you stands between the stick and the buttons, never under them. */
 .touchGame #voice{left:calc(var(--edge) + 158px);right:calc(var(--edge) + clamp(68px,21vmin,94px) + clamp(70px,22vmin,98px) + clamp(56px,15vmin,68px) + clamp(51px,14vmin,62px) + 56px);max-width:none;width:fit-content;margin:0 auto;transform:none}
 body:has(#lock:not([hidden])) #act{bottom:calc(var(--bottom) + clamp(70px,22vmin,98px) + clamp(46px,13vmin,56px) + 30px)}
+
+/* Keep Test Island's Main menu control from covering the dialogue panel. */
+.talking #leaveTest{display:none!important}
