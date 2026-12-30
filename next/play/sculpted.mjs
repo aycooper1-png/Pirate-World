@@ -66,9 +66,10 @@ function cut(b,rests){
   const g=new BufferGeometry(),pos=new Float32Array(list.length*3),nor=new Int8Array(list.length*4),uv=new Uint16Array(list.length*2);list.forEach((v,i)=>{for(let j=0;j<3;j++)pos[i*3+j]=a.position.array[v*3+j]-(r.length===3?r[j]:0);for(let j=0;j<4;j++)nor[i*4+j]=a.normal.array[v*4+j];uv[i*2]=a.uv.array[v*2];uv[i*2+1]=a.uv.array[v*2+1]});
   g.setAttribute('position',new BufferAttribute(pos,3));g.setAttribute('normal',new BufferAttribute(nor,4,true));g.setAttribute('uv',new BufferAttribute(uv,2,true));g.setIndex(I);if(r.length===16)g.applyMatrix4(new Matrix4().fromArray(r).invert());g.computeBoundingSphere();g.userData.keep=true;return g});cuts.set(id,out);return out
 }
+// joints: gives a piece its place on the skeleton of a four-legged animal.
 // pieces: the meshes in the order in which they were taken for Blender, rests: where each stood then; colours: coat, back, eyes.
 export function wearPieces(s,b,skins){
- if(s.gone||s.sculpted||b.bones.length!==s.pieces.length)return false;const list=cut(b,s.rests);if(s.keep)s.old=s.pieces.map(m=>[m.geometry,m.material]);s.pieces.forEach((m,i)=>{if(!list[i].index.count)return;if(!s.keep)m.geometry.dispose();m.geometry=list[i];m.material=skins[0]});s.sculpted=true;s.skins=skins;return true
+ if(s.gone||s.sculpted||b.bones.length!==s.pieces.length)return false;const list=cut(b,s.rests);if(s.keep)s.old=s.pieces.map(m=>[m.geometry,m.material]);s.pieces.forEach((m,i)=>{if(!list[i].index.count)return;if(!s.keep)m.geometry.dispose();s.joints?.(i,list[i]);m.geometry=list[i];m.material=skins[0]});s.sculpted=true;s.skins=skins;return true
 }
 // The other way round, for one that kept its old body (s.keep).
 export function undress(s){s.gone=true;if(s.old)s.pieces.forEach((m,i)=>{[m.geometry,m.material]=s.old[i]});s.old=null;letBack(s)}

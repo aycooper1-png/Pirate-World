@@ -393,7 +393,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   if(o.kind==='unlitlamp'){const s=makeLamp();return {group:s.group,seaMonster:s.pose}}
   if(stooped.includes(o.kind)){const s=makeStooped(o.kind,!REAL),group=new T.Group();sculpt(s,o.kind,group,REAL);s.root.scale.setScalar(1.06);group.add(s.root);return {group,seaMonster:(o,t)=>poseStooped(s,o,t),pad:s.free}}
   if(beasts[o.kind]){const made=buildBeast(o.kind,o.tint,o.tint2,o.eye);if(HERD.has(o.kind)&&made.warn){
-   made.group.userData.sculptKind=o.kind;const s={pieces:[],rests:[]};made.group.updateMatrixWorld(true);made.group.traverse(m=>{if(m.isMesh&&m.material.vertexColors){s.pieces.push(m);s.rests.push(m.getWorldPosition(new T.Vector3()).toArray())}});const c=made.o.c,warn=made.warn;
+   made.group.userData.sculptKind=o.kind;const s={pieces:[],rests:[]};made.group.updateMatrixWorld(true);made.group.traverse(m=>{if(m.isMesh&&m.material.vertexColors){s.pieces.push(m);s.rests.push(m.getWorldPosition(new T.Vector3()).toArray())}});if(made.rig)s.joints=made.rig.weigh;const c=made.o.c,warn=made.warn;
    let last=null;/* a body that arrives in the middle of a warning is red at once */dressPieces(s,o.kind,!REAL,[o.tint||c[0],o.tint2||c[1],o.eye||c[2]]).then(ok=>{made.group.userData.sculpted=ok;if(ok&&last)made.warn(...last)});
    // The red breath before an attack: the whole body a little, the limb that strikes more.
    const {o:shape,moving}=made,arms=attack=>shape.golem||shape.ghost?[moving[0],attack==='slam'&&moving[2]]:shape.claws?moving.slice(-2):[];
@@ -402,7 +402,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   console.warn('Unknown actor',o.kind);return buildProp('crate')
  }
  // People carry a painted face each: let go of it too.
- function drop(a){a.cold?.dispose();group.remove(a.group);a.pad?.();a.water?.dispose();if(a.watchLantern)for(const m of Object.values(a.watchLantern))m.material.dispose();if(a.driftArt)a.group.traverse(m=>{m.material?.dispose();if(m.isPoints)m.geometry.dispose()});if(a.flame){const materials=new Set();a.group.traverse(m=>{if(m.isMesh)for(const v of [].concat(m.material))materials.add(v)});for(const m of materials)m.dispose()}if(a.rime)for(const m of a.group.children){m.material.dispose();if(m.isLineSegments)m.geometry.dispose()}if(a.lane||a.keel)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;if(!m.geometry.userData.keep)m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
+ function drop(a){a.cold?.dispose();a.rig?.dispose();group.remove(a.group);a.pad?.();a.water?.dispose();if(a.watchLantern)for(const m of Object.values(a.watchLantern))m.material.dispose();if(a.driftArt)a.group.traverse(m=>{m.material?.dispose();if(m.isPoints)m.geometry.dispose()});if(a.flame){const materials=new Set();a.group.traverse(m=>{if(m.isMesh)for(const v of [].concat(m.material))materials.add(v)});for(const m of materials)m.dispose()}if(a.rime)for(const m of a.group.children){m.material.dispose();if(m.isLineSegments)m.geometry.dispose()}if(a.lane||a.keel)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;if(!m.geometry.userData.keep)m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
  const height=(x,z)=>groundAt(islandAt(x,z),x,z);
  let below=null;
  // A beam is for finding somebody. Close by it steps aside, so that you can see them.
@@ -453,20 +453,20 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    if(o.attack&&wind){
     const w=wind*wind;
     switch(o.attack){
-     case 'charge':g.rotation.x=.23*wind;g.scale.y=s*(1-.23*wind);break;
-     case 'pounce':g.scale.y=s*(1-.43*wind);g.scale.z=s*(1-.18*wind);break;
+     case 'charge':if(!a.rig){g.rotation.x=.23*wind;g.scale.y=s*(1-.23*wind)}break;
+     case 'pounce':if(!a.rig){g.scale.y=s*(1-.43*wind);g.scale.z=s*(1-.18*wind)}break;
      case 'swoop':g.rotation.x=.52*w;g.rotation.z=.37*sin(PI*wind);g.position.y+=s*2.4*wind;break;
      case 'shoot':g.rotation.x=-.23*wind;g.scale.x=s*(1+.19*w);break;
-     case 'slam':g.rotation.x=-.21*wind;g.scale.y=s*(1+.2*wind);break;
+     case 'slam':if(!a.rig){g.rotation.x=-.21*wind;g.scale.y=s*(1+.2*wind)}break;
      case 'guard':g.rotation.y+=.52*wind;break;
      case 'shy':g.rotation.z=.28*wind;break;
      case 'split':g.scale.x=s*(1+.52*wind);g.scale.y=s*(1-.3*wind);break;
      case 'burst':g.scale.multiplyScalar(1+.36*w+.05*sin(25*wind));break;
      case 'lurk':g.scale.y=s*(1+.45*wind);break;
      case 'drain':g.scale.x=s*(1+.24*sin(20*wind));g.rotation.x=.32*w;break;
-     case 'rush':g.rotation.x=-.16*wind;g.rotation.y-=.22*wind;break
+     case 'rush':if(!a.rig){g.rotation.x=-.16*wind;g.rotation.y-=.22*wind}break
     }
-   }else if(o.open>0){g.rotation.x=.24*min(1,o.open*8);g.scale.y*=1-.18*min(1,o.open*8)}
+   }else if(o.open>0&&!a.rig){g.rotation.x=.24*min(1,o.open*8);g.scale.y*=1-.18*min(1,o.open*8)}
    g.visible=!o.hidden&&!(o.id==='cloudkeel-player'&&o.kind==='cloudwings');// the half bird wears its own feathered wings (play/half-beast.mjs)
    if(a.person){
     const d=a.person.userData;
@@ -507,7 +507,8 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    if(m){
     const d=g.userData;
     if(a.warning!==(wind>0)||wind>0&&a.warnFor!==o.attack){a.warning=wind>0;a.warnFor=o.attack;a.warn(a.warning,o.attack)}
-    if(d.fans)m.forEach((c,i)=>c.rotation.z=.09*sin(t*1.08-i*.4));
+    if(a.rig)a.rig.update(t,o,u-t,o.pose);
+    else if(d.fans)m.forEach((c,i)=>c.rotation.z=.09*sin(t*1.08-i*.4));
     else if(o.kind==='dunesail')m.forEach((c,i)=>{if(c.userData.retract){c.scale.y=1-.95*(o.shell||0)}else c.rotation.x=.3*move*sin(u*5+i)})
     else if(o.kind==='skipper')m.forEach((c,i)=>{const p=u*10+i*PI*.5;c.rotation.x=.47*sin(p)*move;c.position.y=2.16+.17*max(0,cos(p))*move});
     else if(d.coil)m.forEach((c,i)=>{c.position.x=.55*sin(u*5-i*.9)*(.3+move);c.position.y=.6+(i===0?wind*1.8:i===1?wind*1:0)});

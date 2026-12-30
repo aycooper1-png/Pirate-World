@@ -1,3 +1,4 @@
+import {rigFour,gaits} from './four-legs.mjs';
 import {mantaArt} from './manta-art.js';
 // Every creature that can hunt you, or only looks at you. Drawn by stage.js; how each one fights is in foes.js.
 import * as T from 'three';
@@ -520,6 +521,8 @@ export const beastMaker=(ActorBatch,glow)=>{
    for(let i=0;i<13;i++){const u=i*tau/13;B.part('ball','#d8efa8',.89*sin(u),1.75+.08*(i%3),.89*cos(u),.16,.12,.16)}
   }
   if(B.p.length){const m=B.finish(quiet);g.add(m);g.userData.body=m}
+  // Four legs: joints instead of stiff pieces (play/four-legs.mjs).
+  let rig=null;if(o.legs===4&&gaits[variant]){rig=rigFour(g,moving,g.userData.body,o,variant);moving.splice(0,4,...rig.pieces.slice(0,4));g.userData.body=rig.pieces[4]}
   function warn(on,attack){
    for(const m of g.children)if(m.material===quiet||m.material===warning||m.material===weapon)m.material=on?warning:quiet;
    if(on){
@@ -527,6 +530,6 @@ export const beastMaker=(ActorBatch,glow)=>{
     if(o.claws)for(const m of moving.slice(-2))m.material=weapon
    }
   }
-  return {group:g,moving,o,warn}
+  return {group:g,moving,o,warn,rig}
  }
 };
