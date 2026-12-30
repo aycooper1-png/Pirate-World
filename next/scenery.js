@@ -57,6 +57,7 @@ import {building,colors} from './heritage.js';
 import {buildDistrict} from './districts.js';
 import {academy,verdict,isAcademy} from './academy.js';
 import {buildCastle,buildStage,castleLift,castleStepBlocked} from './test-castle.js';
+import {buildRustKeep} from './rust-keep.js';
 import {buildFort,fortSolid,fortLocal} from './marine-fort.js';
 import {buildFortressPort,fortressLift,fortressSolid,greyglassFleet} from './fortress-port.js';
 import {character,ship} from './voyager.js';
@@ -349,7 +350,7 @@ function terrain(b,x,z,d){
    ?3*(smooth((z-s.z-32)/10)-smooth((s.z-z-32)/10)):0;
   // Cut level benches *after* shore attenuation. Otherwise a flat pad on
   // a coastal slope tilts the whole street, especially on the sky islands.
-  if(s.kind==='fort'||s.kind==='castle'||s.kind==='stage'){const edge=max(abs(x-s.x)-96,abs(z-s.z)-(s.kind==='castle'?124:92)),blend=smooth(1-edge/65)*smooth((d-8)/62);if(blend>strength){s.bench??=s.level*smooth((coastDistance(b,s.x,s.z)-42)/fade);strength=blend;target=s.bench}}
+  if(s.kind==='fort'||s.kind==='castle'||s.kind==='stage'||s.kind==='rust-keep'){const edge=max(abs(x-s.x)-(s.kind==='rust-keep'?110:96),abs(z-s.z)-(s.kind==='rust-keep'?130:s.kind==='castle'?124:92)),blend=smooth(1-edge/65)*smooth((d-8)/62);if(blend>strength){s.bench??=s.level*smooth((coastDistance(b,s.x,s.z)-42)/fade);strength=blend;target=s.bench}}
   if(s.kind==='town'||s.kind==='farm'||s.kind==='center'&&['town','canal','desert','sakura'].includes(b.type)){
    const u=abs(x-s.x),v=abs(z-s.z),center=s.kind==='center',compact=min(b.w,b.h)<900;
    const edge=center?max(u-(b.type==='canal'?185:160),v-191):
@@ -903,6 +904,7 @@ function grove(b,I,J,level){
    if(s.kind==='fortress-port')return abs(u)<283&&abs(v)<276;
    if(s.kind==='stage')return abs(u)<95&&abs(v)<95;
    if(s.kind==='castle')return abs(u)<76&&abs(v)<122;
+   if(s.kind==='rust-keep')return abs(u)<106&&abs(v)<118;
    if(s.kind==='ward')return abs(u*s.dz-v*s.dx)<40&&abs(u*s.dx+v*s.dz)<s.end/2+23;
    if(!grassOnly&&s.kind==='center'&&['town','desert','sakura','canal'].includes(b.type)&&abs(x)<183&&abs(z)<189)return true;
    if(s.kind==='capital')return (abs(u)<212&&abs(v)<212)||(abs(u)<46&&v>0&&v<320);
@@ -1086,6 +1088,7 @@ function district(b,s,i,detail){
   buildDistrict(B,b,s,at,r,detail,settlement,plaza)
  }else if(s.kind==='ward'){
   wardBuildings(B,b,s,at,detail)
+ }else if(s.kind==='rust-keep'){buildRustKeep(B,s,at,detail)
  }else if(s.kind==='castle'){buildCastle(B,b,s,at,detail)
  }else if(s.kind==='stage'){buildStage(B,b,s,at,detail)
  }else if(s.kind==='fortress-port'){
