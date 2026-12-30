@@ -2196,7 +2196,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    bearModel.group.rotation.set(0,lastAngle,0);
    const kind=B.action||bearPose.kind;
    const phase=B.action?B.phase:kind==='run'||kind==='walk'?B.gait:bearPose.phase;
-   poseCrownback(bearModel,kind,phase);
+   poseCrownback(bearModel,kind,phase,t);
    if(kind==='roll')rollBeast(bearModel.group,bearPose,y);
    const q=Play.strayPose?.();if(q){bearModel.group.position.y+=q.lift||0;bearModel.group.rotation.x+=q.tilt||0}
   }

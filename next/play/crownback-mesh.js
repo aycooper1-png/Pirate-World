@@ -1,4 +1,5 @@
 import {beat,ease} from './beast-performance.js';
+import {bearClip} from './crownback-motion.mjs';
 // Crownback pose study. The captain's normal mesh and the quadruped are different rigs.
 import {
   Group, Mesh, MeshStandardMaterial, SphereGeometry, Color, Vector3,
@@ -220,9 +221,19 @@ export const roarContact = .76;
 
 // Walk is a four-beat bear gait. On the floor, paw sweep cancels root travel exactly.
 // Pose positions are local to the actor; gameplay can solve the floor samples later.
-export function poseCrownback(bear, motion, phase) {
+export function poseCrownback(bear, motion, phase, time=null) {
   if (!Number.isFinite(phase)) throw new TypeError('Crownback phase must be finite');
   const {back, head, jaw, legs} = bear;
+  const blendable=k=>k==='idle'||k==='walk'||k==='run';
+  let transition=null;
+  if(Number.isFinite(time)){
+    const state=bear.gaitTransition||={last:null,from:null,at:0};
+    if(state.last!==motion){
+      state.from=blendable(state.last)&&blendable(motion)?[back,head,jaw,...legs.flatMap(l=>[l.upper,l.lower,l.paw])].map(mesh=>({mesh,pos:mesh.position.clone(),q:mesh.quaternion.clone(),scale:mesh.scale.clone()})):null;
+      state.at=time;state.last=motion;
+    }
+    if(state.from){const f=Math.max(0,Math.min(1,(time-state.at)/.22));if(f>=1)state.from=null;else transition={from:state.from,f:ease(f)}}
+  }
   const roar = motion === 'roar',swipe=motion==='swipe'||motion==='strikeQuick';
   const heavy=motion==='strikeHeavy',run=motion==='run',walk=motion==='walk'||run;
   const air=motion==='jump',roll=motion==='roll',brace=motion==='guard';
@@ -238,14 +249,22 @@ export function poseCrownback(bear, motion, phase) {
   const crouch=touch?beat(t,.15,.65):brace?1:change?1-ease(t):0;
   const leap=air?Math.sin(Math.PI*t):0, pounce=heavy?beat(t,.42,.22):0;
   const breath=motion==='idle'?.12*Math.sin(phase*2.4):0;
+  const cue=bearClip(motion,phase,bear.clipPose||=(Object.create(null))),accent=walk?.65:roar?.20:motion==='idle'?.58:.28;
+  const bounded=(x,m)=>Math.max(-m,Math.min(m,x));
   back.position.set(0,10.55+1.35*rear-.55*impact-.97*crouch-1.42*fold+1.67*leap+.84*pounce+breath
-    +(walk?(run?.75:.31)*Math.sin(clock*tau*2):0),-.59*recoil);
+    +(walk?(run?.75:.31)*Math.sin(clock*tau*2):0)+bounded(cue.hipsMove[1]*2.7,.42)*accent,-.59*recoil);
   back.rotation.set(-1.12*rear-.24*leap+.18*crouch+.44*fold-.44*pounce,.17*recoil,
     walk?.06*Math.sin(clock*tau):-.21*recoil);
+  back.rotation.x+=accent*bounded(cue.hips[0]*.25+cue.spine[0]*.65+cue.chest[0]*.45,.24);
+  back.rotation.y+=accent*bounded(cue.hips[1]*.4+cue.spine[1]*.7,.15);
+  back.rotation.z+=accent*bounded(cue.chest[2]*.4,.12);
   back.scale.set(1+.06*fold,1-.10*fold,1-.30*fold);
   back.updateMatrix();
   head.rotation.set(.30*rear+.13*impact+.31*crouch+.48*fold-.22*leap+.25*pounce-.24*recoil,
     roar?0:.05*Math.sin(clock*tau)+.22*recoil,0);
+  head.rotation.x+=accent*bounded(cue.neck[0]*.80+cue.head[0],.36);
+  head.rotation.y+=accent*bounded(cue.neck[1]+cue.head[1],.20);
+  head.rotation.z+=accent*bounded(cue.neck[2]+cue.head[2],.24);
   jaw.rotation.x=.67*rear+.24*impact+.48*pounce+.14*recoil;
   for (const leg of legs) {
     const {front, side, paw, upper, lower} = leg;
@@ -271,13 +290,20 @@ export function poseCrownback(bear, motion, phase) {
     const knee = hip.clone().lerp(foot, .66);
     knee.x += side * (front ? .61 : .89);
     knee.z += front ? -1.21 : 1.66*(1-.84*rear);
+    const j=(front?'f':'b'),sideKey=side<0?'-':'+',upperCue=cue[j+'up'+sideKey],lowerCue=cue[j+'low'+sideKey],footCue=cue[j+'foot'+sideKey];
+    // Keep the stance foot exactly on its distance-based sweep; use source motion
+    // to bend the knee and roll the lifted paw, not to slide the planted one.
+    knee.z+=accent*bounded(Math.sin(upperCue[0])*.9-Math.sin(lowerCue[0])*.8,1.1);
+    knee.x+=accent*bounded(upperCue[2]*.7,.42);
     const ankle = foot.clone().add(point(0, 1.05, -.15));
     stretch(upper, hip, knee);
     stretch(lower, knee, ankle, .49);
     paw.position.copy(foot);
-    paw.rotation.set(lifted ? -.30 * rear : 0, side * .045, 0);
+    const freePitch=walk&&!planted?bounded(footCue[0]*.16,.18)*Math.sin(Math.PI*swing)**2:0;
+    paw.rotation.set(lifted ? -.30 * rear : freePitch, side * .045, 0);
     leg.planted=roar?!lifted:!(swingPaw||fold||leap||front&&pounce)&&(walk?planted:true);
   }
+  if(transition){const {from,f}=transition;for(const k of from){k.mesh.position.lerp(k.pos,1-f);k.mesh.quaternion.slerp(k.q,1-f);k.mesh.scale.lerp(k.scale,1-f)}}
   return bear;
 }
 
