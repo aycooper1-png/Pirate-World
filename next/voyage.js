@@ -518,7 +518,9 @@ function step(dt,time){
    if(joystick&&change>.24)hold=Math.max(hold,.16)
   }
   [x,y]=[x*Math.cos(heading)-y*Math.sin(heading),x*Math.sin(heading)+y*Math.cos(heading)];
-  if(!drag&&!hold&&!turn&&!locked){
+  // A deck or gangway is a small, fixed space: do not swing the view around
+  // just because the player steps sideways or backs down the plank.
+  if(!drag&&!hold&&!turn&&!locked&&!ship?.trip&&!ship?.deck){
    const delta=angleDelta(Math.atan2(x,-y)-yaw);
    const cap=dt*2.25*Math.min(1,length*2);
    yaw+=clamp(delta*(1-Math.exp(-1.85*dt)),-cap,cap)
