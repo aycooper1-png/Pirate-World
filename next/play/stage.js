@@ -36,6 +36,9 @@ globalThis.pirateSculpt={store,unpack:sculptUnpack,letGo,herd:[...HERD]};
 const sculpt=(s,name,group,real)=>{dress(s,name,!real).then(ok=>{group.userData.sculpted=ok})};
 import {makeBracken,poseBracken,makeRoot} from './bracken-art.mjs';
 globalThis.pirateBracken=brackenRules;
+import * as hollowRules from './hollow-rules.mjs';
+import {makeHollow,poseHollow} from './hollow-art.mjs';
+globalThis.pirateHollow=hollowRules;
 import {rollBeast} from './beast-performance.js';
 import {REAL} from '../realism.js';
 import {bulwarkArt} from './bulwark-art.js';
@@ -374,6 +377,11 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   if(o.kind==='unlit'){const s=makeUnlit(!REAL),group=new T.Group();sculpt(s,'unlit',group,REAL);group.add(s.root);return {group,seaMonster:(o,t)=>{poseUnlit(s,t,o.cue);s.root.scale.setScalar(1.3*max(.001,o.whole??1))},pad:s.free}}
   if(o.kind==='bracken'){const s=makeBracken(!REAL),group=new T.Group();sculpt(s,'bracken',group,REAL);group.add(s.root);return {group,seaMonster:(o,t)=>{poseBracken(s,t,o.cue);s.root.scale.setScalar(1.12*max(.001,o.whole??1))},pad:s.free}}
   if(o.kind==='brackenroot'){const s=makeRoot();return {group:s.group,seaMonster:s.pose}}
+  if(o.kind==='hollow'){const s=makeHollow(!REAL),group=new T.Group();sculpt(s,'hollow',group,REAL);group.add(s.root);return {group,seaMonster:(o,t)=>{poseHollow(s,t,o.cue);s.root.scale.setScalar(max(.001,o.whole??1))},pad:s.free}}
+  // Still water on the stone floor, a wet footprint, and somebody's likeness lying on the water.
+  if(o.kind==='hollowpool'){const disc=(y,mat)=>{const m=new T.Mesh(new T.CircleGeometry(1,48),mat);m.rotation.x=-PI/2;m.position.y=y;return m},r=new T.Mesh(new T.RingGeometry(1,1.07,48),new T.MeshLambertMaterial({color:'#5d5a55'}));r.rotation.x=-PI/2;r.position.y=.024;const film=disc(.078,new T.MeshStandardMaterial({color:'#2c5b78',roughness:.12,metalness:.1,transparent:true,opacity:.34,depthWrite:false}));film.renderOrder=2;const g=new T.Group();g.add(disc(.022,new T.MeshLambertMaterial({color:'#16303f'})),r,film);return {group:g}}
+  if(o.kind==='hollowprint'){const g=new T.Group(),mat=new T.MeshBasicMaterial({color:'#0e1820',transparent:true,opacity:.62,depthWrite:false});for(const [w,h,z] of [[.27,.4,.16],[.2,.2,-.42]]){const m=new T.Mesh(new T.CircleGeometry(1,14),mat);m.rotation.x=-PI/2;m.scale.set(w,h,1);m.position.set(0,.13,z);g.add(m)}return {group:g}}
+  if(o.kind==='hollowmirror'){const a=buildPerson(o),flat=new T.Group(),g=new T.Group();flat.rotation.x=PI/2;flat.scale.set(1,1,.03);flat.position.y=.32;flat.add(a.group);g.add(flat);g.traverse(m=>{m.castShadow=false});return {group:g,person:a.person}}
   if(o.kind==='unlitlamp'){const s=makeLamp();return {group:s.group,seaMonster:s.pose}}
   if(stooped.includes(o.kind)){const s=makeStooped(o.kind,!REAL),group=new T.Group();sculpt(s,o.kind,group,REAL);s.root.scale.setScalar(1.06);group.add(s.root);return {group,seaMonster:(o,t)=>poseStooped(s,o,t),pad:s.free}}
   if(beasts[o.kind]){const made=buildBeast(o.kind,o.tint,o.tint2,o.eye);if(HERD.has(o.kind)&&made.warn){

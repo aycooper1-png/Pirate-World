@@ -20,7 +20,7 @@ const hostile=f=>f&&f.hp>0&&!f.hidden&&!f.asleep&&!f.friendly&&!f.ally&&!f.neutr
 let fight=null,quiet=0;
 const scope=()=>[P.save,P.land(),P.cave];
 const same=(a,b)=>a.every((v,i)=>v===b[i]);
-function active(){return P.foes.filter(f=>hostile(f)&&P.far(f.x,f.z)<62)}
+function active(){return P.foes.filter(f=>hostile(f)&&!f.engine&&P.far(f.x,f.z)<62)}
 // Bosses with an engine of their own (Bracken, the Unlit) count for what a fight teaches. Nothing here strikes or stops them.
 function giants(){return (P.giants||[]).map(q=>q()).filter(f=>f&&P.far(f.x,f.z)<90)}
 function observe(f){
@@ -125,7 +125,7 @@ const fall=P.fall;P.fall=why=>{
  if(!P.roam&&!P.falling&&d&&crew.length&&P.save.secs-(P.save.caughtAt??-1e9)>[0,600,360,200][d]){
   P.save.caughtAt=P.save.secs;// kept: opening the game again doesn't bring them back sooner
   const who=P.crew[P.pick(crew)];P.save.hp=Math.min(P.hearts(),d);P.safe=3;P.sound('win');P.ui.flash('#fff0c0',.5);P.ui.stats();const m=P.me();vista.stage.burst(m.x,P.ground(m.x,m.z)+3,m.z,30,'#ffe6a8',8,9,1);
-  for(const f of P.foes)if(!f.boss&&P.far(f.x,f.z)<20){f.state='rest';f.wind=0;f.t=1.4}
+  for(const f of P.foes)if(!f.boss&&!f.engine&&P.far(f.x,f.z)<20){f.state='rest';f.wind=0;f.t=1.4}
   P.ui.note(P.short(who.name)+': “Up. *Up.* Not today.”',2600);P.keep();return}
  return fall(why)
 };

@@ -219,6 +219,7 @@ const K=St.crewTales=[
   {say:'Tell your dad what you told me.',flag:'dad',reply:['(She does. He takes off his glasses. He puts all eleven pages down on the step, quite carefully, and sits on them, and says, “What’s she *like*?”)']}]}],
  after:'Sol’s daughter has been drawing the girl from the missing year. He had only to ask.'}
 ];
+P.mateLook=id=>K.find(k=>k.crew===id)?.people?.[id]?.look;
 // Afterwards they have something new to say at home.
 St.settled=b=>{const k=K.find(c=>c.at===b?.name);if(k)for(const p of Object.values(P.tale.now?.people||{})){const q=Object.values(k.people).find(q=>q.name===p.name&&q.after);if(q)p.tie=p.loose=p.after=q.after}};
 const mate=b=>{const s=P.save;return s.strands>=20&&K.find(c=>c.at===b?.name&&P.has(c.crew)&&!s.crewDone?.[c.crew]?.done&&P.done(b.name))};

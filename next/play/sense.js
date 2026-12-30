@@ -27,7 +27,7 @@ P.senseMap={
  dots(){
   const n=tier('listen'),m=P.me(),b=P.land(),far=n>3?Infinity:reach[n],out=[];if(!n)return out;
   const near=p=>P.far(p.x,p.z)<=far&&(n>2||!P.wallBetween?.(m,p));
-  for(const f of [...P.foes,...(P.giants||[]).map(q=>q()).filter(Boolean)])if(f.hp>0&&f.state!=='under'&&!f.hidden&&near(f))out.push([f.boss?'boss':f.wind>0&&n>1?'strikes':'foe',f.x,f.z]);
+  for(const f of new Set([...P.foes,...(P.giants||[]).map(q=>q()).filter(Boolean)]))if(f.hp>0&&f.state!=='under'&&!f.hidden&&near(f))out.push([f.boss?'boss':f.wind>0&&n>1?'strikes':'foe',f.x,f.z]);
   const seen=new Set();for(const t of [P.tale?.now,P.tale?.past,P.tale?.side])for(const p of Object.values(t?.people||{}))if(!p.gone&&Number.isFinite(p.x)&&!seen.has(p.name)&&near(p)){seen.add(p.name);out.push(['friend',p.x,p.z])}
   return out
  },

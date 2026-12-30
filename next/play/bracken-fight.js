@@ -10,8 +10,13 @@ const d=(a,b=P.me())=>Math.hypot(a.x-b.x,a.z-b.z),clampHall=q=>{const x=q.x-home
 B.start=(x,z)=>{self=null;s=R().startBracken('test-hall',1+Math.floor(Math.random()*4294967294));if(!s)return false;home={x,z};he={x,z:z-22,rot:0};water=0;fill=null;aim=[];over=0;end='';told={};was='';roots=new Map();
  s.roots.forEach((id,i)=>roots.set(id,{x:x+[-13,13,0][i],z:z+[-8,-8,2][i]}));butts=[{x:x-30,z:z+24},{x:x+30,z:z+24},{x,z:z+33}];B.on=true;P.sound('roar');say('go','He burns inside, and every cut root grows two. There is water by the walls.',5200);return true};
 // For Spirit and its map (098): he has an engine of his own and isn't among P.foes.
-(P.giants||=[]).push(()=>{if(!B.on||!s||!he){return self=null}self||={id:'old-bracken',kind:'bracken',boss:'Old Bracken',engine:true,max:1};self.x=he.x;self.z=he.z;self.hp=over?0:1;return self});
-B.stop=()=>{if(!B.on)return;B.on=false;s=he=null;roots.clear();aim=[];P.ui.bar(null)};
+(P.giants||=[]).push(()=>{if(!B.on||!s||!he){return self=null}self||=P.engineFoe({id:'old-bracken',kind:'bracken',boss:'Old Bracken',x:he.x,z:he.z,size:4,wounded:()=>blow()});self.x=he.x;self.z=he.z;self.hp=over?0:1;return self});
+// A blow on his body, from the sword or from a power. Ice quiets the fire in him a little; fire only feeds it.
+function blow(){
+ if(!B.on||over>0||!s)return;const q=R(),power=P.time-(self?.cutAt??-9)>.1?P.save.stray?.id:null;
+ if(power==='rimeward'&&s.fire>0){q.waterBracken(s,.12);say('ice','The cold reaches the fire in him.')}else if(power==='emberwake'&&s.fire>0){q.fireBracken(s,.06);say('feeds','Your fire only feeds his.');return}
+ const r=q.strikeBracken(s,s.fire>0?1:2);if(r.hit){P.sound('hit');P.shake=.35;vista.stage.burst(he.x,P.ground(he.x,he.z)+6,he.z,10,'#8a6a4c',5,5,.6);if(r.history)finish(r.history)}}
+B.stop=()=>{if(!B.on)return;P.engineFoe.gone(self);B.on=false;s=he=null;roots.clear();aim=[];P.ui.bar(null)};
 B.state=()=>s;B.he=()=>he;B.roots=()=>roots;B.butts=()=>butts;B.carries=()=>water;B.history=()=>B.last;
 function finish(h){B.last=h;end=h.ending;over=end==='restored'?9:3.2;roots.clear();aim=[];water=0;P.ui.bar(null);P.sound('win');
  P.ui.note(end==='restored'?'He puts down his roots where he stands. A leaf opens.':'The fire goes out with him. Only wood is left.',5200)}
@@ -30,6 +35,7 @@ P.parts.push({combat:true,tick(dt){
  for(const e of q.tickBracken(s,dt,{distance:d(he)})){
   if(e.type==='root'){const ids=s.roots.slice(-SEEN);roots.clear();aim.forEach((p,i)=>{if(ids[i]!=null)roots.set(ids[i],p);vista.stage.burst(p.x,P.ground(p.x,p.z)+.6,p.z,9,'#7a5c44',5,6,.7);if(Math.hypot(p.x-m.x,p.z-m.z)<WIDE&&(typeof jumpHeight!=='function'||jumpHeight()<1.6))B.struckBy=1});if(B.struckBy){B.struckBy=0;P.hurt(1,'A root.',{spare:1})}P.shake=.5;P.sound('fall');aim=[]}
   else{P.shake=1.3;P.sound('breaker');vista.stage.burst(he.x+Math.sin(he.rot)*7,P.ground(he.x,he.z)+.6,he.z+Math.cos(he.rot)*7,26,'#ff9a4a',9,8,.9);if(d({x:he.x+Math.sin(he.rot)*7,z:he.z+Math.cos(he.rot)*7})<SLAM*.72&&(typeof jumpHeight!=='function'||jumpHeight()<1.6))P.hurt(1.5,'Both fists.',{spare:1})}}
+ P.giants.forEach(g=>g());if(self){self.wind=s.fire>0&&(s.state==='root'||s.state==='slam')?Math.max(.01,q.brackenCue(s).phase):0;self.state=self.wind?'wind':'rest';P.engineFoe.keep(self)}
  if(s.fire===0){aim=[];say('quiet','The fire is out. Strike him down, or go to him and plant a seed.',5200)}
  P.ui.bar(s.fire>0?'Old Bracken · the fire burns'+(water?' · you carry water':''):'Old Bracken · quiet',s.hp/q.BRACKEN.maxHP);
  if(!P.near||P.near.d>-1){
@@ -39,7 +45,7 @@ P.parts.push({combat:true,tick(dt){
   else if(b&&!water&&!fill)P.near={label:'Fill the bucket',d:-1,fn:()=>{fill={b,t:0};P.sound('tap')}}}
 },struck(m,face){
  if(!B.on||over>0||!s)return;const q=R(),front=p=>d(p,m)<4||Math.abs(P.turn(face,Math.atan2(p.x-m.x,p.z-m.z)))<1.35;
- if(d(he,m)<13&&front(he)){const r=q.strikeBracken(s,s.fire>0?1:2);if(r.hit){P.sound('hit');P.shake=.35;vista.stage.burst(he.x,P.ground(he.x,he.z)+6,he.z,10,'#8a6a4c',5,5,.6);if(r.history)finish(r.history)}return}
+ if(d(he,m)<13&&front(he)){P.giants.forEach(g=>g());if(self){self.cutAt=P.time;P.wound(self,1)}return}
  for(const [id,p] of roots)if(d(p,m)<9.5&&front(p)){const r=q.cutBrackenRoot(s,id);if(!r.cut)return;roots.delete(id);P.sound('hit');say('two','Cut one, and two grow.');r.grow.forEach((n,i)=>{if(roots.size<SEEN)roots.set(n,clampHall({x:p.x+(i?4.5:-4.5),z:p.z+(i?-2:2)}))});vista.stage.burst(p.x,P.ground(p.x,p.z)+2,p.z,10,'#7a5c44',5,5,.6);return}
 },draw(l){
  if(!B.on||!s||P.cave)return;const c=R().brackenCue(s);

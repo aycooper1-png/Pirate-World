@@ -53,6 +53,12 @@ P.spawn=(kind,x,z,o={})=>{
  if(f.ai==='lurk')f.state='under';
  P.foes.push(f);P.calm=0;return f
 };
+P.foeKinds=kinds;
+// A boss with an engine of its own (Bracken, the Unlit, Hollow) stands among the others only as somebody to aim at and to hit:
+// lock, camera, sword and every power find it here. It moves, strikes and falls by its own rules; `wounded` hears of each blow, at most four a second.
+P.engineFoe=o=>({k:{hp:1,v:0,d:1},hp:1,max:1,t:9,state:'rest',wind:0,born:1,ai:'engine',seed:1,rot:0,home:{x:o.x,z:o.z},...o,engine:true});
+P.engineFoe.keep=f=>{f.t=9;f.hp=f.max=1;f.fear=0;f.sunk=f.lowstarFloat=f.leap=null;if(!P.foes.includes(f))P.foes.push(f)};
+P.engineFoe.gone=f=>{if(f)P.foes=P.foes.filter(o=>o!==f)};
 // A fight is on: somebody near is after you.
 let frayed=false;
 P.fighting=()=>{const on=!P.roam&&P.foes.some(f=>!f.asleep&&!(f.fear>0)&&P.far(f.x,f.z)<62);if(on&&!frayed&&!P.cave){const m=P.me();P.scatterCrowd={at:P.time,x:m.x,z:m.z,range:44}}frayed=on;return on};
@@ -121,6 +127,7 @@ P.cutlassWound=(f,index,echo,weapon)=>{
 };
 P.wound=(f,d,heavy,timed=false)=>{
  if(f.hp<=0||f.safe>0)return;
+ if(f.engine){if(P.time-(f.struckAt??-9)<.24)return;f.struckAt=P.time;f.hurt=1;P.calm=0;f.wounded?.(d,heavy);return}
  const m=P.me(),front=Math.abs(P.turn(f.rot,Math.atan2(m.x-f.x,m.z-f.z)))<1.1;
  if((f.attack||f.ai)==='guard'&&front&&f.state!=='rest'&&f.wind<=0&&!heavy&&!(f.guarded>0)){
   f.guarded=(f.guarded||0)+1;P.sound('tap');vista.stage.burst(f.x,P.ground(f.x,f.z)+3.5,f.z,5,'#fff3b0',5,5,.35);
@@ -188,8 +195,9 @@ P.parts.push({combat:true,slow:1,tick(dt){
   const dt=f.slowTill>P.time?all*(f.slowBy??.45):all;
   const k=f.k,style=fightingStyles[f.kind],d=P.far(f.x,f.z),to=Math.atan2(m.x-f.x,m.z-f.z),v=k.v*(f.quick||1);
   f.t-=dt;f.hurt=Math.max(0,(f.hurt||0)-dt*5);f.safe=Math.max(0,(f.safe||0)-dt);f.born+=dt;f.move=0;f.swing=0;if(f.recoil&&P.time-f.recoil.at>(f.recoil.fall?.64:.31))delete f.recoil;
-  if(f.boss&&d<120)boss=f;
+  if(f.boss&&!f.engine&&d<120)boss=f;
   if(d<70)P.calm=Math.min(P.calm,1);
+  if(f.engine)continue;
   if(f.asleep){if(d<(f.wake||16)){f.asleep=0;P.sound('warn')}else continue}
   // They walk round houses and trees as you do. Who meets a wall picks the side with room and keeps to it for a moment.
   const go=(a,s)=>{
@@ -278,6 +286,7 @@ P.parts.push({combat:true,slow:1,tick(dt){
  for(const f of P.foes){
   // A ring under everybody who means you harm, as full as the life left in them. Gold: your next cut goes there.
   if(!f.hidden&&!f.asleep&&!f.boss||f===mine)list.push({id:f.id+(f===mine?'gold':'ring'),kind:'mark',x:f.x,z:f.z,size:1.9+f.size*.9,tint:f===mine?'#ffd257':'#ff5a3c',fill:Math.max(.05,f.hp/f.max)});
+  if(f.engine)continue;
   const g=Math.min(1,f.born*3),o={id:f.id,kind:f.k.man?'person':f.kind,x:f.x,z:f.z,rot:f.rot,size:f.size*g,tint:f.tint,tint2:f.tint2,eye:f.eye,look:f.look,move:f.move,attack:f.attack,open:f.open,wind:f.wind,hurt:f.hurt,swing:f.swing,hidden:f.hidden,disarmed:f.crownDrop>P.time,watchPose:P.watch?.cur?.whistle>0&&P.watch.cur.piper===f&&!(f.wind>0)&&!(f.swing>0)?'watch-whistle':undefined};
   if(f.lowstarLift>0)o.lift=f.lowstarLift;
   if(f.bulwarkLift>P.time){const u=(f.bulwarkLift-P.time)/.64;o.lift=4.8*Math.sin(Math.PI*u)}
