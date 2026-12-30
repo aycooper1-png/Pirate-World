@@ -19,7 +19,7 @@ S.push({id:'cloudkeel',about:{word:'albatross',label:'Wings',cost:0,ranks:'Tide-
   return {
    cast(big,w){
     const m=P.me();
-    if(!w){if(P.air.on){if(big)return false;P.air.dive=true;return true}return big?up():(shape((A.form+1)%3),true)}
+    if(!w){if(P.air.on){if(big){P.ui.note(P.air.wing?'Already flying — hold Jump to climb.':'Land before taking off again.',1100);return false}P.air.dive=true;return true}return big?up():(shape((A.form+1)%3),true)}
     const a=yaw;
     if(P.air.on&&big){if(!pay(26))return false;claw={t:0,plunge:1};P.air.wing={...P.air.wing,climb:44};P.air.dive=true;P.sound('charge');return true}
     if(!pay(big?34:15))return false;if(!A.form&&!P.air.on)shape(1);
