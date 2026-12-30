@@ -1823,9 +1823,9 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   Play.pose(t,theater);
   if(Play.dodge)drawRoll(x,0,z,lift);
   // From above and behind, over the tops of the walls: you see the room, not the stone.
-  const P=c.plan?.boarding?max(.88,min(1.34,pitch+.53)):c.ownShip?max(.94,min(1.3,pitch+.61)):max(.74,min(1.3,pitch+.45)),dist=(c.plan?.boarding?35:c.ownShip?27:30)/zoom;
+  const compact=c.plan?.flag==='needlefin',P=compact?max(.76,min(1.29,pitch+.43)):c.plan?.boarding?max(.88,min(1.34,pitch+.53)):c.ownShip?max(.94,min(1.3,pitch+.61)):max(.74,min(1.3,pitch+.45)),dist=(compact?(c.plan.boarding?21:17)+(cam.aspect<1?3:0):c.plan?.boarding?35:c.ownShip?27:30)/zoom,lead=compact?1.2:3;
   if(eyes){cam.position.set(x,5.5+lift,z);cam.lookAt(x+sin(yaw),5.5+lift+Math.tan(.28-pitch),z-cos(yaw))}
-  else{cam.position.set(x-sin(yaw)*dist*cos(P),3+sin(P)*dist,z+cos(yaw)*dist*cos(P));cam.lookAt(x+sin(yaw)*3,2.5,z-cos(yaw)*3)}
+  else{cam.position.set(x-sin(yaw)*dist*cos(P),3+sin(P)*dist,z+cos(yaw)*dist*cos(P));cam.lookAt(x+sin(yaw)*lead,2.5,z-cos(yaw)*lead)}
   b.detail?.view(cam.position,eyes,t);
   watch.value.y=-10000;focus.value.set(x,3,z);dusk.value=0;night.value=.4;wind.value=t;illustrate()
  }

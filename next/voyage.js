@@ -536,7 +536,7 @@ function step(dt,time){
  const ox=player.x,oy=player.y;
  if(Play.knockRoofStep?.(x,y,dt/Math.max(1,length))){stride(Math.hypot(player.x-ox,player.y-oy),dt);return}
  if(Play.on&&Play.cave){
-  const u=(Play.cave.ownShip?15:43)*pace/Math.max(1,length),m=Play.me();
+  const u=(Play.cave.plan?.flag==='needlefin'?(Play.cave.plan.visitorHold?11:16):Play.cave.ownShip?15:43)*pace/Math.max(1,length),m=Play.me();
   Play.walkBelow(x*u,y*u,dt);stride(Play.far(m.x,m.z),dt);return
  }
  if(!vista||!foot)gait+=dt*14*Math.min(1,length);

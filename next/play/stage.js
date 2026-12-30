@@ -1,5 +1,5 @@
 import {drawVisitorDeck} from './visitor-deck.js';
-import {fleetModel} from './fleet-model.js';
+import {fleetModel,fishingRig,fishingCuddyDetail} from './fleet-model.js';
 import {combatBlade,combatBlades,weaponHoldPose,cutlassReaction,opponentCutlassPose} from '../combat-pose.js';
 import {weaponProfile} from '../weapon-data.js';
 // The actors, props and effects of the adventure. The logic (plain scripts in
@@ -50,6 +50,12 @@ const {sin,cos,PI,abs,max,min,hypot}=Math,tau=PI*2;
 const props={
  brokenmast:'cylinder #6c4731 0 1.46 0 .78 2.92 .78;cone #ba9167 -.22 3.12 .12 .22 .76 .17;cone #af7d4c .26 3.11 -.10 .23 .72 .24;cylinder #d1b68a 0 .25 0 .94 .32 .94',
  'fallen-yard':'box #654331 0 .36 0 3.4 .42 .48;box #9a644f -.52 .18 .58 1.84 .07 1.3;box #c8ab88 .23 .31 -.12 .12 .13 1.15;box #ad885e -1.12 .31 -.12 .12 .13 1.15',
+ fishcuddy:'box T 0 .87 0 3.2 1.74 2.9;box #6d4931 0 1.91 0 3.55 .30 3.2;box #3c5553 -1.61 1.18 0 .07 .68 1.1;box #3c5553 1.61 1.18 0 .07 .68 1.1;box #754b31 -.8 .82 1.46 1.04 1.32 .06',
+ fishmast:'cylinder #765335 0 7.25 0 .38 14.5 .38;cylinder #d3ab6c 0 .36 0 .63 .72 .63;box T 0 11.0 0 .16 6.2 7.6;box #d4b985 0 14.1 0 .25 .17 8.1;box #765335 0 7.9 0 .28 .18 7.7',
+ fishnet:'box #a68a60 0 .84 0 .13 1.68 2.2;box #8f6946 0 .84 -1.04 .18 1.68 .18;box #8f6946 0 .84 1.04 .18 1.68 .18;box T 0 1.58 0 .14 .1 2.18;box T 0 .4 0 .14 .1 2.18',
+ fishhatch:'box #745332 0 .06 0 1.25 .12 1.15;box T 0 .14 0 1.2 .09 1.08;box #bda675 0 .20 .34 .35 .04 .10',
+ fishberth:'box #6c4932 0 .42 0 1.65 .84 4.3;box #e0c9a3 0 .89 0 1.58 .22 4.12;box T 0 1.06 .35 1.55 .18 2.85;box #e7dac1 0 1.02 -1.54 1.43 .22 .72',
+ fishbox:'box T 0 .54 0 1.45 1.08 1.8;box #604426 0 1.08 0 1.49 .15 1.84;box #bd9f6a 0 1.16 0 .17 .08 1.72',
  deckhatch:'box #754b31 0 .17 0 1.75 .34 1.55;box #b28b57 0 .36 0 1.6 .12 1.45;box #e3b86d 0 .44 .32 .52 .10 .13;box T 0 .40 -.56 1.55 .09 .10',
  fortgate:'box #39454d 0 14.9 0 28 .65 .70;box #39454d 0 7.2 0 28 .6 .7;box #39454d 0 .55 0 28 .65 .70;'+Array.from({length:14},(_,i)=>'box #43505b '+(-13+i*2)+' 7.6 0 .54 15.2 .54').join(';'),
  cellgate:'box #43505a 0 .52 0 5.98 .72 .56;box #43505a 0 6.99 0 5.98 .4 .56;'+Array.from({length:7},(_,i)=>'cylinder #32444b '+(-2.7+i*.9)+' 3.79 0 .112 6.54 .112').join(';'),
@@ -147,6 +153,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
  let cloudPose;
  let streetLampMaterial=null;
  function buildProp(kind,tint='#ffd257',tint2='#ff7a4a'){
+  if(kind==='fishmast')return {group:fishingRig(Batch,T,tint)};
   const B=new Batch();
   for(const line of props[kind].split(';')){
    const [s,c,...n]=line.trim().split(/\s+/),v=n.map(Number);
@@ -684,7 +691,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
     fragmentShader:`
     varying vec2 local;uniform float clock;
     void main(){float w=sin(local.x*.35+local.y*.17+clock*1.45)+.21*sin(local.x*.32-local.y*.12+clock*.8);float foam=smoothstep(1.08,1.20,w);vec3 c=mix(vec3(.045,.15,.24),vec3(.11,.31,.41),.5+.34*w);gl_FragColor=vec4(mix(c,vec3(.52,.73,.77),foam*.68),1.);}`});
-   water=new T.Mesh(geo,mat);water.position.set(plan.exit.x,-2.12,map.length*cell*.5);g.add(water);
+   water=new T.Mesh(geo,mat);water.position.set(plan.exit.x,-(plan.waterDepth||2.12),map.length*cell*.5);g.add(water);
   }
   const lamps=[];
   for(let j=0;j<map.length;j++)for(let i=0;i<map[0].length;i++)if(map[j][i]==='*'){
@@ -697,7 +704,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    // Brass compass medallion marks the exit in the captain's cabin.
    if(!plan.boarding){const m=new T.Mesh(new T.RingGeometry(1.15,1.45,24),new T.MeshBasicMaterial({color:0xe9be68,side:T.DoubleSide}));m.rotation.x=-PI/2;m.position.set(plan.exit.x,.045,plan.exit.z);g.add(m)}
   }
-  const detail=theme==='hold'&&plan?.cutaway&&!plan.boarding?holdDetail(Batch,plan):null;if(detail)g.add(detail.group);
+  const detail=theme==='hold'&&plan?.cutaway&&!plan.boarding?(plan.lowCuddy?fishingCuddyDetail(Batch,T,plan):holdDetail(Batch,plan)):null;if(detail)g.add(detail.group);
   scene.add(g);
   below={g,lamps,theme,water,detail,color:new T.Color(plan?.boarding?'#18384b':looks[theme]?.[2]||'#22222c').multiplyScalar(plan?.boarding?1:.35),lampc}
  }
