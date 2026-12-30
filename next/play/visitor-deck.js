@@ -42,6 +42,8 @@ export function drawVisitorDeck(batch, outline, plan, shade) {
   const band = plan.bandTint || '#b29a68';
   const plank = plan.deckTint || '#a97c53';
   const rail = plan.railTint || '#a97f54';
+  // 0.4 m a unit: waist high on a ship, a low gunwale on an open fishing boat.
+  const top = plan.flag === 'needlefin' ? 1.1 : 2.5, thick = plan.flag === 'needlefin' ? .2 : .30;
   const intervals = Math.ceil((bow - stern) / 1.12);
   const point = (z, side, y, scale = 1) => [center + side * width(z) * scale, y, z];
   const quad = (a, b, c, d, color) => {
@@ -68,19 +70,17 @@ export function drawVisitorDeck(batch, outline, plan, shade) {
       quad(point(a, side, .0), point(b, side, .0), point(b, side, -1.85, .94), point(a, side, -1.85, .94), hull);
       batch.bar(band, point(a, side, -.63, .984), point(b, side, -.63, .984), .10);
       const gate=plan.boardingGate,opening=gate?.side===side&&Math.abs((a+b)/2-gate.z)<gate.half;
-      // A visitor deck needs to read as a ship, not a floating floor. Keep the
-      // boarding gap open, but give the rest of the outline a visible
-      // waist-high bulwark, cap rail and regularly spaced posts.
       if(!opening){
-        quad(point(a, side, .04), point(b, side, .04), point(b, side, .88, .97), point(a, side, .88, .97), shade(rail, .78));
-        batch.bar(rail, point(a, side, .95, .97), point(b, side, .95, .97), .12);
+        // Deck coordinates are 0.4 m per unit: the rail must be visibly waist-high.
+        quad(point(a, side, .04), point(b, side, .04), point(b, side, top - .3, .97), point(a, side, top - .3, .97), shade(rail, .78));
+        batch.bar(rail, point(a, side, top, .97), point(b, side, top, .97), thick);
       }
-      if (!opening&&index % 2 === 0) batch.bar(rail, point(a, side, .06), point(a, side, .95), .10);
+      if (!opening&&index % 3 === 0) batch.bar(rail, point(a, side, .06), point(a, side, top), thick);
     }
   }
   quad(point(stern, -1, 0), point(stern, 1, 0), point(stern, 1, -1.85, .94), point(stern, -1, -1.85, .94), hull);
-  quad(point(stern, -1, .04), point(stern, 1, .04), point(stern, 1, .88, .97), point(stern, -1, .88, .97), shade(rail, .78));
-  batch.bar(rail, point(stern, -1, .95, .97), point(stern, 1, .95, .97), .12);
-  batch.bar(rail, point(stern, -1, .06), point(stern, -1, .95), .10);
-  batch.bar(rail, point(stern, 1, .06), point(stern, 1, .95), .10);
+  quad(point(stern, -1, .04), point(stern, 1, .04), point(stern, 1, top - .3, .97), point(stern, -1, top - .3, .97), shade(rail, .78));
+  batch.bar(rail, point(stern, -1, top, .97), point(stern, 1, top, .97), thick);
+  batch.bar(rail, point(stern, -1, .06), point(stern, -1, top), thick);
+  batch.bar(rail, point(stern, 1, .06), point(stern, 1, top), thick);
 }
