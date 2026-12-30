@@ -57,7 +57,7 @@ P.foeKinds=kinds;
 // A boss with an engine of its own (Bracken, the Unlit, Hollow) stands among the others only as somebody to aim at and to hit:
 // lock, camera, sword and every power find it here. It moves, strikes and falls by its own rules; `wounded` hears of each blow, at most four a second.
 P.engineFoe=o=>({k:{hp:1,v:0,d:1},hp:1,max:1,t:9,state:'rest',wind:0,born:1,ai:'engine',seed:1,rot:0,home:{x:o.x,z:o.z},...o,engine:true});
-P.engineFoe.keep=f=>{f.t=9;f.hp=f.max=1;f.fear=0;f.sunk=f.lowstarFloat=f.leap=null;if(!P.foes.includes(f))P.foes.push(f)};
+P.engineFoe.keep=f=>{f.t=9;f.hp=f.max=1;f.fear=0;f.sunk=f.lowstarFloat=f.leap=null;f.lowstarLift=0;if(!P.foes.includes(f))P.foes.push(f)};
 P.engineFoe.gone=f=>{if(f)P.foes=P.foes.filter(o=>o!==f)};
 // A fight is on: somebody near is after you.
 let frayed=false;
@@ -111,6 +111,7 @@ P.strike=(rise=false)=>{
 P.cutlassWound=(f,index,echo,weapon)=>{
  const spec=P.weaponProfile?.(weapon),poise=spec?.poise[index]??(index===2?1:index===4?2:0),hp=f.hp,heavy=poise>=1,old=f.state;
  const multiplier=spec?.damage[index]??(index===4?2.25:index===2?1.6:index===1?1.15:1);
+ if(f.engine)return P.wound(f,damage()*multiplier,heavy,false,'sword')===true;
  // A greatblade can break stable guard or stagger even before the finishing cut;
  // twin blades rely on rapid alternating contact and openings, not brute force.
  if(weapon==='greatblade'&&poise>=2&&!f.boss&&f.k.man&&f.state==='wind'&&!(f.safe>0)&&f.hp>0){f.state='rest';f.t=Math.max(f.t||0,.48);f.wind=0;f.open=Math.max(f.open||0,.38)}
@@ -125,10 +126,11 @@ P.cutlassWound=(f,index,echo,weapon)=>{
  }
  return true
 };
-// by: 'sword' when it is the blade; a boss with its own rules may answer a power differently.
-P.wound=(f,d,heavy,timed=false,by='power')=>{
+P.wound=(f,d,heavy,timed=false,source='power')=>{
  if(f.hp<=0||f.safe>0)return;
- if(f.engine){if(P.time-(f.struckAt??-9)<.24)return;f.struckAt=P.time;f.hurt=1;P.calm=0;f.wounded?.(d,heavy,by);return}
+ // Do not guess the attack from the Stray currently equipped. In particular,
+ // an ordinary blade must never feed Bracken's fire when Emberwake is worn.
+ if(f.engine){if(P.time-(f.struckAt??-9)<.24)return false;f.struckAt=P.time;f.hurt=1;P.calm=0;return f.wounded?.(d,heavy,source)!==false}
  const m=P.me(),front=Math.abs(P.turn(f.rot,Math.atan2(m.x-f.x,m.z-f.z)))<1.1;
  if((f.attack||f.ai)==='guard'&&front&&f.state!=='rest'&&f.wind<=0&&!heavy&&!(f.guarded>0)){
   f.guarded=(f.guarded||0)+1;P.sound('tap');vista.stage.burst(f.x,P.ground(f.x,f.z)+3.5,f.z,5,'#fff3b0',5,5,.35);
@@ -177,7 +179,7 @@ function land(f,d,r,minHeight=1.2){
 // along the wall when straight ahead is shut. Says whether the way was clear. Whoever already stands inside something may get out.
 const shut=(f,x,z,r)=>P.cave?P.cave.solid(x,z):!P.airy.has(f.kind)&&!!P.land()&&!!vista.solid?.(x,z,r);
 P.move=(f,dx,dz,along=true,r=.8)=>{
- if(f.engine)return true;// nobody pushes these about: their own rules say where they stand
+ if(f.engine)return false; // the visible boss, not its target proxy, owns movement
  const b=P.land(),n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.5)),off=(x,z)=>!P.cave&&b&&(along||!P.airy.has(f.kind))&&islandAt(x,z)!==b;let clear=true;dx/=n;dz/=n;
  for(let i=0;i<n;i++){
   const no=!shut(f,f.x,f.z,r)?(x,z)=>shut(f,x,z,r)||off(x,z):off;

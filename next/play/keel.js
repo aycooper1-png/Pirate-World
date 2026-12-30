@@ -90,8 +90,11 @@ K.iron=index=>{const d=depth('hold');return foot()&&(d>=3||d>=2&&index===4)?d:0}
 K.reach=index=>foot()?R.reach(depth('hold'),index):0;
 let cut=null;
 const wound=P.wound;
-P.wound=(f,n,heavy,timed=false,by)=>{
+P.wound=(f,n,heavy,timed=false,source)=>{
  const e=observe(f),before=f.hp,c=cut?.f===f?cut:null;
+ // Scripted bosses own their hit rules. Preserve the actual attack source
+ // through this wrapper; they still count in the encounter ledger.
+ if(f.engine){const y=wound(f,n,heavy,timed,source);if(before>0&&f.hp<=0&&e){e.won=true;e.beaten.push(f)}return y}
  if(c&&before>0&&!f.safe){
   const guard=f.guarded;
   if(c.iron.on)f.guarded=9;
@@ -100,12 +103,12 @@ P.wound=(f,n,heavy,timed=false,by)=>{
   // scripted objectives and invulnerability still cannot be bypassed.
   const resistance=c.iron.pierce?1:Math.max(0,Math.min(1,Number.isFinite(f.resistance)?f.resistance:1));
   const amount=n*factor*resistance*(f.elemental&&!c.iron.on?0:1);
-  let y;if(amount>0)y=wound(f,amount,heavy,timed,by);
+  let y;if(amount>0)y=wound(f,amount,heavy,timed,source);
   if(!(f.hp<before))f.guarded=guard;else if(c.iron.on){pay(c.iron.cost);c.hit=true}
   if(before>0&&f.hp<=0&&e){e.won=true;e.beaten.push(f)}
   return y
  }
- const y=wound(f,n,heavy,timed,by);
+ const y=wound(f,n,heavy,timed,source);
  if(before>0&&f.hp<=0&&e){e.won=true;e.beaten.push(f)}
  return y
 };

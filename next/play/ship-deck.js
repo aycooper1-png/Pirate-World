@@ -88,7 +88,8 @@
    if(distance(d,L.LADDER)<1.1)P.near={label:'Climb down',d:-1,fn:S.climbLookout};
    return true
   }
-  if(distance(d,L.LADDER)<1.15)P.near={label:'Climb to the lookout',d:-1,fn:S.climbLookout};
+  if(S.atPlank?.())P.near={label:'Go ashore',d:-1,fn:()=>S.stepOff(0,0,true)};
+  else if(distance(d,L.LADDER)<1.15)P.near={label:'Climb to the lookout',d:-1,fn:S.climbLookout};
   else if(distance(d,L.WHEEL)<1.32)P.near={label:'Take the wheel',d:-1,fn:S.takeWheel};
   else if(distance(d,L.HATCH)<1.38)P.near={label:S.speed>1||P.sea.danger()||P.tale.current?.step?.sea?'Hatch · anchor in calm water':'Go below deck',d:-1,fn:()=>{if(!S.enterHold())P.ui.note('Stop in calm water before opening the hatch.',1600)}};
   return true

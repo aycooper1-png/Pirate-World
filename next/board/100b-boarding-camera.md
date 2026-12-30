@@ -1,0 +1,8 @@
+# 100b — Boarding and third-person boat camera
+
+Status: GPT implementation ready for independent Claude review, trial only. Base main db85c854. Owner asks boarding to be less awkward, larger/more walkable boats, and smoother 3D view. This part repairs the boarding transition and camera on the existing own cutter; it does not enlarge or rebuild the other hulls, or attempt a global camera overhaul.
+
+- Within 5.5 units of the gangplank, an optional Board ship action physically walks across the plank to the stern. Go ashore starts at the actual stern position; joystick movement can stop or reverse either transition. Manual boarding remains supported.
+- Keep the camera anchored to the character while crossing, blend shore/deck framing without a hard mode switch, retain manual orbit on deck, and clamp extreme pitch to prevent flipping. Preserve wave/surface clearance.
+- Reproduce with local HTTP server and `CHROME=/tmp/chromium PORT=8873 SHOTS=board/shots/100b-boarding node boarding-camera-browser.cjs`. Both phone-sized touch layouts (844×390 Painted and 390×844 Real) passed: board/exit 32 frames each, boarding max hero step 1.17 units and eye 1.18, exit max hero step 0.896 and eye 1.12, extreme pitch stays behind hero, sideways walking does not auto-yaw, mid-plank reversal works. Existing `ship-deck-browser.cjs` passed both layouts (moving deck, stairs, hatch, rooms, collision, reload, wheel). Matched screenshots in `board/shots/100b-boarding/`. These are Chromium touch simulations, not a physical iPhone or a complete visual approval.
+- Next: independently review this exact head, enlarge/refine all fleet hulls and navigable layouts in separate parts, then audit general terrain camera and frame pacing. Root untouched.
