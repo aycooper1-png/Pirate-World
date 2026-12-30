@@ -72,15 +72,16 @@ export function drawVisitorDeck(batch, outline, plan, shade) {
       // boarding gap open, but give the rest of the outline a visible
       // waist-high bulwark, cap rail and regularly spaced posts.
       if(!opening){
-        quad(point(a, side, .04), point(b, side, .04), point(b, side, .88, .97), point(a, side, .88, .97), shade(rail, .78));
-        batch.bar(rail, point(a, side, .95, .97), point(b, side, .95, .97), .12);
+        // Deck coordinates are 0.4 m per unit: the rail must be visibly waist-high.
+        quad(point(a, side, .04), point(b, side, .04), point(b, side, 2.2, .97), point(a, side, 2.2, .97), shade(rail, .78));
+        batch.bar(rail, point(a, side, 2.5, .97), point(b, side, 2.5, .97), .30);
       }
-      if (!opening&&index % 2 === 0) batch.bar(rail, point(a, side, .06), point(a, side, .95), .10);
+      if (!opening&&index % 2 === 0) batch.bar(rail, point(a, side, .06), point(a, side, 2.5), .30);
     }
   }
   quad(point(stern, -1, 0), point(stern, 1, 0), point(stern, 1, -1.85, .94), point(stern, -1, -1.85, .94), hull);
-  quad(point(stern, -1, .04), point(stern, 1, .04), point(stern, 1, .88, .97), point(stern, -1, .88, .97), shade(rail, .78));
-  batch.bar(rail, point(stern, -1, .95, .97), point(stern, 1, .95, .97), .12);
-  batch.bar(rail, point(stern, -1, .06), point(stern, -1, .95), .10);
-  batch.bar(rail, point(stern, 1, .06), point(stern, 1, .95), .10);
+  quad(point(stern, -1, .04), point(stern, 1, .04), point(stern, 1, 2.2, .97), point(stern, -1, 2.2, .97), shade(rail, .78));
+  batch.bar(rail, point(stern, -1, 2.5, .97), point(stern, 1, 2.5, .97), .30);
+  batch.bar(rail, point(stern, -1, .06), point(stern, -1, 2.5), .30);
+  batch.bar(rail, point(stern, 1, .06), point(stern, 1, 2.5), .30);
 }
