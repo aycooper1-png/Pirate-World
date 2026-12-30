@@ -2,7 +2,8 @@
 // Pull the line on foot. Give ground in the direction of the gust before pulling again.
 {
 const P=Play,limit=(n,max)=>Math.max(0,Math.min(max,n));
-const windLength=2.4,warningLength=.6,pullLength=14;
+const windLength=2.4,warningLength=.6,pullLength=12;// from where you take the string there is always room to finish the pull
+
 const angleOffsets=[0,-.84,.84],heights=[14,10.6,7.2,3.8];
 const offset=(q,x,z,d=1)=>({x:q.x+x*d,z:q.z+z*d});
 function clearSite(p,b){
@@ -29,7 +30,7 @@ P.steps.harpwind=(s,c)=>{
   hideKiri=null;phase='start';P.ui.meter(null);
  }
  function start(){
-  if(P.busy()||phase!=='start'||P.far(site.x,site.z)>20)return;
+  if(P.busy()||phase!=='start'||P.far(site.x,site.z)>13)return;
   previous=P.me();round=0;pull=give=clock=0;phase='pull';height=heights[0];
   hideKiri=!!kiri.gone;kiri.gone=true;
   P.ui.note('Walk away to pull Kiri down. When the harp sounds, follow the wind arrow.',4200);
@@ -47,7 +48,7 @@ P.steps.harpwind=(s,c)=>{
   const m=P.me(),d=Math.hypot(m.x-site.x,m.z-site.z);
   if(phase==='start'){
    aim('Take Kiri’s string',site);
-   if(d<=20&&(!P.near||P.near.d>-2))P.near={label:'Take the string',fn:start,d:-2};
+   if(d<=13&&(!P.near||P.near.d>-2))P.near={label:'Take the string',fn:start,d:-2};
    return;
   }
   if(d>58){stop();this.beam=site;aim('Return to the harp',site);return}

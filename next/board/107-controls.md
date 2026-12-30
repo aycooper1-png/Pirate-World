@@ -23,4 +23,5 @@
 2. An enemy could stay caged for ever (seen once in about 100,000 pictures). The exact path was not found; now anybody frozen, glued or caged is free half a second after their time, whatever happened.
 3. In #208 a comment held the whole line that sets background and fog for every cave and hold; repaired.
 4. The wall tap was refused beside landmarks although stairs block nobody: now 278 of 280 places on five islands.
+5. Wind Harp: taking the string from 20 steps away left hardly enough room for the pull; the story could stall there (also on the trial, about one time in three for the test player).
 Seen once and not repeated in 54,000 pictures: the captain could not walk at one spot in Ravenport with Bulwarkhand. Still open.
