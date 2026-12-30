@@ -3,16 +3,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--enable-unsafe-swiftshader']});
  try{
- for(const [look,width,height] of [['painted',844,390],['real',390,844]]){
+ for(const look of ['painted','real'])for(const [layout,width,height] of [['wide',844,390],['tall',390,844]]){
   const p=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',e=>{if(e.type()==='error')errors.push(e.text())});
   await p.addInitScript(()=>{
    window.requestAnimationFrame=()=>0;
-   localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',strands:8,reached:{Petalwind:1},tales:{Petalwind:{i:3,flags:{}}}}))
+   localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',strands:8,keel:{v:2,listen:0,hold:0,press:0},reached:{Petalwind:1},tales:{Petalwind:{i:3,flags:{}}}}))
   });
   await p.goto('http://localhost:8765/?look='+look);
   const shot=async scene=>{
-   if(process.env.SHOTS)await p.screenshot({path:'board/shots/018-'+look+'-'+scene+'-'+process.env.SHOTS+'.jpg',quality:88})
+   if(process.env.SHOTS)await p.screenshot({path:'board/shots/018-'+look+'-'+layout+'-'+scene+'-'+process.env.SHOTS+'.jpg',quality:88})
   };
   await p.evaluate(()=>{
    frame(12000);Play.ui.close();Play.panel=false;Play.talking=false;
@@ -27,8 +27,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await shot('faces');
   await p.evaluate(()=>{
    eyes=false;pitch=.25;yaw=0;
-   const f=Play.spawn('wasp',player.x,player.y-20,{group:'step'});
+   const f=window.warningFoe18=Play.spawn('wasp',player.x,player.y-20,{group:'step'});
    Object.assign(f,{born:2,state:'wind',wind:.77,w:.7,rot:0});
+   // The visual warning is an Adept Spirit Sense perk, not a default cue.
+   // Seed only Sense for this picture; the original combat checks run asleep.
+   Play.save.keel.listen=2;
    frame(12065);$('tip').hidden=true
   });
   await shot('dive');
@@ -48,10 +51,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
      jumpTime=P.wait=P.swing=P.safe=P.push.x=P.push.z=P.slow=0;P.lastHit=-20;P.shots=[];P.clearFoes();events18.length=0;
      return window.foe18=P.spawn(kind,player.x,player.y-d,{born:2,rot:0,hp:8,...props})
     };
-    const arrow=vista.stage.group.children.find(g=>g.children.some(m=>m.geometry?.type==='ShapeGeometry'&&m.position.y===.5));
-    const tip=arrow?.children[1];
-    if(!arrow?.children.every(m=>m.material.depthTest))throw Error('Warning covers captain');
-    const forward=tip&&tip.getWorldPosition(tip.position.clone()).z-P.foes[0].z;
+    const f=window.warningFoe18;
+    const lane=()=>vista.stage.group.children.find(g=>
+     Math.hypot(g.position.x-f.x,g.position.z-f.z)<.01&&
+     g.children.some(m=>m.geometry?.type==='ShapeGeometry'&&m.position.y===.5));
+    if(!P.senses(2))throw Error('Fixture did not enable Adept Spirit Sense');
+    const arrow=lane();
+    if(!arrow)throw Error('Adept Spirit Sense did not draw the wasp lane');
+    if(!arrow.children.every(m=>m.material?.depthTest===true))throw Error('Warning covers captain');
+    const tip=arrow.children.find(m=>m.geometry?.type==='ShapeGeometry');
+    const forward=tip.getWorldPosition(tip.position.clone()).z-f.z;
+    // Prove the same actual scene has no ground lane at tiers 1 and 0.
+    for(const n of [1,0]){
+     P.save.keel.listen=n;P.pose(P.time,vista.stage);
+     if(lane())throw Error('Ground warning visible before Adept: '+n);
+    }
     P.safe=0;return {hp:P.save.hp,forward,lit:$('jump').classList.contains('evade')}
    });
    assert.ok(start.forward>0&&start.lit,JSON.stringify(start));
