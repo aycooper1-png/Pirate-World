@@ -93,12 +93,15 @@ if(clock){
  // Whom a cut is meant for: the nearest, but rather somebody the captain is already turned to than somebody behind.
  function aim(){
   const m=P.me(),front=dir,lock=P.focus?.lock,air=jumpHeight()>1.2||!!P.airMotion?.();let best=null;
+  // A ground lunge cannot cross walls. Prefer an accessible foe, even when a
+  // lock or a nearer decoy is on the other side. Air targeting is unchanged.
+  const reachable=f=>air||!P.wallBetween(m,f);
   // Somebody you locked on to, if a lunge can reach them; else the nearest.
-  if(lock&&lock.hp>0&&!lock.hidden&&lock.state!=='under'&&P.far(lock.x,lock.z)-(lock.size||1)<profile().reach+(air?7:12))return lock;
+  if(lock&&lock.hp>0&&!lock.hidden&&lock.state!=='under'&&P.far(lock.x,lock.z)-(lock.size||1)<profile().reach+(air?7:12)&&reachable(lock))return lock;
   for(const f of P.foes){
-   if(f.state==='under'||f.hidden||f.fear>0)continue;
+   if(f.hp<=0||f.state==='under'||f.hidden||f.fear>0)continue;
    const distance=P.far(f.x,f.z)-(f.size||1),off=Math.abs(P.turn(front,Math.atan2(f.z-m.z,f.x-m.x)));
-   if(distance>=profile().reach+(air?7:9))continue;
+   if(distance>=profile().reach+(air?7:9)||!reachable(f))continue;
    // Who runs away from somebody is not pulled back to them.
    if(walking&&off>1.75&&distance>profile().reach)continue;
    const v=distance+off*(walking?3.2:1.4);
@@ -111,6 +114,7 @@ if(clock){
  function follow(dt){
   const f=session?.target;if(!f||f.hp<=0||f.hidden||session.mode==='rise'||clock.hit)return;
   const m=P.me(),d=P.far(f.x,f.z),gap=d-(f.size||1)-4.4;
+  if(!session.air&&P.wallBetween(m,f))return; // do not turn or pull into newly interposed cover
   dir=Math.atan2(f.z-m.z,f.x-m.x);P.attackAngle=Math.PI/2-dir;
   if(!session.air&&gap>0&&d<profile().reach+17+(f.size||1)){const s=Math.min(gap,(clock.index===4?gap>9?64:34:gap>7?104:58)*dt);P.shove(Math.cos(dir)*s,Math.sin(dir)*s)}
  }
