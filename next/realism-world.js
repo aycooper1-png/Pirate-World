@@ -3,15 +3,27 @@
 import * as T from 'three';
 import {photoLib,bindPhotos,surfaces,reliefs,clearing} from './realism.js';
 import {matterPrefix} from './matter.js';
+import {makeWallWear,WALL_WEAR_SIZE} from './wall-wear.mjs';
 export function realSurfaces({watch,focus,wind,grain,blankRoad,lighting}){
  const matter=lighting?.compiled?matterPrefix:'';
+ // Only opt-in Realistic static masonry consumes this one reusable texture.
+ const wearOn=new URLSearchParams(location.search).get('wear')==='1';
+ let wear=null;
+ if(wearOn){
+  wear=new T.DataTexture(makeWallWear(),WALL_WEAR_SIZE,WALL_WEAR_SIZE,T.RGBAFormat);
+  wear.wrapS=wear.wrapT=T.RepeatWrapping;wear.magFilter=T.LinearFilter;
+  wear.minFilter=T.LinearMipmapLinearFilter;wear.generateMipmaps=true;wear.needsUpdate=true;
+ }
+
  const bindMatter=shader=>{if(!matter)return;shader.uniforms.matterDry=lighting.roughness;shader.uniforms.matterWet=lighting.wetness;shader.uniforms.matterRain=lighting.rain;shader.uniforms.matterDetail=lighting.detail};
  // solidOnly: boats and other things that move, which never fade in front of the camera
  const built=(solidOnly=false)=>shader=>{
  shader.uniforms.guard=watch;shader.uniforms.focus=focus;shader.uniforms.brushMap=grain;
  shader.uniforms.clock=wind;bindPhotos(shader);bindMatter(shader);
+ const wearCode=wear&&!solidOnly?'#define PIRATE_WALL_WEAR\nuniform sampler2D wallWear;\n':'';
+ if(wearCode)shader.uniforms.wallWear={value:wear};
  shader.vertexShader='attribute float mat; varying float stuff; varying vec3 surface,own;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n surface=(modelMatrix*vec4(position,1.)).xyz;own=position;stuff=mat;');
- shader.fragmentShader=matter+'const bool SOLID='+solidOnly+';\n'+photoLib+'uniform sampler2D brushMap; uniform float clock; uniform vec3 guard,focus; varying float stuff; varying vec3 surface,own;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader=matter+wearCode+'const bool SOLID='+solidOnly+';\n'+photoLib+'uniform sampler2D brushMap; uniform float clock; uniform vec3 guard,focus; varying float stuff; varying vec3 surface,own;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec3 ray=focus-cameraPosition;
  float t=dot(surface-cameraPosition,ray)/max(.001,dot(ray,ray));
@@ -39,11 +51,27 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad,lighting}){
   if(kind==4.){base=mix(natural(pigment,.7),dot(pigment,vec3(.3,.6,.1))*vec3(.5,.66,.2),.5)*.8;if(look.g<.42)discard;}
   base=min(base,vec3(.74,.72,.68));
   diffuseColor.rgb=base*look*age;
+  float wearRoughness=0.;
+  #ifdef PIRATE_WALL_WEAR
+  // Only explicit block/brick walls; never vegetation, plaster, cliffs,
+  // roof/deck faces or solidOnly moving boats. Periodic local projection,
+  // mip sampling and near-only fade avoid moving screen-space speckle.
+  if((kind==3.||kind==7.)&&abs(N.y)<.48){
+   float w=(1.-smoothstep(.24,.48,abs(N.y)))*(1.-smoothstep(130.,340.,distance(surface,cameraPosition)));
+   vec4 masks=texture2D(wallWear,q*vec2(.043,.055));
+   float stains=w*(.12*masks.r+.17*masks.g+.08*masks.b);
+   float lichen=w*masks.a*.12,chalk=w*masks.b*(1.-masks.g)*.075;
+   diffuseColor.rgb*=1.-stains;
+   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.74,1.06,.61),lichen);
+   diffuseColor.rgb=mix(diffuseColor.rgb,min(vec3(.76),diffuseColor.rgb*1.3),chalk);
+   wearRoughness=w*(.19*masks.b+.15*masks.a-.17*masks.g);
+  }
+  #endif
   #ifdef PIRATE_MATTER
   // Horizontal decks and roof faces hold more rain than vertical walls.
   // Grain/stain are ALREADY sampled, so don't add a roughness texture.
   float coating=matterRain*mix(.30,1.,smoothstep(.2,.85,abs(N.y)))*(.60+.40*stain.r);
-  matterSet(kind,clamp(dot(look,vec3(.3,.6,.1))-1.,-1.,1.),coating);
+  matterSet(kind,clamp(dot(look,vec3(.3,.6,.1))-1.+wearRoughness,-1.,1.),coating);
   diffuseColor.rgb*=1.-.20*coating*matterWet;
   #endif
   photoBump=(U*bump(uv,kind).x+V*bump(uv,kind).y)*(kind==1.?.5:kind==5.?.7:1.);
