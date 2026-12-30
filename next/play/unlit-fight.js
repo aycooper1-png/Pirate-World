@@ -25,9 +25,9 @@ function loose(hp){
  for(const l of at)if(!lit(at.indexOf(l)))vista.stage.burst(l.x,P.ground(l.x,l.z)+6,l.z,8,'#ffcf87',3,5,.8);P.sound('roar');P.shake=.9;rest=1.1;reach=0;cool=1.4;flame=null;delete told.caught}
 // A blow on him, from the sword or from any power, by the same rule: only when he has no road left.
 function blow(){
- if(!U.on||over>0||!s)return;const r=R().strikeUnlit(s,1);if(!r.hit){say('through','It goes through him. First take his roads away.');P.sound('miss');return}
+ if(!U.on||over>0||!s)return false;const r=R().strikeUnlit(s,1);if(!r.hit){say('through','It goes through him. First take his roads away.');P.sound('miss');return false}
  P.sound('hit');P.shake=.5;vista.stage.burst(he.x,P.ground(he.x,he.z)+8,he.z,18,'#c9bfff',6,5,.7);
- if(r.broken){over=3.4;P.engineFoe.gone(self);P.sound('win');P.ui.bar(null);P.ui.note('His lamp breaks, and every light he took comes home.',4200)}else loose(s.hp)}
+ if(r.broken){over=3.4;P.engineFoe.gone(self);P.sound('win');P.ui.bar(null);P.ui.note('His lamp breaks, and every light he took comes home.',4200)}else loose(s.hp);return true}
 // Whoever carries fire, light or lightning lights a lamp much faster.
 const quick=()=>['emberwake','daylace','copperflash'].includes(P.save.stray?.id)?.35:.85;
 function choose(){
@@ -55,7 +55,7 @@ P.parts.push({combat:true,tick(dt){
  if(!P.near||P.near.d>-1){let best=null,bd=6.2;at.forEach((l,i)=>{const e=Math.hypot(l.x-m.x,l.z-m.z);if(!lit(i)&&e<bd){bd=e;best=i}});if(best!=null){const id='L'+best,can=s.edges[id].some(n=>s.lit.includes(n));if(can){if(flame?.i!==best)P.near={label:'Light the lamp',d:-1,fn:()=>{flame={i:best,t:0};P.sound('tap')}}}else say('far','This one needs a neighbour that still burns.')}}
 },struck(m,face){
  if(!U.on||over>0||!s)return;const d=Math.hypot(he.x-m.x,he.z-m.z);if(d>12.5||d>4&&Math.abs(P.turn(face,Math.atan2(he.x-m.x,he.z-m.z)))>1.35)return;
- P.giants.forEach(g=>g());if(self)P.wound(self,1)
+ P.giants.forEach(g=>g());if(self)P.wound(self,1,false,false,'sword')
 },draw(l){
  if(!U.on||!s||P.cave)return;const c=R().unlitCue(s);
  at.forEach((p,i)=>l.push({id:'unlit-lamp'+i,kind:'unlitlamp',x:p.x,z:p.z,lit:lit(i),size:1,rot:0}));

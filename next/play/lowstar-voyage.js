@@ -69,14 +69,15 @@ function lowstarVoyage(P,{owned,eligible,bearing,spend,cargo}){
    vista.stage.burst(x,P.ground(x,z)+.45,z,20,'#e6cea2',9,5,.65);
   },
   capture(s){
-   if(s.crate)return;
+   if(s.crate||s.actor.engine)return;
    const f=s.actor;f.lowstarFloat=true;f.wind=0;f.leap=null;f.state='rest';f.t=Math.max(f.t,.24);
   },
   hover(s,h){
-   s.actor.lowstarLift=h;
+   if(!s.actor.engine)s.actor.lowstarLift=h;
   },
   release(s,o){
    const f=s.actor;
+   if(f.engine)return;
    f.lowstarLift=0;f.lowstarFloat=false;
    if(!s.crate&&f.hp>0){
     f.state='rest';f.t=Math.max(f.t,o.interrupted?.12:.39);
@@ -91,6 +92,7 @@ function lowstarVoyage(P,{owned,eligible,bearing,spend,cargo}){
   },
   fallSubject(s,dx,dz){
    const f=s.actor;
+   if(f.engine)return false; // hits can land, but the boss owns its position
    if(!s.crate&&!f.boss&&Math.hypot(dx,dz)>.03){
     f.wind=0;f.leap=null;f.state='rest';f.t=Math.max(f.t,.21);
    }

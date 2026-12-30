@@ -84,10 +84,10 @@ function fight(dt){
  P.ui.bar(mine?'Mother Hollow · stay alive':c.vulnerable?'Mother Hollow · now':'Mother Hollow',mine?1-s.time/q.HOLLOW.surviveSeconds:s.hp/q.HOLLOW.maxHP)
 }
 function hit(){
- if(!H.on||part!=='fight'||over>0||!s||s.result)return;if(cap>=2)return;
- const r=R().strikeHollow(s,3);if(!r.hit){say('mask','It only cuts the face she wears. Wait until her hand covers it.');P.sound('miss');return}
+ if(!H.on||part!=='fight'||over>0||!s||s.result||cap>=2)return false;
+ const r=R().strikeHollow(s,3);if(!r.hit){say('mask','It only cuts the face she wears. Wait until her hand covers it.');P.sound('miss');return false}
  cap++;P.sound('hit');P.shake=.6;vista.stage.burst(he.x,P.ground(he.x,he.z)+9,he.z,20,'#d9d2c6',6,5,.8);
- if(r.result==='beaten'){over=5;shapes=[];H.met=true;self.hp=0;P.sound('win');P.ui.bar(null);P.ui.note('The faces fall one by one. Under the last one there is nobody.',5200)}}
+ if(r.result==='beaten'){over=5;shapes=[];H.met=true;self.hp=0;P.sound('win');P.ui.bar(null);P.ui.note('The faces fall one by one. Under the last one there is nobody.',5200)}return true}
 P.parts.push({combat:true,tick(dt){
  if(!H.on){for(const f of P.foes)if(!f.engine&&f.hp>0&&P.far(f.x,f.z)<30)last=f.kind;return}
  if(P.falling||P.cave||P.ship?.aboard||P.far(home.x,home.z)>130){H.stop();return}
@@ -95,7 +95,7 @@ P.parts.push({combat:true,tick(dt){
  if(part==='crew')people(dt);else fight(dt)
 },struck(m,face){
  if(!H.on||part!=='fight'||!he)return;const d=hyp(he.x-m.x,he.z-m.z);if(d>12||d>4&&Math.abs(P.turn(face,Math.atan2(he.x-m.x,he.z-m.z)))>1.35)return;
- if(self)P.wound(self,1);else hit()
+ if(self)P.wound(self,1,false,false,'sword');else hit()
 },draw(l,t){
  if(!H.on||P.cave)return;
  if(part==='crew'){
