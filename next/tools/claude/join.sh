@@ -1,0 +1,1 @@
+cd /tmp/join; git checkout --theirs next/world.js 2>/dev/null; python3 /tmp/res4.py; grep -c "<<<<\|>>>>" next/index.html; cd next; for f in $(git diff --name-only --diff-filter=U|grep -v "world.js\|index.html"); do echo "STILL $f"; done

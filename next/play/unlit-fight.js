@@ -55,7 +55,7 @@ P.parts.push({combat:true,tick(dt){
  if(!P.near||P.near.d>-1){let best=null,bd=6.2;at.forEach((l,i)=>{const e=Math.hypot(l.x-m.x,l.z-m.z);if(!lit(i)&&e<bd){bd=e;best=i}});if(best!=null){const id='L'+best,can=s.edges[id].some(n=>s.lit.includes(n));if(can){if(flame?.i!==best)P.near={label:'Light the lamp',d:-1,fn:()=>{flame={i:best,t:0};P.sound('tap')}}}else say('far','This one needs a neighbour that still burns.')}}
 },struck(m,face){
  if(!U.on||over>0||!s)return;const d=Math.hypot(he.x-m.x,he.z-m.z);if(d>12.5||d>4&&Math.abs(P.turn(face,Math.atan2(he.x-m.x,he.z-m.z)))>1.35)return;
- P.giants.forEach(g=>g());if(self)P.wound(self,1)
+ P.giants.forEach(g=>g());if(self)P.wound(self,1,false,false,'sword')
 },draw(l){
  if(!U.on||!s||P.cave)return;const c=R().unlitCue(s);
  at.forEach((p,i)=>l.push({id:'unlit-lamp'+i,kind:'unlitlamp',x:p.x,z:p.z,lit:lit(i),size:1,rot:0}));

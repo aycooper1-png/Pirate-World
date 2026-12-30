@@ -95,7 +95,7 @@ P.parts.push({combat:true,tick(dt){
  if(part==='crew')people(dt);else fight(dt)
 },struck(m,face){
  if(!H.on||part!=='fight'||!he)return;const d=hyp(he.x-m.x,he.z-m.z);if(d>12||d>4&&Math.abs(P.turn(face,Math.atan2(he.x-m.x,he.z-m.z)))>1.35)return;
- if(self)P.wound(self,1);else hit()
+ if(self)P.wound(self,1,false,false,'sword');else hit()
 },draw(l,t){
  if(!H.on||P.cave)return;
  if(part==='crew'){

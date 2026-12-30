@@ -102,7 +102,7 @@ P.strike=(rise=false)=>{
    if(f.state==='under')continue;
    const a=P.me(),d=Math.hypot(f.x-a.x,f.z-a.z)-f.size*.8;if(d>(heavy?11:9.4))continue;
    if(d>3&&Math.abs(P.turn(face,Math.atan2(f.x-a.x,f.z-a.z)))>1.35)continue;
-   P.wound(f,damage()*(heavy?1.6:1),heavy,first&&ready.has(f))
+   P.wound(f,damage()*(heavy?1.6:1),heavy,first&&ready.has(f),'sword')
   }
   for(const p of P.parts)if(P.on||p.combat)p.struck?.(m,face)
  };
@@ -114,7 +114,7 @@ P.cutlassWound=(f,index,echo,weapon)=>{
  // A greatblade can break stable guard or stagger even before the finishing cut;
  // twin blades rely on rapid alternating contact and openings, not brute force.
  if(weapon==='greatblade'&&poise>=2&&!f.boss&&f.k.man&&f.state==='wind'&&!(f.safe>0)&&f.hp>0){f.state='rest';f.t=Math.max(f.t||0,.48);f.wind=0;f.open=Math.max(f.open||0,.38)}
- P.wound(f,damage()*multiplier,heavy,!echo&&opening(f));
+ P.wound(f,damage()*multiplier,heavy,!echo&&opening(f),'sword');
  if(f.hp>=hp)return false;
  if(hp>0&&f.hp<=0&&!echo)P.focus?.moment(f,'finish');
  if(f.k.man){
@@ -125,9 +125,10 @@ P.cutlassWound=(f,index,echo,weapon)=>{
  }
  return true
 };
-P.wound=(f,d,heavy,timed=false)=>{
+// by: 'sword' when it is the blade; a boss with its own rules may answer a power differently.
+P.wound=(f,d,heavy,timed=false,by='power')=>{
  if(f.hp<=0||f.safe>0)return;
- if(f.engine){if(P.time-(f.struckAt??-9)<.24)return;f.struckAt=P.time;f.hurt=1;P.calm=0;f.wounded?.(d,heavy);return}
+ if(f.engine){if(P.time-(f.struckAt??-9)<.24)return;f.struckAt=P.time;f.hurt=1;P.calm=0;f.wounded?.(d,heavy,by);return}
  const m=P.me(),front=Math.abs(P.turn(f.rot,Math.atan2(m.x-f.x,m.z-f.z)))<1.1;
  if((f.attack||f.ai)==='guard'&&front&&f.state!=='rest'&&f.wind<=0&&!heavy&&!(f.guarded>0)){
   f.guarded=(f.guarded||0)+1;P.sound('tap');vista.stage.burst(f.x,P.ground(f.x,f.z)+3.5,f.z,5,'#fff3b0',5,5,.35);
@@ -176,6 +177,7 @@ function land(f,d,r,minHeight=1.2){
 // along the wall when straight ahead is shut. Says whether the way was clear. Whoever already stands inside something may get out.
 const shut=(f,x,z,r)=>P.cave?P.cave.solid(x,z):!P.airy.has(f.kind)&&!!P.land()&&!!vista.solid?.(x,z,r);
 P.move=(f,dx,dz,along=true,r=.8)=>{
+ if(f.engine)return true;// nobody pushes these about: their own rules say where they stand
  const b=P.land(),n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.5)),off=(x,z)=>!P.cave&&b&&(along||!P.airy.has(f.kind))&&islandAt(x,z)!==b;let clear=true;dx/=n;dz/=n;
  for(let i=0;i<n;i++){
   const no=!shut(f,f.x,f.z,r)?(x,z)=>shut(f,x,z,r)||off(x,z):off;

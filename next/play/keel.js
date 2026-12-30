@@ -90,7 +90,7 @@ K.iron=index=>{const d=depth('hold');return foot()&&(d>=3||d>=2&&index===4)?d:0}
 K.reach=index=>foot()?R.reach(depth('hold'),index):0;
 let cut=null;
 const wound=P.wound;
-P.wound=(f,n,heavy,timed=false)=>{
+P.wound=(f,n,heavy,timed=false,by)=>{
  const e=observe(f),before=f.hp,c=cut?.f===f?cut:null;
  if(c&&before>0&&!f.safe){
   const guard=f.guarded;
@@ -100,12 +100,12 @@ P.wound=(f,n,heavy,timed=false)=>{
   // scripted objectives and invulnerability still cannot be bypassed.
   const resistance=c.iron.pierce?1:Math.max(0,Math.min(1,Number.isFinite(f.resistance)?f.resistance:1));
   const amount=n*factor*resistance*(f.elemental&&!c.iron.on?0:1);
-  let y;if(amount>0)y=wound(f,amount,heavy,timed);
+  let y;if(amount>0)y=wound(f,amount,heavy,timed,by);
   if(!(f.hp<before))f.guarded=guard;else if(c.iron.on){pay(c.iron.cost);c.hit=true}
   if(before>0&&f.hp<=0&&e){e.won=true;e.beaten.push(f)}
   return y
  }
- const y=wound(f,n,heavy,timed);
+ const y=wound(f,n,heavy,timed,by);
  if(before>0&&f.hp<=0&&e){e.won=true;e.beaten.push(f)}
  return y
 };
