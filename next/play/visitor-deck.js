@@ -68,10 +68,19 @@ export function drawVisitorDeck(batch, outline, plan, shade) {
       quad(point(a, side, .0), point(b, side, .0), point(b, side, -1.85, .94), point(a, side, -1.85, .94), hull);
       batch.bar(band, point(a, side, -.63, .984), point(b, side, -.63, .984), .10);
       const gate=plan.boardingGate,opening=gate?.side===side&&Math.abs((a+b)/2-gate.z)<gate.half;
-      if(!opening)batch.bar(rail, point(a, side, .62), point(b, side, .62), .095);
-      if (!opening&&index % 3 === 0) batch.bar(rail, point(a, side, .01), point(a, side, .62), .083);
+      // A visitor deck needs to read as a ship, not a floating floor. Keep the
+      // boarding gap open, but give the rest of the outline a visible
+      // waist-high bulwark, cap rail and regularly spaced posts.
+      if(!opening){
+        quad(point(a, side, .04), point(b, side, .04), point(b, side, .88, .97), point(a, side, .88, .97), shade(rail, .78));
+        batch.bar(rail, point(a, side, .95, .97), point(b, side, .95, .97), .12);
+      }
+      if (!opening&&index % 2 === 0) batch.bar(rail, point(a, side, .06), point(a, side, .95), .10);
     }
   }
   quad(point(stern, -1, 0), point(stern, 1, 0), point(stern, 1, -1.85, .94), point(stern, -1, -1.85, .94), hull);
-  batch.bar(rail, point(stern, -1, .62), point(stern, 1, .62), .10);
+  quad(point(stern, -1, .04), point(stern, 1, .04), point(stern, 1, .88, .97), point(stern, -1, .88, .97), shade(rail, .78));
+  batch.bar(rail, point(stern, -1, .95, .97), point(stern, 1, .95, .97), .12);
+  batch.bar(rail, point(stern, -1, .06), point(stern, -1, .95), .10);
+  batch.bar(rail, point(stern, 1, .06), point(stern, 1, .95), .10);
 }

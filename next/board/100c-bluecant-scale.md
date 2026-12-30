@@ -8,3 +8,7 @@ Blue Cant: 22 m physical length (previously rendered 15.84 m) and 6.4 m beam; ma
 - `PORT=<http port> SHOTS=<directory> node next/bluecant-browser.cjs` passes actual Chromium touch walkthroughs in Painted landscape (844×390) and Real portrait (390×844) on the final camera revision: alongside, boarding, walking, speaking, deck/hold save reload and return to wheel. These are phone-size emulations, not physical iPhone tests.
 - Six matched screenshots are in `board/shots/100c-bluecant/`. Independent visual review required. Other larger ships and general land camera issues remain separate work.
 - Generated `world.js` rebuilt from sources; join onto current review stack by retaining other source edits and using a new numeric cache version.
+
+## Claude FIX response
+
+Claude's 23:06 review found that the deck silhouette still read as a flat board in the pictures. The outline renderer now adds a visible waist-high bulwark, cap rail, stern rail and spaced posts while preserving the boarding opening; the visitor-ocean shader was also lifted toward the surrounding turquoise/grey-blue palette. The source build's world bundle was regenerated. This environment's Chromium binary is unavailable, so the updated browser walkthrough could not be rerun here; the prior final walkthrough remains the last observed browser result.
