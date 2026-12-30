@@ -33,9 +33,16 @@ function bulwarkVoyage(P,{owned,eligible,bearing,visible,spend}){
    if(BulwarkPlacement.slabContains(s,P.me(),1.15))return true;
    return P.bodies().some(([x,z,r])=>BulwarkPlacement.slabContains(s,{x,z},r));
   },
-  cast:w=>P.ui.note(w.kind==='wall'?'Slipwall':w.kind==='step'?'Set the Step':'Crossbrace',1100),
+  cast:w=>P.ui.note(w.kind==='wall'?'Slipwall':w.kind==='strike'?'Up they go!':w.kind==='step'?'Three stairs · jump from the top':'Crossbrace',1100),
   check(w){
+   if(w.kind==='strike')return islandAt(w.x,w.z)!==land()||P.wade?.(w.x,w.z)?'bad footing':null;
    const b=land(),p=P.me(),h=P.ground(w.x,w.z);
+   // Stairs shut nobody in: you can walk over them. They only need ground to stand on.
+   if(w.kind==='step'){
+    const c=Math.cos(w.angle),n=Math.sin(w.angle);
+    for(const u of [-.33,0,.33]){const q={x:w.x+w.length*u*c,z:w.z+w.length*u*n};if(islandAt(q.x,q.z)!==b||P.wade?.(q.x,q.z)||vista.solid(q.x,q.z,1.6,1)||Math.abs(P.ground(q.x,q.z)-h)>3.4)return 'bad footing'}
+    return null;
+   }
    const docks=P.shore(b);
    const protectedPoints=[{x:docks.x,z:docks.y,radius:9},...(b.sites||[]).map(s=>({x:b.x+s.x,z:b.y+s.z,radius:6}))];
    const occupants=P.bodies().filter(([x,z])=>Math.hypot(x-w.x,z-w.z)<25).map(([x,z,radius])=>({x,z,radius}));
@@ -51,16 +58,16 @@ function bulwarkVoyage(P,{owned,eligible,bearing,visible,spend}){
    (f.bulwarkHits??={})[w.kind]=w.serial;
    const heavy=f.boss||f.size>1.8;
    const old=P.me(),dx=f.x-old.x,dz=f.z-old.z,d=Math.hypot(dx,dz)||1;
-   P.wound(f,w.kind==='wall'?2:1.35,true);
+   P.wound(f,(w.kind==='strike'?6.4:w.kind==='wall'?4:1.35)*(f.boss?.55:1),true);
    if(f.hp<=0)return;
-   f.state='rest';f.wind=0;f.t=Math.max(f.t,.72);
+   if(f.boss)f.open=Math.max(f.open||0,.5);else{f.state='rest';f.wind=0;f.leap=null;f.t=Math.max(f.t||0,w.kind==='strike'?1.5:.95)}
    if(!heavy){
-    f.bulwarkLift=P.time+.64;
-    P.move(f,dx/d*4,dz/d*4);
+    f.bulwarkLift=P.time+(f.bulwarkSpan=w.kind==='strike'?1.05:.64);f.bulwarkHigh=w.kind==='strike'?10.5:4.8;
+    const k=w.kind==='strike'?6.5:6;P.move(f,dx/d*k,dz/d*k,false);
    }
   },
   rise(s,w){
-   P.shake=Math.max(P.shake,w.kind==='wall'?.69:.35);
+   P.shake=Math.max(P.shake,w.kind==='wall'?.9:w.kind==='strike'?1:.35);
    P.sound(w.kind==='meeting'?'counter':'stomp');
    vista.stage.burst(s.x,P.ground(s.x,s.z)+.15,s.z,w.kind==='wall'?20:10,'#d9ae81',7,5,.48);
   }
@@ -72,11 +79,11 @@ function bulwarkVoyage(P,{owned,eligible,bearing,visible,spend}){
   engine.reset();engine.island=b;
  };
  function cast(big){
-  const p=P.me(),a=bearing(),fx=Math.sin(a),fz=-Math.cos(a);
-  const foe=big?null:targets().filter(f=>{
+  const aimed=P.focus?.casting?.target,p=P.me(),a=bearing(),fx=Math.sin(a),fz=-Math.cos(a);
+  const foe=targets().filter(f=>{
    const x=f.x-p.x,z=f.z-p.z,d=Math.hypot(x,z);
-   return d<=16&&d>3&&x*fx+z*fz>=d*.55&&visible(p,f);
-  }).sort((u,v)=>P.far(u.x,u.z)-P.far(v.x,v.z))[0];
+   return d<=(big?18:30)&&x*fx+z*fz>=d*.62&&visible(p,f);
+  }).sort((u,v)=>(v===aimed)-(u===aimed)||P.far(u.x,u.z)-P.far(v.x,v.z))[0];
   engine.island=land();return engine.cast(big?'wall':'step',foe);
  }
  function save(n,note){

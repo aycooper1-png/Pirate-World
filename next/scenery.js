@@ -1914,7 +1914,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  render.facing=()=>new T.Vector3(0,0,1).applyQuaternion(hero.group.quaternion);
  render.stage=theater;render.folk=population;
  let sharp=1,steady=0,fell=0,tries=0;
- let lastAngle=PI,ratio=1,prev=0,frameCount=0,interval=0,deckCameraFoot=1;
+ let lastAngle=PI,lastDir=null,ratio=1,prev=0,frameCount=0,interval=0,deckCameraFoot=1;
  const cameraRay=new T.Raycaster(),cameraRayDown=vec(0,-1,0),cameraRayStart=vec();
  let cameraRoofDistricts,cameraRoofMeshes=[],cameraRoofs=new Map(),airCameraLift=0;
  function cameraRoof(b,x,z){
@@ -2080,7 +2080,10 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const vessel=typeof Play!=='undefined'&&Play.ship,trip=vessel?.trip,sailing=vessel?.aboard&&!trip;
   if(play)updateShipFit();
   wind.value=t;rollPrepare();hero.group.userData.tick(t,walking&&!sailing,gait,groundSpeed);boat.userData.tick(t,walking);
-  if(play&&(Play.cutlassPose?.()||Play.swing&&!(walking&&Play.swing>.6)))lastAngle=Play.attackAngle;else if(walking||dir===-PI/2||play&&Play.facing>Play.time)lastAngle=PI/2-dir;
+  if(play&&(Play.cutlassPose?.()||Play.swing&&!(walking&&Play.swing>.6)))lastAngle=Play.attackAngle;else if(play&&land&&Play.air?.on){const w=PI/2-dir;lastAngle+=atan2(sin(w-lastAngle),cos(w-lastAngle))*(1-Math.exp(-min(.1,Math.abs(time-prev)/1000)*(Play.facing>Play.time?26:13)))}
+  // Whatever turns him, a step, a dash or a slide: the body follows. In the air it swings round instead of jumping.
+  else if(walking||dir!==lastDir||dir===-PI/2||play&&Play.facing>Play.time)lastAngle=PI/2-dir;
+  lastDir=dir;
   // At a high frontal camera angle the captain follows the viewer's gaze.
   // Rotate the skull and its fitted hat around the same neck joint.
   if(!walking&&hero.group.userData.bones){

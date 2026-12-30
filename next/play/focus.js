@@ -27,17 +27,23 @@ F.pick=(range=REACH)=>{
  if(seen(F.lock)&&P.far(F.lock.x,F.lock.z)<range+8)return F.lock;
  const m=P.me();return F.threats(range).find(f=>P.far(f.x,f.z)<13||Math.abs(P.turn(yaw,angle(m,f)))<1.15)||null
 };
+// Where somebody will be when a thing of this speed gets there. Every power that throws something aims with this.
+F.lead=(f,speed,wait=0,from=P.me())=>{const v=Math.hypot(f.pathX||0,f.pathZ||0);if(!(v>1.5))return {x:f.x,z:f.z};let t=wait+Math.hypot(f.x-from.x,f.z-from.z)/speed;for(let i=0;i<2;i++)t=wait+Math.hypot(f.x+f.pathX*t-from.x,f.z+f.pathZ*t-from.z)/speed;t=Math.min(t,1);return {x:f.x+f.pathX*t,z:f.z+f.pathZ*t}};
+F.leadAngle=(f,speed,wait=0,from=P.me())=>{const q=F.lead(f,speed,wait,from);return Math.atan2(q.x-from.x,from.z-q.z)};
+// A thing in the air bends a little after its man: {x,z,a,f}, turn in radians a second.
+F.chase=(b,dt,turn=1.6)=>{const f=b.f;if(!(f?.hp>0)||!P.foes.includes(f))return;const d=P.turn(b.a,Math.atan2(f.x-b.x,b.z-f.z));if(Math.abs(d)<1.2)b.a+=Math.max(-turn*dt,Math.min(turn*dt,d))};
+const paths=dt=>{if(dt>0)for(const f of P.foes){if(f.pathAt!==undefined){const k=Math.min(1,dt*9),x=(f.x-f.wasX)/dt,z=(f.z-f.wasZ)/dt,v=Math.hypot(x,z),still=f.lowstarFloat||f.frozen>0||v>60;f.pathX+=((still?0:x)-f.pathX)*k;f.pathZ+=((still?0:z)-f.pathZ)*k}else f.pathX=f.pathZ=0;f.pathAt=1;f.wasX=f.x;f.wasZ=f.z}};
 // ---- What each power draws on the ground: [shape, reach, width]. 'self' = it happens round the captain, nothing to aim.
 const line=(r,w=3)=>['line',r,w],cone=(r,w=.5)=>['cone',r,w],spot=(r,w)=>['spot',r,w],self=['self',0,0];
 const shapes={
  copperflash:[[line(34),line(40,5)],[line(52),spot(52,11)]],emberwake:[[line(48),spot(52,8)],[self,self]],
  rimeward:[[cone(32),self],[line(48),line(40,4)]],driftgrain:[[line(46),line(36,6)],[line(34,4),self]],
  daylace:[[line(47),line(34,4)],[line(26),spot(33,7.5)]],chokewisp:[[spot(30,8.5),self],[line(34),self]],
- kilnclay:[[line(22,4),cone(16,.6)],[line(32),self]],mossmoth:[[cone(20,.6),self],[line(34),self]],
+ kilnclay:[[line(22,4),cone(25,.5)],[line(32),self]],mossmoth:[[cone(20,.6),self],[line(34),self]],
  crowncarapace:[[self,line(34,5)],[line(32),self]],tackskin:[[line(29),line(22)],[line(46),line(60)]],
- rivetheart:[[self,self],[line(32),self]],knockseed:[[line(24),line(24,6)],[line(14,5),self]],bulwarkhand:[[line(24,6),line(24,8)],[line(18),line(30)]],
+ rivetheart:[[line(18,4),self],[line(32),self]],knockseed:[[line(24),line(24,6)],[line(16,5),self]],bulwarkhand:[[line(30,5),line(24,8)],[line(18),line(30)]],
  lowstar:[[line(30),line(30,6)],[line(30),self]],duskpool:[[line(32),line(26,8)],[line(30),self]],eightwake:[[line(28),cone(16,.8)],[cone(17,.8),self]],
- highreach:[[self,self],[self,line(24)]],lanternstag:[[self,self],[cone(46,.4),self]],cloudkeel:[[self,self],[self,self]],crownback:[[self,self],[self,self]]
+ highreach:[[line(16,4),self],[self,line(24)]],lanternstag:[[line(16,5),self],[cone(46,.4),self]],cloudkeel:[[self,self],[cone(26,.5),self]],crownback:[[self,self],[self,self]]
 };
 F.shape=(id,slot,big)=>shapes[id]?.[slot]?.[big?1:0]||(slot>1?self:line(28));
 // ---- A finger on a power button. dx,dy = how far it slid, in the game's own directions.
@@ -70,6 +76,7 @@ F.aimed=(id,slot,big,cast)=>{
  yaw=a;let ok=false;
  try{ok=cast()}finally{yaw=old;if(roll)P.rollInput=roll;F.casting=null}
  if(ok&&!P.air?.on){dir=a-PI/2;P.facing=Math.max(P.facing||0,P.time+.45)}
+ else if(ok&&P.air.on&&!(P.air.burst>0)&&(f||was)){dir=a-PI/2;P.air.look=P.time+.4;P.facing=Math.max(P.facing||0,P.time+.4)}
  return ok
 };
 // ---- The camera. All tuneable shot numbers in one table; no teleport, FOV snap or input changes.
@@ -131,6 +138,7 @@ const begin=P.begin;P.begin=()=>{begin();if(!P.on||button)return;
  addEventListener('keydown',e=>{if(P.combatOptions?.lock===false||e.key!=='Tab'||e.repeat||!armed()||!F.threats().length&&!F.lock)return;e.preventDefault();if(e.shiftKey)F.release();else F.next()})
 };
 P.parts.push({combat:true,tick(dt){
+ paths(dt);
  if(finger!==null&&!let_&&performance.now()-downAt>=380){let_=true;F.release()}
  if(F.lock){
   const f=F.lock;

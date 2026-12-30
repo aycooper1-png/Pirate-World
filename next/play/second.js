@@ -70,10 +70,10 @@ add('knockseed',{label:'Blast',icon:I.blast,cost:11,how:'tap: a quick blast from
    if(big){if(!q.pay(18))return false;pop(m.x,m.z,floor+h+.5,4.5,'launch',0,h<1.4);
     const [x,z]=P.rollInput?.()||[sin(yaw),-cos(yaw)];for(const f of q.near(m.x,m.z,6))if(!P.air.on)q.hit(f,4,m.x,m.z,9);P.air.go({a:Math.atan2(x,-z),speed:34,lift:27,time:.24,hold:26});P.sound('cannon');P.shake=1.3;q.dust(m.x,m.z,30,'#ffb46a',14,5);return true}
    if(!q.pay(11))return false;
-   const a=yaw,x=m.x+sin(a)*5,z=m.z-cos(a)*5;
+   const a=yaw,x=m.x+sin(a)*7,z=m.z-cos(a)*7;
    pop(m.x+sin(a)*1.48+cos(a)*.64,m.z-cos(a)*1.48+sin(a)*.64,floor+h+3.7,3.6,'hand',PI-a,h<1.4);
    dir=a-PI/2;P.facing=P.time+.35;P.sound('cannon');P.shake=.6;
-   for(const f of q.near(x,z,5.2))q.hit(f,4.4,m.x,m.z,8);
+   for(const f of q.near(x,z,6.6))q.hit(f,4.8,m.x,m.z,9);
    return true
   },
   tick(dt){for(const p of pops)p.t+=dt;pops=pops.filter(p=>p.t<(p.scorch?2.35:.82))},
@@ -132,11 +132,11 @@ add('bulwarkhand',{label:'Step',icon:I.step,cost:9,how:'tap: a step shoots up un
 },true);
 
 add('lowstar',{label:'Weight',icon:I.down,cost:16,how:'tap: one enemy becomes so heavy that they kneel; hold: make yourself light and float'},(k,q)=>{
- const {P}=k;let press=null,float=0;
+ const {P}=k;let press=null,float=0,rise=0;
  return {
-  cast(big){if(big){if(P.air.on){P.air.dive=true;return true}if(!q.pay(26))return false;float=6+k.rank();P.air.fly({speed:26,climb:11,sink:1.6,top:34});P.sound('charge');P.ui.note('Light as dust · hold Jump to rise',1600);return true}
+  cast(big){if(big){if(P.air.on){P.air.dive=true;return true}if(!q.pay(26))return false;float=6+k.rank();P.air.fly({speed:26,climb:11,sink:1.6,top:34});rise=1.1;P.air.up=true;P.sound('charge');P.ui.note('Light as dust · hold Jump to rise',1600);return true}
    const f=q.one(40);if(!f||!q.pay(16))return false;press={f,t:0};q.face(f);q.hold(f,2.4);P.sound('stomp');P.shake=.8;return true},
-  tick(dt){if(float>0&&(float-=dt)<=0&&P.air.wing)P.air.wing.sink=9;if(!P.air.on){float=0;P.air.dive=false}
+  tick(dt){if(rise>0&&((rise-=dt)<=0||!P.air.on)){rise=0;P.air.up=false}if(float>0&&(float-=dt)<=0&&P.air.wing)P.air.wing.sink=9;if(!P.air.on){float=0;P.air.dive=false}
    if(press){const s=press;s.t+=dt;if(!s.hit&&s.t>.35&&s.f.hp>0){s.hit=1;q.hit(s.f,5.5,s.f.x+1,s.f.z,0);q.dust(s.f.x,s.f.z,26,'#cdbfff',10,3);P.sound('cannon');P.shake=1.2}if(s.t>2.4)press=null}},
   pose:()=>P.air.on?{tilt:.3+.08*sin(P.time*2),roll:.12*sin(P.time*1.4),arms:[[-.3,0,-1],[-.3,0,1]]}:press&&press.t<.5?{arms:[null,[-2.6+press.t*4,0,0]]}:null,
   draw(l){if(press){const s=press,f=s.f;
@@ -214,9 +214,9 @@ add('highreach',{label:'Stamp',icon:I.foot,cost:15,how:'tap: stamp, and the grou
  return {
   busy:()=>!!stamp&&stamp.t<.45||!!grab&&grab.t<.9,
   cast(big){const m=P.me();if(stamp||grab||P.highreach?.action)return false;
-   if(big){if(!giant()){P.ui.note('Only a giant can lift them: hold the first button first.',1600);return false}const f=k.targets().filter(f=>P.far(f.x,f.z)<24&&!f.boss).sort((a,b)=>P.far(a.x,a.z)-P.far(b.x,b.z))[0];if(!f){P.ui.note('Nobody within reach of your hand.',900);return false}if(!q.pay(24))return false;grab={f,t:0,a:yaw};q.face(f);q.hold(f,3);P.sound('swing');return true}
+   if(big){if(!giant()){const ok=P.highreach.hold();if(ok)P.ui.note('A giant now · hold again to pick somebody up',1800);return ok}const f=k.targets().filter(f=>P.far(f.x,f.z)<24&&!f.boss).sort((a,b)=>P.far(a.x,a.z)-P.far(b.x,b.z))[0];if(!f){P.ui.note('Nobody within reach of your hand.',900);return false}if(!q.pay(24))return false;grab={f,t:0,a:yaw};q.face(f);q.hold(f,3);P.sound('swing');return true}
    if(!q.pay(15))return false;stamp={x:m.x,z:m.z,t:0,s:giant()?2:1};P.sound('swing');return true},
-  tick(dt){if(stamp){const s=stamp;s.t+=dt;if(!s.hit&&s.t>.3){s.hit=1;P.sound('cannon');P.shake=1.1*s.s;for(let i=0;i<8;i++){const a=i*PI/4;q.dust(s.x+sin(a)*4*s.s,s.z+cos(a)*4*s.s,8)}for(const f of q.near(s.x,s.z,9.5*s.s))if(!P.airy?.has(f.kind)){q.hit(f,3.6*(s.s>1?1.8:1),s.x,s.z,5);q.daze(f,1.4);f.hopT=P.time+.5}}if(s.t>.85)stamp=null}
+  tick(dt){if(stamp){const s=stamp;s.t+=dt;if(!s.hit&&s.t>.3){s.hit=1;P.sound('cannon');P.shake=1.1*s.s;for(let i=0;i<8;i++){const a=i*PI/4;q.dust(s.x+sin(a)*4*s.s,s.z+cos(a)*4*s.s,8)}const at=P.me();s.x=at.x;s.z=at.z;for(const f of q.near(s.x,s.z,12*s.s))if(!P.airy?.has(f.kind)){q.hit(f,3.6*(s.s>1?1.8:1),s.x,s.z,5);q.daze(f,1.4);f.hopT=P.time+.5}}if(s.t>.85)stamp=null}
    if(grab){const s=grab,f=s.f,m=P.me();s.t+=dt;if(!(f.hp>0)){grab=null;return}
     if(s.t<.45){const u=s.t/.45;f.lowstarLift=11*u;const d=P.far(f.x,f.z);if(d>4)P.move(f,(m.x-f.x)/d*dt*30,(m.z-f.z)/d*dt*30,false)}
     else if(s.t>.6){const v=62*dt;f.lowstarLift=Math.max(0,11-((s.t-.6)/.65)**2*11);P.move(f,sin(s.a)*v,-cos(s.a)*v,false);if(s.t>1.25){q.release(f);P.sound('cannon');P.shake=1.4;q.dust(f.x,f.z,34);const x=f.x,z=f.z;for(const o of q.near(x,z,7))q.hit(o,o===f?10:5,x+(o===f?1:0),z,o===f?0:9);grab=null}}}},

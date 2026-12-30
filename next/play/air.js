@@ -65,7 +65,8 @@ A.advance=(dt,stick)=>{
  if(above&&A.y<deck)A.y=deck;
  if(!above&&deck!=null&&deck>floor+12&&A.v>0&&A.y>deck-7){A.y=deck-7;A.v=0}
  A.h=A.y-floor;
- if(len&&!(A.burst>0))dir=Math.atan2(uz,ux);walking=false;dirty=true;P.calm=Math.min(P.calm,8);
+ // The body looks where it really flies; only when it hardly moves, where the stick points. A throw or a blow turns it for a moment.
+ if(!(A.burst>0)&&!(A.look>P.time)){const v=Math.hypot(A.vx,A.vz);if(v>7)dir=Math.atan2(A.vz,A.vx);else if(len)dir=Math.atan2(uz,ux)}walking=false;dirty=true;P.calm=Math.min(P.calm,8);
  if(!dry&&A.h<=.3&&A.v<=0){A.splash();return true}
  if(A.h<=top+.05&&A.v<=0&&A.t>.12){
   if(top>0){// over a roof there is nowhere to stand: slide off it to the nearest free ground

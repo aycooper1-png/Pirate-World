@@ -376,7 +376,7 @@ if(typeof Play!=='undefined'){
   targets:()=>P.foes.filter(f=>f.hp>0&&!P.airy?.has(f.kind)&&!f.airy),
   clear:(a,b)=>C.clear(a,b),
   strike:(f,p,big)=>{
-   const before=f.hp;P.wound(f,(big?4.8:1.4)*(f.boss?.58:1),big);
+   const before=f.hp;P.wound(f,(big?4.8:3.6)*(f.boss?.58:1),big);
    if(f.hp>=before||f.hp<=0||f.boss)return;
    const x=f.x-p.x,z=f.z-p.z,n=Math.hypot(x,z)||1;
    P.move?.(f,x/n*(big?5:3.8),z/n*(big?5:3.8),false);
@@ -519,9 +519,13 @@ if(typeof Play!=='undefined'){
   if(!driftOwned()||!eligible())return false;
   const ok=D.cast(big?'divide':'slip');if(ok)mastery();return ok
  }
+ // The antlers are not only a shield: they hook whoever stands in front and toss him back.
+ let tines=0;
+ P.parts.push({combat:true,tick(dt){if(!(tines>0)||(tines-=dt)>0)return;tines=0;const m=P.me(),a=Math.PI/2-dir;for(const f of env.targets()){const d=P.far(f.x,f.z);if(d>9.5+(f.size||1)*.6||Math.abs(P.turn(a,Math.atan2(f.x-m.x,f.z-m.z)))>1.15||!C.clear(m,f))continue;P.wound(f,(f.boss?.55:1)*4.2,true);if(f.hp>0&&!f.boss){f.state='rest';f.wind=0;f.t=Math.max(f.t||0,1);P.move(f,Math.sin(a)*9,Math.cos(a)*9,false)}P.shake=Math.max(P.shake,.5);P.sound('hit')}}});
  function stagCast(big){
   if(!stagOwned())return false;
   const ok=big?L.hold():L.tap();
+  if(ok&&!big)tines=.16;
   if(ok&&ok!=='shrink')mastery();
   return !!ok
  }
@@ -533,7 +537,13 @@ if(typeof Play!=='undefined'){
   if(!lowOwned()||!G.cast(mode))return false;
   mastery();return true
  }
- function cast(big,which=0,held=0){const x=which?extra():plug();if(which&&!x)return false;if(x){if(!eligible()&&!(kinds[state().id].air&&jumping())||!x.cast(big,which,held))return false;mastery();return true}if(lowOwned())return lowCast(big?'tilt':'float');if(duskOwned())return duskCast(big);if(eightOwned()){if(!U.cast(big))return false;mastery();return true}if(wallOwned()){if(!masonry.cast(big))return false;mastery();return true}return stagOwned()?stagCast(big):driftOwned()?driftCast(big):highOwned()?highCast(big):rivetOwned()?rivetCast(big):cloudOwned()?cloudCast(big):rimeOwned()?rimeCast(big):emberOwned()?emberCast(big):knockOwned()?knockCast(big):bearOwned()?bearCast(big):fire(big)}
+ // A blow at arm's length first closes the gap: one quick step to whoever you mean, never through a wall.
+ const nearMoves={rivetheart:[[5,20],0],knockseed:[0,0,[7,17]],highreach:[[4.5,17],0,[7,19]],lanternstag:[[6,17],0],crownback:[0,0,[7,20]],crowncarapace:[[4,17],0]};
+ let closing=null;
+ function stepIn(which,big){const [gap,reach]=(!big&&nearMoves[state()?.id]?.[which*2])||[];if(!gap||P.air?.on||H?.giant||L?.form)return;const f=P.focus?.casting?.target||P.focus?.pick(reach);if(!f||P.focus?.casting?.manual)return;const d=P.far(f.x,f.z)-(f.size||1)*.6;if(d>gap&&d<reach)closing={f,gap,t:.17}}
+ P.parts.push({combat:true,tick(dt){const c=closing;if(!c)return;const f=c.f,d=P.far(f.x,f.z)-(f.size||1)*.6,m=P.me();if((c.t-=dt)<-.05||!(f.hp>0)||d<=c.gap||P.busy()||P.dodge){closing=null;return}const v=Math.min(d-c.gap,95*dt)/(P.far(f.x,f.z)||1);shove((f.x-m.x)*v,(f.z-m.z)*v);dir=Math.atan2(f.z-m.z,f.x-m.x);P.facing=Math.max(P.facing||0,P.time+.3)}});
+ function cast(big,which=0,held=0){const ok=cast0(big,which,held);if(ok)stepIn(which,big);return ok}
+ function cast0(big,which=0,held=0){const x=which?extra():plug();if(which&&!x)return false;if(x){if(!eligible()&&!(kinds[state().id].air&&jumping())||!x.cast(big,which,held))return false;mastery();return true}if(lowOwned())return lowCast(big?'tilt':'float');if(duskOwned())return duskCast(big);if(eightOwned()){if(!U.cast(big))return false;mastery();return true}if(wallOwned()){if(!masonry.cast(big))return false;mastery();return true}return stagOwned()?stagCast(big):driftOwned()?driftCast(big):highOwned()?highCast(big):rivetOwned()?rivetCast(big):cloudOwned()?cloudCast(big):rimeOwned()?rimeCast(big):emberOwned()?emberCast(big):knockOwned()?knockCast(big):bearOwned()?bearCast(big):fire(big)}
  function bearStrike(){
   if(!B?.form||P.busy()||P.dodge||P.vault)return false;
   if(B.attack(false)){mastery();return true}

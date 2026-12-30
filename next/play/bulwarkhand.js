@@ -2,7 +2,9 @@
 
 function bulwarkEngine(env, placement){
  const specs={
-  step:{length:5,width:3.6,height:2.05,cost:14,life:13,count:1,hp:2},
+  // Under an enemy: a pillar that throws him up. With nobody there: three stairs, cover from shots and a higher jump from the top.
+  strike:{length:4.4,width:3.2,height:7.4,cost:14,life:1.9,count:1,hp:3},
+  step:{length:11.4,width:5.4,height:6,cost:14,life:13,count:3,hp:4,stairs:true},
   wall:{length:24,width:3,height:13.5,cost:34,life:14,count:6,hp:5},
   meeting:{length:5,width:1.8,height:4.3,cost:19,life:3,count:1,hp:1}
  };
@@ -11,12 +13,14 @@ function bulwarkEngine(env, placement){
  const points=w=>w.parts.filter(s=>s.rise>.15);
  function cast(kind,foe){
   const s=specs[kind];if(!s||!env.ready())return false;
-  const p=env.me(),yaw=env.bearing(),fx=Math.sin(yaw),fz=-Math.cos(yaw);
-  const at=kind==='step'&&foe?{x:foe.x,z:foe.z}:{
-   x:p.x+fx*(kind==='wall'?13:kind==='meeting'?3.1:5),
-   z:p.z+fz*(kind==='wall'?13:kind==='meeting'?3.1:5)
+  // The wall comes up under whoever is meant, near or far.
+  const p=env.me(),away=foe?Math.max(6.5,Math.min(16,Math.hypot(foe.x-p.x,foe.z-p.z))):13,yaw=env.bearing(),fx=Math.sin(yaw),fz=-Math.cos(yaw);
+  if(kind==='step'&&foe)return cast('strike',foe);
+  const at=kind==='strike'?{x:foe.x,z:foe.z}:{
+   x:p.x+fx*(kind==='wall'?away:kind==='meeting'?3.1:8.6),
+   z:p.z+fz*(kind==='wall'?away:kind==='meeting'?3.1:8.6)
   };
-  const w={...s,...at,angle:yaw+(kind==='wall'?.31:0),kind};
+  const w={...s,...at,angle:yaw+(kind==='wall'?.31:kind==='step'?-Math.PI/2:0),kind};
   const reason=env.check(w);
   if(reason){env.notice(reason);return false}
   if(!env.spend(s.cost)){env.notice('Not enough Balance.');return false}
@@ -24,7 +28,7 @@ function bulwarkEngine(env, placement){
   const length=w.length/w.count,c=Math.cos(w.angle),n=Math.sin(w.angle);
   w.parts=Array.from({length:w.count},(_,i)=>{
    const off=length*(i-(w.count-1)/2);
-   return {x:w.x+off*c,z:w.z+off*n,length,width:w.width,height:w.height,
+   return {x:w.x+off*c,z:w.z+off*n,length,width:w.width,height:w.stairs?w.height*(i+1)/w.count:w.height,
     angle:w.angle,rise:0,index:i,struck:false};
   });
   live.set(kind,w);env.cast?.(w);
@@ -37,14 +41,14 @@ function bulwarkEngine(env, placement){
    w.parts.forEach(s=>{
     const q=Math.min(1,Math.max(0,(w.age-s.index*.115)/(w.kind==='wall'?.25:.14)));
     if(q<=0||s.omitted)return;
-    if(!s.struck&&env.occupied?.(s)){s.omitted=true;return}
+    if(!s.struck&&w.kind!=='strike'&&env.occupied?.(s)){s.omitted=true;return}
     s.rise=1-Math.pow(1-q,3);
-    if(s.struck)return;
-    s.struck=true;
-    if(w.kind!=='meeting')for(const f of env.foes()){
+    const first=!s.struck;s.struck=true;s.up=(s.up||0)+dt;
+    // Whoever walks onto the stone while it still shoots up is thrown as well.
+    if(w.kind!=='meeting'&&s.up<.3)for(const f of env.foes()){
      if(placement.slabContains(s,f,.45)&&f.bulwarkHits?.[w.kind]!==w.serial)env.hit(f,w);
     }
-    env.rise?.(s,w);
+    if(first)env.rise?.(s,w);
    });
   }
  }
@@ -56,7 +60,7 @@ function bulwarkEngine(env, placement){
   return null;
  }
  return {cast,tick:step,live,reset:()=>live.clear(),block,
-  walkBlock:(x,z,r=.8)=>[...live.values()].some(w=>w.kind!=='step'&&points(w).some(s=>placement.slabContains(s,{x,z},r))),
+  walkBlock:(x,z,r=.8)=>[...live.values()].some(w=>w.kind!=='step'&&w.kind!=='strike'&&points(w).some(s=>placement.slabContains(s,{x,z},r))),
   top:(x,z)=>points(live.get('step')||{parts:[]}).reduce((h,s)=>placement.slabContains(s,{x,z})?Math.max(h,s.rise*s.height):h,0),
   absorb(w){if(w&&--w.hp<=0)live.delete(w.kind)},
   cost:kind=>specs[kind]?.cost??0};
