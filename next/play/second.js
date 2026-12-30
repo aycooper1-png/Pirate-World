@@ -206,17 +206,39 @@ add('eightwake',[{label:'Whip',icon:I.whip,cost:12,how:'tap: two arms strike lik
 });
 
 add('lanternstag',[{label:'Flames',icon:I.flame,cost:13,how:'tap: three small flames fly from the antlers; hold: rear up, and a ring of light blinds everybody near'},{label:'Shape',icon:shapeIcon,cost:0,how:'tap: half stag and back; hold: the whole stag, running'}],(k,q)=>{
- const {P}=k,half=halfShape(k,q,'lanternstag','Half stag','#ffd9a0');let fl=[],rear=null,n=0;
+ const {P}=k,half=halfShape(k,q,'lanternstag','Half stag','#ffd9a0');let fl=[],rear=null,shotPose=null,n=0;
+ const whole=()=>!!P.lanternstag?.form,cap=x=>Math.max(0,Math.min(1,x));
+ const ease=x=>{x=cap(x);return x*x*(3-2*x)};
+ // The visual origin is the antler rack in whole form, the head otherwise.
+ const crest=()=>{const m=P.me(),a=yaw,d=whole()?3.8:.30;return {x:m.x+sin(a)*d,z:m.z-cos(a)*d,y:q.g(m.x,m.z)+(whole()?13.3:half.on?7.6:6.9)}};
+ const visual=s=>{const k=1-ease(s.t/.25);return [s.x+s.ox*k,s.y+s.oy*k,s.z+s.oz*k]};
  return {
   busy:()=>!!rear&&rear.t<.6,
   half,cast(big,w){if(w===2){const L=P.lanternstag;if(L?.form){L.hold();half.turn(true);return true}return big?!!L?.hold():half.turn()}const m=P.me();if(big){if(rear||!q.pay(30))return false;rear={x:m.x,z:m.z,t:0};P.sound('charge');return true}
-   if(!q.pay(13))return false;const t=k.ahead(48,.9);for(let i=0;i<3;i++)fl.push({id:++n,x:m.x+cos(yaw)*(i-1)*1.4,z:m.z+sin(yaw)*(i-1)*1.4,y:q.g(m.x,m.z)+7.5,a:yaw+(i-1)*.5,f:t[i%Math.max(1,t.length)],t:-i*.09});P.sound('emberWake');return true},
+   if(!q.pay(13))return false;const t=k.ahead(48,.9),c=crest(),y=q.g(m.x,m.z)+7.5;shotPose={t:0,a:yaw};for(let i=0;i<3;i++)fl.push({id:++n,x:m.x+cos(yaw)*(i-1)*1.4,z:m.z+sin(yaw)*(i-1)*1.4,y,a:yaw+(i-1)*.5,f:t[i%Math.max(1,t.length)],t:-i*.09,ox:c.x-m.x,oy:c.y-y,oz:c.z-m.z,trail:[]});P.sound('emberWake');return true},
   pace:()=>half.on&&!P.lanternstag?.form?1.14:1,might:()=>half.on?1.1:1,
-  tick(dt){half.tick(dt);for(const s of fl){s.t+=dt;if(s.t<0)continue;if(s.f?.hp>0){const w=Math.atan2(s.f.x-s.x,s.z-s.f.z);s.a+=P.turn(s.a,w)*Math.min(1,dt*9);s.y+=(q.g(s.f.x,s.f.z)+2.5-s.y)*Math.min(1,dt*4)}else s.y-=dt*4;s.x+=sin(s.a)*44*dt;s.z-=cos(s.a)*44*dt;const f=q.near(s.x,s.z,1.4)[0];if(f){s.done=1;f.safe=0;q.hit(f,3,s.x-sin(s.a)*3,s.z+cos(s.a)*3,3);vista.stage.burst(s.x,s.y,s.z,14,'#ffe7ad',8,6,.5)}else if(s.t>1.2)s.done=1}fl=fl.filter(s=>!s.done);
+  tick(dt){half.tick(dt);if(shotPose&&(shotPose.t+=dt)>.48)shotPose=null;for(const s of fl){s.t+=dt;if(s.t<0)continue;if(s.f?.hp>0){const w=Math.atan2(s.f.x-s.x,s.z-s.f.z);s.a+=P.turn(s.a,w)*Math.min(1,dt*9);s.y+=(q.g(s.f.x,s.f.z)+2.5-s.y)*Math.min(1,dt*4)}else s.y-=dt*4;s.x+=sin(s.a)*44*dt;s.z-=cos(s.a)*44*dt;s.trail.unshift(visual(s));if(s.trail.length>16)s.trail.pop();const f=q.near(s.x,s.z,1.4)[0];if(f){s.done=1;f.safe=0;q.hit(f,3,s.x-sin(s.a)*3,s.z+cos(s.a)*3,3);vista.stage.burst(s.x,s.y,s.z,14,'#ffe7ad',8,6,.5)}else if(s.t>1.2)s.done=1}fl=fl.filter(s=>!s.done);
    if(rear){const r=rear;r.t+=dt;if(!r.hit&&r.t>.5){r.hit=1;P.sound('thunder');P.shake=1.3;P.ui.flash?.('#fff3cf');q.dust(r.x,r.z,40,'#ffe7ad',18,7);for(const f of q.near(r.x,r.z,17)){q.hit(f,3.4,r.x,r.z,4);q.daze(f,3);f.blindTill=P.time+3}}if(r.t>1.1)rear=null}},
-  pose:()=>rear&&rear.t<.6?{tilt:-.45*sin(Math.min(1,rear.t/.5)*PI),lift:1.6*sin(Math.min(1,rear.t/.5)*PI),arms:[[-2.2,0,-.3],[-2.2,0,.3]]}:null,
-  draw(l,t){for(const s of fl)if(s.t>=0)l.push({id:'st-'+s.id,kind:'sp-fire',x:s.x,z:s.z,y:s.y,size:.75});if(rear?.hit)q.ring(l,'st-r',rear.x,rear.z,rear.t-.5,{v:44,a:'#ffd688',b:'#ffffff',high:1.2});for(const f of k.targets())if(f.blindTill>P.time)for(let i=0;i<3;i++){const a=t*4+i*2.1;l.push({id:'st-b'+f.id+i,kind:'gum',x:f.x+sin(a)*1.2,z:f.z+cos(a)*1.2,lift:5.6*(f.size||1),size:.26,tint:'#ffe7ad'})}},
-  cancel(){rear=null},reset(){fl=[];rear=null;half.off()}}
+  pose(held=0){
+   if(rear){const t=rear.t,r=t<.45?ease(t/.45):1-ease((t-.45)/.29),land=t>.5?sin(PI*cap((t-.5)/.37)):0;
+    if(t>.89)return null;
+    return {stagRear:r,stagLand:land,stagCharge: t<.5?ease(t/.5):0,tilt:-.24*r+.23*land,lift:.55*r-.23*land,arms:[[-.8-1.45*r,0,-.4-.38*r,.65],[-.8-1.45*r,0,.4+.38*r,.65]],legs:[-.25*r-.34*land,.24*r+.31*land],stow:true}}
+   if(held>0){const f=ease(held/.4);return {stagCharge:.25+.75*f,tilt:.18*f,lift:-.25*f,arms:[[-.65,0,-.72,.70],[-.65,0,.72,.70]],legs:[-.30*f,.30*f],stow:true}}
+   if(shotPose){const t=shotPose.t,u=sin(PI*cap(t/.48));return {stagShot:u,turn:PI-shotPose.a,tilt:.15*u,lift:-.18*u,arms:[[-1.1,0,-.75-.35*u,.44],[-1.1,0,.75+.35*u,.44]],legs:[-.22*u,.28*u],stow:true}}
+   return null
+  },
+  light(){const charge=P.strayPose?.()?.stagCharge||0;
+   if(rear?.hit){const f=cap((1.1-rear.t)/.5);return {x:rear.x,z:rear.z,y:q.g(rear.x,rear.z)+3.4,intensity:150*f}}
+   if(charge>0)return {...crest(),intensity:60+110*charge};
+   return null;
+  },
+  draw(l,t){
+   for(const s of fl)if(s.t>=0){const [x,y,z]=visual(s);l.push({id:'st-'+s.id,kind:'sp-stag-comet',x,z,y,age:s.t,bearing:s.a,seed:s.id,trail:[[0,0,0],...s.trail.slice(1).map(p=>[p[0]-x,p[1]-y,p[2]-z])]})}
+   const charge=P.strayPose?.()?.stagCharge||0;if(charge>0){const c=crest();l.push({id:'st-tines',kind:'sp-stag-tines',...c,charge,wide:whole()?1.7:1})}
+   if(rear?.hit)l.push({id:'st-r',kind:'sp-stag-dawn',x:rear.x,z:rear.z,age:rear.t-.5});
+   for(const f of k.targets())if(f.blindTill>P.time)l.push({id:'st-b'+f.id,kind:'sp-stag-blind',x:f.x,z:f.z,lift:5.6*(f.size||1),size:1.15*(f.size||1),left:f.blindTill-P.time})
+  },
+  cancel(){rear=null;shotPose=null},reset(){fl=[];rear=shotPose=null;half.off()}}
 });
 
 add('highreach',{label:'Stamp',icon:I.foot,cost:15,how:'tap: stamp, and the ground jumps; hold as a giant: pick up an enemy and throw them'},(k,q)=>{

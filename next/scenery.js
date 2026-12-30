@@ -2212,7 +2212,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    const pose=beastPerformance(Play,{walking,speed:groundSpeed,time:t,lift,form:1,previous:stagTransition});
    stagModel.root.position.set(x,y+lift,z);
    stagModel.root.rotation.set(0,stag.action?PI-stag.action.bearing:lastAngle,0);
-   poseStag(stagModel,t,walking,stag.action,pose);
+   poseStag(stagModel,t,walking,stag.action,pose,Play.strayPose?.());
    if(pose.kind==='roll')rollBeast(stagModel.root,pose,y);
   }else stagTransition.form=0;
   const head=hero.group.userData.bones?.head;

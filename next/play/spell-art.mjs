@@ -2,6 +2,7 @@
 import * as T from 'three';
 import {REAL} from '../realism.js';
 import {secondaryModels} from './second-art.mjs';
+import {lanternstagEffectModels} from './lanternstag-effects.mjs';
 import {eightwakeEffectModels} from './eightwake-effects.mjs';
 import {rimewardPerformanceModels} from './rimeward-performance-art.mjs';
 import {fourModels} from './four-art.mjs';
@@ -33,6 +34,7 @@ const flameMat=(colors)=>living('p.x+=sin(p.y*4.-t*7.+vs*5.)*.13*p.y;',`vec2 q=v
 const makers={
  ...secondaryModels,
  ...eightwakeEffectModels,
+ ...lanternstagEffectModels,
  ...daylaceModels,
  ...rimewardPerformanceModels,
  ...fourModels,smoke:smokeArt,
