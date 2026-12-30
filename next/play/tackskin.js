@@ -70,7 +70,7 @@
   }
   return {
    busy:()=>!!run||!!palm?.heavy&&!!palm.hit,
-   cast:(b,w)=>ready()&&!run&&!palm&&cool<=0&&(w?glue(b):P.air?.on?!b&&reel():b?!field&&big():grab()),
+   cast(b,w){if(!ready()||run||palm||cool>0)return false;if(!w&&P.air?.on&&b){P.ui.note('Hold Stick on the ground; tap in the air to reel toward an enemy.',1200);return false}return w?glue(b):P.air?.on?reel():b?!field&&big():grab()},
    // Stuck Fast: the weapon that should have hit you stays in your palm.
    meet(f){if(!f||!pay(12))return false;hold(f,f.boss?1:2);disarm(f);P.sound('counter');P.safe=Math.max(P.safe,.6);P.ui.note('Meeting · Stuck Fast',1200);vista.stage.burst(f.x,P.ground(f.x,f.z)+3,f.z,16,gold,7,5,.6);return true},
    blow:()=>run?false:undefined,
