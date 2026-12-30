@@ -189,9 +189,19 @@ add('eightwake',[{label:'Whip',icon:I.whip,cost:12,how:'tap: two arms strike lik
   pace:()=>(ink&&ink.t<3?1.5:1)*(half.on?1.06:1),might:()=>half.on?1.12:1,blow:()=>ink&&ink.t<3.5&&P.far(ink.x,ink.z)<13?false:undefined,
   tick(dt){half.tick(dt);if(whip){const s=whip,m=P.me();s.t+=dt;while(s.n<2&&s.t>.14+s.n*.2){const side=s.n?1:-1;s.n++;P.sound('hit');P.shake=.4;for(const f of q.near(m.x+sin(s.a)*8,m.z-cos(s.a)*8,9.5)){const a=Math.atan2(f.x-m.x,m.z-f.z);if(Math.abs(P.turn(s.a,a))<1.4){f.safe=0;q.hit(f,3.1,m.x-cos(s.a)*side*6,m.z-sin(s.a)*side*6,4)}}}if(s.t>.6)whip=null}
    if(ink){ink.t+=dt;for(const f of q.near(ink.x,ink.z,12)){f.slowTill=P.time+.4;f.slowBy=.35;if(!f.boss)q.daze(f,.5)}if(ink.t>5)ink=null}},
-  pose:()=>whip?{turn:PI-whip.a+1.1*sin(whip.t/.6*PI*2)}:null,
-  draw(l,t){const m=P.me();if(whip){const s=whip,y=q.g(m.x,m.z)+3;for(let j=0;j<2;j++){const u=Math.max(0,Math.min(1,(s.t-j*.2)/.26));if(u<=0||u>=1)continue;const side=j?1:-1,a=s.a+side*1.35*(1-2*u);for(let i=1;i<=9;i++){const d=i*1.75*sin(u*PI*.8+.4),b=a+side*.05*i*(1-u);l.push({id:'ew-'+j+i,kind:'gum',x:m.x+sin(b)*d,z:m.z-cos(b)*d,y:y+sin(i*.5+u*4)*.5,size:1-.075*i,tint:i%3?'#3c4a9c':'#ecb689'})}}}
-   if(ink){const f=Math.min(1,ink.t*5,(5-ink.t));for(let i=0;i<8;i++){const a=i*2.4,d=8.5*Math.sqrt(i/8)*Math.min(1,ink.t*4);l.push({id:'ew-i'+i,kind:'sp-cloud',x:ink.x+sin(a)*d,z:ink.z+cos(a)*d,lift:2.2+.7*sin(t+i),size:(3.1+.5*(i%3))*Math.min(1,ink.t*5),fade:f*.92})}}},
+  pose(held=0){
+   if(held>0){const u=Math.min(1,held/.35);return {tilt:.14*u,lift:-.26*u,arms:[[-.76,0,-.72,.58],[-.76,0,.72,.58]],legs:[-.24,.27],stow:true}}
+   if(whip){const t=whip.t,j=t<.2?0:1,u=Math.max(0,Math.min(1,(t-j*.2)/.26)),s=j?1:-1,p=Math.sin(u*PI);
+    return {turn:PI-whip.a+s*.8*p,tilt:.16*p,roll:s*.22*p,lift:-.16*p,arms:j?[[-.64,0,-.8,.65],[-1.05-.63*p,0,.7-.55*p,.50]]:[[-1.05-.63*p,0,-.7+.55*p,.50],[-.64,0,.8,.65]],legs:[-.24*p,.31*p],stow:true}}
+   if(ink&&ink.t<.55){const u=Math.sin(PI*Math.min(1,ink.t/.55));return {tilt:.46*u,lift:-.47*u,arms:[[-.7,0,-.65,.92],[-.7,0,.65,.92]],legs:[-.48*u,.48*u],stow:true}}
+   return null
+  },
+  draw(l,t){const m=P.me();if(whip){const s=whip,y=q.g(m.x,m.z)+3;for(let j=0;j<2;j++){const u=Math.max(0,Math.min(1,(s.t-j*.2)/.26));if(u<=0||u>=1)continue;const side=j?1:-1;
+    l.push({id:'ew-whip-'+j,kind:'sp-eightwake-whip',x:m.x+cos(s.a)*side*.85,z:m.z+sin(s.a)*side*.85,y,bearing:s.a,side,progress:u});
+   }}
+   if(ink){const f=Math.min(1,ink.t*5,(5-ink.t));l.push({id:'ew-ink-film',kind:'sp-eightwake-ink',x:ink.x,z:ink.z,age:ink.t});
+    for(let i=0;i<8;i++){const a=i*2.4+ink.t*.36,d=8.5*Math.sqrt(i/8)*Math.min(1,ink.t*4);l.push({id:'ew-i'+i,kind:'sp-cloud',x:ink.x+sin(a)*d,z:ink.z+cos(a)*d,lift:2.2+.7*sin(t+i),size:(3.1+.5*(i%3))*Math.min(1,ink.t*5),fade:f*.92,cols:['#101126','#242044','#453b6d','#9481a9']})}
+   }},
   cancel(){},reset(){whip=ink=null;half.off()}}
 });
 
