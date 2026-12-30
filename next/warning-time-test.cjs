@@ -37,7 +37,7 @@ const {chromium}=require('playwright');
    const out=[];
    for(const [kind,k] of Object.entries(P.foeKinds||{})){
     P.clearFoes();P.shots=[];P.cutlassCancel?.();P.rollCancel?.();P.air?.stop?.();P.put(ground.x,ground.z);P.push.x=P.push.z=0;held.clear();jumpTime=0;
-    P.save.keel.listen=2;P.save.hp=P.hearts();P.safe=0;P.lastHit=-20;
+    if(!P.keel?.testTier?.('listen',2))throw Error('Could not grant test Adept Sense');P.save.hp=P.hearts();P.safe=0;P.lastHit=-20;
     // Face away so shy foes actually approach. This is not a forced wind-up.
     yaw=-ground.a;for(let i=0;i<50;i++)advance();
     P.clearFoes();P.shots=[];P.safe=0;P.save.hp=P.hearts();if(!(P.senses?.(2)??true))throw Error('Adept warning sense not enabled');
