@@ -13,9 +13,11 @@ const settle=()=>{// down on the nearest free spot, never inside a wall
 A.start=()=>{if(A.on)return;A.on=true;A.t=0;A.h=typeof jumpHeight==='function'?Math.max(0,jumpHeight()):0;A.y=P.walkHeight(player.x,player.y)+A.h;player.fortressDeck=false;A.v=A.vx=A.vz=0;A.land=P.land();jumpTime=0;P.rollCancel?.();P.cutlassCancel?.();P.push.x=P.push.z=0};
 A.cancel=()=>{
  if(A.wing?.sea&&P.cloudkeel)P.cloudkeel.flight=null;
- A.on=A.over=A.up=A.dive=false;A.wing=A.last=A.land=A.allow=null;A.h=A.wind=A.burst=0;
+ A.plunge=null;A.on=A.over=A.up=A.dive=false;A.wing=A.last=A.land=A.allow=null;A.h=A.wind=A.burst=0;
 };
 A.stop=(soft=true)=>{if(!A.on)return;if(A.wing?.sea&&!shoreAt(player.x,player.y)&&!P.cave){A.splash();return}const fast=A.v<-26;const deck=vista.flightDeck?.(player.x,player.y);player.fortressDeck=deck!=null&&A.y>=deck-.25;A.cancel();settle();const m=P.me();if(fast||!soft){P.sound('stomp');P.shake=Math.max(P.shake,.5)}else P.sound('tap');vista.stage.burst(m.x,P.walkHeight(m.x,m.z)+.2,m.z,10,'#cbb49a',5,3,.4);P.motionMark?.('land')};
+// A dive ends where it hits: see air-blows.js.
+const touch=()=>{const p=A.plunge;A.stop();if(p){A.plunge=p;A.landed()}};
 // A burst: speed along a heading (0 = north, like yaw) and a push upwards. Again before you land, and you go higher.
 A.go=({a,speed=62,lift=17,time=.26,hold=24,allow=null})=>{A.start();A.allow=allow;A.burst=time;A.lift=lift;A.hold=hold;A.vx=Math.sin(a)*speed;A.vz=-Math.cos(a)*speed;lift*=Math.max(.15,1-Math.max(0,A.h-26)/22);A.lift=lift;A.v=Math.max(Math.min(A.v,lift),lift);A.glide=.7;dir=a-Math.PI/2;P.facing=P.time+.6};
 // Wings: {speed, climb, sink, top}. The stick steers, Jump climbs, letting go of Jump glides.
@@ -31,7 +33,8 @@ A.advance=(dt,stick)=>{
  const b=A.land;if(P.falling){A.cancel();return false}if(P.cave||P.busy()&&P.fading||P.land()!==b&&!here){A.stop();return false}
  if(P.busy())return true;
  A.t+=dt;const [sx,sz]=stick,len=Math.min(1,Math.hypot(sx,sz)),ux=len?sx/len:0,uz=len?sz/len:0;
- if(A.wing){
+ if(A.plunge)A.steer(dt);
+ else if(A.wing){
   // Out at sea the wind takes hold of long wings: from island to island in about the time a ship needs.
   if(wide)A.wind=Math.max(0,Math.min(1,(A.wind||0)+dt*(A.over&&len>.6?.22:-.9)));
   const w=A.wing,k=Math.min(1,dt*2.6),v=(w.speed+(wide?200*(A.wind||0):0))*len;A.vx+=(ux*v-A.vx)*k;A.vz+=(uz*v-A.vz)*k;
@@ -66,14 +69,14 @@ A.advance=(dt,stick)=>{
  if(!above&&deck!=null&&deck>floor+12&&A.v>0&&A.y>deck-7){A.y=deck-7;A.v=0}
  A.h=A.y-floor;
  // The body looks where it really flies; only when it hardly moves, where the stick points. A throw or a blow turns it for a moment.
- if(!(A.burst>0)&&!(A.look>P.time)){const v=Math.hypot(A.vx,A.vz);if(v>7)dir=Math.atan2(A.vz,A.vx);else if(len)dir=Math.atan2(uz,ux)}walking=false;dirty=true;P.calm=Math.min(P.calm,8);
+ if(!A.plunge&&!(A.burst>0)&&!(A.look>P.time)){const v=Math.hypot(A.vx,A.vz);if(v>7)dir=Math.atan2(A.vz,A.vx);else if(len)dir=Math.atan2(uz,ux)}walking=false;dirty=true;P.calm=Math.min(P.calm,8);
  if(!dry&&A.h<=.3&&A.v<=0){A.splash();return true}
  if(A.h<=top+.05&&A.v<=0&&A.t>.12){
   if(top>0){// over a roof there is nowhere to stand: slide off it to the nearest free ground
    const p={x:player.x,y:player.y};vista.landAt(p);const d=Math.hypot(p.x-player.x,p.y-player.y);A.y=floor+top+.3;A.v=Math.max(A.v,-1);
    if(d>1.2){A.vx=(p.x-player.x)/d*26;A.vz=(p.y-player.y)/d*26;const X=player.x+A.vx*dt,Z=player.y+A.vz*dt;if(islandAt(X,Z)===b&&(!A.allow||A.allow(player.x,player.y,X,Z))){player.x=X;player.y=Z}}else if(!A.allow||A.allow(player.x,player.y,p.x,p.y)){player.x=p.x;player.y=p.y}
-   return true}
-  A.stop()
+   A.plunge=null;return true}
+  touch()
  }
  return true
 };

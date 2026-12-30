@@ -17,6 +17,8 @@
    if(!pay(16))return false;
    const heavy=f.boss||f.size>1.6||f.ai==='slam';palm={f,t:0,heavy,hit:0};P.cutlassCancel?.();P.sound('swing');P.ui.note(heavy?'Palm Snatch · it’s you who flies':'Palm Snatch',1100);return true
   }
+  // In the air there is nothing to hold on to but the enemy: the gum draws you down to him, and his weapon stays in your hand.
+  function reel(){if(!P.focus?.pick(46)||!pay(14))return false;P.sound('swing');return P.air.dive4?.({damage:4,radius:5.5,tint:gum,land:(m,f)=>{if(f?.hp>0){hold(f,f.boss?.7:1.8);disarm(f)}}})||false}
   function palmTick(dt){
    const p=palm,f=p.f,m=P.me();p.t+=dt;if(!(f.hp>0)||p.t>.75){palm=null;return}
    if(p.t<.14)return;
@@ -68,7 +70,7 @@
   }
   return {
    busy:()=>!!run||!!palm?.heavy&&!!palm.hit,
-   cast:(b,w)=>ready()&&!run&&!palm&&cool<=0&&(w?glue(b):P.air?.on?false:b?!field&&big():grab()),
+   cast:(b,w)=>ready()&&!run&&!palm&&cool<=0&&(w?glue(b):P.air?.on?!b&&reel():b?!field&&big():grab()),
    // Stuck Fast: the weapon that should have hit you stays in your palm.
    meet(f){if(!f||!pay(12))return false;hold(f,f.boss?1:2);disarm(f);P.sound('counter');P.safe=Math.max(P.safe,.6);P.ui.note('Meeting · Stuck Fast',1200);vista.stage.burst(f.x,P.ground(f.x,f.z)+3,f.z,16,gold,7,5,.6);return true},
    blow:()=>run?false:undefined,

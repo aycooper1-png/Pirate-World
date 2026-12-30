@@ -89,7 +89,10 @@ S.push({id:'copperflash',about:{word:'lightning',air:true,label:'Flash',cost:14,
    tick(dt){
     q.tick(dt);performance?.tick(dt);if(!P.air.on)chain=0;for(const b of bolts)b.t+=dt;bolts=bolts.filter(b=>b.t<b.life);
     if(flash){const p=body();flash.t+=dt;lineHits(q,flash.hits,flash.last,p,3.4,f=>shock(f,5,flash.from.x,flash.from.z,6));flash.last=p;
-     if(flash.t>=.19||!P.air.on){if(!P.air.on||P.air.h<5)performance?.impact('contact',p,.65);performance?.start('reform',p);strike(flash.from,p,{size:1.5,life:.32,forks:5});q.puff(p.x,p.y-1,p.z,18,'#dff6ff',13,6,.45);for(const f of q.near(p.x,p.z,6))if(!flash.hits.has(f)&&(!P.air.on||P.air.h<7))shock(f,5,p.x,p.z,6);flash=null}}
+     if(flash.t>=.19||!P.air.on){if(!P.air.on||P.air.h<5)performance?.impact('contact',p,.65);performance?.start('reform',p);strike(flash.from,p,{size:1.5,life:.32,forks:5});q.puff(p.x,p.y-1,p.z,18,'#dff6ff',13,6,.45);for(const f of q.near(p.x,p.z,6))if(!flash.hits.has(f)&&(!P.air.on||P.air.h<7))shock(f,5,p.x,p.z,6);
+      // High up, the flash leaves the body and goes on into the ground: whoever stands below gets it.
+      if(P.air.on&&P.air.h>=7)for(const f of q.near(p.x,p.z,15).filter(f=>!flash.hits.has(f)).slice(0,3)){strike(p,{x:f.x,z:f.z,y:q.g(f.x,f.z)+2},{size:1.3,life:.32});shock(f,5,p.x,p.z,5)}
+      flash=null}}
     if(surge){const s=surge;s.t+=dt;walking=false;while(s.t>=.14&&s.i<s.pts.length){s.t-=.14;const p=s.pts[s.i++];P.put(p.x,p.z);const b=body();strike(s.from,b,{size:1.8,life:.5,forks:6});s.from=b;performance?.impact('contact',b,1);P.sound('thunder');P.shake=1;P.scatterLoose?.(p,10);q.puff(b.x,b.y-2,b.z,34,'#bfe9ff',20,10,.7);for(const f of q.near(p.x,p.z,9))shock(f,6.5,p.x,p.z,8)}
      if(s.i>=s.pts.length&&s.t>.1){performance?.start('reform',body());surge=null}}
     if(sky){const s=sky;s.t+=dt;if(s.f?.hp>0&&s.t<.3){s.x=s.f.x;s.z=s.f.z}

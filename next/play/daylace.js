@@ -100,7 +100,9 @@ const distance = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
    gesture('fan',a,.45);
    const start={...offset(m,a,.65),y:m.y+3.35},seen=new Set();
    for(const [i,side] of [-1,1].entries()){
-    const end=trace(start,a+side*spread,dim?15:32+2*k.rank(),Math.max(0,m.y-P.ground(m.x,m.z))*.75);
+    // From the air the lanes run down to the one who is meant.
+    const reach=dim?15:32+2*k.rank(),low=P.air.on?k.ahead(34+2*k.rank(),.5)[0]:null,drop=low?(start.y-P.ground(low.x,low.z)-2.2*(low.size||1))*reach/Math.max(5,distance(m,low)):Math.max(0,m.y-P.ground(m.x,m.z))*.75;
+    const end=trace(start,a+side*(low?Math.min(spread,1.3/Math.max(4,distance(m,low))):spread),low?Math.min(reach,distance(m,low)+4):reach,low?drop*Math.min(reach,distance(m,low)+4)/reach:drop);
     ribbon(start,end,{color:EDGE[i],width:dim?1.10:2.65,life:.63,bend:side*.65});
     hitLane(start,end,dim?1.1:2.15,seen,dim?3.6:6.2);
     puff(end,8,EDGE[i]);
@@ -116,7 +118,9 @@ const distance = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
   }
   function street(){
    const m=me(),a=direction();
-   if(P.air.on || weak(m,a) || !groundPass(m,offset(m,a,1.25))){
+   // No street up here: the ribbon goes down instead, and you with it.
+   if(P.air.on){if(!light.pay(24))return false;gesture('street',a,.55);puff({...m,y:m.y+1},18);return P.air.dive4?.({damage:7,radius:8,tint:IVORY,range:50})||false}
+   if(weak(m,a) || !groundPass(m,offset(m,a,1.25))){
     P.ui.note('Find a clear, lit street for the ribbon.',1400);
     return false;
    }
@@ -326,6 +330,8 @@ const distance = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
     }else{
      const now=me();
      hitLane({...s.last,y:s.last.y+1.7},{...now,y:now.y+1.7},2.65,s.seen,7.3);
+     // Too high to kick: the light drops from the foot onto whoever you pass over.
+     if(P.air.on&&P.air.h>5)for(const f of light.near(now.x,now.z,8))if(!s.seen.has(f)){s.seen.add(f);const g={x:f.x,z:f.z,y:P.ground(f.x,f.z)+2};ribbon(now,g,{color:EDGE[1],width:1.1,life:.4});puff(g,8,EDGE[1]);light.hit(f,5,now.x,now.z)}
      s.last=now;
     }
     if(s.t>=s.time||s.name==='kick'&&!P.air.on){

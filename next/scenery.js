@@ -2243,7 +2243,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const giantCue=giant?beastPerformance(Play,{walking,speed:groundSpeed,time:t,lift,form:1,previous:giantTransition}):null;
   if(!giant)giantTransition.form=0;
   // A power's own posture has the last word over the captain's body.
-  const strayPose=play&&land&&Play.strayPose?.();
+  const strayPose=play&&land&&(Play.air?.pose?.()||Play.strayPose?.());
   if(strayPose){hero.group.position.y+=strayPose.lift||0;hero.group.rotation.set(strayPose.tilt||0,strayPose.turn??lastAngle,strayPose.roll||0,'YXZ');if(strayPose.hide)hero.group.visible=false;if(strayPose.arms&&hero.group.userData.bones){const o=hero.group.userData.bones;for(const [k,q] of [['-',strayPose.arms[0]],['+',strayPose.arms[1]]])if(q){o['upper'+k]?.rotation.set(q[0],q[1]||0,q[2]||0);o['forearm'+k]?.rotation.set(q[3]||0,0,0)}}}
   if(strayPose?.legs)for(const [i,angle] of strayPose.legs.entries())hero.legs[i].rotation.x=angle;
   const emberEngine=play&&land&&Play.strayPlug?.(),emberCue=emberEngine?.emberCue?.(),duskCue=play&&land?Play.strayMore?.()?.duskCue?.():null;
@@ -2403,7 +2403,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    lantern.intensity*=1-shadowDim*.91;
    lanterns.visible=false;
   }
-  focus.value.set(x,y+3,z);illustrate();
+  focus.value.set(x,y+(lift||0)+3,z);illustrate();
   const dt=time-prev;prev=time;
   // Loading an island makes single long pictures. They say nothing about the phone, so they don't count.
   if(dt>0&&dt<140){interval+=dt;if(++frameCount===25){

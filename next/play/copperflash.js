@@ -430,6 +430,8 @@ if(typeof Play!=='undefined'){
  const plugsOff=()=>{if(P.air?.on)P.air.stop();for(const o of [plugs,mores])for(const k in o)o[k].reset?.()};
  for(const [id,engine] of Object.entries(strayEngines))if(!engine)console.warn(`[Strays] ${id} engine missing. Load its script before play/copperflash.js; its saved ownership is preserved.`);
  function knockCast(big){
+  // From the air a seed falls and bursts where it lands; held, three of them side by side.
+  if(P.air?.on&&P.air.drop){const cost=big?34:16;if(!eligible()||(P.cutlassBalance??100)<cost)return false;P.cutlassBalance-=cost;P.cutlassBalanceUntil=P.time+1;P.sound('knockFuse');for(const s of big?[0,-8,8]:[0])P.air.drop({side:s,wait:Math.abs(s)*.015,radius:big?8:9,damage:big?6:6.5});mastery();return true}
   if(!K||!knockReady())return false;
   if(P.ship?.aboard){if(big){P.ui.note('One seed at a time on a moving hull.',1200);return false}const h=P.sea.nearHull?.();if(!h){if(P.cutlassBalance>=19){P.cutlassBalance-=19;P.cutlassBalanceUntil=P.time+1;P.sound('knockFuse');P.ui.note('The seed hisses out on your own wet deck.',1200)}return false}
    const m=P.me(),a=Math.atan2(h.z-m.z,h.x-m.x),d=Math.min(12,P.far(h.x,h.z));const result=K.tap({x:m.x+Math.cos(a)*d,z:m.z+Math.sin(a)*d,id:h.id});if(result==='armed'){mastery();return true}return false
@@ -575,8 +577,8 @@ if(typeof Play!=='undefined'){
   if(P.focus.slide(g.clientX,g.clientY,held))extra()?.let?.()}
  // Do not replace the existing voyage begin/load, normal combat, or input dispatch.
  P.load=()=>{load();if(P.mode==='voyage'){strayState(P.save);C.available=state().id==='copperflash';B?.reset();K?.cancel();E?.reset();R?.cancel();A?.reset(false);V?.reset();H?.reset();D?.reset();L?.reset();M?.reset();S?.reset();U?.reset();G?.reset();plugsOff();P.knockFlight=P.knockPerch=null}};
- P.strike=(...a)=>{if(extra()?.strike&&!P.busy()){const k=extra().strike();if(k!==undefined)return k}if(P.air?.on||lowMoving()||S?.action||U?.action||P.knockFlight||P.knockPerch||D?.form)return false;if(L?.form)return L.strike();if(A?.form===2)return A.strike();if(A?.flight)return false;if(H?.giant)return highCast(false);if(H?.action)return false;if(B?.form)return bearStrike();if(!C.active&&!E?.active&&!R?.active)return strike(...a)};
- if(press)P.cutlassPress=(...a)=>{if(extra()?.strike&&!P.busy()&&extra().strike()!==undefined)return false;if(P.air?.on||lowMoving()||S?.action||U?.action||P.knockFlight||P.knockPerch||D?.form)return false;if(L?.form)return L.strike();if(A?.form===2){A.strike();return false}if(A?.flight)return false;if(H?.giant){highCast(false);return false}if(H?.action)return false;if(B?.form){bearStrike();return false}return !C.active&&!E?.active&&!R?.active&&press(...a)};
+ P.strike=(...a)=>{if(extra()?.strike&&!P.busy()){const k=extra().strike();if(k!==undefined)return k}if(P.air?.on)return P.air.dive4?.()||false;if(lowMoving()||S?.action||U?.action||P.knockFlight||P.knockPerch||D?.form)return false;if(L?.form)return L.strike();if(A?.form===2)return A.strike();if(A?.flight)return false;if(H?.giant)return highCast(false);if(H?.action)return false;if(B?.form)return bearStrike();if(!C.active&&!E?.active&&!R?.active)return strike(...a)};
+ if(press)P.cutlassPress=(...a)=>{if(extra()?.strike&&!P.busy()&&extra().strike()!==undefined)return false;if(P.air?.on){P.air.dive4?.();return false}if(lowMoving()||S?.action||U?.action||P.knockFlight||P.knockPerch||D?.form)return false;if(L?.form)return L.strike();if(A?.form===2){A.strike();return false}if(A?.flight)return false;if(H?.giant){highCast(false);return false}if(H?.action)return false;if(B?.form){bearStrike();return false}return !C.active&&!E?.active&&!R?.active&&press(...a)};
  P.pace=(...a)=>lowMoving()||S?.action||U?.action||C.active||E?.active||R?.active||B?.action?0:pace(...a)*(B?.form===2?.76:B?.form===1?1.18:A?.form===2?.82:1)*(rivetOwned()?V?.speed()??1:1)*(H?.pace()??1)*(D?.pace()??1)*(L?.pace()??1)*(beast()?1.1:1)*(extra()?.pace?.()??1);
  P.shove=(dx,dz)=>{
   if(lowMoving()||S?.action||U?.action||A?.flight||C.protected()||E?.phase()||B?.action||P.knockFlight||P.knockPerch)return;
@@ -598,7 +600,7 @@ if(typeof Play!=='undefined'){
   plug()&&kinds[state().id].air&&jumping()?true:
   stagOwned()&&L.form?!P.busy():cloudOwned()?eligible()&&!cloudRegatta():
   emberOwned()?eligible()&&!P.wade?.(player.x,player.y):
-  knockOwned()?(slot===1&&more()&&P.air?.on?eligible():knockReady()):anyOwned()&&eligible()
+  knockOwned()?(P.air?.on?eligible():knockReady()):anyOwned()&&eligible()
  );
  P.tick=(dt,time)=>{if(L&&(L.form||L.spark)&&(!stagOwned()||P.cave||P.ship?.aboard||P.ship?.trip||P.falling||P.ride))L.reset();if(D&&(D.form||D.grit||D.survey)&&(!has('driftgrain')||!eligible()))D.reset();if(H?.giant&&(!highOwned()||P.ship?.aboard||P.ship?.trip||P.cave))H.reset();if(A?.flight&&(atlas||book.open||P.busy()||!cloudOwned()))A.reset();if(cloudOwned()&&!A?.flight&&(P.ship?.aboard||P.ship?.trip||P.cave||cloudRegatta()))A?.reset(false);if(rivetOwned()&&(P.cave||P.ship?.aboard||P.ship?.trip))V?.reset();if(!ready())C.cancel();if(emberOwned()&&!actionReady())E?.cancel();if(bearOwned()&&!shape())B?.reset();if(heldId!==null&&!actionReady(which))reset();for(let i=0;i<buttons.length;i++)if(buttons[i]&&!actionReady(i))buttons[i].hidden=true;if(knockOwned()&&!P.knockFlight&&(!knockReady()||P.busy()))K?.cancel();return tick(dt,time)};
  P.hurt=(n,why,o={})=>{
