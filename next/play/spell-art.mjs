@@ -2,6 +2,7 @@
 import * as T from 'three';
 import {REAL} from '../realism.js';
 import {secondaryModels} from './second-art.mjs';
+import {highreachEffectModels} from './highreach-effects.mjs';
 import {lanternstagEffectModels} from './lanternstag-effects.mjs';
 import {eightwakeEffectModels} from './eightwake-effects.mjs';
 import {rimewardPerformanceModels} from './rimeward-performance-art.mjs';
@@ -35,6 +36,7 @@ const makers={
  ...secondaryModels,
  ...eightwakeEffectModels,
  ...lanternstagEffectModels,
+ ...highreachEffectModels,
  ...daylaceModels,
  ...rimewardPerformanceModels,
  ...fourModels,smoke:smokeArt,
