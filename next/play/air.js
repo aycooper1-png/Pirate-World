@@ -64,11 +64,8 @@ A.advance=(dt,stick)=>{
  const dry=!wide||shoreAt(player.x,player.y),deck=dry?vista.flightDeck?.(player.x,player.y):null;
  const above=deck!=null&&A.y>=deck-.05;
  const floor=above?deck:dry?P.ground(player.x,player.y):0,top=dry&&!above?roof(player.x,player.y):0;
- const priorY=A.y;
  A.y+=A.v*dt;
  if(above&&A.y<deck)A.y=deck;
- // Do not rise through a nearby house: stop at the roof and let horizontal steering continue above it.
- if(!above&&top>0&&A.v>0&&priorY<floor+top&&A.y>=floor+top){A.y=floor+top+.3;A.v=0;A.burst=0}
  if(!above&&deck!=null&&deck>floor+12&&A.v>0&&A.y>deck-7){A.y=deck-7;A.v=0}
  A.h=A.y-floor;
  // The body looks where it really flies; only when it hardly moves, where the stick points. A throw or a blow turns it for a moment.
