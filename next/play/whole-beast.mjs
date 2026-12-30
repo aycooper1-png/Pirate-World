@@ -1,6 +1,6 @@
 // 084 · Whole animals from the same soft forms as the half ones, on a skeleton of their own: four legs with three joints each, a back that bends, neck, head, tail.
 // The stag's gallop follows the owner's references: 0.6 s a stride, hind legs push, forelegs reach one after the other, all feet gather under the belly in the air.
-import {Group,Bone,Skeleton,SkinnedMesh,BufferGeometry,Float32BufferAttribute,Uint16BufferAttribute,Matrix4,PointLight} from 'three';
+import {Group,Bone,Skeleton,SkinnedMesh,BufferGeometry,Float32BufferAttribute,Uint16BufferAttribute,Matrix4,PointLight,Vector3} from 'three';
 import {kinds,ball,limb,both,form,skinOf} from './half-beast.mjs';
 import {featherWings} from './feather-wing.mjs';
 import {beat,ease} from './beast-performance.js';
@@ -46,7 +46,7 @@ export function wholeBeast(kind,painted,cloth={coat:'#2f5f9e',trim:'#d8a63c',bre
 export function makeStag(painted){const s=wholeBeast('wholestag',painted);s.root.name='Lanternstag whole stag';s.light=new PointLight('#ffae57',112,22,2);s.light.position.set(0,12.5,4.2);s.body.add(s.light);s.cycle=0;s.go=0;s.fast=0;s.last=null;return s}
 // One leg over one stride: on the ground it sweeps back, in the air it folds and reaches out again.
 const step=(p,duty,A,B)=>{p=p-Math.floor(p);if(p<duty)return {a:-A+(A+B)*p/duty,f:0};const s=(p-duty)/(1-duty);return {a:B-(A+B)*ease(s),f:sin(PI*s**.8)}};
-export function poseStag(s,t,moving,action,cue){
+export function poseStag(s,t,moving,action,cue,spell){
  const b=s.bones,kind=cue?.kind,ph=cue?.phase??0,dt=s.last===null?0:max(0,min(.1,t-s.last));s.last=t;
  const charge=action?.kind==='run',wind=charge&&action.time<.36?ease(action.time/.36):0,run=charge&&!wind||kind==='run',walk=run||moving||kind==='walk',go=(v,to,k)=>v+(to-v)*(1-Math.exp(-dt*k));
  s.go=go(s.go,walk?1:0,9);s.fast=go(s.fast,run?1:0,7);s.cycle+=dt*(run?1/.6:1/1.15);const c=s.cycle,w=s.go,f=s.fast,wave=o=>sin(TAU*(c-o));
@@ -63,7 +63,23 @@ export function poseStag(s,t,moving,action,cue){
   b['fore'+k].rotation.x=fa-.12*ff+(-1.0-.35*side*sin(ph*9))*heavy-.75*air-.5*tuck-.28*quick*(L?1:.2)+(.5*sink+.24*guard+.3*wind)*-.8;
   b['fshin'+k].rotation.x=ff*1.05+1.35*heavy+1.35*air+1.5*tuck+(.5*sink+.24*guard+.3*wind)*1.6;b['fhoof'+k].rotation.x=ff*.75-.25*max(0,-fa)*f+.5*heavy+.6*air+.6*tuck-(.5*sink+.24*guard+.3*wind)*.8;
   b['thigh'+k].rotation.x=ha-.25*hf+.62*heavy+.6*air-.6*tuck-.5*sink-.22*guard-.3*wind-.1*quick;b['shank'+k].rotation.x=hf*1.0+.1*air+1.1*tuck+.8*sink+.34*guard+.48*wind;b['cannon'+k].rotation.x=-hf*1.15-.15*air-1.0*tuck-.6*sink-.24*guard-.36*wind+.2*max(0,ha)*w*f;b['hhoof'+k].rotation.x=hf*.75+.35*air+.5*tuck+.25*sink+.12*wind}
- s.light.intensity=112+14*sin(t*9)
+ // A rearing cast folds the forelegs and extends the lit antlers.
+ // Opposing hind-joint rotations keep the feet under the rump rather than
+ // simply tipping the entire actor (which used to leave this form unposed).
+ const r=spell?.stagRear||0,land=spell?.stagLand||0,cast=spell?.stagShot||0,glow=spell?.stagCharge||0;
+ if(r||land||cast||glow){
+  const mix=(a,v,k)=>a*(1-k)+v*k;
+  b.core.rotation.x=mix(b.core.rotation.x,-.82,r)+.13*land+.10*cast;
+  b.rump.rotation.x=mix(b.rump.rotation.x,.26,r);b.chest.rotation.x-=.1*r;b.neck.rotation.x-=.28*r+.22*glow;b.head.rotation.x+=.27*r+.16*cast;
+  s.body.position.y+=.48*r-.4*land;
+  for(const k of ['-','+']){b['fore'+k].rotation.x=mix(b['fore'+k].rotation.x,-1.1,r);b['fshin'+k].rotation.x=mix(b['fshin'+k].rotation.x,1.65,r);b['fhoof'+k].rotation.x+=.42*r;b['thigh'+k].rotation.x=mix(b['thigh'+k].rotation.x,.55,r);b['shank'+k].rotation.x+=.22*r;b['cannon'+k].rotation.x-=.21*r}
+  if(r>0){
+   const hoof=new Vector3(),floor=Math.min(...['-','+'].map(k=>s.root.worldToLocal(b['hhoof'+k].getWorldPosition(hoof)).y));
+   // Anchor the rear support at its standing hoof joint height (.92).
+   s.body.position.y+=(.92-floor)*sat(r*6);
+  }
+ }
+ s.light.intensity=112+14*sin(t*9)+85*glow+155*r
 }
 
 // The whole albatross stands about as high as a rider; its wings are the half one's, half as long again.
