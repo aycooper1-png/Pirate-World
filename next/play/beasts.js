@@ -1,6 +1,7 @@
 import {rigFour,gaits} from './four-legs.mjs';
 import {rigBird} from './bird-rig.mjs';
 import {rigSnake} from './snake-rig.mjs';
+import {rigSpider} from './spider-rig.mjs';
 import {mantaArt} from './manta-art.js';
 // Every creature that can hunt you, or only looks at you. Drawn by stage.js; how each one fights is in foes.js.
 import * as T from 'three';
@@ -527,6 +528,7 @@ export const beastMaker=(ActorBatch,glow)=>{
   let rig=null;if(o.legs===4&&gaits[variant]){rig=rigFour(g,moving,g.userData.body,o,variant);moving.splice(0,4,...rig.pieces.slice(0,4));g.userData.body=rig.pieces[4]}
   else if(kind==='crow'&&moving.length===2&&g.userData.body){rig=rigBird(g,moving,g.userData.body,o);moving.splice(0,2,...rig.pieces.slice(0,2));g.userData.body=rig.pieces[2]}
   else if(kind==='snake'&&moving.length===9){rig=rigSnake(g,moving);moving.splice(0,9,...rig.pieces)}
+  else if(kind==='spider'&&moving.length===8&&g.userData.body){rig=rigSpider(g,moving,g.userData.body,o);moving.splice(0,8,...rig.pieces.slice(0,8));g.userData.body=rig.pieces[8]}
   function warn(on,attack){
    for(const m of g.children)if(m.material===quiet||m.material===warning||m.material===weapon)m.material=on?warning:quiet;
    if(on){
