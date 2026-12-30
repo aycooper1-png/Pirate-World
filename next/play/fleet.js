@@ -15,13 +15,13 @@ const P=Play,L=globalThis.pirateFleetLayout,S=P.ship;if(L&&S){
   F.target={id:'visit-'+(++serial),kind,x,z,angle:wrap(angle),speed:profile.drift,life:155,ready:false};hook=0;prompted=false;
   P.ui.note(kind==='needlefin'?'A small green-sheer fishing boat. Match her course and draw alongside.':kind==='crownhold'?'A towering Marine flagship. Match her course and await the watch officer.':kind==='patchwake'?'A patched hull, one mast broken. Draw alongside to speak with the salvors.':kind==='hearthbell'?'A broad merchant sail. Draw alongside to trade on deck.':'A Blue Cant patrol. Match its speed and hail her if you want to go aboard.',4000);return true
  };
- function snapshot(){const a=F.active,c=P.cave;if(!a||!c?.plan?.visitor)return;P.save.pos={x:a.from.x,y:a.from.y};P.save.fleetVisit={kind:a.kind,id:a.id,from:{...a.from},course:a.course,x:c.x,z:c.z,spoken:!!a.spoken,level:c.plan.visitorHold?'hold':c.plan.visitorCommand?'command':'deck'}}
+ function snapshot(){const a=F.active,c=P.cave;if(!a||!c?.plan?.visitor)return;P.save.pos={x:a.from.x,y:a.from.y};P.save.fleetVisit={kind:a.kind,id:a.id,from:{...a.from},course:a.course,x:c.x,z:c.z,spoken:!!a.spoken,layoutVersion:c.plan.layoutVersion,level:c.plan.visitorHold?'hold':c.plan.visitorCommand?'command':'deck'}}
  function open(a,restored=false){const p=valid(a.kind),plan=a.level==='hold'?L.visitorHold(a.kind):a.level==='command'?L.visitorCommand(a.kind):L.visitPlan(a.kind);if(!p||!plan)return false;
   const b={id:0,name:p.name,sites:[],x:a.from.x,y:a.from.y,w:1,h:1};
   // Reset only neutral local navigation; the player's real vessel and voyage stay at the saved water position.
   player.x=a.from.x;player.y=a.from.y;S.x=player.x;S.y=player.y;S.aboard=true;S.deck=null;S.course=a.course;S.speed=S.heel=0;P.helm?.release();P.save.ownDeck=null;
   P.sea.clear();P.enterCave(b,{name:p.name+(plan.visitorHold?' · below deck':plan.visitorCommand?' · command stern':' · on deck'),theme:'hold',plan});yaw=Math.PI;dir=Math.PI/2;pitch=.44;
-  F.active=a;a.level=plan.visitorHold?'hold':plan.visitorCommand?'command':'deck';if(restored&&!L.deckBlocked(plan,a.x,a.z)){P.cave.x=a.x;P.cave.z=a.z}
+  F.active=a;a.level=plan.visitorHold?'hold':plan.visitorCommand?'command':'deck';if(restored&&(plan.layoutVersion==null||a.layoutVersion===plan.layoutVersion)&&!L.deckBlocked(plan,a.x,a.z)){P.cave.x=a.x;P.cave.z=a.z}
   P.goal={text:visitGoal(a.kind)};
   snapshot();P.keep();return true
  }

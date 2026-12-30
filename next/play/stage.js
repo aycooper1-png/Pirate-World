@@ -682,7 +682,8 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   g.add(B.finish());
   let water=null;
   if(plan?.boarding){
-   // Flat nautical arena: the actual deck is at y=0 above a moving sea surface.
+   // The deck sits above a moving ocean patch whose palette stays close to the
+   // open-water shader, rather than reading as a dark void around the ship.
    // The local ocean is never used for island navigation or combat physics.
    const geo=new T.PlaneGeometry(260,300,48,56);geo.rotateX(-PI/2);
    const mat=new T.ShaderMaterial({uniforms:{clock:{value:0}},vertexShader:`
@@ -691,6 +692,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
     fragmentShader:`
     varying vec2 local;uniform float clock;
     void main(){float w=sin(local.x*.35+local.y*.17+clock*1.45)+.21*sin(local.x*.32-local.y*.12+clock*.8);float foam=smoothstep(1.08,1.20,w);vec3 c=mix(vec3(.045,.15,.24),vec3(.11,.31,.41),.5+.34*w);gl_FragColor=vec4(mix(c,vec3(.52,.73,.77),foam*.68),1.);}`});
+   mat.fragmentShader=mat.fragmentShader.replace('vec3(.045,.15,.24)','vec3(.055,.24,.31)').replace('vec3(.11,.31,.41)','vec3(.13,.43,.50)').replace('vec3(.52,.73,.77)','vec3(.55,.77,.79)');mat.needsUpdate=true;
    water=new T.Mesh(geo,mat);water.position.set(plan.exit.x,-(plan.waterDepth||2.12),map.length*cell*.5);g.add(water);
   }
   const lamps=[];
