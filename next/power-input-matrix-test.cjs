@@ -48,12 +48,34 @@ const {chromium}=require('playwright');
   }
   return out
  },process.env.IDS||'');
+ // These are specific, documented situational rule outcomes, not casts.
+ // Do not treat arbitrary text (or a hidden button) as a successful press.
+ const expectedRefusal=(r)=>{
+  const key=r.id+'|'+r.context+'|'+r.which+'|'+r.gesture;
+  const known={
+   'lowstar|roll|0|tap':'Aim along a dry street, or tap beside something light.',
+   'lowstar|flight|0|hold':'Aim along a dry street, or tap beside something light.',
+   'eightwake|roll|0|tap':'Take aim at a foe, a climbable wall or the second mooring.',
+   'eightwake|roll|0|hold':'Take aim at a foe, a climbable wall or the second mooring.',
+   'bulwarkhand|roll|0|hold':'Leave the approach to the landmark open.',
+   'knockseed|roll|0|tap':'Find an open patch of ground and enough Balance.',
+   'knockseed|jump|0|tap':'Find an open patch of ground and enough Balance.',
+   'knockseed|jump|0|hold':'Find an open patch of ground and enough Balance.',
+   'cloudkeel|flight|0|hold':'Land before taking off again.',
+   'tackskin|flight|0|hold':'Hold Stick on the ground; tap in the air to reel toward an enemy.',
+   'daylace|flight|1|hold':'Aim at a clear patch of ground.'
+  };
+  return r.ok&&!r.entryHidden&&!r.cast&&r.peakSpend<.01&&known[key]&&r.notes.includes(known[key]);
+ };
+ let casts=0,refusals=0;
  for(const r of rows){
-  if(r.skip){console.log('skip '+r.id+' · '+r.context+' · button '+(r.which+1)+' '+r.skip);continue}
+  if(r.skip){console.log('skip '+r.id+' · '+r.context+' · button '+(r.which+1)+' '+r.skip);if(r.skip!=='hidden')bad++;continue}
   const label=r.id+' · '+r.context+' · '+(r.which+1)+' · '+r.gesture;
-  if(!r.ok||!r.cast){bad++;console.log('UNPROVEN '+label+' · '+JSON.stringify({hidden:r.entryHidden,peakSpend:r.peakSpend,notes:r.notes,after:r.after}))}else console.log('ok '+label+' · '+JSON.stringify({firstCast:r.firstCast,peakSpend:r.peakSpend}));
+  if(r.ok&&!r.entryHidden&&r.cast){casts++;console.log('ok '+label+' · '+JSON.stringify({firstCast:r.firstCast,peakSpend:r.peakSpend}))}
+  else if(expectedRefusal(r)){refusals++;console.log('REFUSED '+label+' · '+r.notes.join(' | '))}
+  else{bad++;console.log('UNPROVEN '+label+' · '+JSON.stringify({hidden:r.entryHidden,peakSpend:r.peakSpend,notes:r.notes,after:r.after}))}
  }
  const tested=rows.filter(r=>!r.skip).length, skipped=rows.filter(r=>r.skip).length;
- console.log('tested '+tested+' ground-available gestures; skipped '+skipped+' unavailable buttons; '+(bad?'unproven/failed '+bad:'every exercised gesture recorded mastery'));
+ console.log(JSON.stringify({tested,casts,refusals,skipped,unproven:bad}));
  await b.close();process.exit(bad?1:0)
 })().catch(e=>{console.log('FAIL '+e.message.split('\\n').slice(0,4).join(' '));process.exit(1)});
