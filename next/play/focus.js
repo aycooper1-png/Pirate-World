@@ -32,7 +32,9 @@ F.lead=(f,speed,wait=0,from=P.me())=>{const v=Math.hypot(f.pathX||0,f.pathZ||0);
 F.leadAngle=(f,speed,wait=0,from=P.me())=>{const q=F.lead(f,speed,wait,from);return Math.atan2(q.x-from.x,from.z-q.z)};
 // A thing in the air bends a little after its man: {x,z,a,f}, turn in radians a second.
 F.chase=(b,dt,turn=1.6)=>{const f=b.f;if(!(f?.hp>0)||!P.foes.includes(f))return;const d=P.turn(b.a,Math.atan2(f.x-b.x,b.z-f.z));if(Math.abs(d)<1.2)b.a+=Math.max(-turn*dt,Math.min(turn*dt,d))};
-const paths=dt=>{if(dt>0)for(const f of P.foes){if(f.pathAt!==undefined){const k=Math.min(1,dt*9),x=(f.x-f.wasX)/dt,z=(f.z-f.wasZ)/dt,v=Math.hypot(x,z),still=f.lowstarFloat||f.frozen>0||v>60;f.pathX+=((still?0:x)-f.pathX)*k;f.pathZ+=((still?0:z)-f.pathZ)*k}else f.pathX=f.pathZ=0;f.pathAt=1;f.wasX=f.x;f.wasZ=f.z}};
+const paths=dt=>{if(dt>0)for(const f of P.foes){if(f.pathAt!==undefined){const k=Math.min(1,dt*9),x=(f.x-f.wasX)/dt,z=(f.z-f.wasZ)/dt,v=Math.hypot(x,z),still=f.lowstarFloat||f.frozen>0||v>60;f.pathX+=((still?0:x)-f.pathX)*k;f.pathZ+=((still?0:z)-f.pathZ)*k}else f.pathX=f.pathZ=0;f.pathAt=1;f.wasX=f.x;f.wasZ=f.z;
+  // Whatever froze, glued or caged somebody: when its time is over he is free, also if that power is gone by then.
+  const till=Math.max(f.heldTill||0,f.iceTill||0,f.clayTill||0,f.mothTill||0,f.stuckTill||0);if(f.lowstarFloat&&till&&P.time>till+.6){f.lowstarFloat=false;f.lowstarLift=0;f.sunk=0;f.heldTill=f.iceTill=f.clayTill=f.mothTill=f.stuckTill=0}}};
 // ---- What each power draws on the ground: [shape, reach, width]. 'self' = it happens round the captain, nothing to aim.
 const line=(r,w=3)=>['line',r,w],cone=(r,w=.5)=>['cone',r,w],spot=(r,w)=>['spot',r,w],self=['self',0,0];
 const shapes={
