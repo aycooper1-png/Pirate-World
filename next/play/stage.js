@@ -15,6 +15,7 @@ import {keelArt} from './keel-art.js';
 import {isSpell,spellArt} from './spell-art.mjs';
 import {squidSharkArt} from './squidshark-art.mjs';
 import {deepOneArt,deepHeadArt} from './deepone-art.mjs';
+import {finnedDragonArt,dragonCoilArt} from './finned-dragon-art.mjs';
 import {coilingSerpentArt} from './coiling-serpent-art.js';
 import {giantSquidArt} from './giant-squid-art.js';
 import {dressModel} from './models.mjs';
@@ -345,6 +346,8 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   if(o.kind==='squidshark')return squidSharkArt();
   if(o.kind==='deepone')return deepOneArt();
   if(o.kind==='deephead')return deepHeadArt();
+  if(o.kind==='finneddragon')return finnedDragonArt();
+  if(o.kind==='dragoncoil')return dragonCoilArt();
   if(o.kind==='serpent'){const s=coilingSerpentArt(ActorBatch),off=dressModel(s.group,'seahead',!REAL),pad=s.pad;s.pad=()=>{off();pad?.()};return s}
   if(o.kind==='arms'){const s=giantSquidArt(ActorBatch),off=dressModel(s.group,'squid',!REAL),pad=s.pad;s.pad=()=>{off();pad?.()};return s}
   if(isSpell(o.kind))return spellArt(o);

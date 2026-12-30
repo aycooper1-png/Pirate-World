@@ -100,7 +100,7 @@ K.stormturtle={beast:'leviathan',hp:80,v:80,pay:220,name:'The one that brings th
 }};
 
 // ---- The finned dragon: it lays its coils round the ship and breathes steam along one side. Sail to the side it has already swept.
-K.finned={beast:'serpent',hp:64,v:150,pay:110,name:'The finned dragon',size:2.7,rad:27,weather:{storm:.12,swell:.45},brain(e,h,dt){
+K.finned={beast:'finneddragon',hp:64,v:150,pay:110,name:'The finned dragon',size:2.7,rad:27,weather:{storm:.12,swell:.45},brain(e,h,dt){
  if(!e.mode)mode(e,'coil');e.mt+=dt;
  if(e.mode==='coil'){e.under=false;e.wind=Math.max(0,e.wind-dt);const d=130-68*Math.min(1,e.mt/4);ring(e,h,d,170,dt);if(e.mt>2.2)A.drag=.6;if(Math.random()<dt*9)foam(e.x,e.z,4);
   if(once(e,2.2)&&!e.told){e.told=1;say('Its coils close round the ship. You are slower inside them.',3000)}
@@ -113,7 +113,7 @@ K.finned={beast:'serpent',hp:64,v:150,pay:110,name:'The finned dragon',size:2.7,
  else{e.open=1;e.wind=.3*Math.max(0,1-e.mt);h.face(dt*.3);if(once(e,.1)&&!e.told2){e.told2=1;say('Out of breath, neck stretched over the water. Fire, it counts double!',2600)}
   if(e.mt>3.4){mode(e,'coil');e.open=0;e.side*=-1;foam(e.x,e.z,36)}}
 },draw(e,l){if(e.under)return;const c=e.mode==='coil'?1:Math.max(0,1-e.mt*.8);if(c<=0)return;const m=P.me(),a=Math.atan2(e.x-m.x,e.z-m.z),r=Math.hypot(e.x-m.x,e.z-m.z);// the back of the coil, in arcs behind the head
- for(let i=1;i<9;i++){const w=a-e.side*i*.34,k=.6+.4*sin(P.time*3-i*.9);l.push({id:e.id+'c'+i,kind:'fin',x:m.x+sin(w)*r,z:m.z+cos(w)*r,y:0,lift:(k-1)*3-(1-c)*8,rot:w-e.side*PI/2,size:2.2-.12*i,wind:0,hurt:e.hurt,move:1})}}};
+ for(let i=1;i<9;i++){const w=a-e.side*i*.34,k=.6+.4*sin(P.time*3-i*.9);l.push({id:e.id+'c'+i,kind:'dragoncoil',x:m.x+sin(w)*r,z:m.z+cos(w)*r,y:0,lift:(k-1)*3-(1-c)*8,rot:w-e.side*PI/2,size:2.2-.12*i,wind:0,hurt:e.hurt,move:1})}}};
 
 // ---- The deep one: small heads on long necks, one for every part of the deck, and then the great mouth they feed.
 const DECK=[['bow',30,0],['port rail',2,-1],['starboard rail',2,1],['stern',-30,0],['bow again',18,-1]];
