@@ -4,8 +4,8 @@
 {
 const P=Play,L=globalThis.pirateFleetLayout,S=P.ship;if(L&&S){
  const F=P.fleet={target:null,active:null};
- const visitLabel=kind=>kind==='crownhold'?'Hail the flagship':kind==='patchwake'?'Board the salvage hulk':kind==='hearthbell'?'Board the trader':'Hail the Marine cutter';
- const visitGoal=kind=>kind==='crownhold'?'Report to the watch officer':kind==='patchwake'?'Find the salvage captain; return by the rope bridge':kind==='hearthbell'?'Find the trader; return by the gangway':'Hail the officer; return by the ladder';let triedRestore=false,serial=0,hook=0,bump=0,prompted=false;
+ const visitLabel=kind=>kind==='needlefin'?'Board the fishing boat':kind==='crownhold'?'Hail the flagship':kind==='patchwake'?'Board the salvage hulk':kind==='hearthbell'?'Board the trader':'Hail the Marine cutter';
+ const visitGoal=kind=>kind==='needlefin'?'Explore the fishing deck and cuddy':kind==='crownhold'?'Report to the watch officer':kind==='patchwake'?'Find the salvage captain; return by the rope bridge':kind==='hearthbell'?'Find the trader; return by the gangway':'Hail the officer; return by the ladder';let triedRestore=false,serial=0,hook=0,bump=0,prompted=false;
  const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),valid=(id)=>L.vesselProfile(id),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
  const safeSea=()=>!P.land()&&!P.sea.danger()&&!P.tale.current?.step?.sea&&!P.ship.trip&&!P.ship.deck&&!P.knockFlight&&!P.knockPerch;
  const atWheel=()=>P.ship.aboard&&safeSea()&&!P.helm?.anchor;
@@ -13,7 +13,7 @@ const P=Play,L=globalThis.pirateFleetLayout,S=P.ship;if(L&&S){
  F.launch=(kind,x,z,angle=Math.PI/2-S.course)=>{
   const profile=valid(kind);if(!P.on||!profile||F.target||F.active||!atWheel()||!Number.isFinite(x)||!Number.isFinite(z)||islandAt(x,z))return false;
   F.target={id:'visit-'+(++serial),kind,x,z,angle:wrap(angle),speed:profile.drift,life:155,ready:false};hook=0;prompted=false;
-  P.ui.note(kind==='crownhold'?'A towering Marine flagship. Match her course and await the watch officer.':kind==='patchwake'?'A patched hull, one mast broken. Draw alongside to speak with the salvors.':kind==='hearthbell'?'A broad merchant sail. Draw alongside to trade on deck.':'A Blue Cant patrol. Match its speed and hail her if you want to go aboard.',4000);return true
+  P.ui.note(kind==='needlefin'?'A small green-sheer fishing boat. Match her course and draw alongside.':kind==='crownhold'?'A towering Marine flagship. Match her course and await the watch officer.':kind==='patchwake'?'A patched hull, one mast broken. Draw alongside to speak with the salvors.':kind==='hearthbell'?'A broad merchant sail. Draw alongside to trade on deck.':'A Blue Cant patrol. Match its speed and hail her if you want to go aboard.',4000);return true
  };
  function snapshot(){const a=F.active,c=P.cave;if(!a||!c?.plan?.visitor)return;P.save.pos={x:a.from.x,y:a.from.y};P.save.fleetVisit={kind:a.kind,id:a.id,from:{...a.from},course:a.course,x:c.x,z:c.z,spoken:!!a.spoken,level:c.plan.visitorHold?'hold':c.plan.visitorCommand?'command':'deck'}}
  function open(a,restored=false){const p=valid(a.kind),plan=a.level==='hold'?L.visitorHold(a.kind):a.level==='command'?L.visitorCommand(a.kind):L.visitPlan(a.kind);if(!p||!plan)return false;
@@ -69,8 +69,8 @@ const P=Play,L=globalThis.pirateFleetLayout,S=P.ship;if(L&&S){
  P.parts.push({tick(dt){
   if(!P.on)return;
   if(!triedRestore){triedRestore=true;const a=P.save.fleetVisit;if(a&&valid(a.kind)&&a.from&&[a.from.x,a.from.y,a.course].every(Number.isFinite)&&!islandAt(a.from.x,a.from.y)&&Math.hypot(player.x-a.from.x,player.y-a.from.y)<4&&!P.falling&&!P.cave){open({...a},true);return}else if(a)P.save.fleetVisit=null}
-  if(F.active){if(!P.cave?.plan?.visitor){F.active=null;P.save.fleetVisit=null;return}const a=F.active,c=P.cave,p=L.vesselProfile(a.kind),m=P.me();snapshot();P.goal={text:a.kind==='crownhold'?(P.save.flags.crownholdPaid?'Inspect the flagship · return by the ladder':P.save.flags.crownholdTally?'Report at the raised command stern':P.save.flags.crownholdOrder?'Inspect the stores below deck':'Speak with the watch officer'):a.kind==='patchwake'?'Speak to Sabine or secure cargo below':a.kind==='hearthbell'?'Trade or visit the hold':'Visit the officer or armoury'};
-   if(c.plan.visitorHold){const room=c.plan.rooms[Math.min(2,m.z<3*c.plan.cell?0:m.z<6*c.plan.cell?1:2)];c.name=p.name+' · '+room.name;P.goal={text:a.kind==='crownhold'&&!P.save.flags.crownholdTally&&P.save.flags.crownholdOrder?'Inspect the sealed stores':'Explore below · return by the ladder'};if(distance(m,c.plan.exit)<3)P.near={d:-3,label:'Climb back to deck',fn:F.goDeck};
+  if(F.active){if(!P.cave?.plan?.visitor){F.active=null;P.save.fleetVisit=null;return}const a=F.active,c=P.cave,p=L.vesselProfile(a.kind),m=P.me();snapshot();P.goal={text:a.kind==='needlefin'?'Explore the fishing deck and cuddy':a.kind==='crownhold'?(P.save.flags.crownholdPaid?'Inspect the flagship · return by the ladder':P.save.flags.crownholdTally?'Report at the raised command stern':P.save.flags.crownholdOrder?'Inspect the stores below deck':'Speak with the watch officer'):a.kind==='patchwake'?'Speak to Sabine or secure cargo below':a.kind==='hearthbell'?'Trade or visit the hold':'Visit the officer or armoury'};
+   if(c.plan.visitorHold){const room=c.plan.lowCuddy?c.plan.rooms.reduce((best,r)=>Math.abs(m.z-r.z)<Math.abs(m.z-best.z)?r:best):c.plan.rooms[Math.min(2,m.z<3*c.plan.cell?0:m.z<6*c.plan.cell?1:2)];c.name=p.name+' · '+room.name;P.goal={text:a.kind==='crownhold'&&!P.save.flags.crownholdTally&&P.save.flags.crownholdOrder?'Inspect the sealed stores':'Explore below · return by the ladder'};if(distance(m,c.plan.exit)<3)P.near={d:-3,label:'Climb back to deck',fn:F.goDeck};
     else if(a.kind==='crownhold'&&P.save.flags.crownholdOrder&&!P.save.flags.crownholdTally&&distance(m,c.plan.rooms[1])<3.8)P.near={d:-2,label:'Count the sealed stores',fn:()=>{if(!P.save.flags.crownholdOrder||P.save.flags.crownholdTally)return;P.save.flags.crownholdTally=1;snapshot();P.keep();P.sound('tap');P.ui.note('Stores counted. Deliver the tally to Commodore Hale.',2200)}};
     else if(a.kind==='patchwake'&&P.save.flags.patchwakeOrder&&!P.save.flags.patchwakeSalvage&&distance(m,c.plan.rooms[1])<3.8)P.near={d:-2,label:'Secure the cargo lashing',fn:()=>{
      if(P.save.flags.patchwakeSalvage||!P.save.flags.patchwakeOrder)return;
@@ -93,10 +93,10 @@ const P=Play,L=globalThis.pirateFleetLayout,S=P.ship;if(L&&S){
   if(q.overlap&&S.aboard){const side=q.signed<0?-1:1,k=side*((q.gap||16)+1-q.wide);P.shove(q.uz*k,-q.ux*k);S.speed*=.85;if(!bump){P.sound('crack');P.shake=.32;P.ui.note('Give the hull room. Draw alongside, not through her.',1400);bump=1.2}}
   const ok=atWheel()&&q.ready;hook=Math.max(0,Math.min(.9,hook+dt*(ok?1:-1.6)));t.ready=ok&&hook>=.7;
   if(t.ready){P.near={d:-3,label:visitLabel(t.kind),fn:F.enter};if(!prompted){P.ui.note('Side by side. Tap to take the boarding line.',1500);prompted=true}}
-  else if(distance(m,t)<90&&atWheel()&&!prompted){P.ui.note(q.angle>.62?'Turn with her.':Math.abs(q.fore)>32?'Draw level with her.':q.wide<(q.gap||16)+2?'A little room between hulls.':S.speed>t.speed+38?'Slow down and match her speed.':'Match speed beside her.',900);prompted=true}
+  else if(distance(m,t)<90&&atWheel()&&!prompted){P.ui.note(q.angle>.62?'Turn with her.':Math.abs(q.fore)>(valid(t.kind)?.alongsideFore||32)?'Draw level with her.':q.wide<(q.gap||16)+2?'A little room between hulls.':S.speed>t.speed+38?'Slow down and match her speed.':'Match speed beside her.',900);prompted=true}
  },draw(list,t){
   if(F.active&&P.cave?.plan?.visitor){const m=P.me();for(const o of P.cave.plan.people)list.push({id:'fleet-'+o.id,kind:'person',x:o.x,z:o.z,look:{seed:o.seed,coat:o.marine?'#e8e8df':F.active.kind==='patchwake'?'#875744':'#ae8e63',hair:o.marine?'#343d4a':'#4c372e',marine:!!o.marine,marineRank:o.marine?2:0,home:{id:3,culture:'colonial',tradition:'',biome:''}},rot:Math.atan2(m.x-o.x,m.z-o.z),size:1,talk:P.speaker===o.name});return}
-  if(F.target&&!P.cave){const v=F.target;if(P.far(v.x,v.z)<900)list.push({id:v.id,kind:'ship',tint:v.kind,x:v.x,z:v.z,y:0,rot:v.angle,size:1.8,move:1})}
+  if(F.target&&!P.cave){const v=F.target;if(P.far(v.x,v.z)<900)list.push({id:v.id,kind:'ship',tint:v.kind,x:v.x,z:v.z,y:0,rot:v.angle,size:valid(v.kind)?.actorScale||1.8,move:1})}
  }});
  // Save without needing core/lifecycle code changes. The actual local coordinates are mirrored every tick.
 }}

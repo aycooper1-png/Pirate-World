@@ -41,7 +41,7 @@ export function drawVisitorDeck(batch, outline, plan, shade) {
   const hull = plan.hullTint || '#394d60';
   const band = plan.bandTint || '#b29a68';
   const plank = plan.deckTint || '#a97c53';
-  const rail = '#a97f54';
+  const rail = plan.railTint || '#a97f54';
   const intervals = Math.ceil((bow - stern) / 1.12);
   const point = (z, side, y, scale = 1) => [center + side * width(z) * scale, y, z];
   const quad = (a, b, c, d, color) => {
@@ -67,8 +67,9 @@ export function drawVisitorDeck(batch, outline, plan, shade) {
     for (const side of [-1, 1]) {
       quad(point(a, side, .0), point(b, side, .0), point(b, side, -1.85, .94), point(a, side, -1.85, .94), hull);
       batch.bar(band, point(a, side, -.63, .984), point(b, side, -.63, .984), .10);
-      batch.bar(rail, point(a, side, .62), point(b, side, .62), .095);
-      if (index % 3 === 0) batch.bar(rail, point(a, side, .01), point(a, side, .62), .083);
+      const gate=plan.boardingGate,opening=gate?.side===side&&Math.abs((a+b)/2-gate.z)<gate.half;
+      if(!opening)batch.bar(rail, point(a, side, .62), point(b, side, .62), .095);
+      if (!opening&&index % 3 === 0) batch.bar(rail, point(a, side, .01), point(a, side, .62), .083);
     }
   }
   quad(point(stern, -1, 0), point(stern, 1, 0), point(stern, 1, -1.85, .94), point(stern, -1, -1.85, .94), hull);
