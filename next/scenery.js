@@ -2499,6 +2499,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const b=islandAt(x,z),e=nearby.get(b);return !!e&&!fortHit(b,x,z,r)&&!e.blocks.some(([u,v,q])=>(x-b.x-u)**2+(z-b.y-v)**2<(r+q)**2)&&!walls.hit(b,x-b.x,z-b.y,r)
  };
  // A wall between two fighters stops a blade; a trunk, a post or a lamp doesn't: only what goes on to both sides counts.
+ render.folk=()=>residents.people().filter(g=>g.visible);
  render.walled=(x,z,r)=>{const b=islandAt(x,z);if(!b)return false;const at=(u,v,q)=>walls.hit(b,u-b.x,v-b.y,q,7,false);
   return fortHit(b,x,z,r)||at(x,z,r)&&[[2.8,0],[2,2],[0,2.8],[-2,2]].some(([u,v])=>at(x+u,z+v,.4)&&at(x-u,z-v,.4))||typeof Play!=='undefined'&&!!Play.bulwark?.block(x,z,r)};
  render.solid=(x,z,r,at)=>{const b=islandAt(x,z);return !!b&&(fortHit(b,x,z,r)||walls.hit(b,x-b.x,z-b.y,r,at)||typeof Play!=='undefined'&&(at===undefined&&!!Play.bulwark?.block(x,z,r)||!!Play.watch?.blocked(x,z,Math.min(r,.9))))};

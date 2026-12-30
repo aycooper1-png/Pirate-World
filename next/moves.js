@@ -1,8 +1,9 @@
 // Plays a move on one of our figures: the turns of its joints, blended over whatever the figure is doing.
 import {Quaternion} from 'three';
 import {bones,moves} from './moves-data.js';
+import {moves as more} from './folk-data.js';
 const open=new Map(),a=new Quaternion(),b=new Quaternion(),W=bones.length*4+3;
-const get=name=>{if(!open.has(name)){const m=moves[name];if(!m)return null;const s=atob(m[2]),u=new Uint8Array(s.length);for(let i=0;i<u.length;i++)u[i]=s.charCodeAt(i);open.set(name,{time:m[0],n:m[1],v:new Int16Array(u.buffer)})}return open.get(name)};
+const get=name=>{if(!open.has(name)){const m=moves[name]||more[name];if(!m)return null;const s=atob(m[2]),u=new Uint8Array(s.length);for(let i=0;i<u.length;i++)u[i]=s.charCodeAt(i);open.set(name,{time:m[0],n:m[1],v:new Int16Array(u.buffer)})}return open.get(name)};
 export const moveTime=name=>get(name)?.time||0;
 // g: a figure with userData.bones · at: 0 to 1 through the move · weight: 0 to 1 · only: a list of joints, if not the whole body
 export function playMove(g,name,at,weight=1,only){

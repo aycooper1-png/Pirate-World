@@ -39,6 +39,7 @@ globalThis.pirateBracken=brackenRules;
 import * as hollowRules from './hollow-rules.mjs';
 import {makeHollow,poseHollow} from './hollow-art.mjs';
 globalThis.pirateHollow=hollowRules;
+import {folkMove} from '../folk-moves.js';
 import {rollBeast} from './beast-performance.js';
 import {REAL} from '../realism.js';
 import {bulwarkArt} from './bulwark-art.js';
@@ -475,6 +476,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
      a.highreachLean??=a.person.rotation.x;a.person.rotation.x=a.highreachLean-.14;
     }else if(a.highreachLean!==undefined){a.person.rotation.x=a.highreachLean;delete a.highreachLean}
     if(d.move)d.move(u,u*8,move*.48);
+    if(d.bones&&!watching&&!o.cutlass&&!o.fighting&&!o.recoil&&!o.attack&&!o.look?.armed&&!o.look?.restPose&&!o.watchPose&&!/mirror/.test(o.kind))folkMove(a.person,t,{act:o.act,seed:o.look?.seed??o.id.length,still:move<.05&&!wind,talking:!!o.talk&&typeof Play!=='undefined'&&Play.talking,meet:typeof Play!=='undefined'&&Play.far(o.x,o.z)<8,marine:!!o.look?.marine&&typeof Play!=='undefined'&&Play.save?.side==='marine',cold:!!(typeof Play!=='undefined'&&Play.land()?.cold)});
     if(d.gesture)d.gesture.value=wind?1.6+wind:o.talk?.7+.5*sin(t*4):.3;
     if(d.blink)d.blink.value=max(0,.95-abs((u%4)-2)*11);
     const ice=cold.get(o.id);

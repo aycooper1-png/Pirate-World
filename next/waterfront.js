@@ -1,3 +1,4 @@
+import {folkMove} from './folk-moves.js';
 import {outfit as seaOutfit} from './real-cast/players.js';
 import {outfit} from './painted-cast/players.js';
 import {townBoot} from './outfitter.js';
@@ -684,6 +685,7 @@ export function streetLife(scene,Batch,at,quality='balanced'){
    data.gesture.value=pause*(meal?.65+1.98*Math.max(0,sin(2*t+i)):pair?.66+.49*sin(4*t+i*3):job==='artisan'?.85+.47*sin(t*7):shopper?1.04+.26*sin(t*3):.44+.16*sin(t*4));
    data.blink.value=Math.max(0,.95-Math.abs((t+i*1.37)%(3.36+.31*(i%5))-2.24)*11);
    if(data.move)data.move(t,(fleeing>0?12:5.2)*t/(g.scale.z*(data.stepScale||1))+i,fleeing>0?1:elapsed>=duration?0:.48*Math.hypot(cos(a),(pair||shopper?0:(wide?3:4)/L)*sin(a)));
+   if(data.bones)folkMove(g,t,{seed:i+b.id*7,still:!(fleeing>0)&&elapsed>=duration,busy:fleeing>0,pair:pair?i%2:null,trade:farm?'gardener':job,meet:Math.hypot(g.position.x-X,g.position.z-Z)<9,marine:!!data.marine,cold:!!b.cold});
    else g.scale.y=g.scale.x*(1+.012*cos(4*t+i))
   }
  },{people:()=>people})

@@ -5,9 +5,10 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {Quaternion as Q,Vector3 as V,Matrix4 as M} from 'three';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 await MeshoptDecoder.ready;
-const src=process.argv[2],FPS=20;
+// A second set: node tools/moves.mjs path tools/folk-moves.json folk-data.js 10
+const src=process.argv[2],LIST=process.argv[3]||'tools/moves.json',OUT=process.argv[4]||'moves-data.js',FPS=+(process.argv[5]||20);
 // ours: [name in the file, from, to] · from and to in seconds, if only a part is wanted
-const want=JSON.parse(readFileSync(new URL('./moves.json',import.meta.url)));
+const want=JSON.parse(readFileSync(new URL('../'+LIST,import.meta.url)));
 const anchor={hips:[0,3.08,0],chest:[0,3.48,0],head:[0,5.21,0]};
 for(const [s,k] of [[-1,'-'],[1,'+']])Object.assign(anchor,{['thigh'+k]:[s*.335,3.08,0],['shin'+k]:[s*.35,1.668,.07],['foot'+k]:[s*.36,.296,0],['upper'+k]:[s*.755,4.765,0],['forearm'+k]:[s*.951,3.853,-.06],['hand'+k]:[s*1.035,3.05,.122]});
 const parent={chest:'hips',head:'chest'},to={},from={hips:'pelvis',chest:'spine_03',head:'head'};
@@ -58,5 +59,5 @@ for(const [name,[file,a=0,z]] of Object.entries(want)){
  }
  data[name]=[+(end-a).toFixed(3),n,Buffer.from(buf.buffer).toString('base64')];rows.push(name+' '+(end-a).toFixed(2)+' s, '+n+' pictures')
 }
-const text='// Made by tools/moves.mjs from Mesh2Motion (CC0). Don\'t edit: change tools/moves.json and run it again.\n// name: [seconds, pictures, turns of fifteen joints and the way of the hips, as 16-bit numbers]\nexport const bones='+JSON.stringify(BONES)+';\nexport const moves='+JSON.stringify(data)+';\n';
-writeFileSync(new URL('../moves-data.js',import.meta.url),text);console.log(rows.join('\n')+'\n'+Math.round(text.length/1024)+' KB');
+const text='// Made by tools/moves.mjs from Mesh2Motion (CC0). Don\'t edit: change '+LIST+' and run it again.\n// name: [seconds, pictures, turns of fifteen joints and the way of the hips, as 16-bit numbers]\nexport const bones='+JSON.stringify(BONES)+';\nexport const moves='+JSON.stringify(data)+';\n';
+writeFileSync(new URL('../'+OUT,import.meta.url),text);console.log(rows.join('\n')+'\n'+Math.round(text.length/1024)+' KB');
