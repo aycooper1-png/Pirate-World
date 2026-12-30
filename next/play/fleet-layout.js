@@ -7,7 +7,7 @@ const profiles=Object.freeze({
  needlefin:Object.freeze({id:'needlefin',name:'Needlefin',role:'Coastal fishing boat',L:8,W:3.2,H:.8,stern:.13,bow:.30,transom:.56,rig:'fishing',masts:[{z:0,h:5.8,w:3.8}],hull:'#9c724b',band:'#467a62',sail:'#d4b985',deck:'#b58e5e',speed:.6,turn:1.2,guns:0,drift:34,clearance:14,overlapFore:36,alongsideFore:14,alongsideLimit:31,actorScale:NEEDLEFIN_SCALE,planRows:['#####','#...#','#...#','#...#','#...#','#...#','#...#','#...#','##.##','#####']}),
  bluecant:Object.freeze({id:'bluecant',name:'Blue Cant',role:'Marine inspection cutter',L:22,W:6.4,H:2.4,actorScale:2.5,clearance:18,overlapFore:56,alongsideFore:25,alongsideLimit:44,stern:.38,bow:.39,transom:.28,rig:'schooner',masts:[{z:-.23,h:14,w:7.5},{z:.18,h:17,w:8.5}],hull:'#cedde1',band:'#245d84',sail:'#f5f3e9',deck:'#ba956a',speed:1.10,turn:1.05,guns:3,drift:65,planRows:['#########','###...###','##.....##','##.....##','#.......#','#.......#','#.......#','#.......#','#.......#','#.......#','##.....##','##.....##','###...###','####.####','#########']}),
  hearthbell:Object.freeze({id:'hearthbell',name:'Hearthbell',role:'Merchant trader',L:21,W:9.2,H:2.65,actorScale:2.5,clearance:22,overlapFore:55,alongsideFore:25,alongsideLimit:48,stern:.20,bow:.18,transom:.75,rig:'square',masts:[{z:-.22,h:15,w:10},{z:.22,h:12,w:8}],hull:'#7b482d',band:'#c7a543',sail:'#e7ba6b',deck:'#a87848',speed:.76,turn:.65,guns:2,drift:47,planRows:['#############','##.........##','#...........#','#...........#','#...........#','#...........#','#...........#','#...........#','##.........##','###.......###','####.....####','#####...#####','######.######','#############']}),
- patchwake:Object.freeze({id:'patchwake',name:'Patchwake',role:'Wrecker salvage hulk',L:24,W:8.6,H:2.9,stern:.40,bow:.20,transom:.49,rig:'patch',list:-.14,masts:[{z:-.28,h:13,w:9},{z:.28,h:3.2,w:7,broken:true}],hull:'#5a3737',band:'#cf793e',sail:'#9a644f',deck:'#ac7549',speed:.87,turn:.78,guns:3,drift:53,planRows:['#############','##.........##','#...........#','#...........#','#...........#','#...........#','#...........#','#...........#','#...........#','#...........#','##.........##','###.......###','####.....####','#####...#####','######.######','#############']}),
+ patchwake:Object.freeze({id:'patchwake',name:'Patchwake',role:'Wrecker salvage hulk',L:24,W:8.6,H:2.9,actorScale:2.5,clearance:21,overlapFore:58,alongsideFore:27,alongsideLimit:47,stern:.40,bow:.20,transom:.49,rig:'patch',list:-.14,masts:[{z:-.28,h:13,w:9},{z:.28,h:3.2,w:7,broken:true}],hull:'#5a3737',band:'#cf793e',sail:'#9a644f',deck:'#ac7549',speed:.87,turn:.78,guns:3,drift:53,planRows:['#############','##.........##','#...........#','#...........#','#...........#','#...........#','#...........#','#...........#','#...........#','#...........#','##.........##','###.......###','####.....####','#####...#####','######.######','#############']}),
  crownhold:Object.freeze({id:'crownhold',name:'Crownhold',role:'Great Marine flagship',L:32,W:10.5,H:5.625,stern:.45,bow:.45,transom:.60,rig:'flagship',masts:[{z:-.27,h:27.81,w:12},{z:0,h:35.535,w:13},{z:.28,h:26.265,w:10}],hull:'#bacbd1',band:'#274c72',sail:'#f4e0b1',deck:'#b78f63',speed:.74,turn:.58,guns:5,drift:42,clearance:22,planRows:['###############','###.........###','##...........##','#.............#','#.............#','#.............#','#.............#','#.............#','#.............#','#.............#','#.............#','#.............#','#.............#','##...........##','##...........##','###.........###','####.......####','#####.....#####','######...######','###############']})
 });
 export const vesselProfile=id=>profiles[id]||null;
@@ -81,7 +81,29 @@ function hearthDeck(p){
   {...item(hatch.x,hatch.z,'deckhatch',1.7,1.5,p.band),walkable:true}];
  return {cell,map:p.planRows.slice(),outline,rooms,people,layoutVersion:2,fixtures,hatch,hatchStand,boardingGate:{side:-1,z:14,half:1.1},lamps:[{x:center-5,z:26},{x:center+5,z:42}],cutaway:true,boarding:true,visitor:true,flag:p.id,deckTint:p.deck,hullTint:p.hull,bandTint:p.band,railTint:p.band,waterDepth:p.H*p.actorScale,radius:1.12,exit:rooms[0]};
 }
-export function visitPlan(id){const p=vesselProfile(id);if(!p)return null;if(id==='needlefin')return fishingDeck(p);if(id==='bluecant')return blueDeck(p);if(id==='hearthbell')return hearthDeck(p);const cell=4.5,at=(x,z)=>({x:x*cell,z:z*cell}),map=p.planRows.slice(),center=(map[0].length-1)/2;
+// 100e: salvage hulk uses its sea hull at 0.4 m per world unit.
+// Keep the broken rig a genuine obstacle, without obstructing the voyage's salvage route.
+function patchDeck(p){
+ const cell=4.5,center=27,stern=4.5,bow=stern+p.L*p.actorScale;
+ const width=z=>z<stern||z>bow?-1:hullWidth(p,2*(z-stern)/(bow-stern)-1)*p.actorScale;
+ const outline={center,stern,bow,width,contains(x,z,radius=0){
+  for(let i=0;i<16;i++){const a=i*Math.PI/8;if(Math.abs(x+radius*Math.cos(a)-center)>width(z+radius*Math.sin(a)))return false}return true
+ }};
+ const item=(x,z,kind,w,d,tint,rot=0)=>({x,z,kind,w,d,tint,rot});
+ const room=(x,z,name,kind,d)=>({x,z,name,kind,d});
+ const mastZ=m=>stern+p.L*p.actorScale*(m.z+.5);
+ const rooms=[room(center-2.5,13,'Rope bridge','exit',0),room(center,29,'Salvage deck','manifest',1),room(center+1.5,43,'Rigging station','captain',2),room(center,59,'Broken bow rail','view',3)];
+ const people=[{x:center+3.5,z:29,id:'salvor',name:'Captain Sabine Vell',role:'Salvage captain',seed:68},{x:center+3.5,z:43,id:'rigger',name:'Orris Fen',role:'Rigging hand',seed:92}];
+ const hatch={x:center+2.5,z:55.5},hatchStand={x:center+2.5,z:53.5};
+ const fixtures=[item(center,9.5,'deckwheel',2.4,.8,'#a18b61'),
+  item(center-4.2,22.3,'deckbarrels',2.65,2.1,'#867155'),item(center+4.5,23,'crate',2.8,2.6,'#865c42'),
+  item(center,mastZ(p.masts[0]),'deckmast',1.65,1.65,'#aa7656'),item(center-4.5,33.5,'rope',2.8,2.2,'#bfa77d'),
+  item(center,mastZ(p.masts[1]),'brokenmast',1.7,1.7,'#936345'),item(center-3.5,47.5,'fallen-yard',3.4,2.1,'#9a644f'),item(center+4.6,46,'crate',2.5,2.5,'#ac7f56'),
+  ...[-1,1].flatMap(side=>Array.from({length:p.guns},(_,i)=>{const z=stern+p.L*p.actorScale*(.25+(i+.5)*.65/p.guns);return item(center+side*width(z)*.70,z,'deckcannon',2,3.6,'#80715d',side*Math.PI/2)})),
+  {...item(hatch.x,hatch.z,'deckhatch',1.7,1.5,p.band),walkable:true}];
+ return {cell,map:p.planRows.slice(),outline,rooms,people,fixtures,layoutVersion:2,hatch,hatchStand,boardingGate:{side:-1,z:13,half:1.1},lamps:[{x:center-3,z:25},{x:center+3,z:41}],cutaway:true,boarding:true,visitor:true,flag:p.id,deckTint:p.deck,hullTint:p.hull,bandTint:p.band,railTint:p.band,waterDepth:p.H*p.actorScale,radius:1.12,exit:rooms[0]};
+}
+export function visitPlan(id){const p=vesselProfile(id);if(!p)return null;if(id==='needlefin')return fishingDeck(p);if(id==='bluecant')return blueDeck(p);if(id==='hearthbell')return hearthDeck(p);if(id==='patchwake')return patchDeck(p);const cell=4.5,at=(x,z)=>({x:x*cell,z:z*cell}),map=p.planRows.slice(),center=(map[0].length-1)/2;
  const fixture=(x,z,kind,w,d,tint,rot=0)=>({...at(x,z),kind,w,d,tint,rot});
  const fixtures=[],rooms=[],people=[];
  const station=(x,z,name,kind)=>rooms.push({...at(x,z),d:rooms.length,name,kind});
@@ -112,7 +134,7 @@ export function visitPlan(id){const p=vesselProfile(id);if(!p)return null;if(id=
  const commandStair=id==='crownhold'?at(center-2,3):null,commandStand=commandStair?at(center-2,3.8):null;if(commandStair)fixtures.push({...commandStair,kind:'deckhatch',w:2.2,d:2.1,tint:p.band});
  return {cell,map,outline:visitorDeckOutline(map,cell),fixtures,rooms,people,hatch,hatchStand,commandStair,commandStand,lamps:[at(center-2.4,3),at(center+2.4,7.7)],cutaway:true,boarding:true,visitor:true,flag:id,deckTint:p.deck,hullTint:p.hull,bandTint:p.band,radius:1.12,exit:rooms[0]};
 }
-export function visitorHold(id){const p=vesselProfile(id);if(!p)return null;if(id==='needlefin')return fishingHold(p);const wide=id==='crownhold',cell=id==='bluecant'?3.2:id==='hearthbell'?3.4:4.3,map=wide?['#########','#.......#','#.......#','###...###','#.......#','#.......#','###...###','#.......#','#.......#','#.......#','#########']:['#######','#.....#','#.....#','###.###','#.....#','#.....#','###.###','#.....#','#.....#','#.....#','#######'],at=(x,z)=>({x:x*cell,z:z*cell}),fixtures=[],rooms=[],people=[];
+export function visitorHold(id){const p=vesselProfile(id);if(!p)return null;if(id==='needlefin')return fishingHold(p);const wide=id==='crownhold',cell=id==='bluecant'||id==='patchwake'?3.2:id==='hearthbell'?3.4:4.3,map=wide?['#########','#.......#','#.......#','###...###','#.......#','#.......#','###...###','#.......#','#.......#','#.......#','#########']:['#######','#.....#','#.....#','###.###','#.....#','#.....#','###.###','#.....#','#.....#','#.....#','#######'],at=(x,z)=>({x:x*cell,z:z*cell}),fixtures=[],rooms=[],people=[];
  const put=(x,z,kind,w,d,tint)=>fixtures.push({...at(x,z),kind,w,d,tint,rot:0});const station=(z,name)=>rooms.push({...at(wide?4:3,z),d:rooms.length,name});
  if(id==='crownhold'){
   station(1,'Magazine');station(4.5,'Gun deck');station(8.5,'Crew quarters');
@@ -127,7 +149,7 @@ export function visitorHold(id){const p=vesselProfile(id);if(!p)return null;if(i
  }
  else if(id==='hearthbell'){station(1,'Galley and ladder');station(4.5,'Trade stores');station(8.5,'Cargo hold');put(1,1.4,'shipdesk',2.1,1.6,'#b58a54');put(5,1.4,'barrel',1.8,1.8,'#b09054');put(1,4.4,'crate',1.8,1.8,'#b99462');put(5,4.7,'deckbarrels',2.65,2.1,'#956b45');put(1,7.5,'crate',1.8,1.8,'#ae7940');put(1,8.6,'barrel',1.8,1.8,'#9b713e');put(5,7.7,'crate',1.8,1.8,'#bf9659');put(5,8.8,'rope',2,1.8,'#dbb77d');}
  else{station(1,'Watch quarters and ladder');station(4.5,'Armoury');station(8.5,'Custody berth');put(1,1.6,'shipbunk',2.25,4.9,'#91bdc8');put(5,1.6,'shipdesk',2.1,1.6,'#bcb9a5');put(1,4.9,'deckcannon',2,3.6,'#a7bac9');put(5,4.5,'crate',1.8,1.8,'#9ea7a3');put(1,8.3,'shipbunk',2.25,4.9,'#b0b5a6');put(5,8.6,'shipbunk',2.25,4.9,'#b0b5a6');}
- return {cell,map,fixtures,rooms,people,lamps:[at(1.5,2.1),at(3,5.6),at(3,9.15)],cutaway:true,boarding:false,visitor:true,visitorHold:true,flag:id,layoutVersion:id==='bluecant'||id==='hearthbell'?2:undefined,deckTint:p.deck,radius:1.12,exit:rooms[0]};
+ return {cell,map,fixtures,rooms,people,lamps:[at(1.5,2.1),at(3,5.6),at(3,9.15)],cutaway:true,boarding:false,visitor:true,visitorHold:true,flag:id,layoutVersion:id==='bluecant'||id==='hearthbell'||id==='patchwake'?2:undefined,deckTint:p.deck,radius:1.12,exit:rooms[0]};
 }
 // Same radius and nearest-cell computation as P.enterCave, kept separate to regression-test the plan.
 export function visitorCommand(id){if(id!=='crownhold')return null;const cell=4.5,at=(x,z)=>({x:x*cell,z:z*cell}),p=vesselProfile(id),map=['#########','##.....##','#.......#','#.......#','#.......#','#.......#','##.....##','###...###','#########'],fixtures=[{...at(2,3),kind:'shipdesk',w:2.5,d:1.7,tint:'#bccad0'},{...at(6,3),kind:'crate',w:2,d:2,tint:'#b99364'},{...at(4,6),kind:'deckwheel',w:2.5,d:.8,tint:'#d7bb76'}],rooms=[{...at(4,1),d:0,name:'Main-deck stairs'},{...at(4,3.5),d:1,name:'Convoy chart'},{...at(4,5),d:2,name:'Raised command stern'}],people=[{...at(5,4.5),id:'admiral',name:'Commodore Iven Hale',role:'Convoy commander',marine:true,seed:130}];return {cell,map,outline:visitorDeckOutline(map,cell),fixtures,rooms,people,lamps:[at(1.8,2),at(6.2,5)],cutaway:true,boarding:true,visitor:true,visitorCommand:true,flag:id,deckTint:p.deck,hullTint:p.hull,bandTint:p.band,radius:1.12,exit:rooms[0]}}
