@@ -1810,7 +1810,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    resting=scene.children.filter(o=>o.visible&&!o.isLight&&o!==theater.group&&o!==theater.points&&o!==b.g&&o!==hero.group&&o!==light.target);
    for(const o of resting)o.visible=false
   }
-  scene.background=b.color;scene.fog.color.copy(b.color);scene.fog.density=c.ownShip?.0025:.0085;if(b.water)b.water.material.uniforms.clock.value=t;
+  // Visitor decks are open to the sky; use the current hour's sky colors instead of a dark hold backdrop.\n  const backdrop=c.plan?.boarding?atmosphere.horizonTint.value.clone().lerp(atmosphere.zenith.value,.45):b.color;\n  scene.background=backdrop;scene.fog.color.copy(backdrop);scene.fog.density=c.ownShip?.0025:.0085;if(b.water)b.water.material.uniforms.clock.value=t;
   light.intensity=.35;light.color.copy(moonlight);light.position.set(x+40,90,z+60);light.target.position.set(x,0,z);
   ambient.intensity=c.plan?.boarding?.95:c.ownShip?.85:c.dark?.28:.85;ambient.color.set(c.plan?.boarding?0xaacddd:c.ownShip?0xffe5d1:b.lampc);
   lantern.color.set(0xffd9a0);lantern.position.set(x,6.5,z);lantern.intensity=c.ownShip?45:c.dark?70:120;
