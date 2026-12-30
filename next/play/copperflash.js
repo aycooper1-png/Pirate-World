@@ -441,8 +441,8 @@ if(typeof Play!=='undefined'){
  }
  // Existing tests run Copperflash in isolation, so a missing Crownback script
  // never breaks an old save. The real page always loads it before this file.
- let button,heldId=null,downAt=0,downHandledAt=0,sitePoints=new Map(),siteIsland=null;
- const reset=kept=>{if(heldId!==null&&kept!==true){extra()?.let?.();P.focus?.lift()}heldId=null;C.charge=0;C.marks=[]};
+ let button,heldId=null,downAt=0,downHandledAt=0,sitePoints=new Map(),siteIsland=null,pendingPower=null,heldPower=null;
+ const reset=kept=>{if(kept!==true){pendingPower=null;if(heldId!==null){extra()?.let?.();P.focus?.lift()}}heldId=null;heldPower=null;C.charge=0;C.marks=[]};
  function point(id='copperflash'){
   const s=state(),b=P.land();
   if(!s||s.id||!b?.culture||b.name!==kindSite(id,s)||P.cave||P.ship?.aboard||P.ship?.trip||id==='crownback'&&!B||id==='knockseed'&&!K||id==='emberwake'&&!E||id==='rimeward'&&!R||id==='cloudkeel'&&!A||id==='rivetheart'&&!V||id==='highreach'&&!H||id==='driftgrain'&&!D||id==='lanternstag'&&!L||id==='bulwarkhand'&&!M||id==='duskpool'&&!S||id==='eightwake'&&!U||id==='lowstar'&&!G)return null;
@@ -569,14 +569,49 @@ if(typeof Play!=='undefined'){
   C.marks=[];return cast
  }
  let which=0;const buttons=[];
- function release(id,at=performance.now()){if(heldId!==id)return;const F=P.focus,quick=F?.quick();if(F?.off()){reset();return}const long=quick?0:at-downAt,big=long>=420,w=which,held=long/1000;reset(true);F?F.aimed(state()?.id,w,big,()=>cast(big,w,held)):cast(big,w,held);F?.lift()}
+ // Remember the released gesture, not a held key. A later press cancels it.
+ const powerRoom=()=>!!P.on&&P.save.hp>0&&!P.roam&&!P.cave&&!P.vault&&!P.ride&&!P.falling&&!P.ship?.trip&&!P.ship?.aboard&&!!islandAt(player.x,player.y)&&!P.busy()&&!atlas&&!book.open;
+ const powerContext=()=>({save:state(),id:state()?.id,land:P.land()});
+ const samePower=q=>q&&state()===q.save&&state()?.id===q.id&&P.land()===q.land;
+ const canBuffer=()=>powerRoom()&&anyOwned()&&!P.air?.on&&!!(P.dodge||jumpTime>0);
+ const inputReady=w=>actionReady(w)||canBuffer();
+ function performPower(q){
+  const F=P.focus;
+  // Restore the released manual bearing relative to the current camera, not the old world position.
+  if(F&&q.manual)F.manual={...q.manual,turn:q.manual.turn+q.yaw-yaw};
+  try{return F?F.aimed(q.id,q.slot,q.big,()=>cast(q.big,q.slot,q.held)):cast(q.big,q.slot,q.held)}
+  finally{F?.lift()}
+ }
+ function requestPower(q){
+  pendingPower=null;
+  if(!samePower(q))return false;
+  if(actionReady(q.slot))return performPower(q);
+  if(canBuffer()){pendingPower={...q,expires:P.time+1.05};return true}
+  return false
+ }
+ function advancePower(){
+  const q=pendingPower;if(!q)return;
+  if(!samePower(q)||!powerRoom()||P.time>q.expires){pendingPower=null;return}
+  if(actionReady(q.slot)){pendingPower=null;performPower(q)}
+  else if(!canBuffer())pendingPower=null
+ }
+ function beginPower(id,w,at){
+  if(heldId!==null||!inputReady(w))return false;
+  pendingPower=null;heldPower=powerContext();which=w;heldId=id;downHandledAt=performance.now();downAt=at??downHandledAt;return true
+ }
+ function release(id,at=performance.now()){
+  if(heldId!==id)return;
+  const F=P.focus,quick=F?.quick();if(F?.off()||!samePower(heldPower)){reset();return}
+  const long=quick?0:Math.max(0,at-downAt),q={...heldPower,slot:which,big:long>=420,held:long/1000,manual:F?.manual?{...F.manual}:null,yaw};
+  reset(true);F?.lift();requestPower(q)
+ }
  // The finger slides while it is down: that aims.
  const aimPress=(e,slot)=>{const g=gamePoint(e);P.focus?.press(state()?.id,slot,g.clientX,g.clientY)},slide=e=>{if(heldId!==e.pointerId||!P.focus)return;const g=gamePoint(e);
   // A delayed frame must not change which branch the player's finger selected.
   const held=Math.max(0,((e.timeStamp??performance.now())-downAt)/1000);
   if(P.focus.slide(g.clientX,g.clientY,held))extra()?.let?.()}
  // Do not replace the existing voyage begin/load, normal combat, or input dispatch.
- P.load=()=>{load();if(P.mode==='voyage'){strayState(P.save);C.available=state().id==='copperflash';B?.reset();K?.cancel();E?.reset();R?.cancel();A?.reset(false);V?.reset();H?.reset();D?.reset();L?.reset();M?.reset();S?.reset();U?.reset();G?.reset();plugsOff();P.knockFlight=P.knockPerch=null}};
+ P.load=()=>{reset();load();if(P.mode==='voyage'){strayState(P.save);C.available=state().id==='copperflash';B?.reset();K?.cancel();E?.reset();R?.cancel();A?.reset(false);V?.reset();H?.reset();D?.reset();L?.reset();M?.reset();S?.reset();U?.reset();G?.reset();plugsOff();P.knockFlight=P.knockPerch=null}};
  P.strike=(...a)=>{if(extra()?.strike&&!P.busy()){const k=extra().strike();if(k!==undefined)return k}if(P.air?.on)return P.air.dive4?.()||false;if(lowMoving()||S?.action||U?.action||P.knockFlight||P.knockPerch||D?.form)return false;if(L?.form)return L.strike();if(A?.form===2)return A.strike();if(A?.flight)return false;if(H?.giant)return highCast(false);if(H?.action)return false;if(B?.form)return bearStrike();if(!C.active&&!E?.active&&!R?.active)return strike(...a)};
  if(press)P.cutlassPress=(...a)=>{if(extra()?.strike&&!P.busy()&&extra().strike()!==undefined)return false;if(P.air?.on){P.air.dive4?.();return false}if(lowMoving()||S?.action||U?.action||P.knockFlight||P.knockPerch||D?.form)return false;if(L?.form)return L.strike();if(A?.form===2){A.strike();return false}if(A?.flight)return false;if(H?.giant){highCast(false);return false}if(H?.action)return false;if(B?.form){bearStrike();return false}return !C.active&&!E?.active&&!R?.active&&press(...a)};
  P.pace=(...a)=>lowMoving()||S?.action||U?.action||C.active||E?.active||R?.active||B?.action?0:pace(...a)*(B?.form===2?.76:B?.form===1?1.18:A?.form===2?.82:1)*(rivetOwned()?V?.speed()??1:1)*(H?.pace()??1)*(D?.pace()??1)*(L?.pace()??1)*(beast()?1.1:1)*(extra()?.pace?.()??1);
@@ -596,13 +631,13 @@ if(typeof Play!=='undefined'){
  // A power may turn the roll into something of its own: a burning body throws itself through the air.
  P.strayRoll=()=>!!extra()?.roll?.();
  if(advance)P.cutlassAdvance=dt=>{if(!lowMoving()&&!S?.action&&!U?.action&&H?.action?.mode!=='leap'&&!D?.form&&!C.active&&!E?.active&&!R?.active&&!A?.flight)advance(dt)};
- const actionReady=(slot=0)=>!G?.action&&!S?.action&&!U?.action&&(
+ const actionReady=(slot=0)=>!P.dodge&&(!jumpTime||P.air?.on||plug()&&kinds[state().id].air)&&!G?.action&&!S?.action&&!U?.action&&(
   plug()&&kinds[state().id].air&&jumping()?true:
   stagOwned()&&L.form?!P.busy():cloudOwned()?eligible()&&!cloudRegatta():
   emberOwned()?eligible()&&!P.wade?.(player.x,player.y):
   knockOwned()?(P.air?.on?eligible():knockReady()):anyOwned()&&eligible()
  );
- P.tick=(dt,time)=>{if(L&&(L.form||L.spark)&&(!stagOwned()||P.cave||P.ship?.aboard||P.ship?.trip||P.falling||P.ride))L.reset();if(D&&(D.form||D.grit||D.survey)&&(!has('driftgrain')||!eligible()))D.reset();if(H?.giant&&(!highOwned()||P.ship?.aboard||P.ship?.trip||P.cave))H.reset();if(A?.flight&&(atlas||book.open||P.busy()||!cloudOwned()))A.reset();if(cloudOwned()&&!A?.flight&&(P.ship?.aboard||P.ship?.trip||P.cave||cloudRegatta()))A?.reset(false);if(rivetOwned()&&(P.cave||P.ship?.aboard||P.ship?.trip))V?.reset();if(!ready())C.cancel();if(emberOwned()&&!actionReady())E?.cancel();if(bearOwned()&&!shape())B?.reset();if(heldId!==null&&!actionReady(which))reset();for(let i=0;i<buttons.length;i++)if(buttons[i]&&!actionReady(i))buttons[i].hidden=true;if(knockOwned()&&!P.knockFlight&&(!knockReady()||P.busy()))K?.cancel();return tick(dt,time)};
+ P.tick=(dt,time)=>{if(L&&(L.form||L.spark)&&(!stagOwned()||P.cave||P.ship?.aboard||P.ship?.trip||P.falling||P.ride))L.reset();if(D&&(D.form||D.grit||D.survey)&&(!has('driftgrain')||!eligible()))D.reset();if(H?.giant&&(!highOwned()||P.ship?.aboard||P.ship?.trip||P.cave))H.reset();if(A?.flight&&(atlas||book.open||P.busy()||!cloudOwned()))A.reset();if(cloudOwned()&&!A?.flight&&(P.ship?.aboard||P.ship?.trip||P.cave||cloudRegatta()))A?.reset(false);if(rivetOwned()&&(P.cave||P.ship?.aboard||P.ship?.trip))V?.reset();if(!ready())C.cancel();if(emberOwned()&&!actionReady())E?.cancel();if(bearOwned()&&!shape())B?.reset();if(heldId!==null&&(!inputReady(which)||!samePower(heldPower)))reset();advancePower();for(let i=0;i<buttons.length;i++)if(buttons[i]&&!inputReady(i))buttons[i].hidden=true;if(knockOwned()&&!P.knockFlight&&(!knockReady()||P.busy()))K?.cancel();return tick(dt,time)};
  P.hurt=(n,why,o={})=>{
   // Invulnerability is a finite transformed window, not immunity to water, hazards,
   // magic/energy or heavy grounded counters.
@@ -707,23 +742,23 @@ if(typeof Play!=='undefined'){
  let healed=0;
  P.parts.push({tick(dt){
   origin?.tick();cliff?.tick();service?.tick();hoist?.tick();drift?.origin.tick();trail?.tick();masonry?.tick();M?.tick(dt);nightwatch?.tick(dt);salvage?.tick(dt);plumbyard?.tick(dt);extra()?.tick?.(dt);
-  if(heldId!==null&&!P.focus?.quick())extra()?.hold?.((performance.now()-downAt)/1000,which);
+  if(heldId!==null&&actionReady(which)&&!P.focus?.quick())extra()?.hold?.((performance.now()-downAt)/1000,which);
   if(P.air?.on)P.near=null;
   if(beast()&&P.save.hp>0&&P.save.hp<P.hearts()&&(healed+=dt)>(P.calm>4?7:13)){healed=0;P.heal(.5)}
   if(anyOwned()){
-   if(heldId!==null&&!actionReady(which))reset();
+   if(heldId!==null&&(!inputReady(which)||!samePower(heldPower)))reset();
    if(stagOwned()){L.tick(dt);if(L.form)P.near=null}else if(owned())C.tick(dt);else if(bearOwned())B?.tick(dt);else if(knockOwned()&&K)K.tick(dt);else if(emberOwned())E?.tick(dt);else if(rimeOwned())R?.tick(dt);else if(cloudOwned()&&!A?.flight)A?.tick(dt);else if(rivetOwned())V?.tick(dt);else if(highOwned())H?.tick(dt);else if(has('driftgrain')&&D){D.tick(dt);if(D.form)P.near=null}P.knockImpacts=P.knockImpacts.filter(p=>P.time-p.at<1.4);
   }else{
    C.cancel();B?.reset();E?.cancel();R?.cancel();D?.reset();L?.reset();M?.reset();
    for(const id of Object.keys(kinds)){const q=point(id);if(q){const d=P.far(q.x,q.z);if(d<8&&eligible()&&(!P.near||P.near.d>d))P.near={label:'Take '+kinds[id].name,d,fn:()=>consume(id)}}}
   }
   if(button){
-   button.hidden=!actionReady();const label=heldId!==null&&which===0?P.focus?.off()?'Cancel':'Release':plug()?kinds[state().id].label:lowOwned()?'Pull':duskOwned()?'Shade':eightOwned()?'Arms':wallOwned()?'Wall':stagOwned()?(L.form?'Stag':'Tines'):bearOwned()?['Human','Hybrid','Bear'][B.form]:knockOwned()?'Seed':emberOwned()?'Flame':rimeOwned()?'Rime':cloudOwned()?['Cloud','Glide','Wing'][A.form]:rivetOwned()?'Plate':highOwned()?(H.giant?'Giant':'Grow'):driftOwned()?'Sand':'Stray';
+   button.hidden=!inputReady(0);const label=heldId!==null&&which===0?P.focus?.off()?'Cancel':'Release':pendingPower?.slot===0?'Queued':plug()?kinds[state().id].label:lowOwned()?'Pull':duskOwned()?'Shade':eightOwned()?'Arms':wallOwned()?'Wall':stagOwned()?(L.form?'Stag':'Tines'):bearOwned()?['Human','Hybrid','Bear'][B.form]:knockOwned()?'Seed':emberOwned()?'Flame':rimeOwned()?'Rime':cloudOwned()?['Cloud','Glide','Wing'][A.form]:rivetOwned()?'Plate':highOwned()?(H.giant?'Giant':'Grow'):driftOwned()?'Sand':'Stray';
    const icon=plug()?kinds[state().id].icon:lowOwned()?'<path d="M4 17h16M8 17l4-11 4 11M5 6h14M12 3v3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>':duskOwned()?'<path d="M3 17c6-2 8-9 15-11-3 4-3 9 3 11-5 3-13 3-18 0Z" fill="currentColor"/>':eightOwned()?'<path d="M12 4v8m0-4C9 4 5 8 3 11m9-3c3-4 7 0 9 3m-9-1c-5 1-4 6-9 8m9-8c5 1 4 6 9 8m-9-6c-2 5-3 6-4 8m4-8c2 5 3 6 4 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>':wallOwned()?'<path d="M3 20V7h5v13m0 0V3h8v17m0 0V9h5v11M2 20h20" fill="none" stroke="currentColor" stroke-width="1.6"/>':stagOwned()?'<path d="M12 21v-6M12 15C5 14 3 10 3 4m4 9L6 5m4 10L9 8m3 7c7-1 9-5 9-11m-4 9 1-8m-4 10 1-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>':driftOwned()?'<path d="M2 9c5-4 9-4 13-2l6 2M2 14c6-4 12 2 20-2M4 19c5-3 11 1 16-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>':highOwned()?'<circle cx="12" cy="4" r="2"/><path d="M12 7v8m-6-5 6-3 6 3m-6 5-4 6m4-6 4 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>':rivetOwned()?'<path d="M4 5h16l-2 13-6 3-6-3Z" fill="none"/><circle cx="8" cy="9" r="1"/><circle cx="16" cy="9" r="1"/>':cloudOwned()?'<path fill="currentColor" stroke="none" d="M1 5c4 0 8 3 11 9 3-6 7-9 11-9-2 5-6 8-11 13C7 13 3 10 1 5Z"/>':rimeOwned()?'<path d="M12 2v20M3 7l18 10M3 17l18-10M8 5l4 4 4-4M8 19l4-4 4 4" fill="none"/>':emberOwned()?'<path d="M12 2c3 5 1 6 5 8 4 3 4 7 1 10-3 3-9 3-12-1-3-4 0-8 3-11 0 4 1 5 3 5-1-4 4-6 0-11Z" fill="currentColor" stroke="none"/>':knockOwned()?'<path fill="currentColor" d="M5 10c0-4 3-6 7-6s7 2 7 6c0 5-3 9-7 10-4-1-7-5-7-10z"/><path d="M12 4c0-3 2-3 4-3" fill="none" stroke="currentColor" stroke-width="2"/>':bearOwned()?'<path fill="currentColor" stroke="none" d="M12 10c3 0 6.5 4 6.5 6.7 0 1.9-2 3.1-4 2.4L12 18l-2.5 1.1c-2 .7-4-.5-4-2.4C5.5 14 9 10 12 10Z"/><ellipse cx="5" cy="8" rx="2" ry="3"/><ellipse cx="10" cy="5" rx="2" ry="3"/><ellipse cx="15" cy="5" rx="2" ry="3"/><ellipse cx="20" cy="8" rx="2" ry="3"/>':'<path d="M14 2 5 14h6l-1 8 9-12h-6z" fill="currentColor" stroke="none"/>';
    if(button._strayLabel!==label||button._strayOwner!==state()?.id){button._strayLabel=label;button._strayOwner=state()?.id;button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg><span>'+label+'</span>';button.setAttribute('aria-label',plug()?kinds[state().id].name+': '+kinds[state().id].how:lowOwned()?'Lowstar: tap Keelweight, hold Sideways Pull':duskOwned()?'Duskpool: tap Night Margin, hold Threefold Undertow':eightOwned()?'Eightwake: tap Tether Flick, hold sweep or traverse':wallOwned()?'Bulwarkhand: tap for step, hold for Slipwall':stagOwned()?'Lanternstag: tap for tines, hold to run or return':driftOwned()?'Driftgrain: tap Sill Slip, hold Divide the Lee':highOwned()?'Highreach: tap Shoulder Brace, hold to grow or shrink':rivetOwned()?'Rivetheart: tap Hammer Joint, hold to fit plates':cloudOwned()?'Cloudkeel: tap form, hold flight':rimeOwned()?'Rimeward: tap wedge, hold Cold Keel':emberOwned()?'Emberwake: tap Cinder Rush, hold Hearthstorm':knockOwned()?'Knockseed: aim down for leap; tap seed, hold five':bearOwned()?'Crownback: tap to transform, hold for roar':'Copperflash: tap arc, hold circuit')}
   }
   for(let i=1;i<3;i++){const e=buttons[i],q=extra()&&kinds[state().id].buttons?.[i-(plug()?0:1)];if(!e)continue;
-   e.hidden=!q||!actionReady(i);if(!q)continue;const key=state().id+i,label=heldId!==null&&which===i?P.focus?.off()?'Cancel':'Release':q.label;
+   e.hidden=!q||!inputReady(i);if(!q)continue;const key=state().id+i,label=heldId!==null&&which===i?P.focus?.off()?'Cancel':'Release':pendingPower?.slot===i?'Queued':q.label;
    if(e._key!==key+label){e._key=key+label;e.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+q.icon+'</svg><span>'+label+'</span>';e.setAttribute('aria-label',kinds[state().id].name+': '+q.how)}
    e.classList.toggle('charging',heldId!==null&&which===i);e.setAttribute('aria-disabled',String(P.cutlassBalance<q.cost))}
   if(button){button.classList.toggle('charging',heldId!==null&&which===0);button.setAttribute('aria-disabled',String(plug()?P.cutlassBalance<kinds[state().id].cost:lowOwned()?P.cutlassBalance<21:duskOwned()?P.cutlassBalance<17:eightOwned()?P.cutlassBalance<19:wallOwned()?P.cutlassBalance<M.cost('step'):stagOwned()?P.cutlassBalance<L.cost():driftOwned()?P.cutlassBalance<18:highOwned()?!H.giant&&P.cutlassBalance<H.cost(false):rivetOwned()?P.cutlassBalance<(V?.cost(false)||14):cloudOwned()?P.cutlassBalance<(A?.price(false)||0):rimeOwned()?P.cutlassBalance<(R?.cost('wedge')||16):emberOwned()?P.cutlassBalance<(E?.cost(false)||20):knockOwned()?P.cutlassBalance<19:bearOwned()?P.cutlassBalance<([9,16,0][B.form]):C.energy<18))}
@@ -793,15 +828,15 @@ if(typeof Play!=='undefined'){
   button=document.createElement('button');button.id='copper-action';button.hidden=true;button.textContent='Stray';button.setAttribute('aria-label','Copperflash: tap arc, hold circuit');document.body.append(button);
   buttons[0]=button;
   for(let i=1;i<3;i++){const e=buttons[i]=document.createElement('button');e.id='copper-action-'+(i+1);e.className='stray-more';e.hidden=true;document.body.append(e);
-   e.onpointerdown=v=>{v.preventDefault();if(heldId!==null||!actionReady(i))return;which=i;heldId=v.pointerId;downHandledAt=performance.now();downAt=v.timeStamp??downHandledAt;e.setPointerCapture(v.pointerId);aimPress(v,i)};e.onpointermove=slide;
-   e.onpointerup=v=>{v.preventDefault();release(v.pointerId,v.timeStamp)};e.onpointercancel=e.onlostpointercapture=()=>{if(which===i)reset()};
-   e.onclick=v=>{if(!v.detail&&!v.pointerType&&heldId===null&&actionReady(i))cast(false,i)}}
-  button.onpointerdown=e=>{e.preventDefault();if(heldId!==null||!actionReady())return;which=0;heldId=e.pointerId;downHandledAt=performance.now();downAt=e.timeStamp??downHandledAt;// the press's own time: a stuttering picture must not turn a tap into a hold
+   e.onpointerdown=v=>{v.preventDefault();if(!beginPower(v.pointerId,i,v.timeStamp))return;e.setPointerCapture(v.pointerId);aimPress(v,i)};e.onpointermove=slide;
+   e.onpointerup=v=>{v.preventDefault();release(v.pointerId,v.timeStamp)};e.onpointercancel=e.onlostpointercapture=v=>{if(heldId===v.pointerId)reset()};
+   e.onclick=v=>{if(!v.detail&&!v.pointerType&&heldId===null&&inputReady(i))requestPower({...powerContext(),slot:i,big:false,held:0,yaw})}}
+  button.onpointerdown=e=>{e.preventDefault();if(!beginPower(e.pointerId,0,e.timeStamp))return;// the press's own time: a stuttering picture must not turn a tap into a hold
    button.setPointerCapture(e.pointerId);aimPress(e,0)};button.onpointermove=slide;
   button.onpointerup=e=>{e.preventDefault();release(e.pointerId,e.timeStamp)};
-  button.onpointercancel=button.onlostpointercapture=reset;
-  button.onclick=e=>{if(!e.detail&&!e.pointerType&&heldId===null)cast(false)};
-  addEventListener('keydown',e=>{const w='klo'.indexOf(e.key.toLowerCase());if(e.key.length===1&&w>=0&&!buttons[w]?.hidden&&!e.repeat&&!/INPUT|TEXTAREA/.test(e.target?.tagName)&&heldId===null&&actionReady(w)){e.preventDefault();which=w;heldId='key'+w;downHandledAt=performance.now();downAt=e.timeStamp??downHandledAt}});
+  button.onpointercancel=button.onlostpointercapture=e=>{if(heldId===e.pointerId)reset()};
+  button.onclick=e=>{if(!e.detail&&!e.pointerType&&heldId===null&&inputReady(0))requestPower({...powerContext(),slot:0,big:false,held:0,yaw})};
+  addEventListener('keydown',e=>{const w='klo'.indexOf(e.key.toLowerCase());if(e.key.length===1&&w>=0&&!buttons[w]?.hidden&&!e.repeat&&!/INPUT|TEXTAREA/.test(e.target?.tagName)&&heldId===null&&beginPower('key'+w,w,e.timeStamp)){e.preventDefault()}});
   addEventListener('keyup',e=>{const w='klo'.indexOf(e.key.toLowerCase());if(e.key.length===1&&w>=0)release('key'+w,e.timeStamp)});
   addEventListener('blur',reset);addEventListener('resize',reset);document.addEventListener('visibilitychange',reset);
   if(!state().id&&!P.save.shown.stray&&(P.save.side||'adventure')==='adventure'){P.save.shown.stray=1;P.ui.note('A strange copper spark was found near the Petalwind landing. Look for its blue light.',4200);P.keep()}
