@@ -41,7 +41,8 @@ function* readDistrict(root,ground,set,high=false){
   }
  }
 }
-function disc(set,x,z,r,top){for(let i=Math.floor((x-r)/C);i<=Math.ceil((x+r)/C);i++)for(let j=Math.floor((z-r)/C);j<=Math.ceil((z+r)/C);j++)if(Math.hypot(i*C-x,j*C-z)<=r)mark(set,K(i,j),15,top)}// 8: it's a plant
+function disc(set,x,z,r,top){for(let i=Math.floor((x-r)/C);i<=Math.ceil((x+r)/C);i++)for(let j=Math.floor((z-r)/C);j<=Math.ceil((z+r)/C);j++)if(Math.hypot(i*C-x,j*C-z)<=r)mark(set,K(i,j),15,top)
+ mark(set,K(Math.round(x/C),Math.round(z/C)),15,top)}// 8: it's a plant. A thin trunk between the cells marks the nearest one, or you would walk through it.
 
 // How thick a plant is where you would walk into it: its wood, not its leaves.
 const thick=new WeakMap();

@@ -93,7 +93,8 @@ Play.requestMotion=kind=>{
  const aim=kind==='roll'?Play.rollInput(jumpTime>0):null;
  if(takeMotion(kind,aim))return true;
  // A roll asked for anywhere in a jump waits for the ground: nobody hits a window of half a second on a phone.
- bufferedMotion={kind,aim,expires:Play.time+(kind==='roll'&&jumpTime>0?jumpTime:.15),land:Play.land(),cave:Play.cave};
+ // Whatever is asked for during a cut waits until the blade lets go, and a cut or a jump asked for during a roll until its end.
+ bufferedMotion={kind,aim,expires:Play.time+(kind==='roll'&&jumpTime>0?jumpTime:Play.cutlassActive?.()?.95:Play.dodge&&kind!=='roll'?.5:.15),land:Play.land(),cave:Play.cave};
  return true
 };
 function advanceMotion(){

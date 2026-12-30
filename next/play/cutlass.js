@@ -38,7 +38,7 @@ P.pace=(...a)=>{
  return clock?.active&&P.time<P.facing&&Math.abs(P.turn(P.attackAngle,Math.PI/2-dir))>1.4?v*.08:v
 };
 P.cutlassBalance=100;
-let guard=null,session=null,charge=null,freeze=0,wanted=null;
+let guard=null,session=null,charge=null,freeze=0,wanted=null,later=null;
 const getLand=()=>P.cave||P.land();
 const allowed=()=>!!(getLand()&&!P.busy()&&!atlas&&!book.open&&!P.vault&&!P.ride&&!P.ship?.trip&&(!P.ship?.aboard||!!P.cave?.plan?.boarding));
 P.cutlassGuard=()=>guard&&!guard.tapOnly&&guard.held>=guardAt;
@@ -55,13 +55,17 @@ const faceThreat=()=>{
  if(best){guard.angle=Math.atan2(best.x-m.x,best.z-m.z);dir=Math.PI/2-guard.angle}
 };
 P.cutlassGuardDown=()=>{
+ // A finger that goes down on Guard in the middle of a roll guards as soon as the roll is over, if it is still down.
+ if(clock&&allowed()&&P.dodge&&!guard){later={land:getLand(),t:P.time};return true}
  if(!clock||!allowed()||P.dodge||guard)return false;
+ later=null;
  charge=null;wanted=null;clock.clearBuffer();P.clearMotionRequest?.();
  guard={held:0,land:getLand(),angle:Math.PI/2-dir,tapOnly:!!(jumpTime||clock.active)};
  faceThreat();
  return true
 };
 P.cutlassGuardUp=(cancel=false)=>{
+ if(later){const quick=P.time-later.t<guardAt;later=null;if(!cancel&&quick)return !!P.requestMotion?.('roll');if(!guard)return false}
  if(!guard)return false;
  const tap=guard.held<guardAt;
  guard=null;
@@ -216,7 +220,8 @@ if(clock){
   for(const part of P.parts)if(P.on||part.combat)part.struck?.(origin,P.attackAngle)
  }
  P.cutlassAdvance=dt=>{
-  if(!allowed()){P.cutlassCancel();return}
+  if(later&&!P.dodge){const q=later;later=null;if(allowed()&&getLand()===q.land&&P.cutlassGuardDown()&&P.time-q.t>guardAt)guard.held=guardAt}
+  if(!allowed()){later=null;P.cutlassCancel();return}
   if(charge){
    if(getLand()!==charge.land||(!charge.lightOnly&&P.dodge))charge=null;
    else{

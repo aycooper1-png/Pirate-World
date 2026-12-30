@@ -8,6 +8,10 @@
 
 **Stuck.** `stuck-test.cjs` pushes the stick eight ways from about 780 tight places in ten towns. On 4ef016c five of them held him; with #212 and `play/unstick.js` none does. unstick only acts when he pushes for half a second and can't get 4 steps away in any direction.
 
+**One press is enough.** `one-press-test.cjs` presses roll, jump, Strike or guard once at seven moments of a cut, a heavy cut, a roll and a jump: 84 presses. On 4ef016c 28 of them were forgotten (a wish was kept .15 s, a cut lets go after .3 and a heavy one later). Now a wish waits until the blade or the roll lets go, and a finger held on Guard during a roll guards when it ends: none lost.
+
+**Trees.** `trunk-test.mjs`: a trunk thinner than the collision grid was solid only when it happened to stand on a grid point; one in five thin ones could be walked through.
+
 **Tried and thrown away.** A camera that climbs over walls: pictures showed the captain was already visible, the first measurement had not known that walls open up.
 
 Not tested on a real phone.
