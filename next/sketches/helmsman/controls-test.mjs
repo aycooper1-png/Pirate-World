@@ -1,0 +1,4 @@
+import assert from 'node:assert/strict';import {angleDelta,wheelAngle,wheelMove,steering,spring,trimAt,aimAt,directions,reloadFraction} from './controls.mjs';
+let n=0;for(let i=0;i<360;i++){const a=i*Math.PI/180,b=(i+2)%360*Math.PI/180;assert(Math.abs(angleDelta(b,a)-Math.PI/90)<1e-8);n++}
+for(let i=0;i<360;i+=3){const h=i*Math.PI/180;for(let j=0;j<4;j++){const a=h+j*Math.PI/2;assert.equal(aimAt(Math.sin(a)*70,-Math.cos(a)*70,100,h),directions[j]);assert.equal(aimAt(Math.sin(a)*20,-Math.cos(a)*20,100,h),null);n+=2}}
+assert.equal(wheelMove(1.5,0,1),1.65);assert.equal(wheelMove(-1.5,0,-1),-1.65);assert.equal(steering(1.65),1);assert.equal(steering(-1.65),-1);assert(spring(1,.1)>0&&spring(1,.5)<.01);assert.equal(trimAt(50,0,100),.5);assert.equal(trimAt(103,0,100),0);assert.equal(trimAt(-3,0,100),1);assert.equal(reloadFraction(1,0,2),.5);console.log(`${n+9} geometry assertions passed`);
