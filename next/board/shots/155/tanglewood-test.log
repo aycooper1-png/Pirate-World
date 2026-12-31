@@ -1,0 +1,4 @@
+painted stairs {"probe":{"active":true,"objects":87,"materials":14,"custom":2,"debug":0,"depth":[0.9124463493281665,0.993473616979416],"pixels":[844,390]},"cam":null,"ray":0}
+painted deck {"probe":{"active":true,"objects":86,"materials":13,"custom":2,"debug":0,"depth":[0.9637222605930484,0.99421806625156],"pixels":[700,323]},"cam":null,"ray":0}
+real stairs {"probe":{"active":true,"objects":94,"materials":13,"custom":2,"debug":0,"depth":[0.9124463493281665,0.993473616979416],"pixels":[844,390]},"cam":null,"ray":0}
+real deck {"probe":{"active":true,"objects":93,"materials":12,"custom":2,"debug":0,"depth":[0.9637222605930484,0.99421806625156],"pixels":[700,323]},"cam":null,"ray":0}
