@@ -127,7 +127,10 @@ scenery.onBeforeCompile=shader=>{
   vec2 gap=(surface.xz-guard.xz)*vec2(.28,.53);
   diffuseColor.rgb*=1.-.77*(1.-smoothstep(.08,1.45,dot(gap,gap)));
  }
- if(t<1. && edge<3.5 && fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))>smoothstep(2.,3.5,edge))discard;
+ vec3 faceNormal=normalize(cross(dFdx(surface),dFdy(surface)));
+ float cover=smoothstep(.06,.16,t)*(1.-smoothstep(.80,.94,t))*(1.-smoothstep(.5,2.35,edge));
+ if(t>0. && t<.94 && abs(faceNormal.y)<.72 && surface.y>focus.y-1.8 &&
+    fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))<cover)discard;
  `);
 };
 // A single repeating, mipmapped grain map shared by the sky and the ground.
@@ -2569,7 +2572,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(play&&!Play.combatOptions?.calm&&Play.shake>0){cam.position.x+=(Math.random()-.5)*Play.shake;cam.position.y+=(Math.random()-.5)*Play.shake}
   const sightTargets=[];
   if(closeLand){sightTargets.push(vec(x,y+1.9+lift*.32,z),vec(x,y+4.6+lift*.32,z));const f=Play.focus?.lock||Play.focus?.frame?.f;if(f&&Number.isFinite(f.x)&&Number.isFinite(f.z)){const gy=Play.ground(f.x,f.z),h=Math.max(1,f.size||1)*4.8;sightTargets.push(vec(f.x,gy+h*.6,f.z),vec(f.x,gy+h,f.z))}}
-  theater.foregroundFade?.(cam,sightTargets,since);
+  theater.foregroundFade?.(cam,sightTargets,since,closeLand?new Set(Play.foes.filter(f=>!f.hidden&&f.hp>0).map(f=>f.id)):null);
   if(boat.userData.sightCloth){
    const foes=play&&sailing&&!eyes&&boat.visible?Play.sea?.list?.()||[]:[];
    fadeCloth(cam,boat.userData.sightCloth,foes,vessel,since);

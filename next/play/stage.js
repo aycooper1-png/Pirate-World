@@ -548,12 +548,46 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    streetLampMaterial.color.setScalar(1-.90*dim)
   }
  }
- // Only foreground props, not scenery, actors, weapons, or collision.
+ // Foreground props and obstructing live enemies only; scenery uses its own shader. No collision changes.
  // Clone on first fade: batch or reused materials must never dim another object.
- const sightRay=new T.Ray(),sightBox=new T.Box3(),sightDir=vec(),sightHit=vec();let faded=[];
- function restoreFade(a){if(!a.sightMaterials)return;for(const r of a.sightMaterials){r.mesh.material=r.original;for(const m of r.copies)m.dispose()}delete a.sightMaterials;delete a.sightAlpha}
- function applyFade(a,alpha){if(!a.sightMaterials){a.sightMaterials=[];a.group.traverse(mesh=>{if(!mesh.isMesh||!mesh.material)return;const original=mesh.material,base=[].concat(original),copies=base.map(m=>m.clone());mesh.material=Array.isArray(original)?copies:copies[0];a.sightMaterials.push({mesh,original,base,copies})})}for(const r of a.sightMaterials)r.copies.forEach((m,i)=>{m.transparent=true;m.depthWrite=false;m.opacity=r.base[i].opacity*alpha;m.needsUpdate=!m.userData.sightReady;m.userData.sightReady=true})}
- function foregroundFade(camera,targets,dt){faded=[];for(const [id,a] of live){if(!['testpad','barrel','crate','deckbarrels'].includes(a.kind))continue;let obstructs=false;const g=a.group;if(targets.length&&g.visible&&g.position.distanceToSquared(camera.position)<65*65){g.updateWorldMatrix(true,true);sightBox.setFromObject(g);for(const p of targets){sightDir.copy(p).sub(camera.position);const length=sightDir.length();if(length<.5)continue;sightDir.divideScalar(length);sightRay.set(camera.position,sightDir);const hit=sightRay.intersectBox(sightBox,sightHit);if(hit&&hit.distanceTo(camera.position)<length-.45){obstructs=true;break}}}if(obstructs||a.sightMaterials){const previous=a.sightAlpha??1,goal=obstructs?.12:1,rate=obstructs?17:8,alpha=previous+(goal-previous)*(1-Math.exp(-Math.max(.001,dt)*rate));a.sightAlpha=alpha;if(!obstructs&&alpha>.985){restoreFade(a)}else{applyFade(a,alpha);if(alpha<.94)faded.push({id,alpha:+alpha.toFixed(3)})}}}}
+ const sightRay=new T.Ray(),sightBox=new T.Box3(),meshSightBox=new T.Box3(),sightCentre=vec(),sightSize=vec(),sightDir=vec(),sightHit=vec();let faded=[];
+ function restoreFade(a){
+  if(!a.sightMaterials)return;
+  for(const r of a.sightMaterials){if(r.mesh.material===r.assigned)r.mesh.material=r.original;for(const m of r.copies)m.dispose()}
+  delete a.sightMaterials;delete a.sightAlpha
+ }
+ function applyFade(a,alpha){
+  a.sightMaterials??=[];
+  // A warning or asynchronous model skin may replace the source mid-fade.
+  for(let i=a.sightMaterials.length-1;i>=0;i--){const r=a.sightMaterials[i];if(r.mesh.material!==r.assigned){if(r.mesh.material===r.original){r.mesh.material=r.assigned;continue}for(const m of r.copies)m.dispose();a.sightMaterials.splice(i,1)}}
+  const seen=new Set(a.sightMaterials.map(r=>r.mesh));
+  a.group.traverse(mesh=>{if(!mesh.isMesh||!mesh.material||seen.has(mesh))return;const original=mesh.material,base=[].concat(original),copies=base.map(m=>m.clone()),assigned=Array.isArray(original)?copies:copies[0];mesh.material=assigned;a.sightMaterials.push({mesh,original,base,copies,assigned})});
+  for(const r of a.sightMaterials)r.copies.forEach((m,i)=>{m.transparent=true;m.depthWrite=false;m.opacity=r.base[i].opacity*alpha;m.needsUpdate=!m.userData.sightReady;m.userData.sightReady=true})
+ }
+ function foregroundFade(camera,targets,dt,enemies=null){
+  faded=[];
+  for(const [id,a] of live){
+   const enemy=!!enemies?.has(id),prop=['testpad','barrel','crate','deckbarrels'].includes(a.kind);
+   if(!enemy&&!prop&&!a.sightMaterials)continue;
+   const g=a.group,points=enemy?targets.slice(0,2):prop?targets:[];
+   let obstructs=false;
+   if(points.length&&g.visible&&g.position.distanceToSquared(camera.position)<65*65){
+    g.updateWorldMatrix(true,true);
+    sightBox.makeEmpty();
+    if(enemy){g.traverseVisible(m=>{if(!m.isMesh||!m.geometry)return;const box=meshSightBox.setFromObject(m);if(box.isEmpty())return;box.getCenter(sightCentre);if(sightCentre.distanceToSquared(g.position)<75*75&&box.getSize(sightSize).length()<150)sightBox.union(box)})}
+    else sightBox.setFromObject(g);
+    for(const p of points){
+     sightDir.copy(p).sub(camera.position);const length=sightDir.length();if(length<.5)continue;sightDir.divideScalar(length);
+     if(enemy&&sightCentre.copy(g.position).sub(camera.position).dot(sightDir)>=length-.35)continue;
+     sightRay.set(camera.position,sightDir);const hit=sightRay.intersectBox(sightBox,sightHit);
+     // A large creature can surround the eye: the ray-box intersection then returns its far face.
+     // Treat the inside case as a depth-zero occluder only for an enemy in front of the captain.
+     if((enemy&&sightBox.containsPoint(camera.position))||(hit&&hit.distanceTo(camera.position)<length-.45)){obstructs=true;break}
+    }
+   }
+   if(obstructs||a.sightMaterials){const previous=a.sightAlpha??1,goal=obstructs?(enemy?.28:.12):1,rate=obstructs?17:8,alpha=previous+(goal-previous)*(1-Math.exp(-Math.max(.001,dt)*rate));a.sightAlpha=alpha;if(!obstructs&&alpha>.985)restoreFade(a);else{applyFade(a,alpha);if(alpha<.94)faded.push({id,alpha:+alpha.toFixed(3)})}}
+  }
+ }
  // ---- Sparks, splashes, slashes.
  const N=260,pos=new Float32Array(N*3),col=new Float32Array(N*3),bits=[];
  for(let i=0;i<N;i++){pos[i*3+1]=-9999;bits.push({life:0,v:vec()})}
