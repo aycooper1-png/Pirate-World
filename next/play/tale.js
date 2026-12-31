@@ -136,10 +136,10 @@ S.carry=(s,c)=>{
   draw(l){const m=P.me(),f=Math.PI/2-dir;l.push(have?{id:'load',kind:s.prop||'jar',tint:s.tint,tint2:s.tint2,x:m.x+Math.sin(f)*1.6,z:m.z+Math.cos(f)*1.6,rot:f,lift:2.6+jumpHeight(),size:s.size||.8}:{id:'load',kind:s.prop||'jar',tint:s.tint,tint2:s.tint2,x:a.x,z:a.z,size:(s.size||.8)*1.3})}}
 };
 S.chase=(s,c)=>{
- const at=P.at(s.at,c.b);let n=0,q=null,a=0,t=0;const need=s.n||1,v=Math.min(s.v||62,P.cave?36:99);
+ const at=P.at(s.at,c.b);let n=0,q=null,a=0,t=0,run=0;const need=s.n||1,v=Math.min(s.v||62,P.cave?36:99);
  return {goal:{text:s.text},tick(dt){P.settle(at,c.b);if(!q)q={x:at.x,z:at.z};this.goal.x=q.x;this.goal.z=q.z;this.goal.count=need>1?n+' of '+need:'';
-  const d=P.far(q.x,q.z),m=P.me();t+=dt;if(d<44){const away=Math.atan2(q.x-m.x,q.z-m.z);a+=P.turn(a,away+.9*Math.sin(t*1.7))*dt*3;const k=v*(d<14?1:.72)*(.72+.28*Math.sin(t*.8));const x=q.x+Math.sin(a)*k*dt,z=q.z+Math.cos(a)*k*dt;if(P.cave?!P.cave.solid(x,z):islandAt(x,z)===c.b&&Math.hypot(x-at.x,z-at.z)<(s.range||190)){q.x=x;q.z=z}else a+=2.2;q.move=1}else q.move=0;
-  if(d<5.5){n++;P.sound('find');vista.stage.burst(q.x,P.ground(q.x,q.z)+2,q.z,16,s.tint||'#ffe08a');if(s.each?.[n-1])P.ui.note(s.each[n-1]);if(n===need)return c.next();const e=P.cave?P.cave.rooms[(P.cave.rooms.indexOf(at)+n)%P.cave.rooms.length]:ring(at,n,need+2,50);q={x:e.x,z:e.z}}},
+  const d=P.far(q.x,q.z),m=P.me();t+=dt;if(d<44){const away=Math.atan2(q.x-m.x,q.z-m.z);a+=P.turn(a,away+.9*Math.sin(t*1.7))*dt*3;run+=dt;const k=v*(d<14?1:.72)*(.72+.28*Math.sin(t*.8))*Math.max(.5,1-Math.max(0,run-14)*.02);/* who is chased long gets tired */const x=q.x+Math.sin(a)*k*dt,z=q.z+Math.cos(a)*k*dt;if(P.cave?!P.cave.solid(x,z):islandAt(x,z)===c.b&&Math.hypot(x-at.x,z-at.z)<(s.range||190)){q.x=x;q.z=z}else a+=2.2;q.move=1}else q.move=0;
+  if(d<5.5){n++;run=0;P.sound('find');vista.stage.burst(q.x,P.ground(q.x,q.z)+2,q.z,16,s.tint||'#ffe08a');if(s.each?.[n-1])P.ui.note(s.each[n-1]);if(n===need)return c.next();const e=P.cave?P.cave.rooms[(P.cave.rooms.indexOf(at)+n)%P.cave.rooms.length]:ring(at,n,need+2,50);q={x:e.x,z:e.z}}},
   draw(l){if(q){l.push({id:'prey',kind:s.what||'rat',tint:s.tint,tint2:s.tint2,look:s.look,x:q.x,z:q.z,rot:a,move:q.move,size:s.size||1,lift:s.lift||0});l.push({id:'preyb',kind:'beam',x:q.x,z:q.z,tint:s.tint})}}}
 };
 S.follow=(s,c)=>{
