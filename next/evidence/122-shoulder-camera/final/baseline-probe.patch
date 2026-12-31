@@ -1,0 +1,17 @@
+--- a/scenery.js
++++ b/scenery.js
+@@ -1929,6 +1929,14 @@
+  render.deckHeight=()=>hero.group.position.y;
+  render.deckLocal=()=>boat.worldToLocal(hero.group.getWorldPosition(new T.Vector3())).toArray();
+  render.cameraProbe=()=>({eye:cam.position.toArray(),hero:hero.group.position.toArray(),direction:cam.getWorldDirection(new T.Vector3()).toArray(),landBoom:landBoomProbe});
++ render.shoulderProbe=(foes=[])=>{
++  cam.updateMatrixWorld();hero.group.updateMatrixWorld(true);
++  const project=(x,y,z)=>{const v=new T.Vector3(x,y,z),d=v.clone().applyMatrix4(cam.matrixWorldInverse).z;v.project(cam);return {x:v.x,y:v.y,front:d<-.1}};
++  const h=hero.group.position,head=hero.group.userData.bones?.head?.getWorldPosition(new T.Vector3()),top=(head?.y??h.y+5.3)+.65;
++  const a=project(h.x,h.y+.12,h.z),b=project(head?.x??h.x,top,head?.z??h.z);
++  const points=foes.map(f=>{const y=Play.ground(f.x,f.z),size=Math.max(.8,f.size||1);return {feet:project(f.x,y,f.z),head:project(f.x,y+size*5.6,f.z)}});
++  return {feet:a,head:b,foes:points,horizon:project(cam.position.x+cam.getWorldDirection(new T.Vector3()).x*1000,cam.position.y,cam.position.z+cam.getWorldDirection(new T.Vector3()).z*1000).y,profile:null,eye:cam.position.toArray(),direction:cam.getWorldDirection(new T.Vector3()).toArray(),boom:landBoomProbe};
++ };
+  render.moor=(x,z)=>buoy.set(x,z);// for the test: the same water, counted from somewhere else
+  // A sheet of moving water laid over the land: rows of [number, x, z, heading, half width, how full].
+  const flowRows=40,flowCols=9,flowGeo=new T.BufferGeometry(),flowAt=new Map(),flowPos=new Float32Array(flowRows*flowCols*3),flowCol=new Float32Array(flowRows*flowCols*3);

@@ -411,7 +411,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   console.warn('Unknown actor',o.kind);return buildProp('crate')
  }
  // People carry a painted face each: let go of it too.
- function drop(a){a.cold?.dispose();a.rig?.dispose();group.remove(a.group);a.pad?.();a.water?.dispose();if(a.watchLantern)for(const m of Object.values(a.watchLantern))m.material.dispose();if(a.driftArt)a.group.traverse(m=>{m.material?.dispose();if(m.isPoints)m.geometry.dispose()});if(a.flame){const materials=new Set();a.group.traverse(m=>{if(m.isMesh)for(const v of [].concat(m.material))materials.add(v)});for(const m of materials)m.dispose()}if(a.rime)for(const m of a.group.children){m.material.dispose();if(m.isLineSegments)m.geometry.dispose()}if(a.lane||a.keel)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;if(!m.geometry.userData.keep)m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
+ function drop(a){restoreFade(a);a.cold?.dispose();a.rig?.dispose();group.remove(a.group);a.pad?.();a.water?.dispose();if(a.watchLantern)for(const m of Object.values(a.watchLantern))m.material.dispose();if(a.driftArt)a.group.traverse(m=>{m.material?.dispose();if(m.isPoints)m.geometry.dispose()});if(a.flame){const materials=new Set();a.group.traverse(m=>{if(m.isMesh)for(const v of [].concat(m.material))materials.add(v)});for(const m of materials)m.dispose()}if(a.rime)for(const m of a.group.children){m.material.dispose();if(m.isLineSegments)m.geometry.dispose()}if(a.lane||a.keel)for(const m of a.group.children)m.material.dispose();a.group.traverse(m=>{if(!m.isMesh)return;if(!m.geometry.userData.keep)m.geometry.dispose();if(a.person&&!m.parent.userData.sword&&m!==a.group.userData.sword){m.skeleton?.dispose();for(const t of [].concat(m.material)){t.map?.dispose();t.dispose()}}})}
  const height=(x,z)=>groundAt(islandAt(x,z),x,z);
  let below=null;
  // A beam is for finding somebody. Close by it steps aside, so that you can see them.
@@ -425,7 +425,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    let a=live.get(o.id);
    const key=o.kind+(o.tint||'')+(o.look?.seed??'')+(o.look?.coat||'');
    if(a&&a.key!==key){drop(a);live.delete(o.id);a=null}
-   if(!a){a=make(o);a.key=key;live.set(o.id,a);group.add(a.group);a.seen=t}
+   if(!a){a=make(o);a.kind=o.kind;a.key=key;live.set(o.id,a);group.add(a.group);a.seen=t}
    const g=a.group,s=(o.size||1)*(o.grow??1),wind=o.wind||0,move=o.move||0;
    const base=o.y!=null?o.y:below?0:max(0,(at||height)(o.x,o.z));
    let y=base+(o.lift||0);
@@ -548,6 +548,12 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    streetLampMaterial.color.setScalar(1-.90*dim)
   }
  }
+ // Only foreground props, not scenery, actors, weapons, or collision.
+ // Clone on first fade: batch or reused materials must never dim another object.
+ const sightRay=new T.Ray(),sightBox=new T.Box3(),sightDir=vec(),sightHit=vec();let faded=[];
+ function restoreFade(a){if(!a.sightMaterials)return;for(const r of a.sightMaterials){r.mesh.material=r.original;for(const m of r.copies)m.dispose()}delete a.sightMaterials;delete a.sightAlpha}
+ function applyFade(a,alpha){if(!a.sightMaterials){a.sightMaterials=[];a.group.traverse(mesh=>{if(!mesh.isMesh||!mesh.material)return;const original=mesh.material,base=[].concat(original),copies=base.map(m=>m.clone());mesh.material=Array.isArray(original)?copies:copies[0];a.sightMaterials.push({mesh,original,base,copies})})}for(const r of a.sightMaterials)r.copies.forEach((m,i)=>{m.transparent=true;m.depthWrite=false;m.opacity=r.base[i].opacity*alpha;m.needsUpdate=!m.userData.sightReady;m.userData.sightReady=true})}
+ function foregroundFade(camera,targets,dt){faded=[];for(const [id,a] of live){if(!['testpad','barrel','crate','deckbarrels'].includes(a.kind))continue;let obstructs=false;const g=a.group;if(targets.length&&g.visible&&g.position.distanceToSquared(camera.position)<65*65){g.updateWorldMatrix(true,true);sightBox.setFromObject(g);for(const p of targets){sightDir.copy(p).sub(camera.position);const length=sightDir.length();if(length<.5)continue;sightDir.divideScalar(length);sightRay.set(camera.position,sightDir);const hit=sightRay.intersectBox(sightBox,sightHit);if(hit&&hit.distanceTo(camera.position)<length-.45){obstructs=true;break}}}if(obstructs||a.sightMaterials){const previous=a.sightAlpha??1,goal=obstructs?.12:1,rate=obstructs?17:8,alpha=previous+(goal-previous)*(1-Math.exp(-Math.max(.001,dt)*rate));a.sightAlpha=alpha;if(!obstructs&&alpha>.985){restoreFade(a)}else{applyFade(a,alpha);if(alpha<.94)faded.push({id,alpha:+alpha.toFixed(3)})}}}}
  // ---- Sparks, splashes, slashes.
  const N=260,pos=new Float32Array(N*3),col=new Float32Array(N*3),bits=[];
  for(let i=0;i<N;i++){pos[i*3+1]=-9999;bits.push({life:0,v:vec()})}
@@ -733,5 +739,5 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   below={g,lamps,theme,water,detail,color:new T.Color(plan?.boarding?'#18384b':looks[theme]?.[2]||'#22222c').multiplyScalar(plan?.boarding?1:.35),lampc}
  }
  function leave(){if(!below)return;below.detail?.dispose();scene.remove(below.g);below.g.traverse(m=>{if(m.isMesh)m.geometry.dispose();if(m===below?.water)m.material.dispose()});below=null}
- return {sync,tick,burst,slash,sword,iron,bladeEcho,blades:()=>[heroBlade,twinLeft],enter,leave,height,cloudMotion:pose=>{cloudPose=pose},get below(){return below},group,points:pm,kinds}
+ return {sync,tick,burst,slash,sword,iron,bladeEcho,foregroundFade,fadeProbe:()=>faded,blades:()=>[heroBlade,twinLeft],enter,leave,height,cloudMotion:pose=>{cloudPose=pose},get below(){return below},group,points:pm,kinds}
 }
