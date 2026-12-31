@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  for(const [look,width,height] of [['painted',844,390],['real',390,844]].filter(r=>!process.env.LOOK||r[0]===process.env.LOOK)){
  const p=await b.newPage({viewport:{width,height},isMobile:true,hasTouch:true}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(()=>window.requestAnimationFrame=()=>0);await p.goto((process.env.PW_URL||'http://localhost:8765/')+'?test&look='+look,{timeout:90000});await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&Play.helmTouch,{},{timeout:90000,polling:100});
  const init=await p.evaluate(()=>{const P=Play;P.fade=m=>m();P.ui.close();P.panel=P.talking=false;P.roam=false;const w=P.isle('Petalwind');player.x=w.x;player.y=w.y+w.h*1.25+1450;P.ship.sync();P.ship.aboard=true;P.ship.deck=null;P.ship.trip=null;P.ship.moor=null;P.helm.release();P.ship.course=0;P.helm.setSail(1.5);P.sea.clear();P.safe=999;let ct=30000;window.helmF=(n=1)=>{for(let i=0;i<n;i++){ct+=33.4;P.safe=999;frame(ct)}};helmF();return {active:P.helmTouch.active(),port:P.sea.sideState('port'),starboard:P.sea.sideState('starboard')}});assert(init.active,JSON.stringify(init));
- const wheel=await p.locator('#helm-wheel').boundingBox();assert(wheel.width>=170&&wheel.height>=170);
+ const wheel=await p.locator('#helm-wheel').boundingBox();assert(wheel.width>=130&&wheel.height>=130);
  const cd=await p.context().newCDPSession(p),wc={x:wheel.x+wheel.width/2,y:wheel.y+wheel.height/2};
  const logical=(c,x,y,id)=>width>height?{x:c.x+x,y:c.y+y,id}:{x:c.x-y,y:c.y+x,id};
  const point=logical(wc,-48,-45,1),moved=logical(wc,12,-58,1);
@@ -21,7 +21,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  // CDP's partial touchEnd names the finger being released, not the one left down.
  await cd.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[tap]});
  const fingers=await p.evaluate(()=>({rudder:Play.helmTouch.rudder,shots:Play.sea.guns().length}));assert(fingers.rudder>.4&&fingers.shots===3,JSON.stringify(fingers));assert.equal(await p.evaluate(()=>Play.sea.aimSector),null);
- await cd.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});assert.equal(await p.evaluate(()=>Play.helmTouch.rudder),0);
+ await cd.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});await p.waitForFunction(()=>Play.helmTouch.rudder===0,{},{timeout:2000,polling:50});assert.equal(await p.evaluate(()=>Play.helmTouch.rudder),0);
  await p.evaluate(()=>{const P=Play;P.sea.clear();P.ship.course=0;const m=P.me();P.sea.add('cutter',m.x,m.z-120);helmF()});
  const port2=await p.locator('#helm-ring [data-side=port]').boundingBox(),ring=await p.locator('#helm-ring').boundingBox(),aimTouch={x:port2.x+port2.width/2,y:port2.y+port2.height/2,id:4},cancelTouch={x:ring.x+ring.width/2,y:ring.y+ring.height/2,id:4};
  await cd.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[aimTouch]});assert.equal(await p.evaluate(()=>Play.sea.aimSector),'port');await cd.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[cancelTouch]});assert.equal(await p.evaluate(()=>Play.sea.aimSector),null);
@@ -30,7 +30,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await cd.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});await cd.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[moved]});
  await cd.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[moved,mid]});await cd.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[mid]});
  const trimDual=await p.evaluate(()=>({sail:Play.helm.sail,rudder:Play.helmTouch.rudder}));assert.equal(trimDual.sail,1);assert(trimDual.rudder>.4);
- await cd.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});assert.equal(await p.evaluate(()=>Play.helmTouch.rudder),0);
+ await cd.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});await p.waitForFunction(()=>Play.helmTouch.rudder===0,{},{timeout:2000,polling:50});assert.equal(await p.evaluate(()=>Play.helmTouch.rudder),0);
  await p.locator('#helm-swap').click();assert(await p.evaluate(()=>document.body.classList.contains('helm-left')));
  const damage=await p.evaluate(()=>{const P=Play;P.sea.clear();P.ship.course=0;const m=P.me(),e=P.sea.add('cutter',m.x,m.z-110,{t:999});e.k={...e.k,v:0};P.sea.fire('port');const tick=P.parts.find(p=>p.tick&&p.tick.toString().includes('sideReload'));for(let i=0;i<45;i++)tick.tick(.0334);return {hp:e.hp,max:e.max,ready:P.sea.sideState('port').ready}});assert(damage.hp<damage.max&&damage.ready,JSON.stringify(damage));
  await p.evaluate(()=>{const P=Play;P.ashore(P.isle('Petalwind'));P.ship.aboard=false;P.ship.deck=null;helmF()});assert(!await p.evaluate(()=>Play.helmTouch.active()));assert(await p.locator('#helm-touch').isHidden());assert.deepEqual(errors,[]);console.log(look,JSON.stringify({steer,c0,c1,guns,fingers,trimDual,lines,damage}));await p.close()

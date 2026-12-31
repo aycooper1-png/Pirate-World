@@ -1,3 +1,4 @@
+import {rockContact} from './play/rock-contact.mjs';
 import {boomLength,boomNearCircle} from './play/camera-boom.mjs';
 import {cameraHitSolver} from './play/camera-hit.mjs';
 import * as deckLayout from './play/ship-deck-layout.js';
@@ -964,6 +965,31 @@ function grove(b,I,J,level){
  m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(tones),3);
  m.castShadow=level===2;m.receiveShadow=level>=2;return m
 }
+// 133 · Solid exactly where the rock you see comes out of the grass, not in a wide circle around it.
+// Between two spokes the edge is looked up once more, so no notch is left that a captain could catch in.
+function footOf(b,X,Z,W,rings){
+ const N=rings[0].length,edge=[],out=[];
+ for(let k=0;k<N*2;k++){
+  const p=rings.map(ring=>{const q=ring[k>>1],w=ring[((k>>1)+(k&1))%N];return [(q[0]+w[0])/2,(q[1]+w[1])/2,(q[2]+w[2])/2]});
+  const over=p.map(([x,y,z])=>y-elevation(b,x,z)-1.5);let at=p[0];
+  for(let j=1;j<p.length;j++)if(over[j]>0){const f=over[j-1]>0?0:over[j-1]/(over[j-1]-over[j]);at=[0,0,0].map((_,i)=>p[j-1][i]+(p[j][i]-p[j-1][i])*f);break}
+  edge.push([at[0]-X,at[2]-Z,hypot(at[0]-X,at[2]-Z)||1])
+ }
+ // How far a spot inside lies from the edge line.
+ const room=(u,v)=>{let d=1e9;for(let i=0;i<edge.length;i++){const [a,c]=edge[i],[p,q]=edge[(i+1)%edge.length],x=p-a,z=q-c,t=clamp(((u-a)*x+(v-c)*z)/(x*x+z*z||1),0,1);d=min(d,hypot(u-a-x*t,v-c-z*t))}return d};
+ out.push([X,Z,room(0,0)+1]);
+ const put=(u,v,nx,nz)=>{// a row of circles going inwards: the first touches the edge from inside, the last reaches the middle
+  let to=-.9,last=0;
+  for(let n=0;n<6;n++){let r=W*.3;while(r>3&&room(u+nx*(to+r),v+nz*(to+r))<r-1.6)r*=.84;const x=u+nx*(to+r),z=v+nz*(to+r),d=room(x,z);
+   if(n&&d<=last)break;last=d;out.push([X+x,Z+z,r]);to+=r*1.5;if(r<=3)break}
+ };
+ for(let i=0;i<edge.length;i++){
+  const [a,c]=edge[i],[p,q]=edge[(i+1)%edge.length],L=hypot(p-a,q-c);if(L<.5)continue;
+  const s=a*q-c*p>0?1:-1,nx=-(q-c)/L*s,nz=(p-a)/L*s,m=Math.max(1,Math.ceil(L/22));
+  for(let k=0;k<m;k++)put(a+(p-a)*(k+.5)/m,c+(q-c)*(k+.5)/m,nx,nz)
+ }
+ return out
+}
 // Distinctive skylines above the tree line. Small, rocky islands have fewer spires.
 function pinnacles(b){
  const blocks=[],B=new Batch(),r=rand(61811+b.id*7919);
@@ -1001,8 +1027,6 @@ function pinnacles(b){
    dome:[1,.93,.8,.7,.54,.41,.24,0]
   }[kind];
   const rings=[],N=18;
-  // Follow the eroded footprint instead of blocking an entire bounding circle.
-  blocks.push([X,Z,W*(kind==='spine'?.36:.68)+2]);
   for(let j=0;j<profile.length;j++){
    const ring=[],t=[0,.15,.36,.56,.75,.9,.97,1][j];
    for(let k=0;k<N;k++){
@@ -1015,11 +1039,9 @@ function pinnacles(b){
     if(kind==='caldera'&&j>5)y-=h*(j===6?.17:.26);
     ring.push([x,y,z])
    }
-   if(j===1)for(const [x,,z] of ring){
-    blocks.push([X+.89*(x-X),Z+.89*(z-Z),W*.25+2])
-   }
    rings.push(ring)
   }
+  blocks.push(...footOf(b,X,Z,W,rings));
   for(let j=1;j<rings.length;j++)for(let k=0;k<N;k++){
    const l=(k+1)%N,A=rings[j-1][k],C=rings[j-1][l],D=rings[j][l],E=rings[j][k];
    const layer=j/7,face=.5+.5*cos(5*k+phase),tone=tint(base).clone().lerp(tint(side),.24+.46*layer+.25*face);
@@ -1938,11 +1960,12 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   return forests.get(k)
  };
  render.rocks=b=>nearby.get(b)?.parts.get('p')?.userData.blocks||[];
+ render.rockMesh=b=>nearby.get(b)?.parts.get("p")||null;
  render.uniformRank=()=>hero.group.userData.marineRank;
  render.facing=()=>new T.Vector3(0,0,1).applyQuaternion(hero.group.quaternion);
  render.stage=theater;render.folk=population;
  let sharp=1,steady=0,fell=0,tries=0;
- let lastAngle=PI,lastDir=null,ratio=1,prev=0,frameCount=0,interval=0,deckCameraFoot=1;
+ let lastAngle=PI,lastDir=null,ratio=1,prev=0,frameCount=0,interval=0,deckCameraFoot=1,helmCamera=null;
  const cameraRay=new T.Raycaster(),cameraRayDown=vec(0,-1,0),cameraRayStart=vec();
  let cameraRoofDistricts,cameraRoofMeshes=[],cameraRoofs=new Map(),airCameraLift=0;
  function cameraDistrictMeshes(b){
@@ -1986,7 +2009,9 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(desired<.001){clearLandBoom();return boomResolved.set(cx,cy,cz)}
   boomDirection.multiplyScalar(1/desired);
   const e=nearby.get(b);
-  const near=e?.near?.length&&(
+  // 133: a mountain counts too, now that a captain can stand with his back right against it.
+  const rock=e?.parts.get('p'),byRock=!!rock?.userData.blocks?.length&&rock.userData.blocks.some(([u,v,r])=>boomNearCircle(tx,tz,cx,cz,b.x+u,b.y+v,r+2.1));
+  const near=byRock||e?.near?.length&&(
    e.blocks.some(([u,v,r,low])=>!low&&r>=3&&boomNearCircle(tx,tz,cx,cz,b.x+u,b.y+v,r+2.1))||
    b.sites.some(s=>['fort','castle','stage','fortress-port','capital','manor','marine-hq'].includes(s.kind)&&boomNearCircle(tx,tz,cx,cz,b.x+s.x,b.y+s.z,['fortress-port','marine-hq'].includes(s.kind)?300:155))
   );
@@ -1996,7 +2021,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    if(c&&c.districts===e.near&&abs(c.tx-tx)+abs(c.ty-ty)+abs(c.tz-tz)<.18&&abs(c.cx-cx)+abs(c.cy-cy)+abs(c.cz-cz)<.18){
     clear=Math.min(desired,c.clear);hit=c.hit;
    }else{
-    const start=performance.now(),meshes=cameraDistrictMeshes(b);
+    const start=performance.now(),meshes=byRock?[...cameraDistrictMeshes(b),rock]:cameraDistrictMeshes(b);
     const h=firstCameraHit(meshes,boomOrigin.set(tx,ty,tz),boomDirection,desired);
     // Keep the camera slightly in front of the encountered surface.
     if(h!==null){hit=h;clear=Math.max(.35,hit-1.15)}
@@ -2444,6 +2469,17 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
     const ahead=13-9*deckCameraFoot,landTarget=min(shoreDist*.135,shoreDist*.42-5.1);cam.lookAt(hx+side*cos(yaw)+sin(yaw)*blend*ahead,hy+landTarget*(1-blend)+blend*1.5,hz+side*sin(yaw)-cos(yaw)*blend*ahead)
    }
   }else deckCameraFoot=1;
+  // At the helm the open sea, rather than the sail cloth, is the subject.
+  // A held broadside uses the real cannon solution; no ownership of yaw,
+  // steering or finger input. Ease the sideward look back on release.
+  if(play&&Play.helmTouch?.active()&&!eyes){
+   const h=hero.group.position,aim=Play.sea.aimView?.(),view=aim&&!Play.combatOptions?.calm,dx=view?aim.x-h.x:sin(yaw),dz=view?aim.z-h.z:-cos(yaw),length=max(.01,hypot(dx,dz)),ux=dx/length,uz=dz/length,d=view?length:0;
+   const radius=view?max(42,min(75,d*.28))/zoom:45/zoom,side=view?6:12/zoom,high=view?max(24,min(55,d*.22)):max(19,29+pitch*15)/zoom,lead=view?d*.43:16;
+   const target={ex:h.x-ux*radius+uz*side,ey:max(h.y+high,7),ez:h.z-uz*radius-ux*side,lx:h.x+ux*lead,ly:view?3:h.y+5,lz:h.z+uz*lead};
+   if(!helmCamera||hypot(helmCamera.hx-h.x,helmCamera.hz-h.z)>100)helmCamera={...target,hx:h.x,hz:h.z};
+   else{const k=1-Math.exp(-since*7);for(const key of ['ex','ey','ez','lx','ly','lz'])helmCamera[key]+=(target[key]-helmCamera[key])*k;helmCamera.hx=h.x;helmCamera.hz=h.z}
+   cam.position.set(helmCamera.ex,max(helmCamera.ey,swelling?Play.sea.waveHeight(helmCamera.ex,helmCamera.ez,Play.time)+7:5),helmCamera.ez);cam.lookAt(helmCamera.lx,helmCamera.ly,helmCamera.lz);
+  }else helmCamera=null;
   // Inside a guarded base the walls would hide the watch: the camera climbs and looks down over them.
   const over=play&&land&&!onDeck&&!eyes&&!sailing&&!trip?Play.watch?.view||0:0;
   if(over>.01){
@@ -2500,6 +2536,14 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   }}
   speedMeter?.sample(performance.now());
  }
+ // Rock triangles are shared by the visible mountain and the air/enemy contact test.
+ // Only the streamed mesh contributes. Heights are relative to the ground used by flight.
+ const rockTop=(b,x,z,r=.8)=>{
+  const g=nearby.get(b)?.parts.get('p')?.geometry;
+  if(!g)return 0;
+  return rockContact(g,x-b.x,z-b.y,r,()=>groundAt(b,x,z));
+ };
+ render.rockTop=(x,z,r=.8)=>{const b=islandAt(x,z);return b?rockTop(b,x,z,r):0};
  // Keep exact chart coordinates unless they would land inside solid scenery.
  render.grade=(b,x,z,u,v)=>Math.abs(groundAt(b,x+u*10,z+v*10)-groundAt(b,x,z))*.1;
  render.landAt=p=>{
@@ -2511,7 +2555,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(b.type==='ridge')for(const [other,entry] of nearby){
    if(other!==b&&other.type==='ridge')for(const [u,v,r] of entry.blocks)blocks.push([u+other.x-b.x,v+other.y-b.y,r])
   }
-  const clear=(x,z)=>!(typeof Play!=='undefined'&&Play.bulwark?.walkBlock(x,z,1.4))&&!fortHit(b,x,z,1.4)&&!blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<r*r)&&!walls.hit(b,x-b.x,z-b.y,1.4);
+  const clear=(x,z)=>!(typeof Play!=='undefined'&&Play.bulwark?.walkBlock(x,z,1.4))&&!fortHit(b,x,z,1.4)&&!rockTop(b,x,z,1.4)&&!blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<r*r)&&!walls.hit(b,x-b.x,z-b.y,1.4);
   if(clear(p.x,p.y))return;
   for(let d=3;d<max(b.w,b.h);d+=3)for(let j=0;j<36;j++){
    const x=p.x+sin(j*tau/36)*d,z=p.y+cos(j*tau/36)*d;
@@ -2566,13 +2610,13 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   }
   return false
  };
- render.free=(x,z)=>{const b=islandAt(x,z),e=nearby.get(b);return !!e&&!fortHit(b,x,z,1.8)&&!e.blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<(r+1.5)**2)&&!walls.hit(b,x-b.x,z-b.y,1.8)};
+ render.free=(x,z)=>{const b=islandAt(x,z),e=nearby.get(b);return !!e&&!fortHit(b,x,z,1.8)&&!rockTop(b,x,z,1.8)&&!e.blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<(r+1.5)**2)&&!walls.hit(b,x-b.x,z-b.y,1.8)};
  // What a captain would have to do to get from here to there: hop so high (lift), or climb a wall as high as top between the
  // parts `from` and `to` of the way. Nothing where nobody can: towers, trees, rocks.
  // Read the heights around here on for some milliseconds.
  render.measure=ms=>{const b=islandAt(player.x,player.y);if(b)walls.measure(b,ms)};
  // How high the thing is that somebody stands in or on here.
- render.standing=(x,z)=>{const b=islandAt(x,z);return b?walls.top(b,x-b.x,z-b.y,.2):0};
+ render.standing=(x,z)=>{const b=islandAt(x,z);return b?Math.max(walls.top(b,x-b.x,z-b.y,.2),rockTop(b,x,z,.8)):0};
  render.climb=(x,z,u,v,inside=false)=>{// `inside`: what he is stuck in already doesn't count, whatever comes after it does.
   const b=islandAt(x,z),e=nearby.get(b);if(!e)return null;
   const D=Math.hypot(u-x,v-z),n=Math.ceil(D/.6);let lift=0,top=0,from=1,to=0,out=!inside;
@@ -2600,7 +2644,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  render.folk=()=>residents.people().filter(g=>g.visible);
  render.walled=(x,z,r)=>{const b=islandAt(x,z);if(!b)return false;const at=(u,v,q)=>walls.hit(b,u-b.x,v-b.y,q,7,false);
   return fortHit(b,x,z,r)||at(x,z,r)&&[[2.8,0],[2,2],[0,2.8],[-2,2]].some(([u,v])=>at(x+u,z+v,.4)&&at(x-u,z-v,.4))||typeof Play!=='undefined'&&!!Play.bulwark?.walkBlock(x,z,r)};
- render.solid=(x,z,r,at)=>{const b=islandAt(x,z);return !!b&&(fortHit(b,x,z,r)||walls.hit(b,x-b.x,z-b.y,r,at)||typeof Play!=='undefined'&&(at===undefined&&!!Play.bulwark?.walkBlock(x,z,r)||!!Play.watch?.blocked(x,z,Math.min(r,.9))))};
+ render.solid=(x,z,r,at)=>{const b=islandAt(x,z);return !!b&&(fortHit(b,x,z,r)||rockTop(b,x,z,r??1)>0||walls.hit(b,x-b.x,z-b.y,r,at)||typeof Play!=='undefined'&&(at===undefined&&!!Play.bulwark?.walkBlock(x,z,r)||!!Play.watch?.blocked(x,z,Math.min(r,.9))))};
  // Only a real broad, almost horizontal district surface can hold a seed leap.
  // Called on a handful of candidate positions during a cast, not in the render loop.
  const roofRay=new T.Raycaster(),roofNormal=new T.Matrix3(),roofDown=new T.Vector3(0,-1,0),roofV=new T.Vector3();

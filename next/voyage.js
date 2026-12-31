@@ -445,7 +445,7 @@ sailRange.onchange=()=>Play.sound('tap');
 // Wheel touch owns its own pointer; the camera and both gun buttons retain independent contacts.
 // All coordinates use the same rotated phone coordinate transform as the walking stick.
 const helmRoot=$('helm-touch'),helmWheel=$('helm-wheel'),helmAnchor=$('helm-anchor'),helmRing=$('helm-ring');
-let wheelPointer=null,wheelStart=0,wheelValue=0,helmLeft=null,trimPointer=null,trimStop=null;const cancelGuns=[];
+let wheelPointer=null,wheelStart=0,wheelValue=0,helmLeft=null,trimPointer=null,trimStop=null,heldGuns=0;const cancelGuns=[];
 const helmActive=()=>!!(touchGame&&Play.ship?.aboard&&!Play.ship.deck&&!Play.ship.trip&&!Play.ship.moor&&!Play.cave&&!Play.land()&&!atlas&&!book.open&&!Play.busy());
 function wheelPaint(value){wheelValue=clamp(value,-1,1);helmWheel.style.setProperty('--wheel',(wheelValue*75)+'deg');helmWheel.setAttribute('aria-valuenow',String(Math.round(wheelValue*100)))}
 function wheelCancel(){const id=wheelPointer;wheelPointer=null;helmWheel.classList.add('returning');wheelPaint(0);if(id!==null&&helmWheel.hasPointerCapture(id))helmWheel.releasePointerCapture(id)}
@@ -459,6 +459,9 @@ function touchTrim(e){const p=localHelmPoint(e,helmTrim),r=helmTrim.getBoundingC
 helmTrim.onpointerdown=e=>{if(!helmActive()||trimPointer!==null)return;e.preventDefault();e.stopPropagation();trimPointer=e.pointerId;helmTrim.setPointerCapture(e.pointerId);touchTrim(e)};
 helmTrim.onpointermove=e=>{if(e.pointerId===trimPointer)touchTrim(e)};
 helmTrim.onpointerup=helmTrim.onpointercancel=helmTrim.onlostpointercapture=e=>{if(e.pointerId===trimPointer)cancelTrim()};
+// The last native touch ending/cancelling must release a captured rudder,
+// even if a rotated viewport retargets a pointer-cancel away from the wheel.
+for(const type of ['touchend','touchcancel'])document.addEventListener(type,e=>{if(e.touches.length===0){if(wheelPointer!==null)wheelCancel();if(trimPointer!==null)cancelTrim()}},{capture:false,passive:true});
 helmTrim.onkeydown=e=>{if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;e.preventDefault();Play.helm.setSail(e.key==='Home'?0:e.key==='End'?2:Play.helm.sail+(e.key==='ArrowUp'?.2:-.2));paintSail()};
 helmWheel.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();wheelPaint(e.key==='ArrowLeft'?-1:1)}};
 helmWheel.onkeyup=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key))wheelCancel()};
@@ -466,16 +469,23 @@ helmAnchor.onclick=()=>Play.helm.toggleAnchor();
 $('helm-swap').onclick=()=>{Play.helmTouch.cancel();helmLeft=!(helmLeft??Play.combatOptions?.left??false);document.body.classList.toggle('helm-left',helmLeft)};
 // Each gun button owns its own pointer so it can fire while the other thumb steers.
 for(const b of helmRing.querySelectorAll('button')){
- let gunPointer=null;cancelGuns.push(()=>{const id=gunPointer;gunPointer=null;b.classList.remove('aiming');if(id!==null&&b.hasPointerCapture(id))b.releasePointerCapture(id)});
- b.onpointerdown=e=>{if(!helmActive()||gunPointer!==null||e.button!==0)return;e.preventDefault();e.stopPropagation();gunPointer=e.pointerId;b.setPointerCapture(e.pointerId);b.classList.add('aiming');Play.sea.aim(b.dataset.side)};
+ let gunPointer=null;cancelGuns.push(()=>{const id=gunPointer;if(id!==null)heldGuns=Math.max(0,heldGuns-1);gunPointer=null;b.classList.remove('aiming');if(id!==null&&b.hasPointerCapture(id))b.releasePointerCapture(id)});
+ b.onpointerdown=e=>{if(!helmActive()||gunPointer!==null||e.button!==0)return;e.preventDefault();e.stopPropagation();gunPointer=e.pointerId;heldGuns++;b.setPointerCapture(e.pointerId);b.classList.add('aiming');Play.sea.aim(b.dataset.side)};
  b.onpointermove=e=>{if(e.pointerId!==gunPointer)return;const on=b.contains(document.elementFromPoint(e.clientX,e.clientY));b.classList.toggle('aiming',on);Play.sea.aim(on?b.dataset.side:null)};
- b.onpointerup=e=>{if(e.pointerId!==gunPointer)return;e.preventDefault();e.stopPropagation();gunPointer=null;b.classList.remove('aiming');Play.sea.aim(null);if(helmActive()&&b.contains(document.elementFromPoint(e.clientX,e.clientY)))Play.sea.fire(b.dataset.side)};
- b.onpointercancel=b.onlostpointercapture=e=>{if(e.pointerId===gunPointer){gunPointer=null;b.classList.remove('aiming');Play.sea.aim(null)}};
+ b.onpointerup=e=>{if(e.pointerId!==gunPointer)return;e.preventDefault();e.stopPropagation();heldGuns=Math.max(0,heldGuns-1);gunPointer=null;b.classList.remove('aiming');Play.sea.aim(null);if(helmActive()&&b.contains(document.elementFromPoint(e.clientX,e.clientY)))Play.sea.fire(b.dataset.side)};
+ b.onpointercancel=b.onlostpointercapture=e=>{if(e.pointerId===gunPointer){heldGuns=Math.max(0,heldGuns-1);gunPointer=null;b.classList.remove('aiming');Play.sea.aim(null)}};
  b.onclick=e=>{if(e.detail===0&&helmActive())Play.sea.fire(b.dataset.side)}; // keyboard/accessibility activation
 }
 function paintHelmTouch(){const active=helmActive();helmRoot.hidden=!active;document.body.classList.toggle('helm-touch',active);if(!active){if(wheelPointer!==null||wheelValue)wheelCancel();if(trimPointer!==null)cancelTrim();for(const cancel of cancelGuns)cancel();if(Play.sea.aimSector)Play.sea.aim(null);return}
  document.body.classList.toggle('helm-left',helmLeft??Play.combatOptions?.left??false);
- const angle=Play.ship.course+Math.PI/2-yaw;helmRing.style.setProperty('--heading',angle+'rad');helmRing.style.setProperty('--counter-heading',-angle+'rad');
+ // The circular base stays fixed inside the safe area; only the four sectors orbit.
+ // A captured gun keeps its position under the thumb until released, even while steering.
+ if(!heldGuns){const angle=angleDelta(Play.ship.course+Math.PI/2-yaw),cs=Math.cos(angle),sn=Math.sin(angle);
+  helmRing.style.setProperty('--heading',angle+'rad');
+  for(const [i,e] of Array.from(helmRing.children).slice(0,4).entries()){
+   const [x,y]=[[-40,0],[0,-42],[40,0],[0,42]][i];e.style.setProperty('--pos-x',(x*cs-y*sn)+'px');e.style.setProperty('--pos-y',(x*sn+y*cs)+'px')
+  }
+ }
  helmAnchor.setAttribute('aria-label',Play.helm.anchor?'Lift anchor':'Drop anchor');helmAnchor.classList.toggle('raised',Play.helm.anchor);
  for(const b of helmRing.querySelectorAll('button')){const q=Play.sea.sideState(b.dataset.side);b.classList.toggle('ready',q.ready);b.classList.toggle('reloading',q.reload>0);b.setAttribute('aria-disabled',String(!q.ready));b.style.setProperty('--progress',Math.round((1-q.reload/Math.max(.01,1.35-.14*Play.save.gear.cannon))*100)+'%');b.textContent=String(q.count)}
 }
@@ -495,6 +505,13 @@ function stride(distance,dt){
  groundSpeed=dt?distance/dt:0;
  const run=clamp((groundSpeed-7)/25,0,1);
  gait+=TAU*Math.min(distance/(4.96+14.34*run),dt*2.72)
+}
+// Take the shortest turn astern of the actual course. A finger dragging the view
+// (and the brief release grace) owns yaw; otherwise it returns smoothly behind.
+function followHelmCourse(ship,dt){
+ hold=Math.max(0,hold-dt);if(drag||hold||eyes)return;
+ const d=angleDelta(ship.course+Math.PI/2-yaw),a=clamp(d*(1-Math.exp(-6*dt)),-3.5*dt,3.5*dt);
+ if(Math.abs(a)>.00001){yaw+=a;dirty=true}
 }
 function step(dt,time){
  groundSpeed=0;
@@ -529,13 +546,13 @@ function step(dt,time){
  if((Play.on||Play.roam)&&Play.rollAdvance?.(dt))return;
  if(Play.springAdvance?.(dt))return;
  if(Play.on&&(Play.vault||Play.ride)){walking=false;dirty=true;return}
- if(helmActive()){const rudder=wheelValue;const course=ship.course+rudder*1.12;ship.sail(dt,Math.cos(course),Math.sin(course),time,rudder);return}
+ if(helmActive()){const rudder=wheelValue;const course=ship.course+rudder*1.12;ship.sail(dt,Math.cos(course),Math.sin(course),time,rudder);followHelmCourse(ship,dt);return}
  if(ship?.aboard&&!ship.deck&&!ship.trip&&pointer===null&&!dx&&!dy){
   const trim=down('w','arrowup')-down('s','arrowdown'),rudder=down('d','arrowright')-down('a','arrowleft');
   if(trim)Play.helm.trimBy(trim*dt*.96);
   const course=ship.course+rudder*1.12;
-  if(rudder&&!drag&&!hold)yaw+=dt*1.65*rudder;
   ship.sail(dt,Math.cos(course),Math.sin(course),time);
+  followHelmCourse(ship,dt);
   return
  }
  let x=dx+down('d','arrowright')-down('a','arrowleft'),y=dy+down('s','arrowdown')-down('w','arrowup');
