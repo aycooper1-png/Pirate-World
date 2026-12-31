@@ -2,7 +2,7 @@
 // Captain movement is local to the hull. The global player's coordinates
 // continue to be the vessel's centre used by navigation and naval encounters.
 {
- const P=Play,S=P.ship,L=globalThis.pirateDeckLayout;
+ const P=Play,S=P.ship,L=globalThis.pirateDeckLayout,I=globalThis.pirateCutterInterior;
  if(L){
  const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
  const worldPoint=()=>({x:player.x,y:player.y});
@@ -11,7 +11,7 @@
  S.leaveWheel=()=>{
   if(!P.on||!S.aboard||S.trip||P.cave||S.deck||P.busy())return false;
   setDeck(L.WHEEL,Math.min(1,S.speed/(202*Math.max(.55,P.helm?.trim||1))));
-  walking=false;priorInput=null;P.ui.note('Walk down the starboard stairs. The hatch is on the main deck; the wheel stays behind you.',4200);
+  walking=false;priorInput=null;
   P.keep();return true
  };
  S.takeWheel=()=>{
@@ -38,7 +38,9 @@
   }
   const a=Math.PI/2-S.course,c=Math.cos(a),s=Math.sin(a),len=Math.max(1,Math.hypot(x,z));
   const u=(x*c-z*s)*dt*4.6/len,v=(x*s+z*c)*dt*4.6/len;
-  const next=d.level==='lookout'?L.lookoutStep(d,u*.62,v*.62):L.deckStep(d,u,v),moved=Math.hypot(next.x-d.x,next.z-d.z);
+  const start={...d,level:d.level||'deck'};
+  const next=d.level==='lookout'?L.lookoutStep(d,u*.62,v*.62):I?I.walk(start,u,v):L.deckStep(d,u,v),moved=Math.hypot(next.x-d.x,next.z-d.z);
+  if(next.level==='deck')next.level=null;
   Object.assign(d,next);walking=moved>.001;
   if(walking){d.face=Math.atan2(z,x);gait+=moved*5.5}
   dir=d.face;dirty=true;return true
@@ -48,37 +50,19 @@
   const level=d.climb?(d.climb.up?null:'lookout'):d.level;return {...worldPoint(),u:d.x,v:d.z,course:S.course,anchor:!!P.helm?.anchor,below:!!P.cave?.ownShip,level,moor:S.moor?{x:S.moor.g.x,y:S.moor.g.y,to:{x:S.moor.x,y:S.moor.y,course:S.moor.course}}:null};
  };
  S.restoreDeck=()=>{
-  const r=P.save.ownDeck;if(!P.on||!r||!Number.isFinite(r.course)||Math.hypot(r.x-player.x,r.y-player.y)>2||(r.level==='lookout'?L.lookoutSurface(r.u,r.v):L.deckSurface(r.u,r.v))==null)return;
+  const r=P.save.ownDeck;if(!P.on||!r||!Number.isFinite(r.course)||Math.hypot(r.x-player.x,r.y-player.y)>2)return;
+  const q=r.level==='lookout'?(L.lookoutSurface(r.u,r.v)!=null?{x:r.u,z:r.v,y:L.LOOKOUT.y,level:'lookout'}:null):I?I.restore(r):(L.deckSurface(r.u,r.v)!=null?{x:r.u,z:r.v,y:L.deckSurface(r.u,r.v),level:null}:null);if(!q)return;
   S.course=r.course;if(P.helm)P.helm.anchor=!!r.anchor;
   if(r.moor&&islandAt(r.moor.x,r.moor.y)){S.gangway={x:r.moor.x,y:r.moor.y};
    // Closed while she was still swinging? Then she has finished it meanwhile.
    const to=r.moor.to;if(to&&Number.isFinite(to.x)&&Number.isFinite(to.y)&&Number.isFinite(to.course)&&!P.footAt(to.x,to.y)&&Math.hypot(to.x-player.x,to.y-player.y)<90){player.x=to.x;player.y=to.y;S.course=to.course}
    S.moor={g:{x:r.moor.x,y:r.moor.y},x:player.x,y:player.y,course:S.course,t:1};S.x=player.x;S.y=player.y}
-  setDeck({x:r.u,z:r.v});if(r.level==='lookout'){S.deck.level='lookout';S.deck.y=L.LOOKOUT.y}dir=S.deck.face;walkReset();
-  // Reload at the hatch, not in an unloaded interior; the ship and route
-  // remain at their saved coordinates, the inside can be entered again.
-  if(r.below)P.ui.note('Back on the deck beside the hatch.',1900)
+  setDeck(q);Object.assign(S.deck,q,{level:q.level==='deck'?null:q.level});dir=S.deck.face;walkReset();
+  // Old pseudo-cave saves migrate to the top of the real stairs. New
+  // hull-local deck, stair, hold and masthead states restore in place.
  };
  function walkReset(){walking=false;priorInput=null}
- S.enterHold=()=>{
-  if(!S.deck||S.deck.level||S.deck.climb||distance(S.deck,L.HATCH)>1.38||P.cave||S.speed>1||P.sea.danger()||P.tale.current?.step?.sea||P.falling)return false;
-  if(P.helm){P.helm.anchor=true;P.helm.pivot=0}S.speed=0;S.deck.cruise=0;
-  // A named, shaped interior rather than a randomized shore dungeon.
-  const plan=L.holdPlan(),b={id:0,name:'Your ship',sites:[],x:player.x,y:player.y,w:1,h:1};
-  P.fade(()=>{P.enterCave(b,{name:'Captain’s cabin',theme:'hold',plan,ownShip:true});yaw=Math.PI;dir=Math.PI/2;pitch=.42;P.keep()});return true
- };
- S.leaveHold=()=>{
-  if(!P.cave?.ownShip||distance(P.me(),P.cave.plan.exit)>3.0)return false;
-  P.fade(()=>{P.leaveCave();walkReset();P.keep()});return true
- };
  S.deckPrompt=()=>{
-  if(P.cave?.ownShip){
-   const plan=P.cave.plan,m=P.me();
-   const room=plan.rooms[Math.min(2,m.z<3*plan.cell?0:m.z<6*plan.cell?1:2)];
-   P.cave.name=room.name;
-   if(distance(m,plan.exit)<3.0)P.near={label:'Climb back to deck',d:-2,fn:S.leaveHold};
-   return true
-  }
   if(!S.aboard||S.trip||!P.on||P.cave)return false;
   if(P.near?.d<0)return !!S.deck;
   const d=S.deck;
@@ -88,10 +72,9 @@
    if(distance(d,L.LADDER)<1.1)P.near={label:'Climb down',d:-1,fn:S.climbLookout};
    return true
   }
-  if(S.atPlank?.())P.near={label:'Go ashore',d:-1,fn:()=>S.stepOff(0,0,true)};
-  else if(distance(d,L.LADDER)<1.15)P.near={label:'Climb to the lookout',d:-1,fn:S.climbLookout};
+  if(d.level==='hold'||d.level==='stairs'||S.atPlank?.())return true;
+  if(distance(d,L.LADDER)<1.15)P.near={label:'Climb to the lookout',d:-1,fn:S.climbLookout};
   else if(distance(d,L.WHEEL)<1.32)P.near={label:'Take the wheel',d:-1,fn:S.takeWheel};
-  else if(distance(d,L.HATCH)<1.38)P.near={label:S.speed>1||P.sea.danger()||P.tale.current?.step?.sea?'Hatch · anchor in calm water':'Go below deck',d:-1,fn:()=>{if(!S.enterHold())P.ui.note('Stop in calm water before opening the hatch.',1600)}};
   return true
  };
  }

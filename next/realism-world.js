@@ -3,16 +3,20 @@
 import * as T from 'three';
 import {photoLib,bindPhotos,surfaces,reliefs,clearing} from './realism.js';
 import {matterPrefix} from './matter.js';
-export function realSurfaces({watch,focus,wind,grain,blankRoad,lighting}){
+export function realSurfaces({watch,focus,wind,grain,blankRoad,lighting,holdHull}){
  const matter=lighting?.compiled?matterPrefix:'';
  const bindMatter=shader=>{if(!matter)return;shader.uniforms.matterDry=lighting.roughness;shader.uniforms.matterWet=lighting.wetness;shader.uniforms.matterRain=lighting.rain;shader.uniforms.matterDetail=lighting.detail};
  // solidOnly: boats and other things that move, which never fade in front of the camera
  const built=(solidOnly=false)=>shader=>{
- shader.uniforms.guard=watch;shader.uniforms.focus=focus;shader.uniforms.brushMap=grain;
+ shader.uniforms.guard=watch;shader.uniforms.focus=focus;shader.uniforms.brushMap=grain;shader.uniforms.holdHull=holdHull;
  shader.uniforms.clock=wind;bindPhotos(shader);bindMatter(shader);
  shader.vertexShader='attribute float mat; varying float stuff; varying vec3 surface,own;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n surface=(modelMatrix*vec4(position,1.)).xyz;own=position;stuff=mat;');
- shader.fragmentShader=matter+'const bool SOLID='+solidOnly+';\n'+photoLib+'uniform sampler2D brushMap; uniform float clock; uniform vec3 guard,focus; varying float stuff; varying vec3 surface,own;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader=matter+'const bool SOLID='+solidOnly+';\n'+photoLib+'uniform sampler2D brushMap; uniform float clock; uniform vec3 guard,focus; uniform vec4 holdHull; varying float stuff; varying vec3 surface,own;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
+ vec2 hullDelta=surface.xz-holdHull.xy;
+ vec2 hullLocal=vec2(dot(hullDelta,vec2(sin(holdHull.z),-cos(holdHull.z))),dot(hullDelta,vec2(cos(holdHull.z),sin(holdHull.z))))/2.84090909;
+ if(holdHull.w>.5 && hullLocal.y>-6.91 && hullLocal.y<5.66 && abs(hullLocal.x)<3.88 &&
+    !(hullLocal.y>2.72 && hullLocal.y<5.66 && abs(hullLocal.x)<1.36) && surface.y<8.) discard;
  vec3 ray=focus-cameraPosition;
  float t=dot(surface-cameraPosition,ray)/max(.001,dot(ray,ray));
  float edge=distance(surface,cameraPosition+ray*t);
@@ -88,11 +92,16 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad,lighting}){
  const land=function(shader){
  bindPhotos(shader);bindMatter(shader);shader.uniforms.grain=grain;
  shader.uniforms.routes={value:this.userData.routes||blankRoad};
+ shader.uniforms.holdHull=holdHull;
  shader.uniforms.cell={value:this.userData.cell||new T.Vector2()};
  shader.uniforms.clock=wind;
- shader.vertexShader='varying vec3 localPos,lie; varying vec2 shore;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n localPos=position; lie=normal; shore=uv;');
- shader.fragmentShader=matter+photoLib+'uniform sampler2D grain,routes; uniform vec2 cell; uniform float clock; varying vec3 localPos,lie; varying vec2 shore;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.vertexShader='varying vec3 localPos,worldPos,lie; varying vec2 shore;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n localPos=position; worldPos=(modelMatrix*vec4(position,1.)).xyz; lie=normal; shore=uv;');
+ shader.fragmentShader=matter+photoLib+'uniform sampler2D grain,routes; uniform vec2 cell; uniform float clock; uniform vec4 holdHull; varying vec3 localPos,worldPos,lie; varying vec2 shore;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
+ vec2 hullDelta=worldPos.xz-holdHull.xy;
+ vec2 hullLocal=vec2(dot(hullDelta,vec2(sin(holdHull.z),-cos(holdHull.z))),dot(hullDelta,vec2(cos(holdHull.z),sin(holdHull.z))))/2.84090909;
+ if(holdHull.w>.5 && hullLocal.y>-6.91 && hullLocal.y<5.66 && abs(hullLocal.x)<3.88 &&
+    !(hullLocal.y>2.72 && hullLocal.y<5.66 && abs(hullLocal.x)<1.36) && worldPos.y<8.) discard;
  float climate=floor(shore.y/8.+.01),pave=shore.y-8.*climate,icy=step(.5,climate)*step(climate,1.5),arid=step(1.5,climate);
  vec2 p=localPos.xz;vec3 N=normalize(lie);
  vec4 soilMap=texture2D(grain,p*.0039),grit=texture2D(grain,p*.021);

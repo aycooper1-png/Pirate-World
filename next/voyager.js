@@ -3,6 +3,8 @@ import {captain} from './painted-cast/players.js';
 import {seaBoot} from './outfitter.js';
 import {shipColours} from './play/ship-colours.js';
 import {CUTTER,WHEEL} from './play/ship-deck-layout.js';
+import {STAIRS,stairAt} from './play/cutter-interior.mjs';
+import {buildCutterInterior} from './play/cutter-interior-art.mjs';
 // The wayfarer's gold compass is repeated on the stern and the sail.
 const {PI,sin,cos}=Math, tau=2*PI;
 const gold='#ffbe3f',sun='#fff2a3',ink='#121733',blue='#1d4265',silk='#f32c23';
@@ -308,6 +310,7 @@ export function ship(Batch,T,own=false,fit={},preview=false){
  const canvas=own?new Batch():B,foreCanvas=own?new Batch():B;
  const sightCloth=[];
  const broadside=[];group.userData.broadside=broadside;
+ const cutaway=[];const addCutaway=(batch,meta)=>{const mesh=batch.finish();mesh.material=mesh.material.clone();group.add(mesh);cutaway.push({...meta,mesh});return mesh};
  if(own)group.add(yard);
  // Width, freeboard and sheer vary independently along the keel.
  const ribs=[[-8.6,2.25,3.1],[-7,3.1,2.5],[-4.5,3.65,2],[-1,3.88,1.85],[2.9,3.7,1.96],[5.7,2.83,2.42],[8,1.35,3.18],[9,0,3.85]];
@@ -323,24 +326,43 @@ export function ship(Batch,T,own=false,fit={},preview=false){
  for(let i=0;i<ribs.length;i++){
   for(const s of [-1,1]){
    if(i){
+    const shell=own?new Batch():B;
     for(let j=0;j<8;j++){
      const p=hull(i-1,s,j/8),q=hull(i,s,j/8);
      if(own&&j>0){p[0]+=s*.043;q[0]+=s*.043}
-     quad(B,p,q,hull(i,s,(j+1)/8),hull(i-1,s,(j+1)/8),bands[j]);
-     if(own&&j>0){p[0]+=s*.013;q[0]+=s*.013;B.bar(j===4?'#ab783f':'#563728',p,q,j===4?.070:.028)}
+     quad(shell,p,q,hull(i,s,(j+1)/8),hull(i-1,s,(j+1)/8),bands[j]);
+     if(own&&j>0){p[0]+=s*.013;q[0]+=s*.013;shell.bar(j===4?'#ab783f':'#563728',p,q,j===4?.070:.028)}
     }
     const cap=(i,h)=>{const p=hull(i,s,1);p[1]+=h;return p};
-    B.bar(fit.colours?paint[6]:blue,cap(i-1,0),cap(i-1,1.02),.127);
-    B.bar(fit.colours?paint[3]:oak,cap(i-1,1),cap(i,1),.145);
-    B.bar(gold,cap(i-1,.5),cap(i,.5),.053)
+    shell.bar(fit.colours?paint[6]:blue,cap(i-1,0),cap(i-1,1.02),.127);
+    shell.bar(fit.colours?paint[3]:oak,cap(i-1,1),cap(i,1),.145);
+    shell.bar(gold,cap(i-1,.5),cap(i,.5),.053);
+    if(own)addCutaway(shell,{kind:'shell',side:s,from:ribs[i-1][0],to:ribs[i][0]})
    }
   }
-  if(i)quad(B,hull(i-1,-1,1),hull(i-1,1,1),hull(i,1,1),hull(i,-1,1),i%2?'#ce8044':'#b96935');
+  if(i){
+   if(!own)quad(B,hull(i-1,-1,1),hull(i-1,1,1),hull(i,1,1),hull(i,-1,1),i%2?'#ce8044':'#b96935');
+   else{
+    const lo=ribs[i-1][0],hi=ribs[i][0],splits=[lo,...[STAIRS.top,STAIRS.bottom].filter(z=>z>lo&&z<hi),hi];
+    const at=(z,edge)=>{const a=hull(i-1,1,1),b=hull(i,1,1),k=(z-lo)/(hi-lo);return [edge,a[1]+(b[1]-a[1])*k,z]};
+    const width=z=>{const a=hull(i-1,1,1),b=hull(i,1,1);return a[0]+(b[0]-a[0])*(z-lo)/(hi-lo)};
+    for(let j=1;j<splits.length;j++){
+     const a=splits[j-1],b=splits[j],D=new Batch(),open=a>=STAIRS.top&&b<=STAIRS.bottom;
+     if(open){
+      const p=stairAt(a),q=stairAt(b);
+      quad(D,at(a,-width(a)),at(a,p.x-STAIRS.half),at(b,q.x-STAIRS.half),at(b,-width(b)),i%2?'#ce8044':'#b96935');
+      quad(D,at(a,p.x+STAIRS.half),at(a,width(a)),at(b,width(b)),at(b,q.x+STAIRS.half),i%2?'#ce8044':'#b96935');
+      for(const side of [-1,1])D.bar('#aa7140',at(a,p.x+side*(STAIRS.half+.035)),at(b,q.x+side*(STAIRS.half+.035)),.065);
+     }else quad(D,at(a,-width(a)),at(a,width(a)),at(b,width(b)),at(b,-width(b)),i%2?'#ce8044':'#b96935');
+     addCutaway(D,{kind:'roof',from:a,to:b})
+    }
+   }
+  }
   else for(let j=0;j<8;j++)quad(B,hull(0,-1,j/8),hull(0,1,j/8),hull(0,1,(j+1)/8),hull(0,-1,(j+1)/8),bands[j])
  }
  // Stern gallery and lanterns
- B.part('box',blue,0,3.56,-6.58,4.64,3.33,3.95);
- B.part('box',gold,0,5.13,-6.58,5.21,.31,4.5);
+ const gallery=own?new Batch():B;gallery.part('box',blue,0,3.56,-6.58,4.64,3.33,3.95);
+ gallery.part('box',gold,0,5.13,-6.58,5.21,.31,4.5);if(own)addCutaway(gallery,{kind:'roof',from:-8.6,to:-4.5});
  if(own){
  // Draw the stern gallery out behind the original walkable deck.
  for(const side of [-1,1]){
@@ -390,11 +412,6 @@ export function ship(Batch,T,own=false,fit={},preview=false){
   B.part('cylinder',sun,s*2.65,7.58,-8.53,.48,.67,.48);
   B.part('cone',blue,s*2.65,8.24,-8.53,.59,.64,.59)
  }
- // Port cargo hatch on the main deck; its brass pull matches the real entry.
- B.part('box','#825437',-1.55,2.075,2.7,1.73,.18,1.65);
- for(let j=0;j<4;j++)B.part('box','#bc8552',-2.16+j*.40,2.18,2.7,.36,.055,1.51);
- B.part('box',gold,-1.55,2.30,3.22,.55,.13,.14);
- B.part('box',blue,-1.55,2.28,2.12,1.60,.10,.12);
  // Steps from the main deck to the helm and a stern safety rail.
  for(let j=0;j<8;j++){
   B.part('box',oak,1.28,2.21+j*.44,-1.25-j*.35,1.45,.24,.43);
@@ -614,6 +631,7 @@ export function ship(Batch,T,own=false,fit={},preview=false){
  }
  B.part('ball',gold,0,own?20.99:17.98,0,.34,.34,.34);
  group.add(B.finish());
+ if(own){cutaway.push(...buildCutterInterior(Batch,group));group.userData.cutterCutaway=cutaway}
  const flag=new Batch();
  for(let i=0;i<10;i++){
   const a=i/10,b=a+.1;
