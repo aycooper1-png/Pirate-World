@@ -17,3 +17,15 @@ Record what happened, where, how to reproduce, the fix/review reference, and act
 | `shipyard-browser.cjs` expects "Shipyard" on the gangplank, but "Board ship" comes first | test | run it on 97b4b7e6 | open, test only |
 
 Not bugs, only my bot, which stops the picture loop: missing Jump button, pink screen after a hit.
+
+## Found with `player-bot.cjs` (Claude, 31 December, 04:45 to 05:15 NY)
+
+| What | Where | How to repeat | State |
+|---|---|---|---|
+| Invisible walls round every mountain | `scenery.js` | see `133-mountain-edge.md` | fixed, in the trial (a31f8685) |
+| First crossing: two sharks sink a full ship in about 15 seconds, three times out of three, if you don't fire | `play/sea.js` | adventure, sail from Petalwind to Lark Quay | fixed in 136: a fin leaves after two bites, one fin on the first crossing; `fins-test.cjs` |
+| Whirlpool: clearing the sea in the same tick would throw an error | `play/sea.js` | only with an instant fade, as in `sea-test.cjs` | made safe in 136 |
+| Take the wheel while looking astern: your own sail fills the screen and the view never turns | camera at the wheel | walk about the deck, take the wheel with the camera ahead of the mast | open, belongs to camera and controls |
+| After losing to the sergeant at Lark Quay you restart at the pier, 80 seconds from the fight, every time | `P.fall` in `play/core.js` | pirate story, "A sergeant is reading your poster aloud" | open |
+| The boss's title card lies on top of the boss's bar, the name twice over each other | `U.title`, `U.bar` | Marine story, Drillmaster Brandt | open |
+| "Talk to The scholars" is offered in the middle of the duel with Brandt | `offer` in `play/tale.js` | the same fight | open |
