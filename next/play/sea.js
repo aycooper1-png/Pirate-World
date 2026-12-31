@@ -22,9 +22,12 @@ const bearingSide=e=>{const p=P.me(),a=P.turn(P.ship.course,Math.atan2(e.z-p.z,e
 const shotTarget=(sector=null)=>{let best=null,bd=300;for(const e of [...E,...loot.filter(l=>l.mine)]){if(e.under||e.k?.peaceful||e.hp!=null&&e.hp<=0)continue;const d=P.far(e.x,e.z);if(d<bd&&(!e.mine||d<200)&&(!sector||bearingSide(e)===sector)){bd=d;best=e}}return {best,bd}};
 A.canFire=()=>P.helmTouch?.active()?!!(shotTarget('port').best||shotTarget('starboard').best):!!shotTarget().best;
 // The own cutter has exactly three actual moving muzzle meshes on each broadside (voyager.js).
-A.sideState=sector=>{const count=sector==='port'||sector==='starboard'?3:0;return {count,reload:sideReload[sector]||0,ready:!!count&&!!shotTarget(sector).best&&!(sideReload[sector]>0)}};
+A.sideState=sector=>{const count=sector==='port'||sector==='starboard'?3:0;return {count,reload:sideReload[sector]||0,ready:!!count&&(!!shotTarget(sector).best||!!P.roam)&&!(sideReload[sector]>0)}};
+ // Free roam has always let the player fire a cannon for fun. With the new
+ // wheel that means a genuine broadside, even when the open sea is empty.
+ function roamBroadside(sector){if(!P.roam||!['port','starboard'].includes(sector))return null;const m=P.me(),a=P.ship.course+(sector==='port'?-1:1)*Math.PI/2;return {x:m.x+Math.cos(a)*175,z:m.z+Math.sin(a)*175}}
 A.aimSector=null;
-function cannonSolution(sector){const {best,bd}=shotTarget(sector);if(!best)return null;const m=P.me(),t=bd/230,lead=best.vx!=null?t*.9:0,tx=best.x+(best.vx||0)*lead,tz=best.z+(best.vz||0)*lead,own=Math.PI/2-P.ship.course,scale=globalThis.pirateDeckLayout.CUTTER.scale,sd=sector==='port'?1:-1,fx=Math.sin(own),fz=Math.cos(own),sx=Math.cos(own)*sd,sz=-Math.sin(own)*sd,tip=(P.shipyard?.fit().cannons?4.98:4.58)*scale;return {tx,tz,sd,scale,at:i=>{const fore=(2.1-i*2.45)*scale;return {x:m.x+fx*fore+sx*tip,z:m.z+fz*fore+sz*tip}}}}
+function cannonSolution(sector){let {best,bd}=shotTarget(sector);if(!best){best=roamBroadside(sector);bd=175}if(!best)return null;const m=P.me(),t=bd/230,lead=best.vx!=null?t*.9:0,tx=best.x+(best.vx||0)*lead,tz=best.z+(best.vz||0)*lead,own=Math.PI/2-P.ship.course,scale=globalThis.pirateDeckLayout.CUTTER.scale,sd=sector==='port'?1:-1,fx=Math.sin(own),fz=Math.cos(own),sx=Math.cos(own)*sd,sz=-Math.sin(own)*sd,tip=(P.shipyard?.fit().cannons?4.98:4.58)*scale;return {tx,tz,sd,scale,at:i=>{const fore=(2.1-i*2.45)*scale;return {x:m.x+fx*fore+sx*tip,z:m.z+fz*fore+sz*tip}}}}
 A.aim=sector=>{A.aimSector=sector&&P.helmTouch?.active()&&A.sideState(sector).ready?sector:null;dirty=true};
 A.aimView=()=>{const q=A.aimSector&&P.helmTouch?.active()&&cannonSolution(A.aimSector);return q?{x:q.tx,z:q.tz,muzzle:q.at(0)}:null};
 
@@ -47,6 +50,7 @@ A.fire=(sector=null)=>{
  if(!sector&&P.helmTouch?.active()){const left=A.sideState('port'),right=A.sideState('starboard');if(!left.ready&&!right.ready)return;sector=left.ready&&right.ready?(shotTarget('port').bd<shotTarget('starboard').bd?'port':'starboard'):left.ready?'port':'starboard';}
  if(sector&&(!P.helmTouch?.active()||!A.sideState(sector).ready)||!sector&&reload>0)return;
  let {best,bd}=shotTarget(sector);const m=P.me();
+ if(!best&&sector){best=roamBroadside(sector);if(best)bd=175}
  if(!best&&P.roam&&!sector){
   const a=eyes?yaw-Math.PI/2:dir;
   best={x:m.x+Math.cos(a)*175,z:m.z+Math.sin(a)*175}
