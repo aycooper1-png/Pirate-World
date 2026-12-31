@@ -464,7 +464,7 @@ State: **done, in AJ’s list**
 - **Claude’s answer, how the unfinished line could go on:** then Stane promotes that one, and you have a second rook, bishop, knight or queen in front of you, with Warrior’s 4 while it lasts. He picks whichever you’ve had most trouble with so far. As skilled fighters they could have Warrior’s 1 from the start
 
 ## Captain · Jacob Reeve
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** a ship’s apprentice who became the strongest pirate alive without a power, by never stopping. He has been offered a crown three times and used one of them as a dog bowl
 - **Looks:** fifty, broad shoulders, grey plait, sun-lined face with a scar running across it. A once impressive coat, now ragged. A plain looking scimitar.
@@ -476,7 +476,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## First mate · Dunstan Croy
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** thirty years at his side. He said no to him once, on the night he wanted to burn a harbour, and he still thanks him for it
 - **Looks:** big, bald, dark, a grey moustache and a neat beard, a simple long pirate coat, a heavy blade at the end of a pole. The blade is shaped like an oar
@@ -487,7 +487,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Quartermaster · Philippa Yarrow
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** a judge once, until she had to sentence somebody she knew was innocent. Now she shares out food, coins and punishments, and nobody has ever complained twice
 - **Looks:** lithe and thin, sixty five-five, white hair in a bun, reading glasses on a string, she looks like a severe librarian aside from the two short axes exactly alike, (each hanging from her belt when not in combat)
@@ -498,7 +498,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Navigator · Enzo Larkin
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** blind since he was twelve. He sails without a chart, by the sound of the water, the feel of the wind and the taste of the air. He knows a way to the Untold Isle and says he’d rather not
 - **Looks:** thirty-five, slim, brown curls, a linen band over his eyes, barefoot, he has a parrot that follows him around as well as a long staff with a lead line
@@ -509,7 +509,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Gunner · Wilhelmina Burr
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** hits a mast from two miles away and has never sunk a ship with people on it. Deaf in one ear, and it’s always the one you’re talking to
 - **Looks:** mid fifties, small and round, soot in her wrinkles, a leather jacket, a brass gun longer than she is
@@ -525,7 +525,7 @@ State: **open**
   - **Weak against:** smoke, and anybody who gets close. The line needs a second
 
 ## Boatswain · Silas Tarn
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** runs the deck with a whistle and hasn’t spoken a word since his brother went overboard on his watch
 - **Looks:** long arms, weathered, tar on his fingers, rope round his waist and shoulders, a silver whistle
@@ -536,7 +536,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Surgeon · Doctor Ivo Bell
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** has sewn up every one of them, and a good many of their enemies. He was once the worlds preeminent doctor. However he was once Null’s prisoner and while he can’t remember what he forgot there, the physical damage has lasted. While his medical skills have drastically improved, his appearance has wasted away, making him seem almost like a horror character.
 - **Looks:** fifty, narrow, grey at the temples, a sunken sickly face with eerie black eyes. He walks around in black clothing with a white doctors coat over it
@@ -547,7 +547,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Carpenter · Greta Ashdown
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** has replaced every plank of the *Plain Answer* at least once and still says it’s the same ship. She’ll repair yours if you hold the nails
 - **Looks:** very tall, thirty, sawdust blond hair, tattooed rulers on her arms, massively muscular and a hammer in each hand
@@ -563,7 +563,7 @@ State: **open**
   - **Weak against:** fire, and stone piers
 
 ## Cook · Moses Peel
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** a former expert theif who came to steal the page forty years ago, was caught, was given soup, and stayed. He knows exactly how you’ll try it, so good luck outsmarting the expert.
 - **Looks:** eighty, but insists he’s 60, one leg and one peg leg, big ears, a stained apron, an iron ladle
@@ -574,7 +574,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Lookout/Scout · Nia Corr
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** hardly ever comes down. She saw the fleet that burned her island an hour before anybody else, and nobody believed her
 - **Looks:** twenty-two, small, wiry, black braids tied up, green cloth strips on wrists and ankles, two hooks
@@ -585,7 +585,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Musician · Teague Lorimer
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** plays through every battle so that nobody hears how afraid they are. He has written a song about you, and it isn’t finished
 - **Looks:** thirty, freckles, a green waistcoat, and a tophat a fiddle with a bow that is a thin sword
@@ -596,7 +596,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Cabin hand/Scout · Joshua Reed
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** seventeen, three weeks aboard, wants to be you, and asks far too many questions. What you do in front of him he’ll do later
 - **Looks:** all elbows, a hat that is too big, a small blade that looks like a full sized one in his hands.
@@ -607,7 +607,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Head chef · Bartholomew Crave, captain
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** grew up on an island that starved while the ships with its grain sailed past. He swore he’d never be hungry again, and now he’s the one whose ships sail past
 - **Looks:** an enormous man with an enormous friendly grin (that turns into a terrifying frown when he is angered), spotless white chefs coat, a tall white chefs hat, a magnificent waxed moustache, tiny silver spoon on a chain. Moves far more lightly than you’d think
@@ -618,7 +618,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Sous-chef · Charlotte Cole, first mate
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** really runs everything.
 - **Looks:** thirty-eight, dark skin, silver streak in tied-back hair, burn marks up to the elbows and across her face, two abnormally long knives
@@ -630,7 +630,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Fish cook · Lotte Brill
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** a pearl diver from Pearl Bank.
 - **Looks:** broad swimmer’s shoulders, short wet hair, a net over one arm, four large hooks at her belt
@@ -645,7 +645,7 @@ State: **open**
   - **No power:** simply the best diver alive. She prefers to fight in water, and she can stay under water for long durations of time. Although she might not have powers her combat style involving hooks attached to ropes makes it seem like she does.
 
 ## Butcher · Tobias Rennet
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** hasn’t spoken since he came aboard. He keeps a small live goat in his cabin.
 - **Looks:** huge second only to crave in size, bald, a striped apron, a cleaver as big as a door
@@ -656,7 +656,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Cold kitchen · Ottavio Frost
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** likes things quiet, clean and arranged by size. He finds people untidy
 - **Looks:** thin and pale, a grey scarf, white eyelashes, tongs and an ice saw
@@ -667,7 +667,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Baker · Hanne Rye
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** up since three every morning, motherly to everybody, and quite without pity for anybody who isn’t crew
 - **Looks:** round, sixty, flour up to the shoulders, a headscarf, a rolling pin as thick as a mast
@@ -679,7 +679,7 @@ State: **open**
 - **Claude’s answer, Doughy worked out:** her arms and body are dough whenever she likes. **Tap:** an arm shoots out, sticks to whatever it hits and pulls it to her: you, a barrel, or herself to a wall. **Hold:** she rises like bread, twice her size, and your blade sinks in and gets stuck for a moment. **Second button:** she bakes herself at the oven. The crust is hard as stone, but then she’s slow, and it cracks. **Weak against:** water, which makes her run, and cold, which stops her rising
 
 ## Pastry cook · Mirabel Tansy
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** sweet, pretty, and the cruellest of them. She collects the last wishes of guests in a pink book
 - **Looks:** twenty-six, rose-coloured apron, sugar in her hair, a smile that is too large and never goes away. And a piping bag and thin needles
@@ -691,7 +691,7 @@ State: **open**
 - **Claude’s answer, Spun Sugar worked out:** what she throws stays, and the room slowly turns into her web. **Tap:** three glittering threads that stick between floor and walls. Run into one, and you’re held for a moment. **Hold:** she pulls all of them tight at once, and they close round you like a cage. **Second button, the sweetest:** she feels what you want most and spins it out of sugar, a friend, a chest, a way out. Go near it, and it bursts. **Weak against:** heat and water melt everything. The false figures don’t cast a shadow. **As your power:** threads to trip, to climb and to hold
 
 ## Taster · Ellis Bane
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** has tasted every poison there is for Crave. Nothing works on him any more, not even food. He’d give anything to taste a peach again
 - **Looks:** like an unhealthy looking sort of plump he is balding and wears fine clothes that have grown too tight, a small silver fork and knife
@@ -703,7 +703,7 @@ State: **open**
 - **Claude’s answer, a new power, First Taste:** a taster finds out what is in things, and now he does it with you. **Tap:** a small prick with the fork, and he licks it, slowly. From then on he knows the blow you used last, and it never hits him again. **Hold:** he breathes out everything he has ever tasted for Crave. A grey cloud, and in it your colours fade and your steps get heavy. **What makes him frightening:** he never hurries, he never blinks, and he tells you quietly what you’re afraid of, because he can taste that too. **Weakness:** he can keep only three tastes. With the fourth he forgets the first, so keep changing how you fight. **As your power:** learn an enemy’s blow by taking it once, and dodge it by yourself afterwards
 
 ## The six waiters
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** they learned to walk in step before they learned to fight. They work in perfect sync
 - **Looks:** black waistcoats, white gloves, silver trays as shields, long forks as weapons
@@ -713,7 +713,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Underboss · Sayo Kurai, his daughter
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** loves him, and thinks he’s too soft. She has a plan for the evening after his death and is ashamed that it’s so good
 - **Looks:** thirty-five, straight black hair cut at the chin, dark red suit, a crane embroidered on the back, two fans of steel
@@ -724,7 +724,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Adviser · Silvio Ombra
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** talks first, and usually that’s enough. A lawyer once, who never lost a case and never defended an innocent man
 - **Looks:** fifty-five, slicked-back silver hair, pinstripe suit, a soft voice, a walking stick with a blade inside
@@ -735,7 +735,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Street captain · Dante Orsino, the harbours
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** loud, generous, dangerous. Cries at weddings. He has paid for half the wells on the islands and burned down the other half’s owners’ shops
 - **Looks:** big belly, gold rings, a white hat, an open fur coat even in summer, bare fists
@@ -746,7 +746,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Street captain · Goro Takane, the gaming houses
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** hasn’t smiled ever. When angered his face twists into a demonic angry look. Faro Vance on Gold Coin (S15) answers to him
 - **Looks:** gaunt, forty, long grey coat, a scar through one eyebrow, a deck of steel cards
@@ -758,7 +758,7 @@ State: **open**
 - **Claude’s answer, House Edge for him and for you:** whatever he has touched comes back to him. **Tap:** a card flies out and returns, and it hits both ways. **Hold:** he calls back everything he touched in the last ten seconds: cards in the walls, a chair he threw, you, if he had you by the sleeve. **Second button, the turned card:** it floats beside him where both of you can see it. Red: his next three blows are heavier. Black: the next three against him miss. It always takes turns, so you can plan for it. **Weakness:** never stand between him and his cards, and catch one if you can, because then he’s a card short. **As your power:** exactly the same. Your sword comes back when you’ve lost it, and so does a friend who is in trouble
 
 ## Enforcer · Bruno, called the Door
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** nobody gets past him. He grew up in the family’s kitchen and is afraid of only one thing, being sent away
 - **Looks:** as wide as he’s tall, a black suit that is about to burst, black fedora, sunglasses, no weapon
@@ -770,7 +770,7 @@ State: **open**
 - **Claude’s answer, Unmoved refined:** he plants his feet, and nothing moves him. **Tap:** he stops one blow, and a seam of his suit begins to glow. Up to five. **Hold:** he gives everything back in one push, and the more seams glow, the further it reaches. **How you win:** he can’t walk or strike while he stands like that. Don’t feed him. Wait until he has to come to you, or pretend to strike so that he pushes at nothing. Then he’s open for three seconds. **As your power:** stop a cannonball, a charging bull or a falling gate, and send it back
 
 ## Cleaner · Mr. Shiro
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** after him it never happened. He comes at night, he is polite, and he takes his shoes off. No jokes while he’s there
 - **Looks:** quite ordinary, forty, white gloves, a white raincoat, a small case. You forget his face while you look at it
@@ -782,7 +782,7 @@ State: **open**
 - **Claude’s answer, Spotless refined:** one white cloth, and three ways to use it. **Tap:** he wipes away one thing for ten seconds: a lamp, a door, the plank you’re standing on, a shot in the air. **Hold:** he wipes himself away for as long as he can hold his breath, four seconds at most. **Second button:** he wipes away all sound, and you can’t hear him coming. **How you win:** he has to breathe in before he strikes, and you hear it, even in the silence. Flour, rain, sand and snow show him. **As your power:** wipe away a wall to walk through, or yourself for four seconds
 
 ## Swordswoman · Kaede Mori
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** gave Renzo her word when she was nineteen, for saving her village.
 - **Looks:** forty-two, plain dark blue, hair in a knot with one wooden pin, one long sword
@@ -793,7 +793,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Family doctor · Doctor Livia Conti
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** asks no questions, and keeps notes. The notes would bring the whole house down, and she knows it
 - **Looks:** fifty, elegant, ash-blond, a cigarette she never lights, a leather bag
@@ -805,7 +805,7 @@ State: **open**
 - **Claude’s answer, Loan of Health with stamina:** she moves strength from one body to another. **Tap:** a touch takes half your stamina and gives it to one of hers. Then you can hardly roll or guard, and he can. **Hold, the loan:** somebody who lies on the ground gets up with full strength, for twenty seconds. Then he has to pay it back and falls down worn out. **What it costs her:** each loan makes her slower herself. After three she has to sit down. **How you win:** go to her first, or hold out for twenty seconds. **As your power:** give your stamina to a friend, or borrow from tomorrow and pay for it later
 
 ## The forty soldiers
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** dockers, singers, second sons. The family paid for their mothers’ roofs
 - **Looks:** dark suits, the same tattoo in forty places, a knot with an open end
@@ -815,7 +815,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## New recruit · Nico Vale
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** nineteen. Drank from the cup because he was hungry. He’d like to go home and doesn’t know how you say that here
 - **Looks:** a suit that doesn’t fit, a fresh tattoo he keeps scratching, a knife he holds the wrong way round
