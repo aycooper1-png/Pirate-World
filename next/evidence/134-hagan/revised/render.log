@@ -1,0 +1,182 @@
+painted idle {
+  mode: 'idle',
+  heat: 0,
+  skewers: 6,
+  meshes: 134,
+  skinVertices: 29426,
+  bones: 5,
+  skewerLength: 6.8442,
+  compare: false,
+  look: 'painted',
+  animationTime: null,
+  captainHeight: 7.349606705008231,
+  feet: [
+    [ -0.6466000000000001, 1.3907999999999998, 0.0366 ],
+    [ 0.6466000000000001, 1.3907999999999998, 0.0366 ]
+  ],
+  headY: 5.6486
+}
+painted throw {
+  mode: 'throw',
+  heat: 65,
+  skewers: 6,
+  meshes: 134,
+  skinVertices: 29426,
+  bones: 5,
+  skewerLength: 6.8442,
+  compare: false,
+  look: 'painted',
+  animationTime: null,
+  captainHeight: 7.349606705008231,
+  feet: [
+    [ -0.6466000000000001, 1.3907999999999998, 0.0366 ],
+    [ 0.6466000000000001, 1.3907999999999998, 0.0366 ]
+  ],
+  headY: 5.619624223704895
+}
+painted vent {
+  mode: 'vent',
+  heat: 92,
+  skewers: 6,
+  meshes: 134,
+  skinVertices: 29426,
+  bones: 5,
+  skewerLength: 6.8442,
+  compare: false,
+  look: 'painted',
+  animationTime: null,
+  captainHeight: 7.349606705008231,
+  feet: [
+    [ -0.6466000000000001, 1.3907999999999998, 0.0366 ],
+    [ 0.6466000000000001, 1.3907999999999998, 0.0366 ]
+  ],
+  headY: 5.644487396090117
+}
+painted back {
+  mode: 'idle',
+  heat: 0,
+  skewers: 6,
+  meshes: 134,
+  skinVertices: 29426,
+  bones: 5,
+  skewerLength: 6.8442,
+  compare: false,
+  look: 'painted',
+  animationTime: null,
+  captainHeight: 7.349606705008231,
+  feet: [
+    [ -0.6466000000000001, 1.3907999999999998, 0.0366 ],
+    [ 0.6466000000000001, 1.3907999999999998, 0.0366 ]
+  ],
+  headY: 5.6486
+}
+painted scale {
+  mode: 'idle',
+  heat: 0,
+  skewers: 6,
+  meshes: 134,
+  skinVertices: 29426,
+  bones: 5,
+  skewerLength: 6.8442,
+  compare: true,
+  look: 'painted',
+  animationTime: null,
+  captainHeight: 7.349606705008231,
+  feet: [
+    [ -0.6466000000000001, 1.3907999999999998, 0.0366 ],
+    [ 0.6466000000000001, 1.3907999999999998, 0.0366 ]
+  ],
+  headY: 5.6486
+}
+painted 9 animation samples, planted foot bones, max 0
+real idle {
+  mode: 'idle',
+  heat: 0,
+  skewers: 6,
+  meshes: 134,
+  skinVertices: 29426,
+  bones: 5,
+  skewerLength: 6.8442,
+  compare: false,
+  look: 'real',
+  animationTime: null,
+  captainHeight: 6.497513155843198,
+  feet: [
+    [ -0.6466000000000001, 1.3907999999999998, 0.0366 ],
+    [ 0.6466000000000001, 1.3907999999999998, 0.0366 ]
+  ],
+  headY: 5.6486
+}
+real throw {
+  mode: 'throw',
+  heat: 65,
+  skewers: 6,
+  meshes: 134,
+  skinVertices: 29426,
+  bones: 5,
+  skewerLength: 6.8442,
+  compare: false,
+  look: 'real',
+  animationTime: null,
+  captainHeight: 6.497513155843198,
+  feet: [
+    [ -0.6466000000000001, 1.3907999999999998, 0.0366 ],
+    [ 0.6466000000000001, 1.3907999999999998, 0.0366 ]
+  ],
+  headY: 5.619624223704895
+}
+real vent {
+  mode: 'vent',
+  heat: 92,
+  skewers: 6,
+  meshes: 134,
+  skinVertices: 29426,
+  bones: 5,
+  skewerLength: 6.8442,
+  compare: false,
+  look: 'real',
+  animationTime: null,
+  captainHeight: 6.497513155843198,
+  feet: [
+    [ -0.6466000000000001, 1.3907999999999998, 0.0366 ],
+    [ 0.6466000000000001, 1.3907999999999998, 0.0366 ]
+  ],
+  headY: 5.644487396090117
+}
+real back {
+  mode: 'idle',
+  heat: 0,
+  skewers: 6,
+  meshes: 134,
+  skinVertices: 29426,
+  bones: 5,
+  skewerLength: 6.8442,
+  compare: false,
+  look: 'real',
+  animationTime: null,
+  captainHeight: 6.497513155843198,
+  feet: [
+    [ -0.6466000000000001, 1.3907999999999998, 0.0366 ],
+    [ 0.6466000000000001, 1.3907999999999998, 0.0366 ]
+  ],
+  headY: 5.6486
+}
+real scale {
+  mode: 'idle',
+  heat: 0,
+  skewers: 6,
+  meshes: 134,
+  skinVertices: 29426,
+  bones: 5,
+  skewerLength: 6.8442,
+  compare: true,
+  look: 'real',
+  animationTime: null,
+  captainHeight: 6.497513155843198,
+  feet: [
+    [ -0.6466000000000001, 1.3907999999999998, 0.0366 ],
+    [ 0.6466000000000001, 1.3907999999999998, 0.0366 ]
+  ],
+  headY: 5.6486
+}
+real 9 animation samples, planted foot bones, max 0
