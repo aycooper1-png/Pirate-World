@@ -16,7 +16,10 @@ export function realSurfaces({watch,focus,wind,grain,blankRoad,lighting}){
  vec3 ray=focus-cameraPosition;
  float t=dot(surface-cameraPosition,ray)/max(.001,dot(ray,ray));
  float edge=distance(surface,cameraPosition+ray*t);
- if(!SOLID && t<1. && edge<3.5 && fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))>smoothstep(2.,3.5,edge))discard;
+ vec3 faceNormal=normalize(cross(dFdx(surface),dFdy(surface)));
+ float cover=smoothstep(.06,.16,t)*(1.-smoothstep(.80,.94,t))*(1.-smoothstep(.5,2.35,edge));
+ if(!SOLID && t>0. && t<.94 && abs(faceNormal.y)<.72 && surface.y>focus.y-1.8 &&
+    fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))<cover)discard;
  vec3 pigment=diffuseColor.rgb;
  // Lay each facet's photo along its own level and slope.
  vec3 N=normalize(cross(dFdx(own),dFdy(own)));if(dot(N,cameraPosition-surface)<0.)N=-N;
