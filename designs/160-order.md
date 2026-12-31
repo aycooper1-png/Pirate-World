@@ -239,7 +239,7 @@ State: **built, in the trial**
 # Keep but refine
 
 ## C02 · Ansgar Rend, the Knot Breaker
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** once the Knot Maker’s sworn brother and best general. Now the most dangerous man alive. He destroys islands, one after another, and sleeps well
 - **In the story:** he fought the second great war against the Unraveler, neither won, and he vanished. Some say he is still out there, corrupting the Monolith and sowing chaos to bring the world down. He is polite, patient and sure that he is setting people free
@@ -258,7 +258,7 @@ State: **open**
 - **In the fight:** quiet. One short knife, one step for each of your three. Whatever he cuts stays cut for the rest of the fight: a bridge, a sail, the ground, the link between you and your power. He strikes hardest when you hesitate, and he tells you beforehand
 
 ## C56 · Null, fourth of the Taxis
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** near-immortal. And the most frightening member of the monolith. All those who have met him use to describe him is their own feelings of terror. Nobody remembers any details about him afterwards, not even his voice
 - **In the story:** sent when the Monolith wants a person, a book or an island forgotten and destroyed for good.
@@ -280,7 +280,7 @@ State: **open**
   **His weakness:** he can’t take what was written down by hand. Your logbook still holds the name. Read it out loud, and what he took comes back, and for a moment you can see him
 
 ## C24 · You
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** a captain with a name you choose
 - **In the story:** adventurer, pirate or Marine, and you can change sides
@@ -291,7 +291,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## C25 · Nan Harrow
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** the last ropemaker, on Smugglers Bell
 - **In the story:** gives you the rope end and teaches you the four choices. She was taught by a descendant of the Knot Maker’s last pupil
@@ -302,7 +302,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## C26 · Maren Vail
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** head of the Shearwater Company, which trades in strands
 - **In the story:** your opponent with a good reason: her own island was destroyed, and she wants no island to depend on a rope again. She doesn’t know that Rend taught her this
@@ -314,7 +314,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## C27 · Edda Vail
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** Maren’s mother, at Winter Post
 - **In the story:** she lived on a destroyed island too long and is slowly changing. The first twisted person you meet, and she makes you supper
@@ -325,7 +325,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## C28 · Ione Marrow
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who: a man ancient beyond belief-** the Knot Maker’s last pupil, on Crown of Ice
 - **In the story:** teaches you to untie without breaking, and tells you Rend’s name
@@ -337,7 +337,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## C29 · Tess Wren
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** sign painter at Lark Quay
 - **In the story:** paints your wanted poster and repaints it as you change
@@ -348,7 +348,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## C30 · Odile Crane
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** cook on the burning Marine ship
 - **In the story:** one of the people you can save on the first night. If you do, she turns up again when you need her
@@ -359,7 +359,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## King · Alaric Stane, captain
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** once the youngest admiral the Marines ever had. He won every battle and saw that it changed nothing, because others decided what the battles were for. So he took a board of his own
 - **Looks:** about sixty, slim, white hair cut short, an ivory coat with sixty-four buttons, black and white. A cane he doesn’t need, with a sword in it that nobody aboard has seen
@@ -376,7 +376,7 @@ State: **open**
 - **Claude’s answer, Grand Design, third version:** he sets the cane down, and black and white squares run across the floor. Inside them he rules, and nobody leaves until it’s decided. **Tap:** he changes places with any of his pieces, just as you strike. **Hold:** he calls up to three pieces on to the board or sends them away again. **Second button, promotion:** a pawn that has hit you three times, or has taken three of your blows and still stands, breaks open. Out of it steps a grey, cracked copy of the Queen, a rook, a bishop or a knight. It never speaks, moves a little wrong and is almost as strong as the real one. **The price:** each piece on the board draws on his own strength, so he’s weakest when he seems strongest. Beat enough pieces, and the squares crack. **As your power:** your own crew are the pieces, and one of them can be promoted once in each fight
 
 ## Queen · Isaura Vell, first mate
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** One of, if not the best fighter of all five crews. Stane bought her freedom from a Monolith prison and told her so once, politely. She has been paying it back for fifteen years, and nobody has ever asked her whether she wants to play
 - **Looks: really** tall, forty, dark skin, a shaved head, with a single Viking brand going over the center of her head and down her back, black plate armour without a helmet, a long glaive. She stands so still that people walk past her
@@ -388,7 +388,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Rook · Torr Brandic, storms the front
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** the older twin by four minutes, a bricklayer from Iron Locks until Plumb took the town. He despises the Monolith after what they did to his family and would happily ally with anyone willing to take them on.
 - **Looks:** 3 metres, square beard, a breastplate made from a castle gate, bare fists wrapped in chain
@@ -399,7 +399,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Rook · Hald Brandic, holds the rear
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** the younger twin, the quieter one. He counts Torr’s breaths while he sleeps. He would leave the Board tomorrow if his brother came too
 - **Looks:** the same size, no beard, a shield as big as a door on each arm, brick dust in his hair
@@ -410,7 +410,7 @@ State: **open**
 - **Your decision:** Keep but refine
 
 ## Bishop · Canon Lisle, the white one
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** hears the crew’s confessions and writes them down for Stane. She calls that care
 - **Looks:** small, sixty, white robe to the floor, round glasses that catch the light, a staff like a tall candle holder
@@ -428,7 +428,7 @@ State: **open**
 - **Claude’s answer, Gemini, simpler:** no trick to find out, just two good fighters who share one strength. **Tap:** the dark twin steps out, strikes together with her from the other side and is gone. **Hold:** he stays and fights on his own, for as long as she can bear it. **How you win:** by fighting well. What hits one of them hurts the other half as much, and the longer both are out, the more tired both get. **As your power:** your own dark twin, first for one blow, later for a whole fight
 
 ## Bishop · Canon Merrow, the black one
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** Lisle’s dark twin.
 - **Looks:** long and bent, black robe, a kind tired face, ink-black hands
@@ -440,7 +440,7 @@ State: **open**
 - **Claude’s answer, who the twin is:** he is everything Lisle won’t admit to herself. He speaks half a second after her and says what she really thinks. In the last fight he stops obeying, and for a moment you see a spark of individuality.
 
 ## Knight · Dame Vera Lorn, vanguard
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** a shepherd from the high islands whose flock the Monolith took as a tax. One ram came back by itself, and the two have been inseparable since then- no to the backstory, make her loyal to her captain.
 - **Looks:** short and strong, braids with small bells, sheepskin over chain mail. She rides her great ram, **Bastion**, is as tall as a horse and has iron on its horns
@@ -452,7 +452,7 @@ State: **open**
 - **Claude’s answer, a new backstory:** she commanded Stane’s mounted guard when he was still an admiral. On the day he left the Marines, he told his people they were free to go. She was the only one who followed him that same night, without asking where. She has never asked since. He has never lost a battle in which she rode, and she’d ride into the sea if he pointed at it
 
 ## The eight pawns · Ada, Bo, Cato, Dell, Enn, Fitch, Gar and Hesper
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** young sailors from eight islands. Each is a skilled combatant, pirate and sailor loyal to their captain and king.
 - **Looks:** plain grey uniforms, round helmets, short spears, a number on the shoulder. Hesper has painted a small crown inside her helmet
