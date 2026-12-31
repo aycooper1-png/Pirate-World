@@ -85,12 +85,17 @@ const ground=solid.clone();ground.flatShading=false;
 // Fade scenery between the camera and the explorer, without moving the camera.
 const wind={value:0},watch={value:vec(0,-10000,0)};
 const scenery=solid.clone(),focus={value:vec()};
+const holdHull={value:new T.Vector4()};
 scenery.onBeforeCompile=shader=>{
- shader.uniforms.guard=watch;shader.uniforms.focus=focus;shader.uniforms.brushMap=grain;
+ shader.uniforms.guard=watch;shader.uniforms.focus=focus;shader.uniforms.brushMap=grain;shader.uniforms.holdHull=holdHull;
  shader.uniforms.clock=wind;
  shader.vertexShader='varying vec3 surface;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n surface=(modelMatrix*vec4(position,1.)).xyz;');
- shader.fragmentShader='uniform sampler2D brushMap; uniform float clock; uniform vec3 guard,focus; varying vec3 surface;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.fragmentShader='uniform sampler2D brushMap; uniform float clock; uniform vec3 guard,focus; uniform vec4 holdHull; varying vec3 surface;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
+ vec2 hullDelta=surface.xz-holdHull.xy;
+ vec2 hullLocal=vec2(dot(hullDelta,vec2(sin(holdHull.z),-cos(holdHull.z))),dot(hullDelta,vec2(cos(holdHull.z),sin(holdHull.z))))/2.84090909;
+ if(holdHull.w>.5 && hullLocal.y>-6.91 && hullLocal.y<5.66 && abs(hullLocal.x)<3.88 &&
+    !(hullLocal.y>2.72 && hullLocal.y<5.66 && abs(hullLocal.x)<1.36) && surface.y<8.) discard;
  vec3 ray=focus-cameraPosition;
  float t=dot(surface-cameraPosition,ray)/max(.001,dot(ray,ray));
  float edge=distance(surface,cameraPosition+ray*t);
@@ -172,13 +177,19 @@ stoneFace.onBeforeCompile=shader=>{
 };
 const blankRoad=new T.DataTexture(new Uint8Array(4),1,1);blankRoad.needsUpdate=true;
 ground.onBeforeCompile=function(shader){
+ shader.uniforms.holdHull=holdHull;
  shader.uniforms.grain=grain;
  shader.uniforms.routes={value:this.userData.routes||blankRoad};
  shader.uniforms.cell={value:this.userData.cell||new T.Vector2()};
  shader.uniforms.clock=wind;
- shader.vertexShader='varying vec3 localPos; varying vec2 shore;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n localPos=position; shore=uv;');
- shader.fragmentShader='uniform sampler2D grain,routes; uniform vec2 cell; uniform float clock; varying vec3 localPos; varying vec2 shore;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.vertexShader='varying vec3 localPos,worldPos; varying vec2 shore;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n localPos=position; worldPos=(modelMatrix*vec4(position,1.)).xyz; shore=uv;');
+ shader.fragmentShader='uniform sampler2D grain,routes; uniform vec2 cell; uniform float clock; uniform vec4 holdHull; varying vec3 localPos,worldPos; varying vec2 shore;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
+ vec3 hullWorld=worldPos;
+ vec2 hullDelta=hullWorld.xz-holdHull.xy;
+ vec2 hullLocal=vec2(dot(hullDelta,vec2(sin(holdHull.z),-cos(holdHull.z))),dot(hullDelta,vec2(cos(holdHull.z),sin(holdHull.z))))/2.84090909;
+ if(holdHull.w>.5 && hullLocal.y>-6.91 && hullLocal.y<5.66 && abs(hullLocal.x)<3.88 &&
+    !(hullLocal.y>2.72 && hullLocal.y<5.66 && abs(hullLocal.x)<1.36) && hullWorld.y<8.) discard;
  vec2 p=localPos.xz;
  float fleck=fract(sin(dot(floor(p*vec2(1.2,2.)),vec2(34.9,18.3)))*149.37);
  float cloud=sin(p.x*.064+cos(p.y*.12))*sin(p.y*.08);
@@ -223,7 +234,7 @@ ground.onBeforeCompile=function(shader){
 };
 // The realistic look swaps the shaders and keeps every shape, place and rule.
 const lighting=createLightControls(location.search,REAL);
-const real=REAL?realSurfaces({watch,focus,wind,grain,blankRoad,lighting}):null;
+const real=REAL?realSurfaces({watch,focus,wind,grain,blankRoad,lighting,holdHull}):null;
 if(REAL){scenery.onBeforeCompile=real.built();stoneFace.onBeforeCompile=real.cliffs;ground.onBeforeCompile=real.land}
 const tmp=new T.Object3D(),up=vec(0,1,0),point=vec();
 const palette=new Map();
@@ -2615,7 +2626,10 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
     else{m.opacity=alpha;m.transparent=true;m.depthWrite=false;p.mesh.castShadow=false}
    }
   }
-  if(inside&&depth>.62){holdWater.value.set(vessel.x-buoy.x,vessel.y-buoy.y,vessel.course,1)}else holdWater.value.w=0;
+  if(inside&&depth>.62){
+   holdWater.value.set(vessel.x-buoy.x,vessel.y-buoy.y,vessel.course,1);
+   holdHull.value.set(vessel.x,vessel.y,vessel.course,1);
+  }else{holdWater.value.w=0;holdHull.value.w=0}
   // Inside a guarded base the walls would hide the watch: the camera climbs and looks down over them.
   const over=play&&land&&!onDeck&&!eyes&&!sailing&&!trip?Play.watch?.view||0:0;
   if(over>.01){

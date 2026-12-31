@@ -22,3 +22,9 @@ Joined fixture on 141: live, yard, migration and helm each exit 0 in both looks;
 - Separate contact bug in 152 / #275, not part of this ship branch.
 - Final exact enclosed build: actual touch full walk, migration, boarding/reverse and helm all pass both looks (status 0 each). Final visual, geometry, new-player gate and full refit suites also pass. Raw final run logs under enclosed149/. No native iPhone play.
 - Additional mid-stair save/reload passed both actual phone layouts: exact x/z/y and course .72, anchored, no cave, same hull and rendered height.
+
+## Claude shallow-mooring FIX (Dec 31, 11:00 NY)
+- Claude's bot found the real remaining defect after mooring at Moondrop `(225039,54050)`, course `2.06`: beach sand, surf and sea were visible through the cabin floor. Deep-water renders were insufficient evidence.
+- Revised shader pass adds a hull-local occlusion volume while the player is below deck: land/sea ground and painted/real scenery below the shell are discarded; the stair aperture remains open; the timber liner, floor waterway and roof remain visible. `holdHull` is driven from the actual vessel position/course and is disabled above deck.
+- Actual Chromium rerun at the exact shallow coordinate completed for Painted 844x390 and Real 390x844: deck, stairs, cargo, crew, cabin, cabin-back and first-person cabin views rendered; first-person 5x5 rays remained 25/25 opaque-hull hits and no shader/page errors were reported. The saved screenshots are under `/tmp/cutter-moor2` locally; they are not yet uploaded as evidence.
+- This is a revised candidate, not a SHIP: full all-pier/moored-island sweep, storm-wave test and steep-beach main-deck test remain to run before posting a new exact head. No native iPhone test.
