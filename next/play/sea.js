@@ -15,7 +15,11 @@ A.dismiss=enemy=>{
  E=E.filter(e=>!attached(e));
  marks=marks.filter(mark=>!attached(mark.who));
 };
-A.canFire=()=>E.some(e=>!e.k.peaceful&&P.far(e.x,e.z)<320)||loot.some(l=>l.mine&&P.far(l.x,l.z)<200);
+// The HUD and volley agree on the same legal target. Submerged or peaceful
+// creatures cannot light a gun; mines retain the shorter range. Keep reload
+// separate so the in-range button does not alternate with Anchor.
+const shotTarget=()=>{let best=null,bd=300;for(const e of [...E,...loot.filter(l=>l.mine)]){if(e.under||e.k?.peaceful||e.hp!=null&&e.hp<=0)continue;const d=P.far(e.x,e.z);if(d<bd&&(!e.mine||d<200)){bd=d;best=e}}return {best,bd}};
+A.canFire=()=>!!shotTarget().best;
 A.danger=()=>E.some(e=>P.far(e.x,e.z)<700)||P.monsters?.s>0||!!storm||!!maw||!!patch;
 A.clear=()=>{P.monsters?.reset();reload=0;E=[];balls=[];smokes=[];going=[];jets=[];marks=[];loot=[];storm=maw=patch=null;A.clearing=A.flash=A.storm=A.slack=0;P.seaSpeed=1;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
 A.add=(kind,x,z,o={})=>{if(P.roam&&!P.wild.enabled)return null;o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));const k=kinds[kind]||kinds.cutter,hp=o.hp||k.hp*(o.boss?1.7:1)*(k.brain?(1+.5*(P.save.gear.cannon||0))/1.75:1);// better guns, tougher beasts: a fight stays a fight
@@ -33,8 +37,7 @@ const splinters=(x,z,y=5,q=20)=>{vista.stage.burst(x,y,z,q,'#7d5230',17,13,1.1);
 A.guns=()=>smokes;A.going=()=>going;
 A.fire=()=>{
  if(reload>0)return;
- let best,bd=300;const m=P.me();
- for(const e of [...E,...loot.filter(l=>l.mine)]){if(e.under||e.k?.peaceful)continue;const d=P.far(e.x,e.z);if(d<bd){bd=d;best=e}}
+ let {best,bd}=shotTarget();const m=P.me();
  if(!best&&P.roam){
   const a=eyes?yaw-Math.PI/2:dir;
   best={x:m.x+Math.cos(a)*175,z:m.z+Math.sin(a)*175}
