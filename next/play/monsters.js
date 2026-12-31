@@ -9,7 +9,7 @@ const once=(e,t,n=1)=>e.mt>=t&&e.did<n&&(e.did=n,true);
 // where the ship will be in s seconds, if you keep going
 const lead=(s,k=.75)=>{const m=P.me(),v=P.ship?.aboard?P.ship.speed:walking?90:0,a=P.ship?.aboard?P.ship.course:dir;return {x:m.x+cos(a)*v*s*k,z:m.z+sin(a)*v*s*k}};
 const say=(t,ms=3600)=>P.ui.note(t,ms),foam=(x,z,n=20,c='#dffaff',h=1)=>vista.stage.burst(x,h,z,n,c,12,16,1);
-const ring=(e,h,d,v,dt)=>{const w=h.to+PI,a=w+e.side*v/d*dt,r=h.d+(d-h.d)*Math.min(1,dt*1.6);h.place(h.m.x+sin(a)*r,h.m.z+cos(a)*r,Math.atan2(cos(a)*e.side,-sin(a)*e.side))};
+const ring=(e,h,d,v,dt,follow=1.6)=>{const w=h.to+PI,a=w+e.side*v/d*dt,r=h.d+(d-h.d)*Math.min(1,dt*follow);h.place(h.m.x+sin(a)*r,h.m.z+cos(a)*r,Math.atan2(cos(a)*e.side,-sin(a)*e.side))};
 
 // ---- The coiling serpent: circles below, rises beside you, bites; then its neck lies over the water.
 K.serpent={...K.serpent,hp:36,pay:40,name:'The coiling serpent',size:2.3,rad:22,brain(e,h,dt){
@@ -102,7 +102,7 @@ K.stormturtle={beast:'leviathan',hp:80,v:80,pay:220,name:'The one that brings th
 // ---- The finned dragon: it lays its coils round the ship and breathes steam along one side. Sail to the side it has already swept.
 K.finned={beast:'finneddragon',hp:64,v:150,pay:110,name:'The finned dragon',size:2.7,rad:27,weather:{storm:.12,swell:.45},brain(e,h,dt){
  if(!e.mode)mode(e,'coil');e.mt+=dt;
- if(e.mode==='coil'){e.under=false;e.wind=Math.max(0,e.wind-dt);const d=130-68*Math.min(1,e.mt/4);ring(e,h,d,170,dt);if(e.mt>2.2)A.drag=.6;if(Math.random()<dt*9)foam(e.x,e.z,4);
+ if(e.mode==='coil'){e.under=false;e.wind=Math.max(0,e.wind-dt);const d=112-50*Math.min(1,e.mt/4);ring(e,h,d,170,dt,2.8);if(e.mt>2.2)A.drag=.6;if(Math.random()<dt*9)foam(e.x,e.z,4);
   if(once(e,2.2)&&!e.told){e.told=1;say('Its coils close round the ship. You are slower inside them.',3000)}
   if(e.mt>4.6&&h.d<120){mode(e,'breath');e.sweep=e.side;P.sound('warn')}}
  else if(e.mode==='breath'){e.wind=Math.min(1,e.mt/.9);h.face(dt*1.4);
