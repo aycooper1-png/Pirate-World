@@ -3,7 +3,7 @@
 #heart i{font-style:normal;color:#ff6a5a;letter-spacing:1px}#heart b{color:#ffd257}
 .voyage #trial{top:auto;bottom:3px;left:50%;transform:translateX(-50%);opacity:.75;z-index:1}
 .voyage #tools #plus,.voyage #tools #minus{display:none}
-#aim{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);max-width:min(34vw,330px);min-height:0;padding:6px 13px 7px;gap:9px;font:14px/1.22 Georgia;color:#fff3cf;background:#082634d9;border:1px solid #e8c987;border-radius:13px;box-shadow:0 3px 12px #0216;text-align:left;justify-content:flex-start}
+#aim{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);max-width:min(31vw,330px);min-height:0;padding:6px 13px 7px;gap:9px;font:14px/1.22 Georgia;color:#fff3cf;background:#082634d9;border:1px solid #e8c987;border-radius:13px;box-shadow:0 3px 12px #0216;text-align:left;justify-content:flex-start}
 #aim svg{flex:none;width:23px;height:23px;transition:opacity .3s}#aim small{letter-spacing:.6px;color:#ffcf6e;font-size:10px;margin-top:1px;text-transform:none}
 @media(max-width:800px) and (orientation:landscape){#aim{left:43.5%;max-width:28vw;padding:5px 10px 6px;gap:7px;font-size:12.5px}body:not(.atlas) #location small{display:none}#location strong{font-size:14px;max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .sideways #aim{max-width:33%}
