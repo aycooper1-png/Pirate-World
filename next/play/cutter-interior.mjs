@@ -28,6 +28,20 @@ export function insideHalf(z,y=FLOOR){
  const h=clamp((y+1.3)/(r.y+1.3),0,1);
  return r.w*(.47+.45*h+.49*Math.sin(Math.PI*h)*(.59+h*.75))-.22;
 }
+// Interior liner ends inside the outer swept hull, with a small overlap
+// between its waterway and floor. The ceiling follows the actual sheer.
+export const LINER_FROM=-6.8,LINER_TO=5.55;
+export function linerHalf(z,y=FLOOR){return insideHalf(z,y)+.13}
+// Gallery underside is at 1.895; close its navy-painted lower face with timber
+// liner just below it, not a lower imaginary floor. Blend back into the sheer.
+export function ceilingAt(z){const sheer=(ribAt(z)?.y??1.85)-.13;return Math.min(sheer,mix(1.86,sheer,clamp((z+4.60)/.18,0,1)))}
+export function cabinEye(x,y,z,stairs=false){
+ z=clamp(z,LINER_FROM+.16,LINER_TO-.16);
+ const roof=ceilingAt(z),open=stairs&&inStair(x,z,-.10);
+ y=clamp(y,FLOOR+.30,open?Math.max(roof+.14,stairAt(z).y+1.75):roof-.10);
+ const edge=linerHalf(z,Math.min(roof,y))-.20;
+ return {x:clamp(x,-edge,edge),y,z};
+}
 export function stairAt(z){
  const t=clamp((z-STAIRS.top)/(STAIRS.bottom-STAIRS.top),0,1);
  return {t,x:mix(STAIRS.upperX,STAIRS.lowerX,t),y:mix(STAIRS.upperY,STAIRS.lowerY,t)};

@@ -1,6 +1,6 @@
 // Same physical model-space hull/stair geometry as movement. Each ceiling
 // beam, bulkhead and hull section can fade independently; no cave swap.
-import {FLOOR,STAIRS,insideHalf,stairAt,fixtures,passage} from './cutter-interior.mjs';
+import {FLOOR,STAIRS,insideHalf,stairAt,fixtures,passage,linerHalf,ceilingAt,LINER_FROM,LINER_TO} from './cutter-interior.mjs';
 const timber='#925636',dark='#593822',trim='#cc9657',plank='#bd8954';
 const quad=(b,a,c,d,e,col)=>{b.tri(a,c,d,col);b.tri(d,e,a,col)};
 export function buildCutterInterior(Batch,group){
@@ -9,11 +9,50 @@ export function buildCutterInterior(Batch,group){
  // Narrow individual boards follow the swept interior profile, not a box
  // larger than the hull taper. Joints and nail heads read at captain scale.
  for(let z=-6.8,i=0;z<5.55;z+=.32,i++){
-  const end=Math.min(5.55,z+.317),a=insideHalf(z),b=insideHalf(end);
+  const end=Math.min(5.55,z+.321),a=insideHalf(z),b=insideHalf(end);
   quad(floor,[-a,FLOOR,z],[a,FLOOR,z],[b,FLOOR,end],[-b,FLOOR,end],i%4===0?'#a9754a':i%3===0?'#c28c55':plank);
   for(const x of [-.72,.72])if(Math.abs(x)<Math.min(a,b)-.08)floor.part('box',dark,x,FLOOR+.009,z+.08,.035,.017,.035);
  }
  finish(floor);
+ // Permanent inner skin: dark plank faces, overlapping floor waterways and
+ // an underside deck. No transparent hull or missing ceiling at eye level.
+ const skin=new Batch();
+ const breaks=[LINER_FROM,-7,-4.605,-4.42,-4.5,-1,STAIRS.top,2.9,STAIRS.bottom,LINER_TO].filter(z=>z>=LINER_FROM&&z<=LINER_TO).sort((a,b)=>a-b);
+ const slices=[breaks[0]];
+ for(let i=1;i<breaks.length;i++){const a=breaks[i-1],b=breaks[i],n=Math.ceil((b-a)/.29);for(let j=1;j<=n;j++)slices.push(a+(b-a)*j/n);}
+ for(let i=1;i<slices.length;i++){
+  const a=slices[i-1],b=slices[i],ca=ceilingAt(a),cb=ceilingAt(b);
+  for(const side of [-1,1]){
+   const at=(z,y)=>[side*linerHalf(z,y),y,z];
+   for(let j=0;j<8;j++){
+    const ya=FLOOR-.045+(ca-FLOOR+.045)*j/8,za=FLOOR-.045+(ca-FLOOR+.045)*(j+1)/8;
+    const yb=FLOOR-.045+(cb-FLOOR+.045)*j/8,zb=FLOOR-.045+(cb-FLOOR+.045)*(j+1)/8;
+    // Show the inside face, with dark horizontal planking.
+    const col=j%3===0?'#795033':j%2?'#92603d':'#805333';
+    const corners=[at(a,ya),at(b,yb),at(b,zb),at(a,za)];
+    if(side>0)quad(skin,...corners,col);else quad(skin,...corners.reverse(),col);
+   }
+   const wa=insideHalf(a)-.055,wb=insideHalf(b)-.055,oa=linerHalf(a)+.012,ob=linerHalf(b)+.012;
+   const waterway=[[side*wa,FLOOR+.017,a],[side*oa,FLOOR+.017,a],[side*ob,FLOOR+.017,b],[side*wb,FLOOR+.017,b]];
+   // Raised dark sealing plank, overlaps the ordinary floor at the seam.
+   if(side>0)quad(skin,...waterway.reverse(),'#624127');else quad(skin,...waterway,'#624127');
+  }
+  const roof=(x,y,z)=>[x,y-.045,z];
+  const span=(la,ra,lb,rb)=>quad(skin,roof(la,ca,a),roof(ra,ca,a),roof(rb,cb,b),roof(lb,cb,b),i%4?'#765033':'#68432d');
+  const wa=linerHalf(a,ca)+.05,wb=linerHalf(b,cb)+.05;
+  if(a>=STAIRS.top-.0001&&b<=STAIRS.bottom+.0001){
+   const p=stairAt(a),q=stairAt(b);span(-wa,p.x-STAIRS.half,-wb,q.x-STAIRS.half);span(p.x+STAIRS.half,wa,q.x+STAIRS.half,wb);
+  }else span(-wa,wa,-wb,wb);
+ }
+ // End closures overlap the permanent side and ceiling; never cut these.
+ for(const z of [LINER_FROM,LINER_TO]){
+  const h=ceilingAt(z),p=z+(z===LINER_FROM?-.035:.035);
+  for(let j=0;j<12;j++){const low=FLOOR-.09+(h-FLOOR+.14)*j/12,high=FLOOR-.09+(h-FLOOR+.14)*(j+1)/12;
+   const a=linerHalf(z,low)+.065,b=linerHalf(z,high)+.065,corners=[[-a,low,p],[a,low,p],[b,high,p],[-b,high,p]];
+   quad(skin,...corners,j%3?'#704a30':'#815536');
+  }
+ }
+ const permanent=finish(skin);permanent.userData.cutterLiner=true;permanent.material=permanent.material.clone();permanent.material.side=2;
  const n=15;
  for(let i=0;i<n;i++){
   const a=STAIRS.top+i*(STAIRS.bottom-STAIRS.top)/n,b=STAIRS.top+(i+1)*(STAIRS.bottom-STAIRS.top)/n,p=stairAt((a+b)/2);
@@ -73,7 +112,7 @@ export function buildCutterInterior(Batch,group){
  // Porthole insets: warm brass rims and cool daylight discs. The actual
  // ship shell stays solid unless the sightline cutaway requires that piece.
  for(const z of [-5.1,-1.45,2.4])for(const s of [-1,1]){
-  const x=s*(insideHalf(z)+.12);
+  const x=s*(linerHalf(z,1.32)-.075);
   room.part('round',trim,x,1.32,z,.29,.29,.07,Math.PI/2);
   room.part('round','#a9d2d1',x-s*.056,1.32,z,.19,.19,.06,Math.PI/2);
  }
