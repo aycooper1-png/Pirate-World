@@ -1,0 +1,6 @@
+painted story {"step":"fight","record":{"v":1,"island":"Archive Bay","owner":"story","outer":1,"name":"The Old Stacks","step":1},"collections":3}
+painted side resumed {"step":"fight","x":{"x":26,"z":130},"distance":26,"inside":"The Old Stacks","record":{"v":1,"island":"Archive Bay","owner":"story","outer":1,"name":"The Old Stacks","step":1}}
+PASS painted side cave completion {"cave":null,"checkpoint":null,"outer":2,"step":"talk"}
+real story {"step":"fight","record":{"v":1,"island":"Archive Bay","owner":"story","outer":1,"name":"The Old Stacks","step":1},"collections":3}
+real side resumed {"step":"fight","x":{"x":26,"z":130},"distance":26,"inside":"The Old Stacks","record":{"v":1,"island":"Archive Bay","owner":"story","outer":1,"name":"The Old Stacks","step":1}}
+PASS real side cave completion {"cave":null,"checkpoint":null,"outer":2,"step":"talk"}

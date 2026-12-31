@@ -186,8 +186,16 @@ S.answer=(s,c)=>{// A question with a right answer.
   draw(l){if(s.prop)l.push({id:'ans',kind:s.prop,tint:s.tint,tint2:s.tint2,x:p.x,z:p.z,size:s.size||1.3})}}
 };
 S.below=(s,c)=>{// Go under: its own steps happen in the dark, then you come up again.
- const p=P.at(s.at,c.b);let inside=0;const self={goal:{text:s.text||'Go below',x:p.x,z:p.z},beam:p,tick(){if(inside)return;P.settle(p,c.b);this.goal.x=p.x;this.goal.z=p.z;if(near(p,10))offer(s.label||'Go in',()=>{P.fade(()=>{inside=1;P.enterCave(c.b,s);c.push(s.steps,()=>{P.fade(()=>{P.leaveCave();c.next()},s.out?[s.out]:null)})})},-1)},
-  draw(l){if(!inside&&!P.cave)l.push({id:'mouth',kind:s.door||'door',tint:s.tint||'#ffcf6e',x:p.x,z:p.z,size:s.size||1.2})}};return self
+ const p=P.at(s.at,c.b);let inside=0;
+ const enter=(resume=null)=>{
+  inside=1;P.enterCave(c.b,s);
+  const i=resume?.step??0;
+  if(resume&&i<s.steps.length){const q=P.caveRestartSpot(s.steps[i]);if(q)P.put(q.x,q.z)}
+  c.push(s.steps,()=>{P.fade(()=>{delete P.save.caveStep;P.leaveCave();c.next()},s.out?[s.out]:null)},i)
+ };
+ return {goal:{text:s.text||'Go below',x:p.x,z:p.z},beam:p,resume:enter,
+  tick(){if(inside)return;P.settle(p,c.b);this.goal.x=p.x;this.goal.z=p.z;if(near(p,10))offer(s.label||'Go in',()=>P.fade(()=>enter()),-1)},
+  draw(l){if(!inside&&!P.cave)l.push({id:'mouth',kind:s.door||'door',tint:s.tint||'#ffcf6e',x:p.x,z:p.z,size:s.size||1.2})}}
 };
 S.wait=(s,c)=>{let t=s.time||2;return {goal:{text:s.text||''},tick(dt){t-=dt;if(t<=0)c.next()}}};
 S.hour=(s,c)=>({tick(){P.fade(()=>{P.hour=s.to==='free'?null:s.to;c.next()},s.lines||(s.text?[s.text]:null))}});
@@ -210,14 +218,34 @@ S.sink=(s,c)=>{// A fight at sea. foe: cutter, raider, ghost, crown, serpent, ar
 let cur=null;
 const T=P.tale={};
 P.look=(b,p,i)=>p.look?{home:b,...p.look}:{home:b,seed:Math.floor(hash(b.name+p.name)*900)+i,body:p.body||(b.alien?undefined:vista.folk(b))};
+// Only authored, top-level below steps. Ship holds, boarding and visitor saves have their own contracts.
+const caveFrame=c=>c&&c.stack.length===1&&c.stack[0].def?.do==='below'&&c.spec.steps?.[c.rec.i]===c.stack[0].def&&P.cave&&!P.cave.ownShip&&!P.cave.plan?.visitor&&!P.cave.plan?.boarding?c.stack[0]:null;
+const caveRecord=c=>{
+ const f=caveFrame(c);if(!f)return null;
+ const r={v:1,island:c.b.name,owner:c.own?'island':'story',outer:c.rec.i,name:f.def.name??'',step:f.i};
+ P.save.caveStep=r;P.save.pos={...P.cave.from};return r
+};
+const caveMatch=(c,s,r)=>r?.v===1&&!c.stack.length&&s.do==='below'&&c.spec.steps?.[c.rec.i]===s&&
+ r.island===c.b.name&&r.owner===(c.own?'island':'story')&&r.outer===c.rec.i&&r.name===(s.name??'')&&
+ Number.isInteger(r.step)&&r.step>=0&&r.step<=s.steps.length;
+T.prepareCaveFall=()=>{
+ const c=[cur,T.side].find(q=>caveFrame(q));if(!c)return null;
+ const f=caveFrame(c);if(f.i>=f.steps.length)return null;
+ const q=P.caveRestartSpot(f.steps[f.i]);if(!q||P.cave.solid(q.x,q.z))return null;
+ caveRecord(c);return {where:{...P.cave.from},retry:()=>{
+  c.step?.stop?.();c.step=null;P.foes=[];P.shots=[];P.goal=P.near=null;
+  P.put(q.x,q.z);P.push.x=P.push.z=P.slide.x=P.slide.z=0;P.safe=3;P.calm=0;
+  begin(c);P.keep()
+ }}
+};
 function open(b,spec,rec,own){
  const c={b,spec,rec,own,stack:[],step:null,people:{}};
  rec.flags=rec.flags||{};rec.i=rec.i||0;
  for(const [k,p] of Object.entries(spec.people||{})){const at=rec.moved?.[k]||(rec.done&&p.home)||p.at||'town';c.people[k]={...p,key:k,...P.at(at,b),look:P.look(b,p,Object.keys(c.people).length),kind:p.kind||'person'}}
  c.person=k=>c.people[k]||cur?.people[k]||Object.values(c.people)[0]||{name:k,...P.at('town',b)};
  c.say=(lines,then,who,opts)=>P.ui.say(typeof who==='string'&&(c.people[who]||cur?.people[who])?c.person(who):who||{name:b.name},lines.map(l=>Array.isArray(l)?[c.people[l[0]]?.name||l[0],l[1]]:l),then,opts);
- c.next=()=>{const f=c.stack[c.stack.length-1];end(c);if(f){f.i++;begin(c);return}rec.i++;P.keep();begin(c)};
- c.push=(steps,then)=>{c.stack.push({steps,i:0,then,out:c.step,def:c.def});c.step=null;begin(c)};
+ c.next=()=>{const f=c.stack[c.stack.length-1];end(c);if(f){f.i++;if(caveRecord(c))P.keep();begin(c);return}rec.i++;P.keep();begin(c)};
+ c.push=(steps,then,i=0)=>{c.stack.push({steps,i,then,out:c.step,def:c.def});c.step=null;if(caveRecord(c))P.keep();begin(c)};
  c.fail=why=>{P.sound('no');P.ui.note(why);end(c,1);P.foes=P.foes.filter(f=>f.group!=='step');begin(c)};
  return c
 }
@@ -229,9 +257,9 @@ function begin(c){
   return c.push([c.spec.opening],()=>{c.rec.flags.arrived=1;P.keep();begin(c)})
  }
  if(i>=list.length){if(f){c.stack.pop();c.step=f.out;c.def=f.def;f.then();return}if(!c.rec.done)finish(c);return}
- const s=list[i];if(s.if&&!c.rec.flags[s.if]||s.unless&&c.rec.flags[s.unless]||s.met&&!P.done(s.met)||s.unmet&&P.done(s.unmet)){f?f.i++:c.rec.i++;return begin(c)}
- const make=S[s.do];if(!make){console.warn('No such step',s.do);f?f.i++:c.rec.i++;return begin(c)}
- const go=()=>{c.def=s;c.step=make(s,c);if(s.rule!==undefined)P.setRule(s.rule,c.b.name)};
+ const s=list[i];if(s.if&&!c.rec.flags[s.if]||s.unless&&c.rec.flags[s.unless]||s.met&&!P.done(s.met)||s.unmet&&P.done(s.unmet)){if(f){f.i++;if(caveRecord(c))P.keep()}else c.rec.i++;return begin(c)}
+ const make=S[s.do];if(!make){console.warn('No such step',s.do);if(f){f.i++;if(caveRecord(c))P.keep()}else c.rec.i++;return begin(c)}
+ const go=()=>{c.def=s;c.step=make(s,c);if(s.rule!==undefined)P.setRule(s.rule,c.b.name);if(caveMatch(c,s,P.save.caveStep))c.step.resume(P.save.caveStep)};
  if(s.lines&&!['talk','tell','answer','hour'].includes(s.do)){c.def=s;c.step={tick(){}};c.say(s.lines,go,s.who)}else go()
 }
 // The end of a tale: the island's strand lies there, and it's yours to decide.
@@ -283,7 +311,7 @@ P.log=(where,text)=>{P.save.log.unshift({where,text,day:1+Math.floor(P.save.secs
 T.restart=()=>{for(const c of [cur,T.side])if(c){c.step?.stop?.();c.step=null;c.stack=[];P.foes=[]}P.goal=null;if(cur)setTimeout(()=>{if(cur&&!cur.step&&!cur.rec.done&&!T.side?.first)begin(cur);if(T.side&&!T.side.step&&!T.side.over)begin(T.side)},900)};
 T.land=b=>{
  if(!b?.culture)return;
- const spec=P.tales[b.name],s=P.save,first=!s.reached[b.name];s.reached[b.name]=1;s.last=b.name;s.hull=P.hullMax();P.ui.stats();P.hour=null;
+ const spec=P.tales[b.name],s=P.save,first=!s.reached[b.name];if(s.caveStep&&s.caveStep.island!==b.name)delete s.caveStep;s.reached[b.name]=1;s.last=b.name;s.hull=P.hullMax();P.ui.stats();P.hour=null;
  const rec=spec&&(s.tales[b.name]=s.tales[b.name]||{i:0,flags:{}});
  cur=spec?open(b,spec,rec,true):null;T.now=cur;
  P.setRule(spec?P.strands.rule(b,spec,rec):null,b.name);
@@ -299,7 +327,7 @@ T.land=b=>{
 // The story's own people stand there while it's their turn, and stay when it's over. Nobody stands there twice.
 // Whoever you met here in an earlier chapter is still about, after a reload too, unless the story needs them now.
 const onStage=()=>T.side&&(T.side.first||T.side.step||T.side.over)?T.side:null,has=(o,p)=>!!o&&Object.values(o.people).some(q=>q.name===p.name&&!q.gone),twin=(p,o)=>has(onStage(),p)||o===cur&&has(T.past,p);
-T.leave=()=>{for(const c of [cur,T.side])c?.step?.stop?.();cur=T.side=T.past=T.now=null;P.goal=null;P.foes=[];P.shots=[];P.setRule(null);P.hour=null;P.leaveCave()};
+T.leave=()=>{if(P.cave&&[cur,T.side].some(c=>caveFrame(c)))delete P.save.caveStep;for(const c of [cur,T.side])c?.step?.stop?.();cur=T.side=T.past=T.now=null;P.goal=null;P.foes=[];P.shots=[];P.setRule(null);P.hour=null;P.leaveCave()};
 let was=null,wet=0;
 P.parts.push({tick(dt){
  if(P.cave?.ownShip||P.cave?.plan?.visitor)return;
