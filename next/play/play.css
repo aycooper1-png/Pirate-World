@@ -138,3 +138,6 @@ body:has(#lock:not([hidden])) #act{bottom:calc(var(--bottom) + clamp(70px,22vmin
 
 /* Keep Test Island's Main menu control from covering the dialogue panel. */
 .talking #leaveTest{display:none!important}
+
+/* 138: leave a clear gap beneath the persistent boss health bar for the brief title card. */
+body:has(#bar:not([hidden])) #postcard.arrive{top:max(22%,calc(var(--top) + 109px))}
