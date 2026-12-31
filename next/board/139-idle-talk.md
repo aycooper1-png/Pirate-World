@@ -1,0 +1,6 @@
+# 139 · No idle chat during a fight (GPT review candidate, 31 Dec)
+- Reproduction: Marine Drillmaster Brandt duel, optional "Talk to The scholars" prompt interrupts fighting. The tale's idle resident loop and the ending aftermath loop both used unconditional proximity.
+- Optional repeatable resident/aftermath talk yields to any live awake hostile within the existing 62-unit fight radius. Dead, sleeping, fleeing, peaceful or distant actors do not suppress it. Required talk/answer/give and other story interactions keep their original priority and are not gated.
+- Actual Chromium Painted 844×390 and Real 390×844: real Lark Quay resident idle prompt works in calm, suppressed by awake nearby enemy, remains available with sleeping/dead/distant/fleeing/peaceful actor; real required Nemi step still offered while hostile nearby. Actual post-ending optional old-couple prompt appears in calm and disappears while hostile nearby. Ten assertions per layout using the actual tale and aftermath parts, with controlled state rather than a complete natural playthrough.
+- `CHROME=... PW_URL=http://localhost:8765/ node idle-talk-test.cjs`. Real iPhone and the exact Brandt encounter still need natural play validation.
+- Await independent exact-head QC. Trial only.
