@@ -84,6 +84,10 @@ export function makeMagnus(real=false){
    B['thigh-'].rotation.x=(lo+hi)/2;level('-')
   }
   else if(kind==='spring'){const up=Math.sin(PI*t),brace=1-smooth(t/.19),land=smooth((t-.78)/.22);B.chest.rotation.x=-.16*up+.19*(brace+land);B.hips.rotation.x=.20*(brace+land);B['thigh+'].rotation.x=-1.0*up-.32*(brace+land);B['thigh-'].rotation.x=-.56*up-.32*(brace+land);B['shin+'].rotation.x=.88*up+.58*(brace+land);B['shin-'].rotation.x=.95*up+.58*(brace+land);B['foot+'].rotation.x=-.30*up;B['foot-'].rotation.x=-.33*up;B['upper+'].rotation.x=-.84*up;B['upper-'].rotation.x=.55*up;B['forearm+'].rotation.x=-.68;B['forearm-'].rotation.x=-.5;root.position.y=3.2*up;sword.rotation.set(PI/2,0,.25)}
+  // Drawn back over the rear leg, the point already on you: this is the warning before a lunge.
+  else if(kind==='coil'){const k=smooth(t);B.chest.rotation.set(-.16*k,-.13-.34*k,0);B['upper+'].rotation.x=-.42-.62*k;B['forearm+'].rotation.x=-.96-.72*k;B['upper-'].rotation.set(.14-.5*k,0,-.5*k);B['forearm-'].rotation.x=-.38-.7*k;B['thigh+'].rotation.x=-.10-.38*k;B['shin+'].rotation.x=.10+.42*k;B['thigh-'].rotation.x=.08-.30*k;B['shin-'].rotation.x=.62*k;B['foot-'].rotation.x=-.32*k;sword.rotation.set(PI/2+1.05*k,0,.22*(1-k))}
+  // Beaten: one knee down, the blade lowered.
+  else if(kind==='kneel'){const k=smooth(t);B.chest.rotation.x=.34*k;B.head.rotation.x=.20*k;B['thigh+'].rotation.x=-1.45*k;B['shin+'].rotation.x=1.45*k;B['thigh-'].rotation.x=-.05*k;B['shin-'].rotation.x=1.62*k;B['foot-'].rotation.x=.6*k;B['upper+'].rotation.x=-.42*k;B['forearm+'].rotation.x=-.35*k;B['upper-'].rotation.x=-.62*k;B['forearm-'].rotation.x=-.75*k;sword.rotation.set(PI/2+.35*k,0,.22)}
   else{B.chest.rotation.y=-.13;B['upper+'].rotation.x=-.42;B['forearm+'].rotation.x=-.96;B['upper-'].rotation.x=.14;B['forearm-'].rotation.x=-.38;B['thigh+'].rotation.x=-.10;B['shin+'].rotation.x=.10;B['thigh-'].rotation.x=.08;sword.rotation.set(PI/2,0,.22)}
   g.updateMatrixWorld(true);
   // Align the lowest actual spring sole to the floor in each ground pose.
@@ -91,5 +95,20 @@ export function makeMagnus(real=false){
   for(const k of ['foot+','foot-'])lowest=Math.min(lowest,B[k].localToWorld(foot.clone()).y-root.position.y);
   g.position.y-=lowest;g.updateMatrixWorld(true);
  }
- pose();return {root,group:g,bones:B,sword,pose,pieces};
+ pose();
+ // The game has no mirror room around him: less metal and more of its own light keeps the steel polished.
+ const shine=()=>{for(const m of [steel,edge,silver,brass]){m.metalness=.12;m.roughness=.34;m.emissiveIntensity=.30}cloth.emissiveIntensity=.16;horse.emissiveIntensity=horseLight.emissiveIntensity=.75};let shone=false;
+ // In the game one pose flows into the next. `cue.walk` adds steps, the fight gives the height itself.
+ const names=Object.keys(B),was=new Map(names.map(k=>[k,B[k].quaternion.clone()])),blade0=sword.quaternion.clone(),sole=new T.Vector3(0,-.43,.1);let fresh=true;
+ function play(c={},dt=.033){if(!shone){shine();shone=true}
+  pose(c.kind||'ready',c.t??.5);root.position.y=0;
+  if(c.walk&&(!c.kind||c.kind==='ready')){const u=Math.sin(c.walk);B['thigh+'].rotation.x=-.10-u*.34;B['thigh-'].rotation.x=.08+u*.34;B['shin+'].rotation.x=.10+Math.max(0,u)*.5;B['shin-'].rotation.x=Math.max(0,-u)*.5}
+  const k=fresh?1:1-Math.exp(-Math.min(.1,Math.max(0,dt))*(c.fast?34:15));fresh=false;
+  for(const n of names){const q=was.get(n);q.slerp(B[n].quaternion,k);B[n].quaternion.copy(q)}blade0.slerp(sword.quaternion,k);sword.quaternion.copy(blade0);
+  g.position.y=.25;root.updateMatrixWorld(true);const o=root.getWorldPosition(new T.Vector3()).y,h=root.getWorldScale(new T.Vector3()).y||1;let low=Infinity;
+  for(const n of c.kind==='kneel'?['foot+']:['foot+','foot-'])low=Math.min(low,(B[n].localToWorld(sole.clone()).y-o)/h);g.position.y-=low;
+ }
+ const free=()=>{const M=new Set(),X=new Set();root.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material)){M.add(m);if(m.map)X.add(m.map)}o.skeleton?.dispose()});for(const m of M)m.dispose();for(const x of X)x.dispose()};
+ const outer=new T.Group();outer.add(root);outer.userData.magnusPieces=pieces;
+ return {root,group:g,outer,bones:B,sword,pose,play,free,pieces};
 }

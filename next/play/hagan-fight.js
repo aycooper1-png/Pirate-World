@@ -13,7 +13,7 @@ const wipe=()=>{P.engineFoe.gone(self);self=null;flight=[];spent=[];water=[];pun
 H.stop=()=>{if(!H.on)return;H.on=false;wipe();s=he=home=null;death=0};
 H.start=(x,z)=>{
  if(!test())return false;
- H.stop();P.brackenFight?.stop();P.hollowFight?.stop();P.unlitFight?.stop();P.foes=[];P.shots=[];
+ H.stop();P.brackenFight?.stop();P.hollowFight?.stop();P.unlitFight?.stop();P.magnusFight?.stop();P.foes=[];P.shots=[];
  s=R().create();home={x,z};he={x,z:z-18,rot:0,windSide:0};rest=1.25;death=0;told={};water=[{x:x-24,z:z+19,dry:0},{x:x+24,z:z+19,dry:0}];H.on=true;
  say('start','Hagan Spitt · watch the iron. Keep clear of the hot ground. Water at either side.',3700);P.sound('warn');return true
 };
