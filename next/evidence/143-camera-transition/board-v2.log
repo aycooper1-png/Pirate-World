@@ -1,0 +1,10 @@
+painted start {"label":"Board ship","shore":[200659,61372.577792713935],"gangway":{"x":200659,"y":61372.577792713935}}
+painted board {"deck":{"x":0,"z":-7.9,"y":5.62,"cruise":0,"face":1.5707963267948966},"aboard":true,"seen":32,"heroJump":1.1685099085525428,"eyeJump":1.4205951762069058,"probe":{"eye":[200656.50238368494,36.737890804977994,61368.53831312056],"hero":[200659.50238368494,16.346247956664868,61392.186793932415],"direction":[0,-0.4385438595378889,0.8987097881193977],"landBoom":null,"fov":60,"aspect":2.164102564102564}}
+painted camera {"along":-7.489967201487161,"lateral":0,"deck":{"x":-1.0735480000000048,"z":-7.9,"y":5.62,"cruise":0,"face":3.141592653589793},"finite":true}
+painted shore {"aboard":false,"seen":32,"land":true,"heroJump":0.8957464761462758,"eyeJump":1.11588915360651,"label":"Board ship"}
+painted reverse {"before":0.3643678137128088,"after":0.3643678137128088,"back":true,"land":true}
+real start {"label":"Board ship","shore":[200659,61372.577792713935],"gangway":{"x":200659,"y":61372.577792713935}}
+real board {"deck":{"x":0,"z":-7.9,"y":5.62,"cruise":0,"face":1.5707963267948966},"aboard":true,"seen":32,"heroJump":1.1685099085525428,"eyeJump":1.4205951762069058,"probe":{"eye":[200656.50238368494,36.737890804977994,61368.53831312056],"hero":[200659.50238368494,16.346247956664868,61392.186793932415],"direction":[0,-0.4385438595378889,0.8987097881193977],"landBoom":null,"fov":60,"aspect":2.164102564102564}}
+real camera {"along":-7.489967201487161,"lateral":0,"deck":{"x":-1.0735480000000048,"z":-7.9,"y":5.62,"cruise":0,"face":3.141592653589793},"finite":true}
+real shore {"aboard":false,"seen":32,"land":true,"heroJump":0.8957464761462758,"eyeJump":1.11588915360651,"label":"Board ship"}
+real reverse {"before":0.3643678137128088,"after":0.3643678137128088,"back":true,"land":true}

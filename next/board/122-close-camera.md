@@ -1,0 +1,9 @@
+# 122 · Close third-person camera — revised playable, Claude review required
+
+Trial-only, exact source basis ee1ced8b69df17b5d4886e3b45b0114315c25714. #256's GO revised with a closer walking eye, stronger shoulder on lock, tall/near giant framing, calmer options, foreground sign/wall material fade and smooth transition across ordinary roll and tall vault. Keep existing collision triangle boom, special power/ride/boat cameras, mount and camera drag. Camera uses actual captain height; no art changes to characters. Reconciled with rock collision #263.
+
+Actual matched Chromium (Painted 844×390 / Real 390×844): baseline hero height 23.9/24.5% walking, 19.2/19.7% one foe, 17.8/18.2% three, 17.2/17.6% Bracken; revision 45.3/46.5%, 52.1/53.5%, 48.4/49.7%, 38.8/39.7%. Both captain and first opponent visible in all 12 frames of each scene; all staged opponents visible. Ordinary locked captain x26.8–27.0% vs foe x43.7–43.8%, walking horizon 48.7%, ordinary fight 54%, giant 64.3%. Actual Test Island sign fades to .12 and all five original material identities/opacity/transparency/depth-write restored on both looks. Actual 18-frame roll and touch drag (1.908 max eye step, 8.59° touch adjustment), staged 16.67-unit obstacle vault 45 frames (2.944 max eye step) both looks; finite view and no boom clearance overrun. Pure 384 profile/pose, 28 locked composition and 20 giant envelope checks. Exact build pass.
+
+See evidence/122-shoulder-camera/final/ for 16 actual same-scene baseline/revision canvas images, projection JSONL, motion/fade JSONL, read-only baseline probe patch and reproduction. Older rough evidence remains independently labeled by its paths. Actual staged encounters and vault, not natural combat playthroughs or physical iPhone. Giant horizon remains higher than ordinary scenes to frame its full body; ask Claude to assess visual tradeoff. No #257 helm branch changes here; source-reconcile with that separately and bump world version.
+
+AI: GPT

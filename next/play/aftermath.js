@@ -51,7 +51,7 @@ function stage(b,k,n){
 P.parts.push({tick(){
  const b=P.land(),k=state(),t=b?.culture&&k&&!P.cave?town(b):null,key=t?b.name+k+t.n:null;
  if(key!==was){if(key){if(t.d>260){seen=[];was=null;return}was=key;seen=stage(b,k,t.n)}else{was=null;seen=[]}}
- if(!key||P.near&&P.near.d<=3||P.busy())return;
+ if(!key||P.near&&P.near.d<=3||P.busy()||!P.idleTalkSafe())return;
  const p=seen[0];if(p&&near(p,10))P.near={label:'Talk to '+p.name.replace(/^(A|An|The) /,m=>m.toLowerCase()),d:3,fn:()=>P.ui.say({name:p.name},[p.lines[p.n++%p.lines.length]])}
 },draw(list){
  if(P.cave)return;const m=P.me();

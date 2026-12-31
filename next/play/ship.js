@@ -140,7 +140,7 @@
   if(P.near?.d<0)return;
   const up=!S.aboard;
   if(P.on&&S.moorAt&&globalThis.pirateDeckLayout){
-   if(up){if(!P.save.shown.plank){P.save.shown.plank=1;P.ui.note('Walk up the gangway, or tap Board ship.',3600)}if(canBoard())P.near={label:'Board ship',d:0,fn:()=>board(true)};return}
+   if(up)return; // Walk the physical plank in either direction; no action prompt. 
    P.near={label:'Drop anchor',d:0,fn:()=>S.moorAt(g)};return
   }
   P.near={label:up?'Climb aboard':'Drop anchor',d:0,fn:()=>climb(g,up)}
@@ -205,13 +205,13 @@
  };
  S.hqPass=hqPass;
  S.hqPlankPass=hqPlankPass;
- S.sail=(dt,x,y,time)=>{
+ S.sail=(dt,x,y,time,wheel=null)=>{
   const power=Math.min(1,Math.hypot(x,y)),want=Math.atan2(y,x);
   if(!power||Math.abs(P.turn(want,S.intent))>.42)S.scrape=0;
-  const turn=power?P.turn(S.course,S.scrape?S.escape:want):0;
+  const manual=Number.isFinite(wheel),turn=manual&&!S.scrape?Math.max(-1,Math.min(1,wheel))*1.12:power?P.turn(S.course,S.scrape?S.escape:want):0;
   const trim=P.helm?.update(dt,power,turn);
   const anchorTurn=trim?.pivot?Math.sign(P.helm.lastTurn)*2.85*dt:0;
-  const rudder=trim?.anchor?anchorTurn:clamp(turn,-2.5*dt,2.5*dt);
+  const rudder=trim?.anchor?anchorTurn:manual&&!S.scrape?Math.max(-1,Math.min(1,wheel))*2.5*dt:clamp(turn,-2.5*dt,2.5*dt);
   S.course+=rudder;dir=S.course;
   S.heel+=(clamp(rudder/Math.max(.001,dt),-2,2)*.095+(trim?.heel||0)-S.heel)*(1-Math.exp(-5*dt));
   const top=258*(P.on?P.pace(null,power,dt):1);

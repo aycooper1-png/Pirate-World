@@ -1,7 +1,7 @@
 'use strict';
 // The open water between islands. Mostly it's beautiful. Then something moves.
 {
-const P=Play,A=P.sea={storm:0,slack:0,clearing:0,flash:0};let E=[],balls=[],loot=[],marks=[],n=0,reload=0,event=26,smokes=[],going=[],jets=[],last='',calmFor=0,storm=null,maw=null,patch=null,first=true,ashore=1;
+const P=Play,A=P.sea={storm:0,slack:0,clearing:0,flash:0};let E=[],balls=[],loot=[],marks=[],n=0,reload=0,sideReload={port:0,starboard:0},event=26,smokes=[],going=[],jets=[],last='',calmFor=0,storm=null,maw=null,patch=null,first=true,ashore=1;
 const kinds={
  cutter:{ship:'company',hp:5,v:158,keep:105,shot:3.1,pay:14,name:'Company cutter'},raider:{ship:'raider',hp:5,v:172,keep:85,shot:3.4,pay:18,name:'Wreckers'},
  ghost:{ship:'ghost',hp:7,v:128,keep:75,shot:3.6,pay:22,name:'A ship with nobody aboard',scary:1},crown:{ship:'crown',hp:26,v:140,keep:115,shot:2.1,volley:3,pay:90,name:'Flagship'},
@@ -15,9 +15,24 @@ A.dismiss=enemy=>{
  E=E.filter(e=>!attached(e));
  marks=marks.filter(mark=>!attached(mark.who));
 };
-A.canFire=()=>E.some(e=>!e.k.peaceful&&P.far(e.x,e.z)<320)||loot.some(l=>l.mine&&P.far(l.x,l.z)<200);
+// The HUD and volley agree on the same legal target. Submerged or peaceful
+// creatures cannot light a gun; mines retain the shorter range. Keep reload
+// separate so the in-range button does not alternate with Anchor.
+const bearingSide=e=>{const p=P.me(),a=P.turn(P.ship.course,Math.atan2(e.z-p.z,e.x-p.x)),q=Math.round(a/(Math.PI/2));return q===1?'starboard':q===-1?'port':null};
+const shotTarget=(sector=null)=>{let best=null,bd=300;for(const e of [...E,...loot.filter(l=>l.mine)]){if(e.under||e.k?.peaceful||e.hp!=null&&e.hp<=0)continue;const d=P.far(e.x,e.z);if(d<bd&&(!e.mine||d<200)&&(!sector||bearingSide(e)===sector)){bd=d;best=e}}return {best,bd}};
+A.canFire=()=>P.helmTouch?.active()?!!(shotTarget('port').best||shotTarget('starboard').best):!!shotTarget().best;
+// The own cutter has exactly three actual moving muzzle meshes on each broadside (voyager.js).
+A.sideState=sector=>{const count=sector==='port'||sector==='starboard'?3:0;return {count,reload:sideReload[sector]||0,ready:!!count&&(!!shotTarget(sector).best||!!P.roam)&&!(sideReload[sector]>0)}};
+ // Free roam has always let the player fire a cannon for fun. With the new
+ // wheel that means a genuine broadside, even when the open sea is empty.
+ function roamBroadside(sector){if(!P.roam||!['port','starboard'].includes(sector))return null;const m=P.me(),a=P.ship.course+(sector==='port'?-1:1)*Math.PI/2;return {x:m.x+Math.cos(a)*175,z:m.z+Math.sin(a)*175}}
+A.aimSector=null;
+function cannonSolution(sector){let {best,bd}=shotTarget(sector);if(!best){best=roamBroadside(sector);bd=175}if(!best)return null;const m=P.me(),t=bd/230,lead=best.vx!=null?t*.9:0,tx=best.x+(best.vx||0)*lead,tz=best.z+(best.vz||0)*lead,own=Math.PI/2-P.ship.course,scale=globalThis.pirateDeckLayout.CUTTER.scale,sd=sector==='port'?1:-1,fx=Math.sin(own),fz=Math.cos(own),sx=Math.cos(own)*sd,sz=-Math.sin(own)*sd,tip=(P.shipyard?.fit().cannons?4.98:4.58)*scale;return {tx,tz,sd,scale,at:i=>{const fore=(2.1-i*2.45)*scale;return {x:m.x+fx*fore+sx*tip,z:m.z+fz*fore+sz*tip}}}}
+A.aim=sector=>{A.aimSector=sector&&P.helmTouch?.active()&&A.sideState(sector).ready?sector:null;dirty=true};
+A.aimView=()=>{const q=A.aimSector&&P.helmTouch?.active()&&cannonSolution(A.aimSector);return q?{x:q.tx,z:q.tz,muzzle:q.at(0)}:null};
+
 A.danger=()=>E.some(e=>P.far(e.x,e.z)<700)||P.monsters?.s>0||!!storm||!!maw||!!patch;
-A.clear=()=>{P.monsters?.reset();reload=0;E=[];balls=[];smokes=[];going=[];jets=[];marks=[];loot=[];storm=maw=patch=null;A.clearing=A.flash=A.storm=A.slack=0;P.seaSpeed=1;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
+A.clear=()=>{A.aimSector=null;P.monsters?.reset();reload=0;sideReload={port:0,starboard:0};E=[];balls=[];smokes=[];going=[];jets=[];marks=[];loot=[];storm=maw=patch=null;A.clearing=A.flash=A.storm=A.slack=0;P.seaSpeed=1;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
 A.add=(kind,x,z,o={})=>{if(P.roam&&!P.wild.enabled)return null;o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));const k=kinds[kind]||kinds.cutter,hp=o.hp||k.hp*(o.boss?1.7:1)*(k.brain?(1+.5*(P.save.gear.cannon||0))/1.75:1);// better guns, tougher beasts: a fight stays a fight
  const e={id:'e'+(++n),k,kind,x,z,rot:Math.random()*6,hp,max:hp,t:1.4+Math.random(),side:Math.random()<.5?1:-1,wind:0,...o};E.push(e);return e};
 const splash=(x,z,c='#dffaff',q=16)=>vista.stage.burst(x,1,z,q,c,9,15,.9);
@@ -31,21 +46,34 @@ const ablaze=(l,id,x,y,z,size,k,rot=0)=>{const p=[],w=P.helm?.windAt?.(x,z,P.tim
  for(let i=0;i<(k>.55?2:1);i++){const d=(i?-1:.4)*4.2*size;l.push({id:id+'-fire'+i,kind:'ember-cast-ribbons',mode:'spark',count:9,x:x+Math.sin(rot)*d,z:z+Math.cos(rot)*d,y:y+.2*size,size:size*(1.0+.9*k),reach:1.25,heading:i,age:P.time%1,fade:.96})}};
 const splinters=(x,z,y=5,q=20)=>{vista.stage.burst(x,y,z,q,'#7d5230',17,13,1.1);vista.stage.burst(x,y,z,Math.round(q*.6),'#c99b62',12,16,.9)};
 A.guns=()=>smokes;A.going=()=>going;
-A.fire=()=>{
- if(reload>0)return;
- let best,bd=300;const m=P.me();
- for(const e of [...E,...loot.filter(l=>l.mine)]){if(e.under||e.k?.peaceful)continue;const d=P.far(e.x,e.z);if(d<bd){bd=d;best=e}}
- if(!best&&P.roam){
+A.fire=(sector=null)=>{
+ if(!sector&&P.helmTouch?.active()){const left=A.sideState('port'),right=A.sideState('starboard');if(!left.ready&&!right.ready)return;sector=left.ready&&right.ready?(shotTarget('port').bd<shotTarget('starboard').bd?'port':'starboard'):left.ready?'port':'starboard';}
+ if(sector&&(!P.helmTouch?.active()||!A.sideState(sector).ready)||!sector&&reload>0)return;
+ let {best,bd}=shotTarget(sector);const m=P.me();
+ if(!best&&sector){best=roamBroadside(sector);if(best)bd=175}
+ if(!best&&P.roam&&!sector){
   const a=eyes?yaw-Math.PI/2:dir;
   best={x:m.x+Math.cos(a)*175,z:m.z+Math.sin(a)*175}
  }
  if(!best){P.ui.note('Nothing in range.',900);return}
- reload=1.35-.14*P.save.gear.cannon;P.sound('cannon');P.shake=.5;const v=230,t=bd/v,lead=best.vx!=null?t*.9:0,tx=best.x+(best.vx||0)*lead,tz=best.z+(best.vz||0)*lead,d=Math.hypot(tx-m.x,tz-m.z)||1;
+ if(sector)sideReload[sector]=1.35-.14*P.save.gear.cannon;else reload=1.35-.14*P.save.gear.cannon;P.sound('cannon');P.shake=.5;const v=230,t=bd/v,lead=best.vx!=null?t*.9:0,tx=best.x+(best.vx||0)*lead,tz=best.z+(best.vz||0)*lead,d=Math.hypot(tx-m.x,tz-m.z)||1;
+ const aim=Math.atan2(tx-m.x,tz-m.z),own=P.ship?.aboard?Math.PI/2-P.ship.course:aim+Math.PI/2;
+ if(sector){
+  // Same three cannon centres and barrel tips as the actual own cutter in voyager.js.
+  const solution=cannonSolution(sector),{scale,sd}=solution;
+  for(let i=0;i<3;i++){
+   const {x:mx,z:mz}=solution.at(i),a=Math.atan2(solution.tx-mx,solution.tz-mz),range=Math.hypot(solution.tx-mx,solution.tz-mz);
+   gun(mx,mz,a,3.06*scale,i*.11,1,{own:1,side:sd,gun:i});
+   const real=i===0||i===1&&P.save.gear.cannon>2,w=a+(real?0:(i-1.5)*.07);
+   balls.push({id:'b'+(++n),fake:real?0:1,x:mx,z:mz,vx:Math.sin(w)*v,vz:Math.cos(w)*v,t:-i*.11,l:range/v*(real?1:1+(i-1.5)*.12)});
+  }
+  P.ship.heel-=sd*.085;
+ }else{
  for(let i=0;i<1+(P.save.gear.cannon>2?1:0);i++){const a=Math.atan2(tx-m.x,tz-m.z)+(i?.05:0);balls.push({id:'b'+(++n),x:m.x+Math.sin(a)*6,z:m.z+Math.cos(a)*6,vx:Math.sin(a)*v,vz:Math.cos(a)*v,t:0,l:d/v})}
- const aim=Math.atan2(tx-m.x,tz-m.z),own=P.ship?.aboard?Math.PI/2-P.ship.course:aim+Math.PI/2,side=guns({x:m.x,z:m.z,a:own,own:1},aim,3,22,8);
+ const side=guns({x:m.x,z:m.z,a:own,own:1},aim,3,22,8);
  if(P.ship?.aboard)P.ship.heel-=side.sd*.085;
- // The two guns beside the one that counts: their shot falls round the target.
  for(const i of [1,2]){const w=aim+(i-1.5)*.07;balls.push({id:'b'+(++n),fake:1,x:m.x+side.sx*8,z:m.z+side.sz*8,vx:Math.sin(w)*v,vz:Math.cos(w)*v,t:-i*.11,l:d/v*(1+(i-1.5)*.12)})}
+ }
 };
 const lob=(x,z,r,wait,d=1,who,bolt)=>marks.push({id:'k'+(++n),x,z,r,t:0,w:wait,d,who,bolt});
 A.hurt=(d,why)=>{if(P.safe>0||P.busy())return;P.safe=1;P.save.hull-=d*(P.has('della')?.8:1);P.shake=1.2;P.sound('crack');P.ui.flash('#c4182b');P.ui.stats();const m=P.me();splinters(m.x+(Math.random()-.5)*14,m.z+(Math.random()-.5)*14,6);vista.stage.burst(m.x,3,m.z,16,'#c98f55',9,10,.8);if(P.save.hull<=0){P.save.hull=0;P.fall(why)}};
@@ -60,7 +88,7 @@ const open=A.open=(p,r=140)=>!islandAt(p.x,p.z)&&climateAt(p.x,p.z).offshore>r;
 // ---- What may happen on a crossing
 const events={
  wakes(){const p=ahead(420,.25);if(!open(p))return;P.ui.note('Two wakes ahead. One of them runs against the waves. Steer wide, or fire when it closes in.',5200);A.add('fin',p.x,p.z);const q=ahead(470,-.5);loot.push({id:'l'+(++n),kind:'crateSea',x:q.x,z:q.z,coins:12,t:90});return 1},
- fins(){for(let i=0;i<2+(P.save.strands>20?1:0);i++){const p=ahead(380,(i-1)*.5);A.add('fin',p.x,p.z)}P.ui.note('Fins!');return 1},
+ fins(){const first=Object.keys(P.save.reached||{}).length<2,pack=first?1:2+(P.save.strands>20?1:0);for(let i=0;i<pack;i++){const p=ahead(380,(i-1)*.5);A.add('fin',p.x,p.z)}P.ui.note(first?'A fin! Fire when it comes close.':'Fins!',first?4200:undefined);return 1},
  cutter(){const p=ahead(460,.4);if(!open(p))return;A.add('cutter',p.x,p.z);if(P.save.strands>18)A.add('cutter',p.x+90,p.z+30);P.ui.note(P.pick(['A white hull: Shearwater Company. They want to weigh your rope.','“Heave to, please. This is only an inspection.”']),3600);return 1},
  raider(){const p=ahead(460,-.4);if(!open(p))return;A.add('raider',p.x,p.z);if(P.save.strands>12)A.add('raider',p.x-80,p.z+40);P.ui.note('Wreckers under a torn sail!');return 1},
  ghost(){const p=ahead(420,.2);if(!open(p))return;A.add('ghost',p.x,p.z);P.sound('whisper');P.ui.note('A ship with no one at the wheel. It has seen you all the same.',3800);return 1},
@@ -209,7 +237,7 @@ P.parts.push({combat:true,tick(dt){
   }
   P.seaSpeed=1;return
  }
- const m=P.me(),off=climateAt(m.x,m.z).offshore;reload=Math.max(0,reload-dt);
+ const m=P.me(),off=climateAt(m.x,m.z).offshore;reload=Math.max(0,reload-dt);for(const k of Object.keys(sideReload))sideReload[k]=Math.max(0,sideReload[k]-dt);
  if(P.on)P.goal=P.goal?.sea?P.goal:P.story?.pointer?.()||null;
  P.sea.t=(P.sea.t||0)+dt;
  // The next thing that happens. Crossings are short: three in four of them have something in them.
@@ -229,7 +257,9 @@ P.parts.push({combat:true,tick(dt){
    // Hold a distance, show the broadside, fire where you will be.
    const a=d>k.keep*1.35?to:to+e.side*(Math.PI/2+(d<k.keep?.45:-.1));go(a,k.v*(e.boss?1:.95));
    if(e.t<=0&&d<230){e.t=k.shot*(.85+Math.random()*.4);const vx=walking?Math.cos(dir)*170:0,vz=walking?Math.sin(dir)*170:0;for(let i=0;i<(k.volley||1);i++)lob(m.x+vx*(.55+i*.35)+(Math.random()-.5)*16,m.z+vz*(.55+i*.35)+(Math.random()-.5)*16,13,1.25+i*.22,1,e);guns({x:e.x,z:e.z,a:e.rot,s:k.size||1},to,2+(k.volley||1),20,6);P.sound('cannon')}
-  }else if(k.ram){go(to,e.dash>0?300:k.v);e.dash=(e.dash||0)-dt;if(d<130&&e.t<=0){e.t=3.4;e.dash=1.15;P.sound('warn')}if(d<11){A.hurt(1,'It had teeth.');e.dash=0;go(to+Math.PI,1500);e.t=3}
+  }else if(k.ram&&e.fed>1){// 136: two bites and it has had enough. One or two can't sink a sound ship; three late in the story can.
+   go(to+Math.PI+.35*e.side,k.v*1.35);if(d>430){E.splice(E.indexOf(e),1);continue}
+  }else if(k.ram){go(to,e.dash>0?300:k.v);e.dash=(e.dash||0)-dt;if(d<130&&e.t<=0){e.t=3.4;e.dash=1.15;P.sound('warn')}if(d<11){if(!(P.safe>0)){e.fed=(e.fed||0)+1;if(e.fed>1)e.k={...k,peaceful:1}}A.hurt(1,'It had teeth.');e.dash=0;go(to+Math.PI,1500);e.t=3}
   }else{
    if(k.lunge){
     if(e.up>0){e.up-=dt;e.under=false;e.wind=Math.min(1,e.up>.8?(1.6-e.up)*1.4:e.up)}
@@ -257,11 +287,17 @@ P.parts.push({combat:true,tick(dt){
   if(d<(l.wreck||l.trader?30:17)&&l.t>0)take(l)}
  loot=loot.filter(l=>l.t>0);
  if(storm)ride(m,dt);
- if(maw){maw.t+=dt;const dx=maw.x-m.x,dz=maw.z-m.z,d=Math.hypot(dx,dz)||1;if(d<210){const f=(1-d/210)*165;const x=m.x+(dx/d*f-dz/d*f*.6)*dt,z=m.z+(dz/d*f+dx/d*f*.6)*dt;if(!islandAt(x,z)){player.x=x;player.y=z}}if(d<13){A.hurt(2,'The maelstrom.');const a=Math.random()*7;player.x+=Math.sin(a)*150;player.y+=Math.cos(a)*150}if(maw.t>40||d>620){maw=null;P.ui.note('The water closes over the hole as if it had never been.')}}
+ if(maw){maw.t+=dt;const dx=maw.x-m.x,dz=maw.z-m.z,d=Math.hypot(dx,dz)||1;if(d<210){const f=(1-d/210)*165;const x=m.x+(dx/d*f-dz/d*f*.6)*dt,z=m.z+(dz/d*f+dx/d*f*.6)*dt;if(!islandAt(x,z)){player.x=x;player.y=z}}if(d<13){A.hurt(2,'The maelstrom.');const a=Math.random()*7;player.x+=Math.sin(a)*150;player.y+=Math.cos(a)*150}if(maw&&(maw.t>40||d>620)){maw=null;P.ui.note('The water closes over the hole as if it had never been.')}}
  if(patch){patch.t+=dt;A.slack=Math.min(1,patch.t/2);patch.at-=dt;P.calm=Math.min(P.calm,2);if(patch.at<=0&&patch.t<60){patch.at=8;const p=ahead(130,(Math.random()-.5)*2);E.length<2&&A.add('ghost',p.x,p.z,{hp:4});P.sound('whisper')}if(Math.hypot(m.x-patch.x,m.z-patch.z)>patch.r||patch.t>45){patch=null;A.slack=0;P.hush=0;P.ui.note('A wave. You never thought you would be glad of a wave.')}}
  P.ui.tone(A.slack?'#aeb6bb':'',A.slack?.35:0)
 },draw(l){
  if(P.land())return;
+ if(A.aimSector&&P.helmTouch?.active()&&A.sideState(A.aimSector).ready){
+  const q=cannonSolution(A.aimSector);if(q){const m=q.at(0),water=(x,z)=>2.4+(A.storm>.04?A.waveHeight(x,z,P.time):0),n=14;
+   for(let i=0;i<n;i++){const f=i/n,g=(i+.57)/n,x=m.x+(q.tx-m.x)*f,z=m.z+(q.tz-m.z)*f,x2=m.x+(q.tx-m.x)*g,z2=m.z+(q.tz-m.z)*g;l.push({id:'helm-aim-'+i,kind:'line',x,z,y:water(x,z),x2,z2,y2:water(x2,z2),size:3.1,tint:'#ffedaa'})}
+   l.push({id:'helm-aim-end',kind:'mark',x:q.tx,z:q.tz,y:water(q.tx,q.tz),size:6,tint:'#ffedaa',fill:.23})
+  }
+ }
  for(const e of E)if(e.k.draw&&P.far(e.x,e.z)<900)e.k.draw(e,l);
  for(const e of E)if(e.k.beast!=='squidarm'&&P.far(e.x,e.z)<900)l.push({id:e.id,kind:e.k.ship?'ship':e.k.beast,tint:e.k.ship||undefined,x:e.x,z:e.z,y:0,lift:e.k.beast==='fin'?.2:e.k.brain&&e.under?-36*(e.k.size||1):e.under?-3:(e.lift||0),rot:e.rot,size:(e.k.size||1)*(e.boss?1.35:1),wind:e.wind,hurt:e.hurt,move:1,mode:e.mode});
  for(const s of smokes)if(s.t>0){const u=s.t/5.2,p=[],q=1-Math.exp(-s.t*2.6),fx=Math.sin(s.a),fz=Math.cos(s.a);for(let i=0;i<10;i++){const f=(i+.5)/10,a=i*2.4+s.x%7,sp=(.4+2.6*q)*Math.sqrt(f);p.push([s.x+fx*(1+13*f*q)*s.s+Math.sin(a)*sp,s.y+Math.cos(a)*sp*.6+1.7*u*3*f,s.z+fz*(1+13*f*q)*s.s+Math.cos(a*1.7)*sp,(.5+(1.5+1.9*f)*q)*s.s*(1+.35*u),i*2.3+s.a*5,Math.max(0,Math.min(1,u*1.55-.5-.12*f))])}l.push({id:s.id,kind:'smoke',x:0,z:0,y:0,size:1,puffs:p});if(s.t<.1)l.push({id:s.id+'f',kind:'ember-cast-light',x:s.x+fx*3,y:s.y,z:s.z+fz*3,size:3.2*s.s,fade:1-s.t/.1})}

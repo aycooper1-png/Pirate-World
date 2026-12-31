@@ -1,6 +1,9 @@
+import {rockContact} from './play/rock-contact.mjs';
+import {shoulderProfile,easeShoulder,shoulderPose} from './play/shoulder-camera.mjs';
 import {boomLength,boomNearCircle} from './play/camera-boom.mjs';
 import {cameraHitSolver} from './play/camera-hit.mjs';
 import * as deckLayout from './play/ship-deck-layout.js';
+import * as cutterInterior from './play/cutter-interior.mjs';
 import {rivetWardrobe} from './play/second-art.mjs';
 import {emberCostume} from './play/ember-performance-art.mjs';
 import {rimewardCaptain} from './play/rimeward-performance-art.mjs';
@@ -8,6 +11,7 @@ import {copperReformArt} from './play/copper-performance-art.mjs';
 import {elementCutout} from './play/element-cutout.mjs';
 import {sailSightline} from './play/sail-sightline.js';
 globalThis.pirateDeckLayout=deckLayout;
+globalThis.pirateCutterInterior=cutterInterior;
 import * as fleetLayout from './play/fleet-layout.js';
 import {fleetModel} from './play/fleet-model.js';
 globalThis.pirateFleetLayout=fleetLayout;
@@ -125,7 +129,10 @@ scenery.onBeforeCompile=shader=>{
   vec2 gap=(surface.xz-guard.xz)*vec2(.28,.53);
   diffuseColor.rgb*=1.-.77*(1.-smoothstep(.08,1.45,dot(gap,gap)));
  }
- if(t<1. && edge<3.5 && fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))>smoothstep(2.,3.5,edge))discard;
+ vec3 faceNormal=normalize(cross(dFdx(surface),dFdy(surface)));
+ float cover=smoothstep(.06,.16,t)*(1.-smoothstep(.80,.94,t))*(1.-smoothstep(.5,2.35,edge));
+ if(t>0. && t<.94 && abs(faceNormal.y)<.72 && surface.y>focus.y-1.8 &&
+    fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))<cover)discard;
  `);
 };
 // A single repeating, mipmapped grain map shared by the sky and the ground.
@@ -964,6 +971,31 @@ function grove(b,I,J,level){
  m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(tones),3);
  m.castShadow=level===2;m.receiveShadow=level>=2;return m
 }
+// 133 · Solid exactly where the rock you see comes out of the grass, not in a wide circle around it.
+// Between two spokes the edge is looked up once more, so no notch is left that a captain could catch in.
+function footOf(b,X,Z,W,rings){
+ const N=rings[0].length,edge=[],out=[];
+ for(let k=0;k<N*2;k++){
+  const p=rings.map(ring=>{const q=ring[k>>1],w=ring[((k>>1)+(k&1))%N];return [(q[0]+w[0])/2,(q[1]+w[1])/2,(q[2]+w[2])/2]});
+  const over=p.map(([x,y,z])=>y-elevation(b,x,z)-1.5);let at=p[0];
+  for(let j=1;j<p.length;j++)if(over[j]>0){const f=over[j-1]>0?0:over[j-1]/(over[j-1]-over[j]);at=[0,0,0].map((_,i)=>p[j-1][i]+(p[j][i]-p[j-1][i])*f);break}
+  edge.push([at[0]-X,at[2]-Z,hypot(at[0]-X,at[2]-Z)||1])
+ }
+ // How far a spot inside lies from the edge line.
+ const room=(u,v)=>{let d=1e9;for(let i=0;i<edge.length;i++){const [a,c]=edge[i],[p,q]=edge[(i+1)%edge.length],x=p-a,z=q-c,t=clamp(((u-a)*x+(v-c)*z)/(x*x+z*z||1),0,1);d=min(d,hypot(u-a-x*t,v-c-z*t))}return d};
+ out.push([X,Z,room(0,0)+1]);
+ const put=(u,v,nx,nz)=>{// a row of circles going inwards: the first touches the edge from inside, the last reaches the middle
+  let to=-.9,last=0;
+  for(let n=0;n<6;n++){let r=W*.3;while(r>3&&room(u+nx*(to+r),v+nz*(to+r))<r-1.6)r*=.84;const x=u+nx*(to+r),z=v+nz*(to+r),d=room(x,z);
+   if(n&&d<=last)break;last=d;out.push([X+x,Z+z,r]);to+=r*1.5;if(r<=3)break}
+ };
+ for(let i=0;i<edge.length;i++){
+  const [a,c]=edge[i],[p,q]=edge[(i+1)%edge.length],L=hypot(p-a,q-c);if(L<.5)continue;
+  const s=a*q-c*p>0?1:-1,nx=-(q-c)/L*s,nz=(p-a)/L*s,m=Math.max(1,Math.ceil(L/22));
+  for(let k=0;k<m;k++)put(a+(p-a)*(k+.5)/m,c+(q-c)*(k+.5)/m,nx,nz)
+ }
+ return out
+}
 // Distinctive skylines above the tree line. Small, rocky islands have fewer spires.
 function pinnacles(b){
  const blocks=[],B=new Batch(),r=rand(61811+b.id*7919);
@@ -1001,8 +1033,6 @@ function pinnacles(b){
    dome:[1,.93,.8,.7,.54,.41,.24,0]
   }[kind];
   const rings=[],N=18;
-  // Follow the eroded footprint instead of blocking an entire bounding circle.
-  blocks.push([X,Z,W*(kind==='spine'?.36:.68)+2]);
   for(let j=0;j<profile.length;j++){
    const ring=[],t=[0,.15,.36,.56,.75,.9,.97,1][j];
    for(let k=0;k<N;k++){
@@ -1015,11 +1045,9 @@ function pinnacles(b){
     if(kind==='caldera'&&j>5)y-=h*(j===6?.17:.26);
     ring.push([x,y,z])
    }
-   if(j===1)for(const [x,,z] of ring){
-    blocks.push([X+.89*(x-X),Z+.89*(z-Z),W*.25+2])
-   }
    rings.push(ring)
   }
+  blocks.push(...footOf(b,X,Z,W,rings));
   for(let j=1;j<rings.length;j++)for(let k=0;k<N;k++){
    const l=(k+1)%N,A=rings[j-1][k],C=rings[j-1][l],D=rings[j][l],E=rings[j][k];
    const layer=j/7,face=.5+.5*cos(5*k+phase),tone=tint(base).clone().lerp(tint(side),.24+.46*layer+.25*face);
@@ -1628,8 +1656,9 @@ window.makeVista=function(canvas){
  light.shadow.normalBias=.14;light.shadow.bias=-.00025;
  const ambient=new T.HemisphereLight(0xfffdff,0x9bb9ca,1.85);
  // A short, shadowless pool of warm light keeps paths legible at night.
- const lantern=new T.PointLight(0xffc681,0,47,1.5);
- scene.add(light,light.target,ambient,lantern);
+ const lantern=new T.PointLight(0xffc681,0,47,1.5),holdLamp=new T.PointLight(0xffd098,0,19,1.6);
+ scene.add(light,light.target,ambient,lantern,holdLamp);
+ let holdView=0;const holdEye=new T.Vector3(),holdAim=new T.Vector3(),holdLocalEye=new T.Vector3();
  const dusk={value:0},night={value:0},animate=wildlife(scene);
  const other={value:0},illustrate=(REAL?photoFrame:paintFrame)(renderer,scene,cam,dusk,night,other,lighting);
  const dayFog=color(REAL?0xc3d3dd:0xcde9f4),rose=color(REAL?0xe0a582:0xffaa7a),indigo=color(REAL?0x26324f:0x384f89),tone=new T.Color();
@@ -1662,9 +1691,23 @@ window.makeVista=function(canvas){
  // attribute: clearing swells carry zero lip, so never enter this pass.
  const facePass='if(surfLip>.045){vec3 ordinary=col;col=vec3(.018,.17,.31);'+surf+'col=mix(ordinary,col,smoothstep(.045,.32,surfLip)*smoothstep(.4,4.,world.y));}';
  const marker='gl_FragColor=vec4(col,1.);';
- const stormSea='varying float surfLip;\n'+(REAL?realLook.sea:oceanShader).replace(marker,facePass+marker);
+ // Same buoy-relative high-precision frame as the water shader: cut
+ // only the actual waterline inside the moving hull when below deck.
+ const holdWater={value:new T.Vector4()};
+ const dryHold=`if(holdShip.w>.01){
+  vec2 d=world.xz-holdShip.xy;float a=holdShip.z;
+  vec2 q=vec2(dot(d,vec2(sin(a),-cos(a))),dot(d,vec2(cos(a),sin(a))))/2.84090909;
+  float z=q.y,w=3.88,y=1.85;
+  if(z<-4.5){float u=clamp((z+7.)/2.5,0.,1.);w=mix(3.1,3.65,u);y=mix(2.5,2.,u);}
+  else if(z<-1.){float u=(z+4.5)/3.5;w=mix(3.65,3.88,u);y=mix(2.,1.85,u);}
+  else if(z<2.9){float u=(z+1.)/3.9;w=mix(3.88,3.7,u);y=mix(1.85,1.96,u);}
+  else{float u=clamp((z-2.9)/2.8,0.,1.);w=mix(3.7,2.83,u);y=mix(1.96,2.42,u);}
+  float h=.75/(y+1.3),width=w*(.47+.45*h+.49*sin(3.14159265*h)*(.59+h*.75))-.04;
+  if(z>-6.82&&z<5.57&&abs(q.x)<width)discard;
+ }`;
+ const stormSea='varying float surfLip;\nuniform vec4 holdShip;\n'+(REAL?realLook.sea:oceanShader).replace(marker,dryHold+facePass+marker);
  const buoy=new T.Vector2(1e9,0);
- const sea=new T.Mesh(new T.PlaneGeometry(2,2,96,96),new T.ShaderMaterial({vertexShader:waterVertex,fragmentShader:stormSea,uniforms:Object.assign(atmosphere,{home:{value:buoy},base:{value:new T.Vector2()},lens:{value:new T.Vector3()},phase:{value:new T.Vector3()}})}));
+ const sea=new T.Mesh(new T.PlaneGeometry(2,2,96,96),new T.ShaderMaterial({vertexShader:waterVertex,fragmentShader:stormSea,uniforms:Object.assign(atmosphere,{home:{value:buoy},base:{value:new T.Vector2()},lens:{value:new T.Vector3()},phase:{value:new T.Vector3()},holdShip:holdWater})}));
  // Sample the same function as the hull at the projected vertex positions.
  const mesh=sea.geometry,grid=mesh.attributes.position,breakers=new T.BufferAttribute(new Float32Array(grid.count*2),2);
  mesh.setAttribute('breaker',breakers);
@@ -1759,7 +1802,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  const fauna=regionalWildlife(ActorBatch,scene,elevation,nearby),walls=solidWorld(nearby,(b,x,z)=>elevation(b,x,z)+castleLift(b,b.x+x,b.y+z));
  // Use each recruit's own island look, with a fixed station on the moving deck.
  const stations=[[-1.6,5.62,-5.6,-.45],[1.42,5.62,-7.75,.7],[-1.5,2.06,-2,-1.2],
-  [1.15,2.35,4.4,.4],[-1.15,2.35,4.4,-.55],[1.5,1.95,.85,1.25],
+  [1.15,2.35,4.4,.4],[.35,2.51,5.5,-.55],[1.5,1.95,.85,1.25],
   [-1.6,1.95,.6,-.35],[-1.35,5.62,-7.75,-.9],[1.55,5.62,-5.46,.35],[0,2.85,6.75,0]];
  const sailors=new Map();
  function manDeck(t){
@@ -1854,6 +1897,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const dist=(blueDeck?22+(cam.aspect<1?4:0):broadDeck?23+(cam.aspect<1?3:0):compact?(c.plan.boarding?21:17)+(cam.aspect<1?3:0):c.plan?.boarding?35:c.ownShip?27:30)/(broadDeck?max(.80,zoom):zoom),lead=blueDeck?2:broadDeck?2:compact?1.2:3;
   if(eyes){cam.position.set(x,5.5+lift,z);cam.lookAt(x+sin(yaw),5.5+lift+Math.tan(.28-pitch),z-cos(yaw))}
   else{cam.position.set(x-sin(yaw)*dist*cos(P),3+sin(P)*dist,z+cos(yaw)*dist*cos(P));cam.lookAt(x+sin(yaw)*lead,2.5,z-cos(yaw)*lead)}
+  transitionCamera(eyes?'eyes':'cave',time,null,eyes);
   b.detail?.view(cam.position,eyes,t);
   watch.value.y=-10000;focus.value.set(x,3,z);dusk.value=0;night.value=.4;wind.value=t;illustrate()
  }
@@ -1906,7 +1950,15 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  render.sharpness=()=>[ratio,sharp];
  render.deckHeight=()=>hero.group.position.y;
  render.deckLocal=()=>boat.worldToLocal(hero.group.getWorldPosition(new T.Vector3())).toArray();
- render.cameraProbe=()=>({eye:cam.position.toArray(),hero:hero.group.position.toArray(),direction:cam.getWorldDirection(new T.Vector3()).toArray(),landBoom:landBoomProbe});
+ render.cameraProbe=()=>({eye:cam.position.toArray(),hero:hero.group.position.toArray(),direction:cam.getWorldDirection(new T.Vector3()).toArray(),landBoom:landBoomProbe,fov:cam.fov,aspect:cam.aspect});
+ render.shoulderProbe=(foes=[])=>{
+  cam.updateMatrixWorld();hero.group.updateMatrixWorld(true);
+  const project=(x,y,z)=>{const v=new T.Vector3(x,y,z),d=v.clone().applyMatrix4(cam.matrixWorldInverse).z;v.project(cam);return {x:v.x,y:v.y,front:d<-.1}};
+  const h=hero.group.position,head=hero.group.userData.bones?.head?.getWorldPosition(new T.Vector3()),top=(head?.y??h.y+5.3)+.65;
+  const a=project(h.x,h.y+.12,h.z),b=project(head?.x??h.x,top,head?.z??h.z);
+  const points=foes.map(f=>{const y=Play.ground(f.x,f.z),size=Math.max(.8,f.size||1);return {feet:project(f.x,y,f.z),head:project(f.x,y+size*5.6,f.z)}});
+  return {feet:a,head:b,foes:points,horizon:project(cam.position.x+cam.getWorldDirection(new T.Vector3()).x*1000,cam.position.y,cam.position.z+cam.getWorldDirection(new T.Vector3()).z*1000).y,profile:closeFrame,faded:theater.fadeProbe?.()||[],eye:cam.position.toArray(),direction:cam.getWorldDirection(new T.Vector3()).toArray(),boom:landBoomProbe};
+ };
  render.moor=(x,z)=>buoy.set(x,z);// for the test: the same water, counted from somewhere else
  // A sheet of moving water laid over the land: rows of [number, x, z, heading, half width, how full].
  const flowRows=40,flowCols=9,flowGeo=new T.BufferGeometry(),flowAt=new Map(),flowPos=new Float32Array(flowRows*flowCols*3),flowCol=new Float32Array(flowRows*flowCols*3);
@@ -1938,11 +1990,12 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   return forests.get(k)
  };
  render.rocks=b=>nearby.get(b)?.parts.get('p')?.userData.blocks||[];
+ render.rockMesh=b=>nearby.get(b)?.parts.get("p")||null;
  render.uniformRank=()=>hero.group.userData.marineRank;
  render.facing=()=>new T.Vector3(0,0,1).applyQuaternion(hero.group.quaternion);
  render.stage=theater;render.folk=population;
  let sharp=1,steady=0,fell=0,tries=0;
- let lastAngle=PI,lastDir=null,ratio=1,prev=0,frameCount=0,interval=0,deckCameraFoot=1;
+ let lastAngle=PI,lastDir=null,ratio=1,prev=0,frameCount=0,interval=0,deckCameraFoot=1,helmCamera=null;
  const cameraRay=new T.Raycaster(),cameraRayDown=vec(0,-1,0),cameraRayStart=vec();
  let cameraRoofDistricts,cameraRoofMeshes=[],cameraRoofs=new Map(),airCameraLift=0;
  function cameraDistrictMeshes(b){
@@ -1979,14 +2032,56 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  // No ray through open landscape, and a tiny dead-zone avoids recasting while
  // a stationary camera shakes/breathes by a fraction of a world unit.
  const boomOrigin=vec(),boomDirection=vec(),boomGoal=vec(),boomResolved=vec(),firstCameraHit=cameraHitSolver();
- let landBoom=null,landBoomProbe=null,boomCache=null;
+ let landBoom=null,landBoomProbe=null,boomCache=null,closeFrame=null,closeLock=null,closeSide=1;
+ // Blend configuration changes in captain-relative space, not across world
+ // coordinates (caves and chart travel can use entirely different origins).
+ // Normal movement and the collision-retracted close camera stay responsive.
+ const transitionOffset=vec(),transitionFrom=vec(),transitionPose=vec(),
+  transitionRotation=new T.Quaternion(),transitionFromRotation=new T.Quaternion();
+ let transitionMode=null,transitionAge=1,transitionTime=0,transitionFov=60,transitionFromFov=60;
+ function transitionCamera(mode,time,land,eyes){
+  const h=hero.group.position,elapsed=transitionTime?clamp((time-transitionTime)/1000,0,.1):0;
+  transitionTime=time;
+  if(mode!==transitionMode){
+   // First person and a newly entered separate room use their own immediate
+   // framing; a cave exit eases toward the outdoor camera at the new origin.
+   const blend=transitionMode&&!eyes&&transitionMode!=='eyes'&&mode!=='cave'&&
+      (mode==='close'||transitionMode==='close'||mode==='deck'||transitionMode==='deck'||transitionMode==='cave'||mode==='flight'||transitionMode==='flight');
+   transitionAge=blend?0:1;
+   if(blend){transitionFrom.copy(transitionOffset);transitionFromRotation.copy(transitionRotation);transitionFromFov=transitionFov}
+   transitionMode=mode;
+  }
+  if(transitionAge<1){
+   transitionAge=min(1,transitionAge+elapsed/.52);
+   // smoothstep has zero velocity at both endpoints; no sudden mode switch.
+   const k=transitionAge*transitionAge*(3-2*transitionAge);
+   transitionPose.copy(cam.position).sub(h).lerp(transitionFrom,1-k).add(h);
+   if(land&&mode==='close'){
+    // Retest the interpolated eye against outdoor geometry, not just the
+    // destination eye. A wall can shorten the move rather than be crossed.
+    transitionPose.y=max(transitionPose.y,groundAt(islandAt(transitionPose.x,transitionPose.z),transitionPose.x,transitionPose.z)+2);
+    // Raw close-profile calculation already updated the boom length.
+    // Reset the length for the interpolated pose; its geometry still casts
+    // normally. Otherwise a second spring retracts the old long pose
+    // instantaneously on cave/flight exit, defeating the transition.
+    clearLandBoom();
+    cam.position.copy(cameraLandBoom(land,h.x,h.y+4.25,h.z,transitionPose.x,transitionPose.y,transitionPose.z,elapsed));
+   }else cam.position.copy(transitionPose);
+   cam.quaternion.slerp(transitionFromRotation,1-k);
+   const f=cam.fov*k+transitionFromFov*(1-k);if(abs(cam.fov-f)>.05){cam.fov=f;cam.updateProjectionMatrix()}
+  }
+  transitionOffset.copy(cam.position).sub(h);transitionRotation.copy(cam.quaternion);transitionFov=cam.fov
+ }
+
  function clearLandBoom(){landBoom=null;landBoomProbe=null;boomCache=null}
  function cameraLandBoom(b,tx,ty,tz,cx,cy,cz,dt){
   const desired=boomDirection.set(cx-tx,cy-ty,cz-tz).length();
   if(desired<.001){clearLandBoom();return boomResolved.set(cx,cy,cz)}
   boomDirection.multiplyScalar(1/desired);
   const e=nearby.get(b);
-  const near=e?.near?.length&&(
+  // 133: a mountain counts too, now that a captain can stand with his back right against it.
+  const rock=e?.parts.get('p'),byRock=!!rock?.userData.blocks?.length&&rock.userData.blocks.some(([u,v,r])=>boomNearCircle(tx,tz,cx,cz,b.x+u,b.y+v,r+2.1));
+  const near=byRock||e?.near?.length&&(
    e.blocks.some(([u,v,r,low])=>!low&&r>=3&&boomNearCircle(tx,tz,cx,cz,b.x+u,b.y+v,r+2.1))||
    b.sites.some(s=>['fort','castle','stage','fortress-port','capital','manor','marine-hq'].includes(s.kind)&&boomNearCircle(tx,tz,cx,cz,b.x+s.x,b.y+s.z,['fortress-port','marine-hq'].includes(s.kind)?300:155))
   );
@@ -1996,7 +2091,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    if(c&&c.districts===e.near&&abs(c.tx-tx)+abs(c.ty-ty)+abs(c.tz-tz)<.18&&abs(c.cx-cx)+abs(c.cy-cy)+abs(c.cz-cz)<.18){
     clear=Math.min(desired,c.clear);hit=c.hit;
    }else{
-    const start=performance.now(),meshes=cameraDistrictMeshes(b);
+    const start=performance.now(),meshes=byRock?[...cameraDistrictMeshes(b),rock]:cameraDistrictMeshes(b);
     const h=firstCameraHit(meshes,boomOrigin.set(tx,ty,tz),boomDirection,desired);
     // Keep the camera slightly in front of the encountered surface.
     if(h!==null){hit=h;clear=Math.max(.35,hit-1.15)}
@@ -2397,6 +2492,28 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   }
 
   if(play&&Play.dodge&&land&&!sailing&&!trip&&form!==2&&!stag?.form&&!cloudForm)drawRoll(x,y,z,lift);
+  const closeLand=play&&land&&!eyes&&!sailing&&!onDeck&&!trip&&!giant&&!form&&!halfNow&&!stag?.form&&!bird&&!flight&&!rimeGlide&&!Play.air?.on&&!Play.ride&&!Play.knockPerch&&!(Play.watch?.view>.01)&&!Play.combatOptions?.far;
+  const normalFov=cam.aspect<.8?74:60;
+  if(closeLand){
+   const foe=Play.focus?.lock||Play.focus?.frame?.f||null;
+   if(foe!==closeLock){closeLock=foe;closeSide=foe?(Math.sign(Play.turn(Math.atan2(foe.x-x,z-foe.z),yaw))||1):1}
+   const tall=foe?Math.max(1,foe.size||1):1;
+   const target=shoulderProfile({aspect:cam.aspect,pitch,zoom,run:walking?Math.min(1,groundSpeed/29):0,fight:Math.max(brawlView,(foe&&!Play.combatOptions?.calm)?1:0),near:Play.combatOptions?.calm?0:Math.min(1,Play.focus?.back||0),tall,side:closeSide,calm:Play.combatOptions?.calm,foeDistance:foe?hypot(foe.x-x,foe.z-z):12});
+   closeFrame=easeShoulder(closeFrame,target,since);
+   // Small hops retain a stable horizon; over a tall wall the camera follows
+   // the captain's true lifted body rather than looking at the ground.
+   const trackedLift=lift*.32+Math.max(0,lift-3)*.68;
+   const pose=shoulderPose(closeFrame,{x,y:y+trackedLift,z,yaw});
+   const q=pose.eye,look=pose.target;
+   q.y=max(q.y,2+groundAt(islandAt(q.x,q.z),q.x,q.z));
+   // The boom starts on the actual visible body, not the shifted aim point.
+   // Existing triangle obstruction solver retracts along the shoulder ray.
+   cam.position.copy(cameraLandBoom(land,x,y+4.25+trackedLift,z,q.x,q.y,q.z,since));
+   cam.lookAt(look.x,look.y,look.z);
+   const fov=closeFrame.fov;if(abs(cam.fov-fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}
+  }else{
+  closeFrame=null;closeLock=null;closeSide=1;
+  if(abs(cam.fov-normalFov)>.05){cam.fov=normalFov;cam.updateProjectionMatrix()}
   if(eyes){
    clearLandBoom();airCameraLift=0;cam.position.set(x,y+dy,z);cam.lookAt(x+sin(yaw),y+dy+Math.tan(.28-pitch),z-cos(yaw))
   }else{
@@ -2426,6 +2543,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    }
    if(giant||form===2||bird||flight||play&&Play.air?.on||rimeGlide)clearLandBoom();
   }
+  } // end ordinary/special camera selection
   if(onDeck||trip?.walked){
    // Track the visible captain, not the navigation pivot (which is the hull's
    // centre). Blend the shore framing into the deck framing by plank progress.
@@ -2444,6 +2562,50 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
     const ahead=13-9*deckCameraFoot,landTarget=min(shoreDist*.135,shoreDist*.42-5.1);cam.lookAt(hx+side*cos(yaw)+sin(yaw)*blend*ahead,hy+landTarget*(1-blend)+blend*1.5,hz+side*sin(yaw)-cos(yaw)*blend*ahead)
    }
   }else deckCameraFoot=1;
+  // At the helm the open sea, rather than the sail cloth, is the subject.
+  // A held broadside uses the real cannon solution; no ownership of yaw,
+  // steering or finger input. Ease the sideward look back on release.
+  if(play&&Play.helmTouch?.active()&&!eyes){
+   const h=hero.group.position,aim=Play.sea.aimView?.(),view=aim&&!Play.combatOptions?.calm,dx=view?aim.x-h.x:sin(yaw),dz=view?aim.z-h.z:-cos(yaw),length=max(.01,hypot(dx,dz)),ux=dx/length,uz=dz/length,d=view?length:0;
+   const radius=view?max(42,min(75,d*.28))/zoom:45/zoom,side=view?6:12/zoom,high=view?max(24,min(55,d*.22)):max(19,29+pitch*15)/zoom,lead=view?d*.43:16;
+   const target={ex:h.x-ux*radius+uz*side,ey:max(h.y+high,7),ez:h.z-uz*radius-ux*side,lx:h.x+ux*lead,ly:view?3:h.y+5,lz:h.z+uz*lead};
+   if(!helmCamera||hypot(helmCamera.hx-h.x,helmCamera.hz-h.z)>100)helmCamera={...target,hx:h.x,hz:h.z};
+   else{const k=1-Math.exp(-since*7);for(const key of ['ex','ey','ez','lx','ly','lz'])helmCamera[key]+=(target[key]-helmCamera[key])*k;helmCamera.hx=h.x;helmCamera.hz=h.z}
+   cam.position.set(helmCamera.ex,max(helmCamera.ey,swelling?Play.sea.waveHeight(helmCamera.ex,helmCamera.ez,Play.time)+7:5),helmCamera.ez);cam.lookAt(helmCamera.lx,helmCamera.ly,helmCamera.lz);
+  }else helmCamera=null;
+  const inside=vessel?.aboard&&vessel.deck&&!trip&&['stairs','hold'].includes(vessel.deck.level);
+  const depth=inside?(vessel.deck.level==='hold'?1:cutterInterior.stairAt(vessel.deck.z).t):0;
+  const targetHold=inside?Math.min(1,depth*1.7):0;
+  holdView+=(targetHold-holdView)*(1-Math.exp(-since*11));
+  if(holdView<.008&&!inside)holdView=0;
+  if(holdView>0&&vessel?.aboard&&!eyes){
+   const h=hero.group.position,r=Math.max(4.7,7.6/zoom),a=clamp(pitch,-.15,.22);
+   holdEye.set(h.x-sin(yaw)*r*cos(a),h.y+3.65+sin(a)*r,h.z+cos(yaw)*r*cos(a));
+   holdAim.set(h.x+sin(yaw)*1.35,h.y+2.9,h.z-cos(yaw)*1.35);
+   const ordinaryAim=cam.getWorldDirection(new T.Vector3()).multiplyScalar(Math.max(7,r)).add(cam.position);
+   cam.position.lerp(holdEye,holdView);ordinaryAim.lerp(holdAim,holdView);cam.lookAt(ordinaryAim)
+  }
+  holdLamp.intensity=0;
+  if(inside){
+   const z=vessel.deck.z,at=[-4.1,-.18,3.33].reduce((a,b)=>Math.abs(a-z)<Math.abs(b-z)?a:b);
+   boat.localToWorld(holdLamp.position.set(.88,1.36,at));
+   holdLamp.intensity=38*(.45+.55*holdView)
+  }
+  // Intervening shell/roof/beam sections alone fade. Distant sections
+  // remain solid and original material and shadow states restore.
+  if(boat.userData.cutterCutaway){
+   boat.worldToLocal(holdLocalEye.copy(cam.position));
+   const q=vessel?.deck,hi=q?Math.max(q.z,holdLocalEye.z)+.8:0,lo=q?Math.min(q.z,holdLocalEye.z)-.8:0;
+   for(const p of boat.userData.cutterCutaway){
+    const isNear=p.kind==='shell'&&Math.sign(holdLocalEye.x)===p.side&&Math.abs(holdLocalEye.x)>1.4&&p.to>=lo&&p.from<=hi;
+    const isRoof=p.kind==='roof'&&holdLocalEye.y>1.3&&p.to>=lo&&p.from<=hi;
+    const cross=(p.kind==='beam'||p.kind==='bulkhead'||p.kind==='lantern')&&p.z>=lo&&p.z<=hi;
+    const goal=inside&&(isNear||isRoof||cross)?1-.88*holdView:1,m=p.mesh.material,alpha=m.opacity+(goal-m.opacity)*(1-Math.exp(-since*13));
+    if(alpha>.995){m.opacity=1;m.transparent=false;m.depthWrite=true;p.mesh.castShadow=true}
+    else{m.opacity=alpha;m.transparent=true;m.depthWrite=false;p.mesh.castShadow=false}
+   }
+  }
+  if(inside){holdWater.value.set(vessel.x-buoy.x,vessel.y-buoy.y,vessel.course,1)}else holdWater.value.w=0;
   // Inside a guarded base the walls would hide the watch: the camera climbs and looks down over them.
   const over=play&&land&&!onDeck&&!eyes&&!sailing&&!trip?Play.watch?.view||0:0;
   if(over>.01){
@@ -2451,11 +2613,16 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    cam.position.set(x-sin(yaw)*r*cos(high),y+dy+sin(high)*r,z+cos(yaw)*r*cos(high));
    cam.lookAt(x+sin(yaw)*5*e,y+dy+dist*.12*(1-e),z-cos(yaw)*5*e)
   }
+  const viewMode=eyes?'eyes':closeLand?'close':onDeck||trip?'deck':play&&Play.helmTouch?.active()?'helm':bird||flight||play&&Play.air?.on?'flight':'other';
+  if(play)transitionCamera(viewMode,time,land,eyes);
   if(play&&Play.tilt)cam.rotateZ(Play.tilt);
   if(play&&Play.lowstar?.action?.mode==='tilt'){
    const a=Play.lowstar.action;cam.rotateZ(Play.lowstar.bank()*Math.sin(PI*a.time/a.duration));
   }
   if(play&&!Play.combatOptions?.calm&&Play.shake>0){cam.position.x+=(Math.random()-.5)*Play.shake;cam.position.y+=(Math.random()-.5)*Play.shake}
+  const sightTargets=[];
+  if(closeLand){sightTargets.push(vec(x,y+1.9+lift*.32,z),vec(x,y+4.6+lift*.32,z));const f=Play.focus?.lock||Play.focus?.frame?.f;if(f&&Number.isFinite(f.x)&&Number.isFinite(f.z)){const gy=Play.ground(f.x,f.z),h=Math.max(1,f.size||1)*4.8;sightTargets.push(vec(f.x,gy+h*.6,f.z),vec(f.x,gy+h,f.z))}}
+  theater.foregroundFade?.(cam,sightTargets,since,closeLand?new Set(Play.foes.filter(f=>!f.hidden&&f.hp>0).map(f=>f.id)):null);
   if(boat.userData.sightCloth){
    const foes=play&&sailing&&!eyes&&boat.visible?Play.sea?.list?.()||[]:[];
    fadeCloth(cam,boat.userData.sightCloth,foes,vessel,since);
@@ -2500,6 +2667,14 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   }}
   speedMeter?.sample(performance.now());
  }
+ // Rock triangles are shared by the visible mountain and the air/enemy contact test.
+ // Only the streamed mesh contributes. Heights are relative to the ground used by flight.
+ const rockTop=(b,x,z,r=.8)=>{
+  const g=nearby.get(b)?.parts.get('p')?.geometry;
+  if(!g)return 0;
+  return rockContact(g,x-b.x,z-b.y,r,()=>groundAt(b,x,z));
+ };
+ render.rockTop=(x,z,r=.8)=>{const b=islandAt(x,z);return b?rockTop(b,x,z,r):0};
  // Keep exact chart coordinates unless they would land inside solid scenery.
  render.grade=(b,x,z,u,v)=>Math.abs(groundAt(b,x+u*10,z+v*10)-groundAt(b,x,z))*.1;
  render.landAt=p=>{
@@ -2511,7 +2686,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(b.type==='ridge')for(const [other,entry] of nearby){
    if(other!==b&&other.type==='ridge')for(const [u,v,r] of entry.blocks)blocks.push([u+other.x-b.x,v+other.y-b.y,r])
   }
-  const clear=(x,z)=>!(typeof Play!=='undefined'&&Play.bulwark?.walkBlock(x,z,1.4))&&!fortHit(b,x,z,1.4)&&!blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<r*r)&&!walls.hit(b,x-b.x,z-b.y,1.4);
+  const clear=(x,z)=>!(typeof Play!=='undefined'&&Play.bulwark?.walkBlock(x,z,1.4))&&!fortHit(b,x,z,1.4)&&!rockTop(b,x,z,1.4)&&!blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<r*r)&&!walls.hit(b,x-b.x,z-b.y,1.4);
   if(clear(p.x,p.y))return;
   for(let d=3;d<max(b.w,b.h);d+=3)for(let j=0;j<36;j++){
    const x=p.x+sin(j*tau/36)*d,z=p.y+cos(j*tau/36)*d;
@@ -2566,13 +2741,13 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   }
   return false
  };
- render.free=(x,z)=>{const b=islandAt(x,z),e=nearby.get(b);return !!e&&!fortHit(b,x,z,1.8)&&!e.blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<(r+1.5)**2)&&!walls.hit(b,x-b.x,z-b.y,1.8)};
+ render.free=(x,z)=>{const b=islandAt(x,z),e=nearby.get(b);return !!e&&!fortHit(b,x,z,1.8)&&!rockTop(b,x,z,1.8)&&!e.blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<(r+1.5)**2)&&!walls.hit(b,x-b.x,z-b.y,1.8)};
  // What a captain would have to do to get from here to there: hop so high (lift), or climb a wall as high as top between the
  // parts `from` and `to` of the way. Nothing where nobody can: towers, trees, rocks.
  // Read the heights around here on for some milliseconds.
  render.measure=ms=>{const b=islandAt(player.x,player.y);if(b)walls.measure(b,ms)};
  // How high the thing is that somebody stands in or on here.
- render.standing=(x,z)=>{const b=islandAt(x,z);return b?walls.top(b,x-b.x,z-b.y,.2):0};
+ render.standing=(x,z)=>{const b=islandAt(x,z);return b?Math.max(walls.top(b,x-b.x,z-b.y,.2),rockTop(b,x,z,.8)):0};
  render.climb=(x,z,u,v,inside=false)=>{// `inside`: what he is stuck in already doesn't count, whatever comes after it does.
   const b=islandAt(x,z),e=nearby.get(b);if(!e)return null;
   const D=Math.hypot(u-x,v-z),n=Math.ceil(D/.6);let lift=0,top=0,from=1,to=0,out=!inside;
@@ -2600,7 +2775,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  render.folk=()=>residents.people().filter(g=>g.visible);
  render.walled=(x,z,r)=>{const b=islandAt(x,z);if(!b)return false;const at=(u,v,q)=>walls.hit(b,u-b.x,v-b.y,q,7,false);
   return fortHit(b,x,z,r)||at(x,z,r)&&[[2.8,0],[2,2],[0,2.8],[-2,2]].some(([u,v])=>at(x+u,z+v,.4)&&at(x-u,z-v,.4))||typeof Play!=='undefined'&&!!Play.bulwark?.walkBlock(x,z,r)};
- render.solid=(x,z,r,at)=>{const b=islandAt(x,z);return !!b&&(fortHit(b,x,z,r)||walls.hit(b,x-b.x,z-b.y,r,at)||typeof Play!=='undefined'&&(at===undefined&&!!Play.bulwark?.walkBlock(x,z,r)||!!Play.watch?.blocked(x,z,Math.min(r,.9))))};
+ render.solid=(x,z,r,at)=>{const b=islandAt(x,z);return !!b&&(fortHit(b,x,z,r)||rockTop(b,x,z,r??1)>0||walls.hit(b,x-b.x,z-b.y,r,at)||typeof Play!=='undefined'&&(at===undefined&&!!Play.bulwark?.walkBlock(x,z,r)||!!Play.watch?.blocked(x,z,Math.min(r,.9))))};
  // Only a real broad, almost horizontal district surface can hold a seed leap.
  // Called on a handful of candidate positions during a cast, not in the render loop.
  const roofRay=new T.Raycaster(),roofNormal=new T.Matrix3(),roofDown=new T.Vector3(0,-1,0),roofV=new T.Vector3();

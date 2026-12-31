@@ -1,0 +1,7 @@
+# 144 — Free-roam broadside regression
+Status: review · GPT · trial only. Claude requested this on issue #199 comment 8254629914.
+- A real side target remains the normal cannon solution, shared with its ring/guide.
+- In free roam only, either mounted side may fire out into empty water. The fallback lies 175 units abeam, uses the three physical muzzle IDs, the same per-side reload, effects and shot logic; it does not invent a target for a voyage or light bow/stern.
+- Reworked the old wild phone test for the new real controls: actual tap port with a raider abeam, then empty starboard, assert physical muzzles/balls on the right side, reload, no target, creature toggle, saved voyage unchanged, and old wash-up. Both phone orientations passed on identical sea and test sources in the transition study; rerunning the isolated exact files against v283.
+- No production files, no bot changes. Independent exact-head review required.
+- Final isolated exact candidate: actual Chromium Painted 844×390 and Real 390×844 each pass full roaming script, including the clear-water starboard shot (three side -1 muzzle IDs, one projectile, 1.3 s reload, zero targets), raider abeam (three side +1 muzzle IDs), land defeat, sea defeat, creature disable/enable, unchanged seeded voyage save. Fixed test sequencing by pumping five real frames after wash-up before chart tap; no unrelated runtime change. Prior isolated voyage cannon-range actual 12 cases each pass. Raw logs included. No direct iPhone.
