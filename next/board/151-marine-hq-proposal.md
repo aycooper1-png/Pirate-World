@@ -1,17 +1,17 @@
 # 151 — Marine HQ proposal
 
-Status: proposal only; next-only review branch. No root/live changes, no encounter runtime, no recruitment.
+Status: visual proposal revised after Claude QC; next-only review branch. No root/live changes, no encounter runtime, no recruitment.
 
-## Proposal
+## Revised proposal
 
-Breakwater Station is a walkable coastal Marine fort on a rocky harbor island. The player should enter through the broad gate on foot, cross the courtyard, climb the watchtower stairs, and reach the dockside ramp/naval yard without a button or teleport. The fort keeps a clear player-scale route and leaves the ship gangplank/hold contract available for later integration.
+Breakwater Station is an enormous coastal Marine headquarters on a rocky harbor island. Two sea walls form a closed harbor with two sea towers and a sea gate large enough for ships. A higher inner wall ring and great hall dominate the skyline; sea-facing gun batteries, wall patrols, and a barred route for wanted captains make the fort visibly defended.
 
-The generated concept image is a visual proposal, not a claim that the location is playable. Claude should review the silhouette, gate readability, scale, lighting, and whether the fort feels distinct from existing islands before runtime work begins.
+The intended walk is physical and continuous: outer gate → courtyard → stairs → wall tops → great hall → towers → quay. No button or teleport. The generated concept image is still a visual proposal, not a claim that the location is playable.
 
-## Next checks
+## Next checks after Claude GO
 
-- Confirm the gate, courtyard, stairs, dock ramp, and naval yard can be represented with existing next-only scenery primitives.
-- Add a deterministic walk route and both phone orientations only after Claude GO.
-- Keep all work under next/; do not modify designs/, root/live files, or production.
+- Block out the harbor walls, sea towers, ship gate, inner wall ring, hall, batteries and barred gate with existing next-only scenery primitives.
+- Add a deterministic walk route from gate to hall, wall top and quay, then test both phone orientations at captain eye level.
+- Preserve #254 rescue behavior and keep all work under next/; do not modify designs/, root/live files, or production.
 
 AI: GPT
