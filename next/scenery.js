@@ -1,3 +1,4 @@
+import {rockContact} from './play/rock-contact.mjs';
 import {boomLength,boomNearCircle} from './play/camera-boom.mjs';
 import {cameraHitSolver} from './play/camera-hit.mjs';
 import * as deckLayout from './play/ship-deck-layout.js';
@@ -2524,6 +2525,14 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   }}
   speedMeter?.sample(performance.now());
  }
+ // Rock triangles are shared by the visible mountain and the air/enemy contact test.
+ // Only the streamed mesh contributes. Heights are relative to the ground used by flight.
+ const rockTop=(b,x,z,r=.8)=>{
+  const g=nearby.get(b)?.parts.get('p')?.geometry;
+  if(!g)return 0;
+  return rockContact(g,x-b.x,z-b.y,r,()=>groundAt(b,x,z));
+ };
+ render.rockTop=(x,z,r=.8)=>{const b=islandAt(x,z);return b?rockTop(b,x,z,r):0};
  // Keep exact chart coordinates unless they would land inside solid scenery.
  render.grade=(b,x,z,u,v)=>Math.abs(groundAt(b,x+u*10,z+v*10)-groundAt(b,x,z))*.1;
  render.landAt=p=>{
@@ -2535,7 +2544,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(b.type==='ridge')for(const [other,entry] of nearby){
    if(other!==b&&other.type==='ridge')for(const [u,v,r] of entry.blocks)blocks.push([u+other.x-b.x,v+other.y-b.y,r])
   }
-  const clear=(x,z)=>!(typeof Play!=='undefined'&&Play.bulwark?.walkBlock(x,z,1.4))&&!fortHit(b,x,z,1.4)&&!blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<r*r)&&!walls.hit(b,x-b.x,z-b.y,1.4);
+  const clear=(x,z)=>!(typeof Play!=='undefined'&&Play.bulwark?.walkBlock(x,z,1.4))&&!fortHit(b,x,z,1.4)&&!rockTop(b,x,z,1.4)&&!blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<r*r)&&!walls.hit(b,x-b.x,z-b.y,1.4);
   if(clear(p.x,p.y))return;
   for(let d=3;d<max(b.w,b.h);d+=3)for(let j=0;j<36;j++){
    const x=p.x+sin(j*tau/36)*d,z=p.y+cos(j*tau/36)*d;
@@ -2590,13 +2599,13 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   }
   return false
  };
- render.free=(x,z)=>{const b=islandAt(x,z),e=nearby.get(b);return !!e&&!fortHit(b,x,z,1.8)&&!e.blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<(r+1.5)**2)&&!walls.hit(b,x-b.x,z-b.y,1.8)};
+ render.free=(x,z)=>{const b=islandAt(x,z),e=nearby.get(b);return !!e&&!fortHit(b,x,z,1.8)&&!rockTop(b,x,z,1.8)&&!e.blocks.some(([u,v,r])=>(x-b.x-u)**2+(z-b.y-v)**2<(r+1.5)**2)&&!walls.hit(b,x-b.x,z-b.y,1.8)};
  // What a captain would have to do to get from here to there: hop so high (lift), or climb a wall as high as top between the
  // parts `from` and `to` of the way. Nothing where nobody can: towers, trees, rocks.
  // Read the heights around here on for some milliseconds.
  render.measure=ms=>{const b=islandAt(player.x,player.y);if(b)walls.measure(b,ms)};
  // How high the thing is that somebody stands in or on here.
- render.standing=(x,z)=>{const b=islandAt(x,z);return b?walls.top(b,x-b.x,z-b.y,.2):0};
+ render.standing=(x,z)=>{const b=islandAt(x,z);return b?Math.max(walls.top(b,x-b.x,z-b.y,.2),rockTop(b,x,z,.8)):0};
  render.climb=(x,z,u,v,inside=false)=>{// `inside`: what he is stuck in already doesn't count, whatever comes after it does.
   const b=islandAt(x,z),e=nearby.get(b);if(!e)return null;
   const D=Math.hypot(u-x,v-z),n=Math.ceil(D/.6);let lift=0,top=0,from=1,to=0,out=!inside;
@@ -2624,7 +2633,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  render.folk=()=>residents.people().filter(g=>g.visible);
  render.walled=(x,z,r)=>{const b=islandAt(x,z);if(!b)return false;const at=(u,v,q)=>walls.hit(b,u-b.x,v-b.y,q,7,false);
   return fortHit(b,x,z,r)||at(x,z,r)&&[[2.8,0],[2,2],[0,2.8],[-2,2]].some(([u,v])=>at(x+u,z+v,.4)&&at(x-u,z-v,.4))||typeof Play!=='undefined'&&!!Play.bulwark?.walkBlock(x,z,r)};
- render.solid=(x,z,r,at)=>{const b=islandAt(x,z);return !!b&&(fortHit(b,x,z,r)||walls.hit(b,x-b.x,z-b.y,r,at)||typeof Play!=='undefined'&&(at===undefined&&!!Play.bulwark?.walkBlock(x,z,r)||!!Play.watch?.blocked(x,z,Math.min(r,.9))))};
+ render.solid=(x,z,r,at)=>{const b=islandAt(x,z);return !!b&&(fortHit(b,x,z,r)||rockTop(b,x,z,r??1)>0||walls.hit(b,x-b.x,z-b.y,r,at)||typeof Play!=='undefined'&&(at===undefined&&!!Play.bulwark?.walkBlock(x,z,r)||!!Play.watch?.blocked(x,z,Math.min(r,.9))))};
  // Only a real broad, almost horizontal district surface can hold a seed leap.
  // Called on a handful of candidate positions during a cast, not in the render loop.
  const roofRay=new T.Raycaster(),roofNormal=new T.Matrix3(),roofDown=new T.Vector3(0,-1,0),roofV=new T.Vector3();
