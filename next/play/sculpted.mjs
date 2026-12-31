@@ -1,6 +1,6 @@
 // 094 · Puts a body made in Blender (tools/blender) on a creature that already stands there, bone for bone. Until it has arrived, or if it never does or is damaged, the drawn-in-code body simply stays.
 // Eyes and flames stay the old ones, so that they are sharp and glow. The captain's clothes keep the captain's colours.
-import {BufferGeometry,BufferAttribute,SkinnedMesh,MeshLambertMaterial,DoubleSide,TextureLoader,CanvasTexture,SRGBColorSpace,NoColorSpace,Vector2,Color,Matrix4} from 'three';
+import {BufferGeometry,BufferAttribute,SkinnedMesh,Bone,Skeleton,MeshLambertMaterial,DoubleSide,TextureLoader,CanvasTexture,SRGBColorSpace,NoColorSpace,Vector2,Color,Matrix4} from 'three';
 import {SculptBudget} from './sculpt-budget.mjs';
 import {costFor} from './sculpt-costs.mjs';
 export const SCULPT=3;
@@ -41,7 +41,7 @@ const lend=(s,name,painted,cloth,base,back)=>{if(s.gone)return Promise.resolve(n
  const cost=costFor(name),lease=store.acquire({bodyKey:base+name+SCULPT,skinKey:[painted,back,...SLOTS.map(k=>cloth?.[k])].join(),...cost,loadBody:()=>fetchBody(name,base).catch(e=>{console.warn(e.message);throw e}),disposeBody:dropBody,
   loadSkin:({b,c,f,w})=>{const own=w?dye(c.image,w.image,cloth||{}):null;return {body:b,own,skin:sculptedSkin(own||c,f,painted,back)}},disposeSkin:v=>{v.own?.dispose();for(const m of v.all||[v.skin])m.dispose()}});
  if(!lease)return new Promise(r=>setTimeout(r,1500)).then(()=>lend(s,name,painted,cloth,base,back));s.lease=lease;return lease.ready.then(r=>r?.skin||null)};
-export const letBack=s=>{s.lease?.release();s.lease=null};
+export const letBack=s=>{removeBear(s);s.lease?.release();s.lease=null};
 // Only what glows (much brighter than paper: flames, not white feathers) and the eyes, cut out of the old body.
 export function bright(g){
  const c=g.attributes.color,ix=g.index,[a,b]=g.userData.eyes||[0,0],keep=[];for(let t=0;t<ix.count;t+=3){const q=[ix.getX(t),ix.getX(t+1),ix.getX(t+2)];if(t>=a&&t<b||q.some(i=>Math.max(c.getX(i),c.getY(i),c.getZ(i))>1.8))keep.push(...q)}
@@ -71,12 +71,32 @@ function cut(b,rests){
 export function wearPieces(s,b,skins){
  if(s.gone||s.sculpted||b.bones.length!==s.pieces.length)return false;const list=cut(b,s.rests);if(s.keep)s.old=s.pieces.map(m=>[m.geometry,m.material]);s.pieces.forEach((m,i)=>{if(!list[i].index.count)return;if(!s.keep)m.geometry.dispose();s.joints?.(i,list[i]);m.geometry=list[i];m.material=skins[0]});s.sculpted=true;s.skins=skins;return true
 }
+// The new bear sculpture melts the chest/haunch and limbs into a continuous
+// surface with soft joint weights. Let the existing 15 moving pieces drive
+// skin matrices; the authored jaw and paw weights retain their articulation.
+function wearBear(s,b,skin){
+ if(s.gone||s.sculpted||s.pieces.length!==15||b.bones.length!==15||!s.root||s.rests.some(r=>r.length!==16))return false;
+ const g=new BufferGeometry();for(const k of ['position','normal','uv'])g.setAttribute(k,b.geometry.attributes[k]);g.setIndex(b.geometry.index);
+ g.setAttribute('skinIndex',b.geometry.attributes.skinIndex);g.setAttribute('skinWeight',b.geometry.attributes.skinWeight);
+ // Each bone is a matrix-only child of its live moving piece. Its relative
+ // matrix converts the original sculpt-space point into that piece's rest space.
+ const bones=s.pieces.map((m,i)=>{const bone=new Bone();bone.matrixAutoUpdate=false;bone.matrix.fromArray(s.rests[i]).invert();m.add(bone);m.visible=false;return bone});
+ const mesh=new SkinnedMesh(g,skin);mesh.frustumCulled=false;s.root.add(mesh);mesh.bind(new Skeleton(bones,bones.map(()=>new Matrix4())),new Matrix4());s.continuous={mesh,bones};s.sculpted=true;return true;
+}
+function removeBear(s){if(!s.continuous)return;const {mesh,bones}=s.continuous;mesh.removeFromParent();mesh.skeleton.dispose();mesh.geometry.dispose();bones.forEach((b,i)=>{b.removeFromParent();s.pieces[i].visible=true});s.continuous=null}
 // The other way round, for one that kept its old body (s.keep).
-export function undress(s){s.gone=true;if(s.old)s.pieces.forEach((m,i)=>{[m.geometry,m.material]=s.old[i]});s.old=null;letBack(s)}
+export function undress(s){s.gone=true;removeBear(s);if(s.old)s.pieces.forEach((m,i)=>{[m.geometry,m.material]=s.old[i]});s.old=null;letBack(s)}
 // A creature of its own making (the whole bear, the squid): its still pieces, and how each stands now, size times as large.
 // Skins that bend point by point are not taken, nor are single blades.
 export function piecesOf(root,size=1){
- root.updateMatrixWorld(true);const s={pieces:[],rests:[]},big=new Matrix4().makeScale(size,size,size);root.traverse(m=>{const g=m.geometry;if(m.isMesh&&!m.isInstancedMesh&&m.material.vertexColors&&!m.material.transparent&&g.attributes.position.usage===35044&&(g.index||g.attributes.position).count>=90){s.pieces.push(m);s.rests.push(big.clone().multiply(m.matrixWorld).toArray())}});return s
+ root.updateMatrixWorld(true);const s={pieces:[],rests:[],root},big=new Matrix4().makeScale(size,size,size);root.traverse(m=>{const g=m.geometry;if(m.isMesh&&!m.isInstancedMesh&&m.material.vertexColors&&!m.material.transparent&&g.attributes.position.usage===35044&&(g.index||g.attributes.position).count>=90){s.pieces.push(m);s.rests.push(big.clone().multiply(m.matrixWorld).toArray())}});return s
 }
 const warnSkin=(m,hex,fill)=>{const w=m.clone();w.emissive=new Color(hex);w.emissiveIntensity=1;w.userData={keep:true};w.onBeforeCompile=q=>{m.onBeforeCompile(q);q.fragmentShader=q.fragmentShader.replace('totalEmissiveRadiance+=diffuseColor.rgb','totalEmissiveRadiance=totalEmissiveRadiance*'+fill+'+diffuseColor.rgb')};w.customProgramCacheKey=()=>m.customProgramCacheKey()+fill;return w};
-export const dressPieces=(s,kind,painted,colours,base='sculpt/')=>{const cloth=Object.fromEntries(TINTS.map((k,i)=>[k,colours[i]]));return lend(s,'b-'+kind,painted,cloth,base,painted?.16:.10).then(r=>{if(!r||s.gone){letBack(s);return false}r.all||=[r.skin,warnSkin(r.skin,'#bb2a06','.25'),warnSkin(r.skin,'#954008','1.')];const ok=wearPieces(s,r.body,r.all);if(!ok)letBack(s);return ok})};
+export const dressPieces=async(s,kind,painted,colours,base='sculpt/')=>{
+ const cloth=Object.fromEntries(TINTS.map((k,i)=>[k,colours[i]])),name='b-'+kind;
+ let continuous=kind==='bigbear',r=await lend(s,continuous?name+'-joints':name,painted,cloth,base,painted?.16:.10);
+ if(!r&&continuous&&!s.gone){letBack(s);continuous=false;r=await lend(s,name,painted,cloth,base,painted?.16:.10)}
+ if(!r||s.gone){letBack(s);return false}
+ r.all||=[r.skin,warnSkin(r.skin,'#bb2a06','.25'),warnSkin(r.skin,'#954008','1.')];
+ const ok=continuous?wearBear(s,r.body,r.all[0]):wearPieces(s,r.body,r.all);if(!ok)letBack(s);return ok
+};
