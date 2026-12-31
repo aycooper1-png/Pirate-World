@@ -3,7 +3,7 @@
 // (including displaced water, foam, instanced plants and custom shaders) use
 // the same full inverse hull transform. Never clip the captain or ship.
 import * as T from 'three';
-import {RIBS,STAIRS,upperSurface,linerHalf,ceilingAt,ribAt} from './cutter-interior.mjs';
+import {RIBS,upperSurface,ribAt} from './cutter-interior.mjs';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function inProtectedHull(x,y,z){
  if(z<-8.62||z>9.02||y<-1.43||y>7.8)return false;
@@ -50,7 +50,7 @@ bool pirateClipFragment(){
 const main=/void\s+main\s*\(\s*(?:void)?\s*\)\s*\{/;
 export function patchFragment(source){
  if(!main.test(source))throw Error('Exterior material has no GLSL main');
- return source.replace(main,m=>shaderCode+'\n'+m+'\n if(pirateClipFragment()&&pirateHullDebug<.5)discard;\n');
+ return source.replace(main,m=>shaderCode+'\n'+m+'\n if(pirateClipFragment()){if(pirateHullDebug>.5){gl_FragColor=vec4(1.,0.,1.,1.);return;}discard;}\n');
 }
 export function cutterExteriorClip(){
  const inverse=new T.Matrix4(),ndc=new T.Matrix4(),pixels=new T.Vector2(),depth=new T.Vector2(),debug={value:0};
@@ -78,7 +78,7 @@ export function cutterExteriorClip(){
  function setup(boat,cam,renderer){
    boat.updateWorldMatrix(true,false);cam.updateMatrixWorld();
    inverse.copy(boat.matrixWorld).invert();ndc.multiplyMatrices(inverse,cam.matrixWorld).multiply(cam.projectionMatrixInverse);
-   pixels.set(renderer.domElement.width,renderer.domElement.height);
+   const target=renderer.getRenderTarget();pixels.set(target?target.width:renderer.domElement.width,target?target.height:renderer.domElement.height);
    let min=1,max=0;
    for(const x of [-4.8,4.8])for(const y of [-1.5,8])for(const z of [-8.7,9.1]){
      proj.set(x,y,z).applyMatrix4(boat.matrixWorld).applyMatrix4(cam.matrixWorldInverse);

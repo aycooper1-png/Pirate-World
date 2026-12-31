@@ -1649,7 +1649,7 @@ window.makeVista=function(canvas){
  lighting.setMode('balanced');
  renderer.shadowMap.enabled=lighting.state.shadows;renderer.shadowMap.type=REAL?T.PCFSoftShadowMap:T.PCFShadowMap;
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(61,1,.34,6500);
- const fadeCloth=sailSightline(),dryCutter=cutterExteriorClip();let dryTestDisabled=false;
+ const fadeCloth=sailSightline(),dryCutter=cutterExteriorClip();let dryTestDisabled=false,dryFast=false;
  scene.fog=new T.FogExp2(0xcde9f4,.00057);
  const light=new T.DirectionalLight(0xffeed0,2.05);light.castShadow=true;
  light.shadow.mapSize.set(1024,1024);
@@ -1938,7 +1938,29 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  render.deckHeight=()=>hero.group.position.y;
  render.dryCutterProbe=()=>dryCutter.probe();
  render.dryCutterTest=(off=false)=>{dryTestDisabled=off};
+ render.dryCutterAuditFast=(on=false)=>{dryFast=on};
  render.dryCutterLocal=(x,y,z)=>inProtectedHull(...boat.worldToLocal(vec(x,y,z)).toArray());
+ // Diagnostic only: render a small frozen-frame pair directly to an offscreen
+ // target. Purple is a sentinel for a visible exterior fragment inside the
+ // moving protected volume. The normal pass must contain zero sentinels.
+ // Compare the actual RGB buffers (same camera/time; no postprocessing).
+ let dryAuditTarget;
+ render.dryCutterAudit=()=>{
+  const prevTarget=renderer.getRenderTarget(),width=160,height=Math.max(64,Math.round(160/cam.aspect));
+  if(!dryAuditTarget)dryAuditTarget=new T.WebGLRenderTarget(width,height,{depthBuffer:true});
+  dryAuditTarget.setSize(width,height);const before=new Uint8Array(width*height*4),after=new Uint8Array(before.length);
+  const draw=debug=>{
+   renderer.setRenderTarget(dryAuditTarget);dryCutter.debug(debug);
+   dryCutter.begin(scene,boat,cam,renderer,[hero.group,bearModel?.group,stagModel?.root,plank,sky],true);
+   try{renderer.render(scene,cam);renderer.readRenderTargetPixels(dryAuditTarget,0,0,width,height,debug?before:after)}
+   finally{dryCutter.end()}
+  };
+  try{draw(true);draw(false)}finally{dryCutter.debug(false);renderer.setRenderTarget(prevTarget)}
+  let intrusive=0,remaining=0,changed=0;
+  const marker=(p,i)=>p[i]>248&&p[i+1]<7&&p[i+2]>248;
+  for(let i=0;i<before.length;i+=4){if(marker(before,i))intrusive++;if(marker(after,i))remaining++;if(Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+Math.abs(before[i+2]-after[i+2])>24)changed++}
+  return {width,height,intrusive,remaining,changed};
+ };
  render.deckLocal=()=>boat.worldToLocal(hero.group.getWorldPosition(new T.Vector3())).toArray();
  render.cameraProbe=()=>({eye:cam.position.toArray(),hero:hero.group.position.toArray(),direction:cam.getWorldDirection(new T.Vector3()).toArray(),landBoom:landBoomProbe,fov:cam.fov,aspect:cam.aspect,hold:Play?.ship?.deck?.level==='hold'?{eye:boat.worldToLocal(cam.position.clone()).toArray(),shell:boat.userData.cutterCutaway?.filter(p=>p.kind==='shell'||p.kind==='roof').every(p=>p.mesh.material.opacity===1)}:null});
  // A test-only camera probe: can every sampled first-person ray hit solid
@@ -2665,7 +2687,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   }
   focus.value.set(x,y+(lift||0)+3,z);
   const dry=!!(vessel&&boat.visible&&boat.userData.cutterCutaway&&(vessel.aboard||vessel.gangway)&&hypot(x-vessel.x,z-vessel.y)<100&&!dryTestDisabled);
-  const draw=()=>{dryCutter.begin(scene,boat,cam,renderer,[hero.group,bearModel?.group,stagModel?.root,plank,sky],dry);try{illustrate()}finally{dryCutter.end()}};
+  const draw=()=>{dryCutter.begin(scene,boat,cam,renderer,[hero.group,bearModel?.group,stagModel?.root,plank,sky],dry);try{if(!dryFast)illustrate()}finally{dryCutter.end()}};
   draw();
   const dt=time-prev;prev=time;
   // Loading an island makes single long pictures. They say nothing about the phone, so they don't count.
