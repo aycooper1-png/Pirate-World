@@ -44,14 +44,23 @@ export function drawVisitorDeck(batch, outline, plan, shade) {
   const rail = plan.railTint || '#a97f54';
   // 0.4 m a unit: waist high on a ship, a low gunwale on an open fishing boat.
   const top = plan.flag === 'needlefin' ? 1.1 : 2.5, thick = plan.flag === 'needlefin' ? .2 : .30;
+  const depth = Math.max(2.12, plan.waterDepth || 2.12);
+  // Extend the bottom below the lowest wave trough; no floating deck slab.
+  const keel = depth + (plan.visitorCommand ? .6 : 2.8);
+  const hullRings = [0, .18, .44, .72, 1];
   const intervals = Math.ceil((bow - stern) / 1.12);
+  const cuts=Array.from({length:intervals+1},(_,i)=>mix(stern,bow,i/intervals));
+  if(plan.boardingGate)for(const z of [plan.boardingGate.z-plan.boardingGate.half,plan.boardingGate.z+plan.boardingGate.half])if(z>stern&&z<bow&&!cuts.some(v=>Math.abs(v-z)<1e-8))cuts.push(z);
+  cuts.sort((a,b)=>a-b);
   const point = (z, side, y, scale = 1) => [center + side * width(z) * scale, y, z];
   const quad = (a, b, c, d, color) => {
     batch.tri(a, b, c, color);
     batch.tri(c, d, a, color);
   };
-  for (let index = 0; index < intervals; index++) {
-    const a = mix(stern, bow, index / intervals), b = mix(stern, bow, (index + 1) / intervals);
+  const section = (z, side, level) => point(z, side, -keel*level, .52+.48*Math.sqrt(1-level));
+  const outward = (side,a,b,c,d,color) => side>0?quad(a,b,c,d,color):quad(d,c,b,a,color);
+  for (let index = 0; index < cuts.length-1; index++) {
+    const a=cuts[index],b=cuts[index+1];
     const wa = width(a), wb = width(b);
     const left = Math.floor((center - Math.max(wa, wb)) / .89);
     const right = Math.ceil((center + Math.max(wa, wb)) / .89);
@@ -67,20 +76,74 @@ export function drawVisitorDeck(batch, outline, plan, shade) {
     }
     quad(point(a, -1, -.045), point(a, 1, -.045), point(b, 1, -.045), point(b, -1, -.045), shade(plank, .68));
     for (const side of [-1, 1]) {
-      quad(point(a, side, .0), point(b, side, .0), point(b, side, -1.85, .94), point(a, side, -1.85, .94), hull);
-      batch.bar(band, point(a, side, -.63, .984), point(b, side, -.63, .984), .10);
-      const gate=plan.boardingGate,opening=gate?.side===side&&Math.abs((a+b)/2-gate.z)<gate.half;
-      if(!opening){
-        // Deck coordinates are 0.4 m per unit: the rail must be visibly waist-high.
-        quad(point(a, side, .04), point(b, side, .04), point(b, side, top - .3, .97), point(a, side, top - .3, .97), shade(rail, .78));
-        batch.bar(rail, point(a, side, top, .97), point(b, side, top, .97), thick);
+      for(let j=0;j<hullRings.length-1;j++){
+        const u=hullRings[j],v=hullRings[j+1],tone=j===1?band:shade(hull,1.04-j*.13);
+        outward(side,section(a,side,u),section(b,side,u),section(b,side,v),section(a,side,v),tone);
       }
-      if (!opening&&index % 3 === 0) batch.bar(rail, point(a, side, .06), point(a, side, top), thick);
+      // A timber rubbing strake above the water, with an actual solid rail
+      // on both faces (not a one-sided plane that disappears from one side).
+      batch.bar(shade(band,.85), section(a,side,.09),section(b,side,.09),.16);
+      const gate=plan.boardingGate,opening=gate?.side===side&&b>gate.z-gate.half&&a<gate.z+gate.half;
+      if(!opening){
+        const inner=z=>point(z,side,top-.24,.965),outer=z=>point(z,side,top-.24,1.005);
+        outward(side,point(a,side,.04),point(b,side,.04),outer(b),outer(a),shade(rail,.78));
+        outward(-side,point(a,side,.04,.96),point(b,side,.04,.96),inner(b),inner(a),shade(rail,.93));
+        quad(inner(a),outer(a),outer(b),inner(b),shade(rail,1.15));
+        batch.bar(shade(rail,1.12),point(a,side,top,.985),point(b,side,top,.985),thick);
+        if(index%3===0)batch.bar(shade(rail,.69),point(a,side,.06,.95),point(a,side,top,.965),thick*.78);
+      }
     }
   }
-  quad(point(stern, -1, 0), point(stern, 1, 0), point(stern, 1, -1.85, .94), point(stern, -1, -1.85, .94), hull);
-  quad(point(stern, -1, .04), point(stern, 1, .04), point(stern, 1, top - .3, .97), point(stern, -1, top - .3, .97), shade(rail, .78));
-  batch.bar(rail, point(stern, -1, top, .97), point(stern, 1, top, .97), thick);
-  batch.bar(rail, point(stern, -1, .06), point(stern, -1, top), thick);
-  batch.bar(rail, point(stern, 1, .06), point(stern, 1, top), thick);
+  for(let j=0;j<hullRings.length-1;j++){
+    const u=hullRings[j],v=hullRings[j+1];
+    quad(section(stern,-1,u),section(stern,1,u),section(stern,1,v),section(stern,-1,v),j===1?band:shade(hull,1.04-j*.13));
+    quad(section(bow,1,u),section(bow,-1,u),section(bow,-1,v),section(bow,1,v),j===1?band:shade(hull,1.04-j*.13));
+  }
+  for(const z of [stern,bow]){
+    const a=point(z,-1,.04),b=point(z,1,.04),c=point(z,1,top-.24,.97),d=point(z,-1,top-.24,.97);
+    if(width(z)<.015)continue;
+    quad(a,b,c,d,shade(rail,.78));quad(d,c,b,a,shade(rail,.93));
+    batch.bar(shade(rail,1.12),point(z,-1,top,.97),point(z,1,top,.97),thick);
+  }
+}
+
+// Full-size masts. While alongside, the canvas is reefed on the yards;
+// shrouds and reefed sails are visible without masking actors or routes.
+export function drawVisitorRig(batch,outline,plan,profile,shade){
+  if(!profile||!outline||!['hearthbell','patchwake','crownhold'].includes(profile.id)||plan.visitorCommand)return 0;
+  const fixtures=plan.fixtures.filter(f=>f.kind==='deckmast'||f.kind==='brokenmast');
+  const wood='#795139',rope='#9d825f',canvas=profile.sail;
+  let count=0;
+  for(let i=0;i<fixtures.length;i++){
+    const f=fixtures[i],m=profile.masts[i];if(!m||m.broken)continue;
+    const x=f.x,z=f.z,h=m.h*profile.actorScale,span=m.w*profile.actorScale;
+    batch.bar(wood,[x,0,z],[x,h,z],.77);
+    batch.bar('#c8aa78',[x,.2,z],[x,1.3,z],1.20);
+    // Lowest reefing yard high above the walkable floor, highest yard near top.
+    const levels=profile.rig==='flagship'?[.35,.66,.94]:[.52,.89];
+    for(const [k,r] of levels.entries()){
+      const half=span*(.5-.07*k),y=h*r;
+      batch.bar(wood,[x-half,y,z],[x+half,y,z],.30);
+      for(let j=0;j<10;j++){
+        const a=-half+2*half*j/10,b=-half+2*half*(j+1)/10,qa=Math.sin(j*Math.PI/10),qb=Math.sin((j+1)*Math.PI/10);
+        const low=y-.7-.65*qa,low2=y-.7-.65*qb;
+        const A=[x+a,y+.12,z-.30],B=[x+b,y+.12,z-.30],C=[x+b,low2,z+.45],D=[x+a,low,z+.45];
+        const tone=shade(canvas,1+.10*Math.sin(j*1.7));
+        batch.tri(A,B,C,tone);batch.tri(A,C,D,tone);batch.tri(C,B,A,tone);batch.tri(D,C,A,tone);
+        if(j%2===0)batch.bar(rope,[x+a,y+.22,z-.35],[x+a,low,z+.50],.077);
+      }
+    }
+    for(const side of [-1,1]){
+      for(let j=0;j<3;j++){
+        const az=z+(j-1)*2.25,ax=outline.center+side*outline.width(az)*.88;
+        if(!Number.isFinite(ax)||outline.width(az)<2)continue;
+        batch.bar(rope,[ax,2.3,az],[x,h*.48,z],.09);
+      }
+    }
+    batch.bar('#cfb17a',[x,h-.6,z],[x,h+.65,z],.23);
+    const a=[x,h+.8,z],b=[x,h+.65,z-4.7],c=[x,h-.28,z-3.6],d=[x,h-1.1,z-4.7],e=[x,h-1,z];
+    batch.tri(a,b,c,profile.band);batch.tri(a,c,e,profile.band);batch.tri(c,d,e,profile.band);
+    count++;
+  }
+  return count;
 }
