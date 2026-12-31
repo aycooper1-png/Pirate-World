@@ -29,3 +29,9 @@ Not bugs, only my bot, which stops the picture loop: missing Jump button, pink s
 | After losing to the sergeant at Lark Quay you restart at the pier, 80 seconds from the fight, every time | `P.fall` in `play/core.js` | pirate story, "A sergeant is reading your poster aloud" | open |
 | The boss's title card lies on top of the boss's bar, the name twice over each other | `U.title`, `U.bar` | Marine story, Drillmaster Brandt | open |
 | "Talk to The scholars" is offered in the middle of the duel with Brandt | `offer` in `play/tale.js` | the same fight | open |
+
+## 156 · Long crossings sank every ship (Claude, 31 December, 11:20 NY)
+
+Adventure, Lark Quay to Smugglers Bell (43,000 units, the second crossing of the story). The bot lost the ship every time. Logged: one reef took five of six hull points in five seconds, because every touch counted again after one second; two sharks took four in four seconds; nothing ever mended on the way.
+
+Now: a hull that was struck holds for 2.4 seconds; each rock opens her only once and pushes her aside, not back; in a pack every shark bites once, alone it bites twice; after 14 quiet seconds the crew patches one point, up to two thirds of the hull, the rest is for a shipyard. Three crossings out of three arrive, with 2 to 5 of 6 left. `fins-test.cjs`.
