@@ -38,6 +38,25 @@ function hullPath(a,b,r=0,open=exitGateOpen(a,b,r)){
  return true
 }
 function basin(u,v){return Math.abs(u)<142&&v>30&&v<269}
-const layout={HQ,walls,towers,piers,courts,keep,navySolid,hullSolid,hullPath,exitGateOpen,basin,local};
+// Minimal route used by the rough-block pass.  It stays in the open central
+// road, skirts the command/store blocks, then reaches the east quay.  These
+// are player-foot coordinates (not ship hull coordinates): piers are
+// intentionally walkable even though they remain hull-blocking.
+const roughWalkRoute=Object.freeze([
+ {name:'inside-gate',u:0,v:180},
+ {name:'lower-court',u:0,v:-120},
+ {name:'hall-approach',u:0,v:-180},
+ {name:'wall-overlook',u:135,v:-180},
+ {name:'wall-side',u:135,v:140},
+ {name:'east-quay',u:81,v:140}
+].map(Object.freeze));
+function roughWalkPathClear(route=roughWalkRoute,r=.8){
+ for(let j=1;j<route.length;j++){
+  const a=route[j-1],b=route[j],n=Math.max(1,Math.ceil(Math.hypot(b.u-a.u,b.v-a.v)));
+  for(let i=0;i<=n;i++){const t=i/n;if(navySolid(a.u+(b.u-a.u)*t,a.v+(b.v-a.v)*t,r,false))return false}
+ }
+ return true
+}
+const layout={HQ,walls,towers,piers,courts,keep,navySolid,hullSolid,hullPath,exitGateOpen,basin,local,roughWalkRoute,roughWalkPathClear};
 if(typeof module!=='undefined')module.exports=layout;
 if(typeof window!=='undefined')window.pirateMarineHQ=layout;
