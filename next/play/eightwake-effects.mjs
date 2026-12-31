@@ -56,7 +56,7 @@ function ink(){
  const dummy=new T.Object3D();drops.frustumCulled=false;group.add(drops);
  return {group,tick(o,t,y,sample){
   const age=max(0,o.age),spread=12*smooth(age/.68),fade=clamp((5-age)/1.1);
-  film.material.opacity=.78*fade*smooth(age/.16);drops.material.opacity=fade;
+  film.material.opacity=.68*fade*smooth(age/.16);drops.material.opacity=fade;
   for(let j=0;j<=rings;j++)for(let i=0;i<=segments;i++){
    const a=i/segments*PI*2,r=spread*(j/rings)*(1+.06*sin(7*a-age*2)+.045*cos(11*a+age));
    const x=sin(a)*r,z=cos(a)*r,ground=sample?.(o.x+x,o.z+z)??y;
@@ -65,8 +65,8 @@ function ink(){
   pos.needsUpdate=true;geo.computeVertexNormals();
   for(let i=0;i<24;i++){const a=i*2.39996,k=clamp((age-i*.014)/.62),r=(.4+.6*((i*17)%23)/23)*spread*k;
    const x=sin(a)*r,z=cos(a)*r;
-   dummy.position.set(x,(sample?.(o.x+x,o.z+z)??y)-y+.12+3.5*sin(PI*k),z);
-   dummy.scale.setScalar((.12+.13*(i%4))*sin(PI*k)*fade);dummy.updateMatrix();drops.setMatrixAt(i,dummy.matrix)
+   dummy.position.set(x,(sample?.(o.x+x,o.z+z)??y)-y+.12+1.75*sin(PI*k),z);
+   dummy.scale.setScalar((.10+.095*(i%4))*sin(PI*k)*fade);dummy.updateMatrix();drops.setMatrixAt(i,dummy.matrix)
   }
   drops.instanceMatrix.needsUpdate=true;
  }};
