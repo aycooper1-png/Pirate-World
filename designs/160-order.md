@@ -11,7 +11,7 @@ Keep: 15. Keep but refine: 48.
 # Keep
 
 ## C01 · The Knot Maker, Idris Sunmark
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** a friend of all four rulers. He tried to stop their war and became their greatest enemy. In the end he bound the world together with two ropes made from his own Spirit: the great land and the great sea
 - **In the story:** the Knot Breaker, his sworn brother, betrayed him. When the world began to fray again he tied a strand of his will into a knot on every island. You follow those strands and only learn at the end who he was
@@ -24,7 +24,7 @@ State: **open**
 - **Claude’s idea to refine:** he isn’t only a saint. Each great knot needed something living to hold it, and he never told anybody whose life he had tied in. The Knot Breaker found out. That’s why a sworn brother became an enemy- however he forced no one to make that sacrifice, each one whose life he used volunteered for it. The strands on he islands he fashioned from his own spirit and tying them cost him almost all of it. But he views his brother corruption as his greatest failure. Whether he is a cruel person or a good man who did what he had to is up to you to decide.
 
 ## C03 · Osric Vardane, the Winter King
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** ruler of the Boreal Sea. Not dead: frozen, by his own will, on his throne, with his whole retinue around him
 - **In the story:** he sits on the Untold Isle, frozen, with the weapon still in his hand: a spear that freezes the sea. Hadrak Thul is his descendant and wants that weapon back
@@ -42,7 +42,7 @@ State: **open**
 - **Hadrak Thul:** if you tell him the price, he doesn’t believe you. If you let him have it, you meet him again later, and he’s the next winter king and his fall from grace is way more horrible and grotesque than the original
 
 ## C04 · Tamsin Orrell, the Marigold Queen
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** ruler of the Marigold Sea, the only one who wanted to stop the war
 - **In the story:** she hid the weapons and ripped the list into five parts
@@ -57,7 +57,7 @@ State: **open**
 The fourth ruler, Mordain Kesh of the Dusk Sea, didn’t stay dead: see V3.
 
 ## C51 · The Unraveler
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** the great adventurer of the age after the war. One legend calls him a pirate who untied the knots to free nature, another a peaceful traveller who wanted the strands free
 - **In the story:** you find his jokes and his logbook, never him. He fought the Knot Breaker to protect the strands, and some say he made new ones for ruined islands. Then he vanished
@@ -70,7 +70,7 @@ State: **open**
 - **His past with the Knot Breaker, which you liked:** the Unraveler once travelled with him, thought he was a friend, and saw too late who he was. That’s why he spent the rest of his life protecting strands. There are traces of his adventures, in ancient ruins, ancient stories and on ancient tablets, commemorating his life and adventures and accomplishments. The monolith does everything in its power to hide his existence.
 
 ## C52 · Axiom Ordo, the God-King
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** the Monolith’s leader, absolute ruler of the great land. He takes an oath and a tax from everybody who passes. He fancies himself the disciple of the Knot Maker (although he would be the corrupted or failed version of one at best).
 - **In the story:** One of the greatest enemies of all three stories. You see his soldiers first, then his Taxis, and himself only on his throne
@@ -89,7 +89,7 @@ State: **open**
   **How he falls:** each island you freed takes one law away from him. With all of them he can’t be beaten. With none left he has only one law, the one he made for himself: “Nobody stands above me.” Make him break it, and he is finally vulnerable
 
 ## C53 · Static, first of the Taxis
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** near-immortal. Hates movement, noise and change
 - **In the story:** holds the Boreal Sea in his grip from Gale Abbey. Birds hang in the air over his island
@@ -100,7 +100,7 @@ State: **open**
 - **Your decision:** Keep
 
 ## C54 · Plumb, second of the Taxis
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** near-immortal. The builder. Every street under his rule is straight, and so is every back
 - **In the story:** rebuilds Iron Locks stone by stone, with its people as bricklayers
@@ -120,7 +120,7 @@ State: **open**
   **Weakness:** only straight lines, and only while the weight still swings. Catch the weight, and every line in the air falls down like string
 
 ## C55 · Constant, third of the Taxis
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** near-immortal. She has looked the same in every painting for four hundred years
 - **In the story:** keeps The Singing Reef on one and the same day, over and over, because it was a good day
@@ -190,7 +190,7 @@ State: **built, in the trial**
 - **Your decision:** Keep
 
 ## V6 · Cornelius Fenn, the lender
-State: **open**
+State: **done, in AJ’s list**
 
 - **Who:** a polite man who lends money to poor harbours and never asks for it back
 - **Size:** a small villain. One harbour, one short errand, no big fight
