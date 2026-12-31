@@ -44,7 +44,7 @@ for(let turn=0;turn<TURNS&&Date.now()-t00<MAX*1000;turn++){const s=await p.evalu
    if(same%4===0)yaw+=P.turn(yaw,S.course+Math.PI/2)*.5;
    let want=Math.atan2((g.y??g.z)-player.y,g.x-player.x);const free=a=>[120,260,420].every(r=>{const i=islandAt(player.x+Math.cos(a)*r,player.y+Math.sin(a)*r);return !i||i===dest});
    if(!g.sea&&P.far(g.x,g.y??g.z)>450)for(let k=0;k<14;k++){const a=want+(k%2?1:-1)*Math.ceil(k/2)*.3;if(free(a)){want=a;break}}
-   let d=want-S.course;d=Math.atan2(Math.sin(d),Math.cos(d));P.helm.setSail?.(P.far(g.x,g.y??g.z)<300&&!g.sea?1:2);if(Math.abs(d)>.12)held.add(d>0?'d':'a');__go(Math.abs(d)>.6?14:7);held.clear();return .35}
+   let d=want-S.course;d=Math.atan2(Math.sin(d),Math.cos(d));P.helm.setSail?.(P.far(g.x,g.y??g.z)<300&&!g.sea?1:2);if(P.helmTouch?.active()&&typeof wheelPaint==='function'){wheelPaint(Math.max(-1,Math.min(1,d*1.4)));__go(7);return .23}if(Math.abs(d)>.12)held.add(d>0?'d':'a');__go(Math.abs(d)>.6?14:7);held.clear();return .35}
   if(!S?.aboard&&away&&S?.gangway){if(P.near?.label==='Board ship'){P.act();__go(40);return 1.3}if(same>2&&P.far(S.gangway.x,S.gangway.y)>14&&walkTo(S.gangway.x,S.gangway.y))return 3;yaw=Math.atan2(S.gangway.x-player.x,-(S.gangway.y-player.y))+(same%9>5?(same%2?1:-1)*1.1:0);const d=P.far(S.gangway.x,S.gangway.y);held.add('w');__go(d<12?6:d<40?20:60);held.clear();return 1}
   const B=P.tale.current?.step?.beam;if((/Turn to look/.test(g?.count||'')||/^Watching/.test(g?.count||''))&&(!B||P.far(B.x,B.z)<15)){yaw=Math.atan2(g.x-m.x,-((g.y??g.z)-m.z));priorInput=null;__go(12);return .4}
   // a tune: go to the bell that is next and ring it once
