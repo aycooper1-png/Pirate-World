@@ -1,5 +1,6 @@
 import {Color,Vector3} from 'three';
 import {mix} from './likeness.js';
+import {captainHeadwear} from './captain-headwear.mjs';
 const {PI,sin,cos,abs,sqrt,max,min,pow}=Math,tau=2*PI;
 const gold='#d88937',glint='#ffe09a',ebony='#181529',ruby='#ae1636',blue='#152547',aqua='#0c8289';
 function tint(c,f){return new Color(c).multiplyScalar(f)}
@@ -204,7 +205,7 @@ export function millinery(M,o){
   part('metal');around(0,6.031,.516,.094,.102,.036,gold,9,5);
   around(0,6.034,.543,.056,.076,.021,job==='watch'?ruby:aqua,8,4)
  }
- if(hero)tricorn(M,part,grid,strand,around)
+ if(hero&&!o.marine){if(!o.headwear)tricorn(M,part,grid,strand,around);else captainHeadwear(M,o)}
 }
 function tricorn(M,part,grid,strand,around){
  // Lift the leather lip of the brim into three sweeping arcs. A fitted

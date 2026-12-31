@@ -1,3 +1,4 @@
+import {folkMove} from './folk-moves.js';
 import {outfit as seaOutfit} from './real-cast/players.js';
 import {outfit} from './painted-cast/players.js';
 import {townBoot} from './outfitter.js';
@@ -5,13 +6,37 @@ import {illuminate} from './starlight.js';
 import {alienResident} from './envoys.js';
 import {Group,Float32BufferAttribute} from 'three';
 import {colors} from './heritage.js';
+import {isAcademy,verdict} from './academy.js';
 import {realm} from './realms.js';
 const {cos,sin,PI,hypot}=Math;
 const timber='#67412e',cream='#fff0bd',brass='#efb64d',ink='#292336';
 const fruit=['#f04b31','#ffba25','#92bf43','#9e5585'];
+// Fish in the snow, chillies by the volcano, mussels in the rain, dates in the dust.
+const wares={snow:['#b4cbd6','#8fa9b8','#e2a48e','#f0ead8'],ember:['#d8331f','#8f2320','#f08a24','#4d3a36'],rain:['#3d4c70','#e8e2d4','#5b7a4a','#e39a6a'],squall:['#3d4c70','#e8e2d4','#c96a4a','#6f8f94'],mist:['#6b5a86','#d7d2c2','#7f9a5a','#3d4c70'],dust:['#8a4a24','#e8b04a','#c9702e','#f3e2b2'],aurora:['#6fd8c0','#a68be8','#e6eef2','#6f9fd8']};
 const cloth=['#b83443','#277995','#208572','#eb8b2c','#6c4c96'];
 function quad(B,a,b,c,d,paint){
  B.tri(a,b,c,paint);B.tri(a,c,d,paint)
+}
+// Each climate sells things with a shape of their own, so that you can tell a fish from a chilli from the street.
+function ware(part,weather,c,n,u,h,v,i){
+ if(weather==='snow'){// Fish, laid side by side, tails out; the pale crate holds wax candles.
+  if(n===3){part('cylinder',c,u,h+.25,v,.2,1,.2);return true}
+  const w=v+(i-2)*.12;part('ball',c,u,h,w,.95,.3,.24);part('cone',c,u+.85,h,w,.3,.5,.12);return true}
+ if(weather==='ember'){if(n<2){part('cone',c,u,h+.25,v,.17,1.15,.17);return true}if(n===3){part('cylinder',c,u,h+.1,v,.36,.62,.36);part('cylinder','#f08a24',u,h+.45,v,.3,.12,.3);return true}return false}
+ if(weather==='rain'||weather==='squall'||weather==='mist'){if(n===0||n===3){part('ball',c,u,h-.08,v,.5,.17,.3);return true}if(n===1){part('cylinder',c,u,h,v,.42,.42,.42);return true}return false}
+ if(weather==='dust'){if(n!==0){if(i<4)return true;part('cone',c,-1,h+.02,v,1.05,1.35,1.05);return true}return false}
+ if(weather==='aurora'){part('box',c,u,h+.2,v,.26,.95-.3*(i%2),.26);return true}
+ return false
+}
+// And one thing that is big enough to be read from the end of the street, at both ends of the counter.
+function showpiece(part,B,pt,weather,wood){
+ for(const e of [-1,1]){const u=-2.7,v=e*3.6,hang=(h,len)=>B.bar(wood,pt(u,h+len,v),pt(u,h,v),.05);
+  if(weather==='snow'){hang(4.4,1.2);part('ball','#c3d6de',u,3.2,v,.38,1.5,.85);part('cone','#8fb0c0',u,1.55,v,.2,.9,1.05);part('ball','#22303a',u-.3,4,v+.2,.12,.12,.12);part('ball','#e2a48e',u,3.1,v+e*.95,.3,1.15,.6)}
+  else if(weather==='ember'){hang(5,.6);for(let i=0;i<9;i++)part('cone',i%3?'#e23a22':'#ff7a2a',u+.42*sin(i*2.4),4.7-i*.32,v+.42*cos(i*2.4),.2,1.05,.2)}
+  else if(weather==='rain'||weather==='squall'||weather==='mist'){hang(4.6,1);for(let i=0;i<6;i++)part('ball',i%2?'#2f3f66':'#e9e2d2',u+.4*sin(i*2.4),4.3-i*.42,v+.45*cos(i*2.4),.62,.34,.5)}
+  else if(weather==='dust'){part('cylinder',wood,u-.2,.5,v,1.15,1,1.15);part('cone',e>0?'#e0822e':'#c23f2a',u-.2,1.9,v,1.1,2,1.1)}
+  else if(weather==='aurora'){for(let i=0;i<5;i++)part('box',['#7ff0d0','#b79bff','#e8f4ff'][i%3],u-.1+.42*sin(i*2.5),1.1+.35*(i%3),v+.45*cos(i*2.5),.42,2.2+.7*(i%3),.42)}
+ }
 }
 // Shop fronts stay outside the central avenue and the cross street.
 export function market(B,b,x,z,at,camp){
@@ -56,11 +81,12 @@ export function market(B,b,x,z,at,camp){
   for(const h of [.32,1.91])box(brass,-2.11,h,0,.15,.12,7.1);
   for(let j=-1;j<=1;j++){
    box('#b07642',-1,2.1,j*2.23,2,.42,2.11);
-   const goods=fruit[(seed+j+1)%4];
-   for(let i=0;i<5;i++)part('ball',goods,-1+.49*cos(i*1.57),i===4?2.99:2.53,j*2.23+.5*sin(i*1.57),.41,.39,.4)
+   const goods=(wares[b.weather]||fruit)[(seed+j+1)%4];
+   for(let i=0;i<5;i++){const u=-1+.49*cos(i*1.57),h=i===4?2.99:2.53,v=j*2.23+.5*sin(i*1.57);if(!ware(part,b.weather,goods,(seed+j+1)%4,u,h,v,i))part('ball',goods,u,h,v,.41,.39,.4)}
   }
   part('ball',bulb,-2.15,4.68,3.61,.52,.77,.52);
   part('roof',tile,-2.15,5.36,3.61,.77,.64,.77);
+  showpiece(part,B,pt,b.weather,wood);
   B.blocks.push([X,Z,3.97])
  }
  // Street gardens and paired lanterns at the ends of the display rows.
@@ -144,9 +170,10 @@ const trades={
 export function resident(Batch,i,b,kind,guest,site,quality='balanced'){
  const seed=(Math.abs(Math.round((site?.x||0)*7+(site?.z||0)*17))+b.id*199+i*313)%991;
  const jobs=trades[site?.kind]||trades.town;
- const job=guest?'traveler':i===2||i===3?'neighbor':jobs[(i+b.id)%jobs.length];
- const elder=!guest&&i>0&&(i+b.id)%6===2;
- const youth=!guest&&i>1&&(i+b.id)%7===4&&!elder&&job!=='watch';
+ const drill=!guest&&site&&isAcademy(b,site)&&verdict()!=='break',marine=drill||!!guest?.marine;
+ const job=drill?'watch':guest?'traveler':i===2||i===3?'neighbor':jobs[(i+b.id)%jobs.length];
+ const elder=!drill&&!guest&&i>0&&(i+b.id)%6===2;
+ const youth=!drill&&!guest&&i>1&&(i+b.id)%7===4&&!elder&&job!=='watch';
  const rank=guest?2:job==='envoy'?3:job==='scholar'||job==='watch'?2:job==='trader'?1:0;
  const east=['han','edo','chola','khmer','malay'].includes(b.culture);
  const draped=['nile','babel','hellas','roma','sahel','sumer','swahili'].includes(b.culture);
@@ -165,7 +192,7 @@ export function resident(Batch,i,b,kind,guest,site,quality='balanced'){
   const dress=Batch.paintedPeople?outfit:seaOutfit;
   const female=guest?!!(guest.style%2):((i+b.id)%2===0);
   const tint=elder?'#9590a1':guest?.hair||['#301e31','#3e2330','#8f4233','#b96b35','#22182c','#301a20'][seed%6];
-  return dress({hero:false,i,seed,job,elder,youth,kind,guest,rank,east,draped,tailored,rain,rugged,rich,plain,b,base,leather,tile,local,edge,skin,hair:tint,coat,iris:b.cold?'#3178a3':i%2?'#33857a':'#9b5437',look:(seed+3*i)%7,female,quality}).group
+  return dress({hero:false,i,seed,job,elder,youth,kind,guest:marine?{...(guest||{}),coat:'#edf0e6'}:guest,marine,marineRank:drill?0:guest?.marineRank||0,rank,east,draped,tailored,rain,rugged,rich,plain,b,base,leather,tile,local,edge,skin,hair:tint,coat,iris:b.cold?'#3178a3':i%2?'#33857a':'#9b5437',look:(seed+3*i)%7,female,quality}).group
  }
  const group=new Group(),B=new Batch();
  const girth=kind==='broad'?1.62:kind==='slender'?.68:small?1.25:horse?1:guest?1:job==='porter'?1.26:job==='watch'?1.17:[.89,1,1.13,.96,1.24][seed%5];
@@ -570,8 +597,8 @@ export function crowdSize(b,s){
 // Hold the last part of each half-trip for a task. Shoulder motion, body
 // turns and walk phase use one analytical clock, with no background AI.
 export function streetLife(scene,Batch,at,quality='balanced'){
- let people=[],home,wide,mode;
- return (t,b,X,Z,preset=quality,guard)=>{
+ let people=[],home,wide,mode;let temper='';
+ return Object.assign((t,b,X,Z,preset=quality,guard,alarm,clear)=>{
   let s,best=Infinity;
   if(b)for(const d of b.districts){
    if(!trades[d.kind])continue;
@@ -582,7 +609,9 @@ export function streetLife(scene,Batch,at,quality='balanced'){
    if(score<best){best=score;s=d}
   }
   if(!s){for(const g of people)g.visible=false;return}
-  if(home!==s||mode!==preset){
+  const mood=isAcademy(b,s)?verdict():'';
+  if(home!==s||mode!==preset||temper!==mood){
+   temper=mood;
    for(const g of people){
     scene.remove(g);g.children[0].geometry.dispose();g.children[0].material.dispose()
    }
@@ -590,7 +619,7 @@ export function streetLife(scene,Batch,at,quality='balanced'){
   }
   const ward=s.kind==='ward',farm=s.kind==='farm',cap=s.kind==='capital';
   const full=crowdSize(b,s),day=cos(t*PI/180);
-  const count=preset==='lite'?Math.max(3,Math.ceil(full*.64)):full;
+  const drill=isAcademy(b,s)&&verdict()!=='break',count=drill?(preset==='lite'?6:10):preset==='lite'?Math.max(3,Math.ceil(full*.64)):full;
   while(people.length<count){
    const g=b.alien?alienResident(Batch,people.length,b,preset):resident(Batch,people.length,b,population(b),null,s,preset);
    if(b.alien)illuminate(g.children[0],b.alien);
@@ -601,6 +630,7 @@ export function streetLife(scene,Batch,at,quality='balanced'){
    // Watchmen and late couriers remain. Each household closes separately.
    g.visible=i<2||job==='watch'||day>-.12-.085*((i+b.id)%7);
    if(!g.visible)continue;
+   if(drill){const x=s.x-38+(i%5)*6.7,z=s.z-6+Math.floor(i/5)*10;g.visible=true;g.position.set(b.x+x,at(b,x,z)+.14,b.y+z);g.rotation.y=0;data.stride.value=0;if(data.clock)data.clock.value=t;data.gesture.value=0;data.blink.value=Math.max(0,.95-Math.abs((t+i*.57)%3.9-2.24)*11);data.move?.(t,0,0);const arm=data.bones?.['upper+'],elbow=data.bones?.['forearm+'];if(arm&&elbow){const salute=Math.max(0,Math.sin(t*1.45));arm.rotation.x=-.92*salute;arm.rotation.z=-.5*salute;elbow.rotation.x=-.84*salute}continue}
    const pair=job==='neighbor';
    const shopper=s.kind==='town'&&i>=2&&(job==='trader'||job==='gardener'||job==='artisan');
    const L=ward?s.end/2-3:pair?28:farm?44:cap?94:shopper?9+Math.floor(i/2)*1.92:i<2?45:i<6?49:s.kind==='port'?48+i*.72:51+Math.floor(i/2)*1.67;
@@ -634,18 +664,29 @@ export function streetLife(scene,Batch,at,quality='balanced'){
    const stride=sentinel?0:sin(5.2*t/g.scale.x+i)*(.11+.37*Math.abs(cos(a)))*(1-pause);
    const facing=cross?Math.atan2(L*cos(a),-4*sin(a)):Math.atan2(-4*sin(a),L*cos(a))+(ward?Math.atan2(s.dx,s.dz):0);
    const target=pair?-Math.sign(u)*PI/2+(ward?Math.atan2(s.dx,s.dz):0):shopper?Math.sign(u)*PI/2:facing+.83;
+   let fleeing=0,runAngle=facing;
+   if(alarm&&alarm.age>=0&&alarm.age<2.4){
+    const dx=b.x+x-alarm.x,dz=b.y+z-alarm.z,d=Math.hypot(dx,dz);
+    if(d<alarm.range&&d>.1){
+     const u=Math.min(1,alarm.age/.54),fade=Math.min(1,(2.4-alarm.age)/.65),r=13*u*fade*(1-d/alarm.range*.6);
+     for(let j=1;j<=Math.ceil(r);j++){const step=Math.min(j,r),nx=x+dx/d*step,nz=z+dz/d*step;if(clear&&!clear(b.x+nx,b.y+nz))break;fleeing=step;runAngle=Math.atan2(dx,dz)}
+     x+=dx/d*fleeing;z+=dz/d*fleeing
+    }
+   }
    g.position.set(b.x+x,at(b,x,z)+.14,b.y+z);
    g.rotation.y=facing+pause*Math.atan2(sin(target-facing),cos(target-facing));
+   if(fleeing>0)g.rotation.y=runAngle;
    if(sentinel&&guard)guard.copy(g.position);
    if(sentinel)g.rotation.y=({velshari:1.13,skaari:-1.14,stone:1.04,rem:.39,thal:.23,arb:.22}[b.alien]||0)+.105*sin(.68*t);
    g.children[0].position.y=.075*Math.abs(stride);
-   data.stride.value=stride;
+   data.stride.value=fleeing>0?Math.sin(t*13+i)*.58:stride;
    if(data.clock)data.clock.value=t;
    const meal=pair&&preset!=='lite'&&Math.abs(sin((t+3)*PI/180))<.43;
    data.gesture.value=pause*(meal?.65+1.98*Math.max(0,sin(2*t+i)):pair?.66+.49*sin(4*t+i*3):job==='artisan'?.85+.47*sin(t*7):shopper?1.04+.26*sin(t*3):.44+.16*sin(t*4));
    data.blink.value=Math.max(0,.95-Math.abs((t+i*1.37)%(3.36+.31*(i%5))-2.24)*11);
-   if(data.move)data.move(t,5.2*t/(g.scale.z*(data.stepScale||1))+i,elapsed>=duration?0:.48*Math.hypot(cos(a),(pair||shopper?0:(wide?3:4)/L)*sin(a)));
+   if(data.move)data.move(t,(fleeing>0?12:5.2)*t/(g.scale.z*(data.stepScale||1))+i,fleeing>0?1:elapsed>=duration?0:.48*Math.hypot(cos(a),(pair||shopper?0:(wide?3:4)/L)*sin(a)));
+   if(data.bones)folkMove(g,t,{seed:i+b.id*7,still:!(fleeing>0)&&elapsed>=duration,busy:fleeing>0,pair:pair?i%2:null,trade:farm?'gardener':job,meet:Math.hypot(g.position.x-X,g.position.z-Z)<9,marine:!!data.marine,cold:!!b.cold});
    else g.scale.y=g.scale.x*(1+.012*cos(4*t+i))
   }
- }
+ },{people:()=>people})
 }

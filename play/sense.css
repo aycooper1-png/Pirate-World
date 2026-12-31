@@ -1,0 +1,7 @@
+/* 098 · The small round map that Spirit Sense gives. No button, steals no touch. */
+#sense{position:absolute;left:var(--edge);top:calc(var(--top) + 98px);width:104px;height:104px;border-radius:50%;pointer-events:none;box-shadow:0 0 0 2px #173744,0 0 0 3px #f9dc94,0 4px 15px #0823345b;opacity:.94}
+#sense[hidden],.atlas #sense,.talking #sense{display:none}
+@media(max-height:490px),(max-width:660px){#sense{width:86px;height:86px;top:calc(var(--top) + 82px)}}
+.spirit-steps{display:inline-flex;gap:3px;vertical-align:middle;margin:0 6px}
+.spirit-steps i{width:15px;height:7px;border-radius:2px;border:1px solid #f9dc9488}
+.spirit-steps i.on{background:#f9dc94}

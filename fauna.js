@@ -417,6 +417,8 @@ export function regionalWildlife(Batch,scene,elevation,nearby){
  }
  function locate(b,x,z){
   lastX=x;lastZ=z;
+  // Keep the fort's enclosed drill ground and gate clear of wildlife.
+  if(b.sites.some(s=>s.kind==='fort'&&Math.abs(x-s.x)<105&&Math.abs(z-s.z)<110)){key='fort-empty';paths=[];return}
   let ax=Math.round(x/384)*384,az=Math.round(z/384)*384,d=155,street=false;
   for(const s of b.districts){
    const dist=hypot(x-s.x,z-s.z);
@@ -451,7 +453,7 @@ export function regionalWildlife(Batch,scene,elevation,nearby){
   }
  }
  let phase=0,previous;
- return (time,land,X,Z,m=wild,preset='balanced')=>{
+ return Object.assign((time,land,X,Z,m=wild,preset='balanced')=>{
   phase+=Math.min(.25,Math.max(0,time-(previous??time)))*m.speed;
   previous=time;
   const t=phase;
@@ -503,5 +505,5 @@ export function regionalWildlife(Batch,scene,elevation,nearby){
     left.position.y=.13*Math.max(0,cos(t*(i?6:5)+i));right.position.y=.13*Math.max(0,-cos(t*(i?6:5)+i))
    }
   }
- }
+ },{all:()=>cast,bodies:()=>cast.map((a,i)=>[a,a.userData.base*1.7,i]).filter(([a,,i])=>a.visible&&i!==2&&i!==5&&a.name!=='glowmoth')})
 }

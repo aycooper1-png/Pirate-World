@@ -3,7 +3,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#082b3a">
-<title>Pirate World · The Four Seas</title>
+<title>Pirate World</title>
+<script src="regular-save-transfer.js?v=1"></script>
+<script>
+try{
+ const q=new URLSearchParams(location.search),keys=['pirate-world.play.v1','pirate-world.play.pirate.v1','pirate-world.play.marine.v1'];
+ const has=keys.some(k=>{try{const s=JSON.parse(localStorage.getItem(k));return s?.v===1&&!!s.name}catch{return false}});
+ // Preserve an old regular free-roam voyage on the first ordinary visit.
+ if(!location.search&&!has&&!localStorage.getItem('pirate-world.mode')&&!localStorage.getItem('pirate-world.voyage')){
+  const valid=k=>{try{const o=JSON.parse(localStorage.getItem(k));return Number.isFinite(o?.x)&&Number.isFinite(o?.y)}catch{return false}};
+  if(valid('pirate-world.v3')||valid('pirate-world.v2'))localStorage.setItem('pirate-world.mode','roam');
+ }
+ // Don't interrupt an existing voyage, free roam, explicit look/test/island link, or a door selection.
+ if(!location.search&&!has&&localStorage.getItem('pirate-world.mode')!=='roam'&&!['adventure','pirate','marine'].includes(localStorage.getItem('pirate-world.voyage')))location.replace('title.html');
+}catch{}
+</script>
+<link rel="stylesheet" href="play/play.css?v=15">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23082634%27/%3E%3Cpath d=%27M16 6v19M9 12h14M6 18c1 6 6 8 10 8s9-2 10-8%27 stroke=%27%23ffdd93%27 stroke-width=%272.6%27 fill=%27none%27/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#106c87;color:#fff5d5;font:16px Georgia,serif;overflow:hidden;touch-action:none;--edge:max(16px,env(safe-area-inset-left));--top:max(16px,env(safe-area-inset-top));--bottom:max(20px,env(safe-area-inset-bottom))}
@@ -32,6 +48,7 @@ svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke
 
 #vista{touch-action:none;cursor:grab}#vista:active{cursor:grabbing}
 .vista:not(.atlas) #view,.atlas #vista{display:none}
+.voyage #tools #look[aria-pressed=false]~button:is(#plus,#minus){display:flex}
 #look[aria-pressed=true]{background:#85522a}
 #tip{max-width:88vw;text-align:center;white-space:normal;width:max-content}
 @media(max-height:490px){#tools{gap:4px}#tools button{min-height:41px;min-width:41px}#tip{max-width:46vw}}
@@ -51,18 +68,24 @@ svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke
 #chartTools button{min-width:37px;min-height:37px}
 #voyages{max-width:40vw;font:14px Georgia;color:#ffe9b1;background:#102e3c;border-radius:9px;border:1px solid #c2a76f}
 @media(max-width:520px){.atlas #chartTools{left:10px;justify-content:space-between}#voyages{max-width:48vw}#tip{max-width:62vw}}
-#sail{position:absolute;left:var(--edge);bottom:var(--bottom);gap:6px;padding:0 13px;border-color:#f4cf84}
-#sail[aria-pressed=true]{background:#08666b;color:#fff4bd}
+#sail{position:absolute;right:max(6px,env(safe-area-inset-right));top:clamp(104px,30%,208px);width:46px;height:clamp(64px,22%,172px);border-radius:15px;border:1px solid #e6c47a;background:#102e3ce8;color:#ffefa9;display:grid;grid-template-rows:1fr auto;justify-items:center;padding:4px;gap:3px;touch-action:none;z-index:3}
+#sail>span:last-child{font:700 11px system-ui}
+#sail-range{writing-mode:vertical-lr;direction:rtl;width:37px;height:100%;min-height:0;display:block;accent-color:#74d0c2;touch-action:none;margin:0}
+#sail-mark{position:absolute;right:3px;bottom:calc(17px + var(--best,65%)*.77);height:2px;width:9px;background:#ffe09a;pointer-events:none}
 #sail[hidden],.atlas #sail{display:none}
 #local{padding:0 10px}
 @media(max-width:520px){#voyages{max-width:calc(100vw - 214px)}#local{padding:0 5px}.atlas #chartTools{gap:2px}}
+
+.roam #heart b{display:none}
+.roam #creatures{display:none;position:absolute;right:var(--edge);top:calc(var(--top) + 200px);font-size:14px;min-height:42px;padding:0 12px}
+.roam.atlas #creatures{display:flex}
 </style>
 <canvas id="vista" hidden aria-label="Drag to look around the 3D world"></canvas>
 <canvas id="view" aria-label="Explore the islands with the joystick, arrow keys or WASD. Press M for the chart."></canvas>
 <div id="location" class="panel"><svg id="compass" viewBox="0 0 44 44"><circle cx="22" cy="22" r="16"/><circle cx="22" cy="22" r="19" stroke-dasharray="1 3"/><path d="M22 1L26 18 43 22 26 26 22 43 18 26 1 22 18 18Z" fill="#ffe493"/><path d="M22 22V1L18 18ZM22 22H43L26 18ZM22 22V43L26 26ZM22 22H1L18 26Z" fill="#c07134"/></svg><div><small id="region"></small><strong id="place"></strong></div></div>
 <nav><button id="chart"><svg viewBox="0 0 24 24"><path d="M2 5L9 2 15 5 22 2V19L15 22 9 19 2 22Z M9 2V19M15 5V22"/></svg><span id="chartlabel">Chart</span></button><a href="title.html" aria-label="Pirate World title screen" title="Title screen"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><path d="M12 8V22M7 10H17M2 14Q4 21 12 22Q20 21 22 14M2 14L1 18M2 14L6 15M22 14L23 18M22 14L18 15"/></svg></a></nav>
 <div id="pad" hidden role="group" aria-label="Drag to walk or sail"><svg viewBox="0 0 100 100" style="fill:#ffe8b6;stroke:none"><path d="M45 12L50 5 55 12ZM45 88L50 95 55 88ZM12 45L5 50 12 55ZM88 45L95 50 88 55Z"/></svg><i id="knob"></i></div>
-<button hidden id="sail" aria-pressed="false" title="Toggle fast sail (F)"><svg viewBox="0 0 24 24"><path d="M3 17L13 2V17ZM16 7L21 17H16ZM2 20Q5 23 8 20Q12 23 16 20Q19 23 22 20"/></svg>Fast sail</button>
+<div hidden id="sail"><input id="sail-range" type="range" min="0" max="100" step="1" aria-label="Sail trim"><span id="sail-mark" aria-hidden="true"></span><span aria-hidden="true">Sail</span></div>
 <div id="tools"><button hidden id="look" title="First person (V)" aria-label="First person" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="4"/></svg></button><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div>
 <div id="tip">Drag the joystick to walk or sail</div>
 <div id="postcard"></div>
@@ -115,9 +138,13 @@ svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke
 .touchGame:not(.atlas) #pad{pointer-events:auto;transform:none;left:calc(var(--edge) + 9px);bottom:calc(var(--bottom) + 7px);width:var(--stick);top:auto}
 .touchGame #pad svg{pointer-events:none}
 .touchGame:not(.atlas) #jump:not([hidden]){position:absolute;display:flex;flex-direction:column;gap:0;right:calc(var(--edge) + 10px);bottom:calc(var(--bottom) + 9px);width:clamp(68px,21vmin,94px);aspect-ratio:1;border-radius:50%;font-size:15px;background:radial-gradient(circle at 45% 22%,#347990,#0b3449 70%);touch-action:none}
+#jump.evade,#hit.counter{outline:4px solid var(--signal);outline-offset:3px;filter:brightness(1.35);animation:signal .36s ease-out infinite}
+#jump.evade{--signal:#51ffdb}
+#hit.counter{--signal:#ffdf65}
+@keyframes signal{from{box-shadow:0 0 0 6px var(--signal)}to{box-shadow:0 0 8px 17px transparent}}
+@media(prefers-reduced-motion:reduce){#jump.evade,#hit.counter{animation:none}}
 #jump:active{filter:brightness(1.4)}
 .touchGame #tools{bottom:calc(var(--bottom) + clamp(68px,21vmin,94px) + 22px);grid-auto-flow:column;gap:5px}
-.touchGame #sail{left:calc(var(--edge) + var(--stick) + 28px);font-size:14px}
 .touchGame #tip,.touchGame #voice,.touchGame #operate{max-width:calc(100vmax - 330px);pointer-events:none}
 .touchGame #operate{pointer-events:auto}
 .touchGame:has(#sail:not([hidden])) #tip{display:none}
@@ -143,9 +170,93 @@ body.sideways{position:fixed;inset:0 auto auto 0;transform-origin:0 0;transform:
 <select id="guests" aria-label="Visit a wanderer" hidden style="margin-top:12px"><option value="">Visit a wanderer…</option></select>
 <footer>Select a stop to travel. Approach each landmark to record it. A star marks the wind spirit.</footer>
 </dialog>
-<script src="seas.js?v=23"></script>
-<script src="discoveries.js?v=22"></script>
-<script src="world.js?v=35"></script>
-<script src="globe.js?v=2"></script>
-<script src="voyage.js?v=24"></script>
+<script src="seas.js?v=29"></script>
+<script src="discoveries.js?v=23"></script>
+<script src="world.js?v=277"></script>
+<script src="globe.js?v=4"></script>
+<script src="play/core.js?v=60"></script>
+<script src="play/sound.js?v=24"></script>
+<script src="play/ui.js?v=41"></script>
+<script src="play/foes.js?v=49"></script>
+<script src="play/solid.js?v=12"></script>
+<script src="play/roll.js?v=11"></script>
+<script src="play/cutlass.js?v=16"></script>
+<script src="play/rules.js?v=13"></script>
+<script src="play/below.js?v=10"></script>
+<script src="play/strands.js?v=1"></script>
+<script src="play/tale.js?v=32"></script>
+<script src="play/ride.js?v=3"></script>
+<script src="play/moments.js?v=20"></script>
+<script src="play/sea.js?v=34"></script>
+<script src="play/sail-dynamics.js?v=1"></script>
+<script src="play/monsters.js?v=5"></script>
+<script src="play/harbor.js?v=20"></script>
+<script src="play/story.js?v=10"></script>
+<script src="tales.js?v=33"></script>
+<script src="play/voyages.js?v=20"></script>
+<script src="play/voyage-marine.js?v=14"></script>
+<script src="play/aftermath.js?v=1"></script>
+<script src="play/yesterday.js?v=6"></script>
+<script src="play/bell-reflection.js?v=5"></script>
+<script src="play/ship.js?v=16"></script>
+<script src="play/harp-wind.js?v=3"></script>
+<script src="play/helm.js?v=7"></script>
+<script src="play/ship-deck.js?v=4"></script>
+<script src="play/shipyard.js?v=5"></script>
+<script src="play/fleet.js?v=6"></script>
+<script src="play/marine-fort.js?v=4"></script>
+<script src="play/garrison-residents.js?v=1"></script>
+<script src="play/wild.js?v=8"></script>
+<script src="play/stooped-night.js?v=1"></script>
+<script src="play/unlit-fight.js?v=4"></script>
+<script src="play/hollow-fight.js?v=2"></script>
+<script src="play/bracken-fight.js?v=5"></script>
+<script src="play/crownback.js?v=2"></script>
+<script src="play/emberwake.js?v=1"></script>
+<script src="play/rimeward.js?v=3"></script>
+<script src="play/cloudkeel.js?v=1"></script>
+<script src="play/rivetheart.js?v=1"></script>
+<script src="play/highreach.js?v=2"></script>
+<script src="play/driftgrain.js?v=1"></script>
+<script src="play/driftgrain-voyage.js?v=88"></script>
+<script src="play/lanternstag.js?v=1"></script>
+<script src="play/lanternstag-voyage.js?v=88"></script>
+<script src="bulwark-placement.js?v=1"></script>
+<script src="play/bulwarkhand.js?v=2"></script>
+<script src="play/bulwark-voyage.js?v=88"></script>
+<script src="play/duskpool.js?v=3"></script>
+<script src="play/duskpool-voyage.js?v=88"></script>
+<script src="play/eightwake.js?v=1"></script>
+<script src="play/eightwake-voyage.js?v=88"></script>
+<script src="play/lowstar.js?v=1"></script>
+<script src="play/lowstar-voyage.js?v=88"></script>
+<script src="play/wanted.js?v=2"></script>
+<script src="play/greyglass.js?v=2"></script>
+<script src="play/orders.js?v=1"></script>
+<script src="play/watch.js?v=3"></script>
+<script src="play/testing.js?v=11"></script>
+<script src="play/air.js?v=9"></script>
+<script src="play/ember-performance.js?v=2"></script>
+<script src="play/driftgrain-performance.js?v=1"></script>
+<script src="play/rimeward-performance.js?v=1"></script>
+<script src="play/elements.js?v=14"></script>
+<script src="play/copper-performance.js?v=1"></script>
+<script src="play/shapes.js?v=7"></script>
+<script src="play/second.js?v=12"></script>
+<script src="play/tackskin.js?v=5"></script>
+<script src="play/daylace.js?v=7"></script>
+<script src="play/four.js?v=4"></script>
+<link rel="stylesheet" href="play/combat-options.css?v=1">
+<script src="play/focus.js?v=6"></script>
+<script src="play/air-blows.js?v=1"></script>
+<script src="play/unstick.js?v=1"></script>
+<link rel="stylesheet" href="play/threat-warnings.css?v=3">
+<link rel="stylesheet" href="play/sense.css?v=1">
+<script src="play/threat-warnings.js?v=4"></script>
+<script src="play/combat-options.js?v=2"></script>
+<script src="play/copperflash.js?v=51"></script>
+<script src="voyage.js?v=88"></script>
+<script src="play/spirit-rules.js?v=1"></script>
+<script src="play/keel.js?v=13"></script>
+<script src="play/sense.js?v=2"></script>
 </html>

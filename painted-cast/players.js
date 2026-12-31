@@ -1,3 +1,4 @@
+import {fitCaptain} from './captain.js';
 import {folk} from './folk.js';
 import {cargo} from './cargo.js';
 import {atelier,enamel} from './character-mesh.js';
@@ -5,8 +6,9 @@ import {costume} from './costume.js';
 import {visage} from './likeness.js';
 import {millinery} from './millinery.js';
 import {bind} from './rig.js';
+import {marineCoat,marineCap} from '../marine-regalia.js';
 export function captain(){
- return outfit({hero:true,seed:16,kind:'human',i:0,b:{},job:'captain',skin:'#f1a574',hair:'#492035',iris:'#1b9182',female:true,rich:true,look:3,quality:'ultra'})
+ return fitCaptain(choices=>outfit({hero:true,seed:16,kind:'human',i:0,b:{},job:'captain',skin:'#f1a574',hair:'#492035',iris:'#1b9182',female:true,rich:true,look:3,quality:'ultra',...choices}))
 }
 export function outfit(o){
  const {hero,elder,youth,i,seed,kind,job,female}=o;
@@ -15,6 +17,7 @@ export function outfit(o){
  cargo(M,o);
  const map=visage(M,o);
  millinery(M,o);
+ if(o.marine){marineCoat(M,o);marineCap(M,o)}
  folk(M,o);
  const geometry=M.finish();
  const actor=bind(geometry,enamel(map),o);

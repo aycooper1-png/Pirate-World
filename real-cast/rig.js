@@ -266,7 +266,8 @@ export function bind(geometry,material,spec){
  geometry.computeBoundingSphere();
  mesh.boundingSphere=geometry.boundingSphere.clone();
  mesh.boundingSphere.radius+=1.42;
- const {hips,chest,head,scarf,tip,cape,hem}=bones,foot={};
+ const {hips,chest,head,scarf,tip,cape,hem}=bones,foot={},slowFoot={};
+ let run=1;
  const greet=greetingPose(bones,hero,trader);
  const data=group.userData;
  data.bones=bones;data.stepScale=tall?1.42:1;data.ground=0;data.trade=spec.job;
@@ -304,7 +305,7 @@ export function bind(geometry,material,spec){
     -(trader?.073:.044)*transfer-.031*guard,'YXZ');
   // The shoulder girdle turns against the advancing thigh. The chin and
   // line of sight remain stable while the back rounds into the run.
-  const lean=hero?.239:gardener?.086:trader?.011:.043;
+  const lean=hero?.045+.146*run:gardener?.086:trader?.011:.043;
   const twist=(hero?.482:trader?.297:.367)*power*cos(phase+(hero?1.504:-.142));
   const set=(hero?.206:.166)*idle*bias;
   chest.rotation.set(lean*power+(elder?.086:0)+.022*breath+.019*power*sin(2*phase-.21)+.067*greeting,
@@ -329,6 +330,12 @@ export function bind(geometry,material,spec){
       .108*sin(time*2.04+s*1.73)+.095*transfer,s*.061*cos(time*1.615));
    const local=s<0?p:(p+.5)%1;
    trajectory(local,hero?sprint:walk,foot);
+   if(hero&&run<1){
+    trajectory(local,walk,slowFoot);
+    foot.z=slowFoot.z+(foot.z-slowFoot.z)*run;
+    foot.lift=slowFoot.lift+(foot.lift-slowFoot.lift)*run;
+    foot.pitch=slowFoot.pitch+(foot.pitch-slowFoot.pitch)*run
+   }
    const air=sin(PI*clamp((local-(hero?.157:.555))/(hero?.843:.445)));
    foot.lane=stance*idle+power*(track+air*(hero?.065:trader?.044:.079));
    foot.yaw=(hero?.178:.127)*idle+power*((hero?.025:.08)+air*.122);
@@ -341,9 +348,9 @@ export function bind(geometry,material,spec){
    const signal=s<0?clamp(data.gesture.value/2.5):0;
    const raise=signal*(2-signal)*(longArm?.836:1);
    const idleArm=idle*(.168+.081*s*bias+.032*sin(time*1.42+s*.51));
-   const sweep=(hero?.879:trader?.383:gardener?.566:.494)*swing;
+   const sweep=(hero?.47+.409*run:trader?.383:gardener?.566:.494)*swing;
    const pull=(hero?.054:trader?.144:gardener?.13:.091)*power;
-   const drive=(hero?1.207:trader?.318:gardener?.364:.286)*power;
+   const drive=(hero?.34+.77*run:trader?.318:gardener?.364:.286)*power;
    const arc=(hero?.233:.045)*ease(.14,.83,swing);
    const spread=longArm?max(trader?.097:.042,.067+.016*breath+.092*power):
     (hero?.089:trader?.051:.071)+.024*breath+(gardener?.101:.043)*power;
@@ -372,17 +379,12 @@ export function bind(geometry,material,spec){
   mesh.position.y=0;
   pose(t,0,0,clamp(strength))
  };
- let previous=-1,effort=0;
- data.tick=(t,walking,gait=0)=>{
-  // The map still adds the old vertical offset. The pelvis now supplies
-  // contact, compression and lift, so remove that inherited displacement.
+ data.tick=(t,walking,gait=0,speed=43)=>{
   mesh.position.y=walking?-.19*abs(sin(gait)):0;
   data.blink.value=ease(.101,.009,abs((t+offset)%4.117-3.672));
-  const dt=t-previous;
-  if(previous<0||dt<0||dt>.24)effort=walking?1:0;
-  else effort=clamp(effort+(walking?5.48:-6.4)*dt);
-  previous=t;
-  pose(t,gait,ease(0,1,effort))
+  // Advance from a planted walk to the running cycle. Stop on release.
+  run=clamp((speed-7)/25);
+  pose(t,gait,walking?clamp(speed/6):0)
  };
  pose(0,0,0);
  // The original player loop still assigns two limb angles after tick().

@@ -1,5 +1,6 @@
 import {Color,Vector3} from 'three';
 import {mix,features} from './likeness.js';
+import {captainHeadwear} from '../painted-cast/captain-headwear.mjs';
 const {PI,sin,cos,abs,sqrt,max,min}=Math,tau=2*PI;
 const gold='#c08a4a',glint='#f3d594';
 function tint(c,f){return new Color(c).multiplyScalar(f)}
@@ -12,9 +13,9 @@ export function millinery(M,o){
 
  const {width,side,beard,hood}=features(o);
  const silver=hood&&female;
- const tone=silver?'#c3b7a7':elder?'#958c83':hero?female?'#54242c':'#753824':mix(hair,'#46201b',.26);
+ const tone=silver?'#c3b7a7':elder?'#958c83':hero?o.uniform?mix(hair,'#46201b',.14):female?'#54242c':'#753824':mix(hair,'#46201b',.26);
  const base=mix(tone,'#140f1c',silver?.34:.45);
- const shine=mix(tone,silver?'#fff5ea':hero?female?'#b36140':'#e89250':'#bb794f',silver?.82:hero?.389:.224);
+ const shine=mix(tone,silver?'#fff5ea':hero?o.uniform?mix(hair,'#ffd9a8',.55):female?'#b36140':'#e89250':'#bb794f',silver?.82:hero?.389:.224);
  const part=f=>M.part(f,'head');
  // Swept radial sections, also used for the curls, the hat and the backs of ears.
  function grid(n,m,loc,dye){
@@ -198,7 +199,7 @@ export function millinery(M,o){
    part('metal');strand(t=>[.177*cos(t*tau),6.029+.149*sin(t*tau),-.389+.063*sin(t*tau)],.021,gold,16,5);part('hair')
   }
  }
- if(hero&&!female){
+ if(hero&&!female&&!o.marine&&!o.headwear){
   // A folded claret sash threaded below the forelock, with tucked tails.
   part('silk');
   const sash=(u,t)=>{
@@ -218,7 +219,7 @@ export function millinery(M,o){
   part('metal');strand(t=>[.268+.059*sin(t*tau),5.692+.047*cos(t*tau),-.466+.036*sin(t*tau)],.013,gold,17,5);
   part('hair')
  }
- if(hero&&female){
+ if(hero&&female&&!o.marine){
   // A storm-felt tricorn, cut over a claret kerchief. The crown shares
   // the same seat as the rim and pitches very slightly over the right eye.
   const felt='#222435',leather='#4b3025',band='#802336';
@@ -237,6 +238,7 @@ export function millinery(M,o){
   }
   lock([-.191,5.997,.236],[-.169,5.872,.461],[.102,6.024,.432],[.183,5.819,.312],.059,[0,0,1],tone,.53,-.47,1);
   lock([-.182,5.972,.261],[-.097,5.846,.442],[.073,5.95,.373],[.114,5.818,.379],.024,[0,0,1],base,.66,-.27)
+  if(!o.headwear){
   part('silk');
   const seat=(u,r,h)=>{
    const a=tau*u,x=sin(a),z=cos(a);
@@ -275,7 +277,9 @@ export function millinery(M,o){
    return [x+d,y-.085*abs(d)*4+.039*sin(23*t)*d,z+.62*d]
   },(u,t)=>tint(mix('#137e84','#7fc6b1',t*t),u<.5?.62:1.03));
   strand(stem,t=>.01*(1-.92*t),'#deba73',21,5)
+  }
  }
+ if(hero&&!o.marine&&o.headwear)captainHeadwear(M,o,true);
  if(beard){
   // Lay continuous growth from the sideburns to the chin. The grazing
   // side planes curve under the jaw, leaving the lower lip uncovered.

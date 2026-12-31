@@ -6,6 +6,15 @@ const belts=[
  {low:608*unit,high:630*unit,name:'South Stillwater Belt'}
 ];
 const beltAt=y=>belts.find(b=>Math.abs(y-equator)>=88*unit&&Math.abs(y-equator)<110*unit&&y>=b.low&&y<=b.high);
+// A calibrated, continuous drag envelope: no edge snap, no zero-speed
+// trap. The deep doldrums consume most sail drive and storm-tail carry.
+const stillWaterDrive=y=>{
+ const b=belts.find(b=>y>=b.low&&y<=b.high);if(!b)return 1;
+ const edge=Math.min(y-b.low,b.high-y)/(4*unit);
+ const t=Math.max(0,Math.min(1,edge)),blend=t*t*(3-2*t);
+ return 1-.84*blend
+};
+
 const wrapSea=x=>x-W*Math.floor(x/W);
 const latitude=y=>(equator-y)*PI/2/(y<equator?equator:H-equator);
 const surveyY=lat=>equator-lat*2/PI*(lat>0?equator:H-equator);
@@ -158,7 +167,7 @@ function drawGlobe(){
  if(pd>=0){oval(px*r,py*r,7,7,'#fff9db');oval(px*r,py*r,4.5,4.5,'#e2392c')}
  c.restore();
  c.fillStyle='#ffe2a0';c.font='bold 20px Georgia';c.fillText('The Four Seas',14,27,width-126);
- c.font='12px Arial';c.fillStyle='#ffebcb';c.fillText('Drag to spin · Tap to travel',14,47,width-126);
+ c.font='12px Arial';c.fillStyle='#ffebcb';c.fillText(typeof Play!=='undefined'&&Play.on?'Ring: settled · Dot: reached, tap to travel · ?: heard of':'Drag to spin · Tap to travel',14,47,width-126);
  if(height>480){
   c.save();c.textAlign='center';c.fillStyle='#a2ffe8';c.font='bold 12px Georgia';
   c.fillText('Stillwater Belts',cx,height-61);
