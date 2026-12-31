@@ -1,6 +1,6 @@
 # Regular game promotion · Dec 31, 2026
 
-Owner authorization relayed on issue #199: exact trial commit `1ed94748ef7d7bad5884dc3c7f2474bd07c583e0` only. #253/#254 and later trial work are explicitly excluded. Root game, source and assets copied from that exact tree; the `next/` tree is untouched by this PR. No root runtime requests point into trial. The existing root game was preserved in rollback tag `real-before-2026-12-31` **to be verified before merge**; the old files listed below are retained.
+Owner authorization relayed on issue #199: exact trial commit `1ed94748ef7d7bad5884dc3c7f2474bd07c583e0` only. #253/#254 and later trial work are explicitly excluded. Root game, source and assets copied from that exact tree; the `next/` tree is untouched by this PR. No root runtime requests point into trial. The old root commit is retained in main history and on the verified remote backup branch; see rollback below. The old files listed below are retained.
 
 Root-only differences: root-only storage namespace (`pirate-world.*`), old v2 world/roam migration, no Trial label, one-time opt-in story and appearance copy from trial (no existing root slot overwritten, no trial writes), an independent Test Island story/appearance slot. Rebuild the root with `sh build.sh`. The bundle is generated from the pinned sources. Root test procedure: serve the parent directory with `python3 -m http.server 8765`, or provide `ROOT_URL` pointing to the review copy's root; set `CHROME`, run `node regular-promotion-test.cjs` and `node load-check.cjs`. Real iPhone and actual public regular address verification are post-approval checks.
 
@@ -148,3 +148,8 @@ The following old root files are not part of the promoted gameplay manifest. Som
 - `test3d.cjs`
 - `vegetation-test.cjs`
 - `visitors-test.cjs`
+
+## Rollback
+
+The tag push was refused (403). Claude instead created the remote backup branch `claude/real-before-2026-12-31` at the exact old commit `1ed94748ef7d7bad5884dc3c7f2474bd07c583e0`. The commit is also an ancestor of main. The owner is being asked to accept this fallback; do not merge until authorized. Prefer reverting the eventual root-only **merge commit** (mainline parent 1) if rollback is needed, so added files are removed and `next/` stays intact. The companion `REGULAR-PROMOTION-ROLLBACK.tsv` inventories every root path in the initial draft, with `-` for files added by promotion; this document's later revision and the manifest itself are also added during this review. The backup branch is not GitHub branch-protected; the SHA remains immutable and in main history. Inspect later edits before any manual rollback. Never reset or force-push main.
+
