@@ -160,14 +160,21 @@ body.helm-touch.touchGame #tools{top:calc(var(--top) + 55px);bottom:auto;right:c
 body.helm-touch.touchGame.helm-left #tools{right:auto;left:calc(var(--edge) + 78px)}
 body.helm-touch.helm-left #heart{left:auto;right:var(--edge)}
 body.helm-touch #helm-trim{display:block;position:absolute;inset:0;touch-action:none;pointer-events:auto}
-#helm-trim .trim-track{position:absolute;left:calc(50% - 4px);top:27px;bottom:27px;width:8px;background:#d6bc87;box-shadow:0 0 0 1px #0e2534,0 0 7px #f8d59466;border-radius:4px}
+#helm-trim .trim-track{position:absolute;left:calc(50% - 4px);top:27px;bottom:27px;width:8px;background:linear-gradient(to bottom,#d6bc87 0 calc(var(--trim, .5)*100%),#36bdc2 calc(var(--trim,.5)*100%) 100%);box-shadow:0 0 0 1px #0e2534,0 0 7px #f8d59466;border-radius:4px}
 #helm-trim .trim-stop{position:absolute;left:7px;right:7px;height:3px;background:#eac98b;box-shadow:0 0 2px #091b28}
 #helm-trim .top{top:27px}#helm-trim .middle{top:50%}#helm-trim .bottom{bottom:27px}
 #helm-trim-knob{position:absolute;left:50%;top:calc(27px + (100% - 54px)*var(--trim, .5));transform:translate(-50%,-50%);width:53px;height:53px;border:3px solid #d5ae70;border-radius:50%;background:#72512e;display:grid;place-items:center;pointer-events:none;box-shadow:0 2px 6px #0008}
 #helm-trim-knob svg{width:35px;height:35px;opacity:1}#helm-trim-knob .cloth{transform-origin:18px 27px;transform:scaleY(calc(.15 + var(--sail-fill,.5)*.85))}
 #note.on{pointer-events:none}
-body.helm-touch #note{top:auto;bottom:calc(var(--bottom) + 63px);max-width:42%;padding:5px 10px;font-size:13px}
+body.helm-touch #note{top:auto;bottom:calc(var(--bottom) + 56px);max-width:48%;padding:4px 8px;font-size:12px}
+ body.helm-touch:has(#leaveTest:not([hidden])) #note{bottom:calc(var(--bottom) + 100px)}
+ body.helm-touch:has(#leaveTest:not([hidden])) #act{bottom:calc(var(--bottom) + 54px)!important}
 body.helm-touch #leaveTest{bottom:calc(var(--bottom) + 8px)}
+@media(max-width:740px) and (orientation:landscape){
+ body.helm-touch #bar{left:43%;width:32%}
+ body.helm-touch #note{max-width:32%;font-size:12px}
+ body.helm-touch.helm-left #bar{left:57%}
+}
 #helm-anchor.raised{background:#806139;color:#fff0b8;outline:2px solid #f5df91}
 </style>
 <style>
@@ -239,7 +246,7 @@ body.sideways{position:fixed;inset:0 auto auto 0;transform-origin:0 0;transform:
 <script src="play/bell-reflection.js?v=5"></script>
 <script src="play/ship.js?v=20"></script>
 <script src="play/harp-wind.js?v=3"></script>
-<script src="play/helm.js?v=8"></script>
+<script src="play/helm.js?v=9"></script>
 <script src="play/ship-deck.js?v=4"></script>
 <script src="play/shipyard.js?v=6"></script>
 <script src="play/fleet.js?v=6"></script>
