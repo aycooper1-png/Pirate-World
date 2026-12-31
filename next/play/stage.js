@@ -43,6 +43,9 @@ globalThis.pirateBracken=brackenRules;
 import * as hollowRules from './hollow-rules.mjs';
 import {makeHollow,poseHollow} from './hollow-art.mjs';
 globalThis.pirateHollow=hollowRules;
+import * as haganRules from './hagan-study.mjs';
+import {makeHagan,haganSkewer} from './hagan-art.mjs';
+globalThis.pirateHagan=haganRules;
 import {folkMove} from '../folk-moves.js';
 import {rollBeast} from './beast-performance.js';
 import {REAL} from '../realism.js';
@@ -392,6 +395,8 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   }
   if(props[o.kind])return buildProp(o.kind,o.tint,o.tint2);
   if(o.kind==='unlit'){const s=makeUnlit(!REAL),group=new T.Group();sculpt(s,'unlit',group,REAL);group.add(s.root);return {group,seaMonster:(o,t)=>{poseUnlit(s,t,o.cue);s.root.scale.setScalar(1.3*max(.001,o.whole??1))},pad:s.free}}
+  if(o.kind==='hagan'){const h=makeHagan(REAL);return {group:h.group,seaMonster:o=>{h.pose(o.cue);h.root.scale.setScalar(1.22*max(.001,o.whole??1))},pad:h.free}}
+  if(o.kind==='haganskewer'){const k=haganSkewer();return {group:k.group,seaMonster:k.pose,pad:k.free}}
   if(o.kind==='bracken'){const s=makeBracken(!REAL),group=new T.Group();sculpt(s,'bracken',group,REAL);group.add(s.root);return {group,seaMonster:(o,t)=>{poseBracken(s,t,o.cue);s.root.scale.setScalar(1.12*max(.001,o.whole??1))},pad:s.free}}
   if(o.kind==='brackenroot'){const s=makeRoot();return {group:s.group,seaMonster:s.pose}}
   if(o.kind==='hollow'){const s=makeHollow(!REAL),group=new T.Group();sculpt(s,'hollow',group,REAL);group.add(s.root);return {group,seaMonster:(o,t)=>{poseHollow(s,t,o.cue);s.root.scale.setScalar(max(.001,o.whole??1))},pad:s.free}}
@@ -664,6 +669,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
  }
  function sword(show,swing,roll){
   const pose=Play.cutlassPose?.(),weapon=pose?.weapon||Play.weaponId?.()||'cutlass';arm(weapon);swordTrail(pose,weapon);
+  if(Play.haganFight?.metalHot()){heroBlade.visible=twinLeft.visible=false;clearTrails();return}
   heroBlade.visible=show;twinLeft.visible=show&&weapon==='twins';if(!show)return;
   const k=max(0,min(1,swing)),up=sin(k*PI);
   if(bones?.['hand+']){

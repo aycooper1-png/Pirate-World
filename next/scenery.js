@@ -1889,6 +1889,10 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   watch.value.y=-10000;focus.value.set(x,3,z);dusk.value=0;night.value=.4;wind.value=t;illustrate()
  }
  function cutlassLook(floor){
+  const punch=Play.haganFight?.punchPose(),B=hero.group.userData.bones;
+  if(punch!=null&&B){const k=sin(PI*punch),f=sin(PI*min(1,punch/.76));
+   B.chest?.rotateY(-.32*k);B['upper+']?.rotation.set(-1.52*f,.18*k,.13);B['forearm+']?.rotation.set(-.85*(1-f),0,0);B['upper-']?.rotation.set(-.46,0,-.20);B['forearm-']?.rotation.set(-1.06,0,0);
+   groundPose(hero.group,floor);return true}
   const pose=Play.cutlassPose?.();
   if(pose){
    if(movementAttackPose(hero.group,pose,lastAngle)){groundPose(hero.group,floor);return true}
