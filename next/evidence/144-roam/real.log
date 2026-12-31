@@ -1,0 +1,21 @@
+real actual port abeam + empty starboard {"fire":{"shots":[1,1,1],"balls":1},"empty":{"shots":[-1,-1,-1],"balls":1,"reload":1.3,"targets":0}}
+real after wash chart {
+  chart: {
+    x: 330,
+    y: 685.21875,
+    width: 48,
+    height: 88.78125,
+    top: 685.21875,
+    right: 378,
+    bottom: 774,
+    left: 330
+  },
+  hidden: false,
+  tools: false,
+  body: 'touchGame sideways vista roam',
+  busy: false,
+  helm: false,
+  fade: false,
+  dialog: []
+}
+real 390 844 passed
