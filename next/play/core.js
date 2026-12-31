@@ -156,13 +156,13 @@ P.fightRestart=home=>{
 P.fall=why=>{
  if(P.roam)return P.wild.washUp();
  const b=P.land(),lost=Math.min(60,Math.ceil(P.save.coins*.15)),home=b?.culture?b:P.isle(P.save.last||'Petalwind');
- const nearby=P.fightRestart(home),where=nearby||P.shore(home);
+ const cave=P.tale?.prepareCaveFall?.(),nearby=cave?null:P.fightRestart(home),where=cave?.where||nearby||P.shore(home);
  // The whole loss is settled and saved at once; the fade only shows it. Close the game in the middle and you still wake up ashore, once.
  P.save.falls++;P.save.coins-=lost;P.save.hp=P.hearts();P.save.hull=P.hullMax();P.save.pos=where;P.falling=true;P.keep();P.sound('fall');
  P.fade(()=>{
-  P.falling=false;P.foes=[];P.shots=[];P.leaveCave?.();P.sea?.clear?.();P.tale?.restart();P.ashore(home,where);
+  P.falling=false;P.foes=[];P.shots=[];if(cave){cave.retry()}else{delete P.save.caveStep;P.leaveCave?.();P.sea?.clear?.();P.tale?.restart();P.ashore(home,where)};
   P.ui.stats();P.keep()
- },[(why||'The sea had you for a while.')+(nearby?' You catch your breath near the fight':' You wash ashore'+(b?.name?' at '+(b.culture?b.name:P.save.last||'Petalwind'):'') )+(lost?', '+lost+' coins lighter.':'.')])
+ },[(why||'The sea had you for a while.')+(cave?' You catch your breath near the entrance of the room':nearby?' You catch your breath near the fight':' You wash ashore'+(b?.name?' at '+(b.culture?b.name:P.save.last||'Petalwind'):'') )+(lost?', '+lost+' coins lighter.':'.')])
 };
 P.shore=b=>{
  if(b.port){const x=b.x+b.port.x+3,y=b.y+b.port.shore-b.port.sign*70;if(islandAt(x,y)===b)return {x,y}}
