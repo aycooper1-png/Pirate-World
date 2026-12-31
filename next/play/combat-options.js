@@ -2,11 +2,11 @@
 // 073 · Device preferences are independent of all voyage and character saves.
 {
  const P=Play,key='pirate-next.combat-options.v1';
- const defaults={left:false,lock:true,calm:!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,vibration:false};
+ const defaults={left:false,lock:true,calm:!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,vibration:false,far:false};
  const values={...defaults};
  try{const s=JSON.parse(localStorage.getItem(key));for(const k of Object.keys(defaults))if(typeof s?.[k]==='boolean')values[k]=s[k]}catch{}
  const supported=typeof navigator.vibrate==='function';
- const O=P.combatOptions={supported,get left(){return values.left},get lock(){return values.lock},get calm(){return values.calm},get vibration(){return supported&&values.vibration}};
+ const O=P.combatOptions={supported,get left(){return values.left},get lock(){return values.lock},get calm(){return values.calm},get vibration(){return supported&&values.vibration},get far(){return values.far}};
  let lastPulse=-Infinity,dialog,entries={};
  function pulse(ms){
   if(!O.vibration||document.hidden||P.busy()||performance.now()-lastPulse<135)return;
@@ -43,6 +43,7 @@
    ['left','Left-handed controls','Move the stick to the right, attacks and guard to the left.'],
    ['lock','Target lock','Turn off persistent lock; attacks and aimed powers still work.'],
    ['calm','Calmer camera','No lock auto-turn, threat pullback or impact shake.'],
+   ['far','Far camera','Use the earlier, wider third-person view.'],
    ['vibration','Vibration',supported?'Short pulses on a parry or when you are hurt.':'Not supported by this browser.']]){
    const row=document.createElement('div');row.className='row';const desc=document.createElement('div');
    const name=document.createElement('b');name.textContent=label;name.id='combat-opt-'+k+'-label';
