@@ -2,14 +2,13 @@
 // All plate pieces live on the corresponding anatomical joint; no licensed assets.
 import * as T from 'three';
 import {outfit as paintedOutfit} from '../painted-cast/players.js';
-import {outfit as realOutfit} from '../real-cast/players.js';
 const PI=Math.PI,clamp=t=>Math.max(0,Math.min(1,t)),smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
-const mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:Math.min(.50,m),emissive:c,emissiveIntensity:m>.4?.17:.035});
 export function makeMagnus(real=false){
- const actor=(real?realOutfit:paintedOutfit)({hero:false,kind:'slender',seed:23,i:0,b:{id:0,culture:"court"},job:'captain',skin:'#e1ae8d',hair:'#503a34',iris:'#74858d',female:false,guest:{coat:'#304961'},rank:2,plain:false,quality:'ultra'});
- const g=actor.group,B=g.userData.bones,root=new T.Group();root.add(g);
+ const actor=paintedOutfit({hero:false,kind:'slender',seed:23,i:0,b:{id:0,culture:"court"},job:'captain',skin:'#e1ae8d',hair:'#503a34',iris:'#74858d',female:false,guest:{coat:'#304961'},rank:2,plain:false,quality:'ultra'});
+ const g=actor.group,B=g.userData.bones,root=new T.Group();root.add(g);g.scale.y=1.13;g.scale.z*=.96;
  // Polished slate silver, narrow brass edging, wine horsehair and blue charcoal lining.
- const steel=mat(real?'#adbfc7':'#b6cbd4',.28,.76),edge=mat('#516474',.34,.72),silver=mat('#e1e8e9',.26,.72),brass=mat('#b59460',.48,.62),cloth=mat('#283b55',.92,.05),horse=mat('#452839',.89,.02),horseLight=mat('#765268',.86,.02),strap=mat('#403633',.86,.04);
+ const steel=mat(real?'#d6e1e8':'#c6d6e1',.24,.50),edge=mat('#738b9d',.26,.50),silver=mat('#f0f5f6',.21,.50),brass=mat('#d4d4c6',.29,.46),cloth=mat('#283b55',.92,.05),horse=mat('#452839',.89,.02),horseLight=mat('#765268',.86,.02),strap=mat('#253e53',.86,.04);
  let pieces=0;
  function add(p,geo,m,x=0,y=0,z=0){const a=new T.Mesh(geo,m);a.position.set(x,y,z);a.castShadow=a.receiveShadow=true;p.add(a);pieces++;return a}
  function ell(p,m,x,y,z,w,h,d){const a=add(p,new T.SphereGeometry(1,20,12),m,x,y,z);a.scale.set(w,h,d);return a}
@@ -25,6 +24,12 @@ export function makeMagnus(real=false){
  for(const y of [.25,.38,.51]){const w=.56+(y-.25)*.06;shell(chest,steel,[[y-.08,w+.025,.41,.01],[y+.045,w,.42,.01]],-1.64,1.64,24)}
  for(const sign of [-1,1]){curve(chest,brass,rows.map(([y,w,d,z])=>[sign*w*.85,y,z+d*.52]),.021);
   for(let i=0;i<4;i++)ell(chest,brass,sign*(.49+i*.027),.53+i*.18,.31,.048,.042,.027)}
+ // Fine engraving, two restrained mirrored wave-leaf scrolls in the steel.
+ for(const sg of [-1,1]){
+  curve(chest,edge,[[sg*.18,.73,.495],[sg*.33,.87,.509],[sg*.28,1.04,.525],[sg*.43,1.19,.48],[sg*.52,1.15,.42]],.012);
+  curve(chest,silver,[[sg*.19,.745,.499],[sg*.34,.88,.513],[sg*.29,1.05,.529],[sg*.44,1.20,.485]],.010);
+  for(let e=0;e<3;e++){const x=sg*(.29+e*.055),y=.83+e*.11;curve(chest,edge,[[x,y,.51],[x+sg*.066,y+.055,.50],[x+sg*.08,y+.115,.489]],.008)}
+ }
  // Polished, asymmetric jousting pauldrons and forearm protection.
  for(const sign of [-1,1]){const k=sign<0?'-':'+',U=B['upper'+k],F=B['forearm'+k],K=B['shin'+k],A=B['foot'+k];
   ell(U,steel,sign*.045,-.075,0,.36,.37,.38);
@@ -45,15 +50,16 @@ export function makeMagnus(real=false){
  }
  // Open-faced tournament helmet; nose/eyes/mouth stay clear.
  const head=B.head;
- const helmetRows=[[.50,.50,.46,-.035],[.73,.54,.49,-.035],[.99,.49,.43,-.04],[1.16,.35,.30,-.055],[1.24,.014,.014,-.06]];
+ const helmetRows=[[.81,.52,.49,-.055],[.93,.54,.49,-.055],[1.12,.49,.43,-.06],[1.29,.35,.30,-.075],[1.37,.014,.014,-.08]];
  shell(head,steel,helmetRows,-PI,PI,32);
- shell(head,steel,[[.12,.45,.37,-.07],[.40,.54,.46,-.04],[.57,.53,.48,-.032]],PI/2-.09,3*PI/2+.09,26);
- for(let s of [-1,1]){curve(head,edge,[[s*.52,.65,.01],[s*.53,.35,.03],[s*.45,.10,.11]],.035);ell(head,brass,s*.51,.53,.08,.065,.067,.036)}
- curve(head,silver,[[-.47,.61,.15],[-.27,.58,.43],[0,.61,.49],[.27,.58,.43],[.47,.61,.15]],.036);
+ shell(head,steel,[[.12,.45,.37,-.07],[.40,.54,.46,-.04],[.81,.53,.48,-.032]],PI/2+.06,3*PI/2-.06,26);
+ for(let s of [-1,1]){curve(head,edge,[[s*.52,.82,.01],[s*.53,.35,.03],[s*.45,.10,.11]],.035);ell(head,brass,s*.51,.66,.08,.065,.067,.036)}
+ curve(head,silver,[[-.48,.82,.14],[-.27,.82,.44],[0,.86,.50],[.27,.82,.44],[.48,.82,.14]],.036);
+ for(const sg of [-1,1])curve(head,edge,[[sg*.12,.93,.415],[sg*.26,.98,.364],[sg*.39,1.04,.257]],.011);
  // Tall horsehair crest sweeps backward from a fitted steel saddle.
- shell(head,edge,[[1.16,.18,.38,-.03],[1.30,.13,.34,-.05]],-PI,PI,24);
+ shell(head,edge,[[1.29,.18,.38,-.03],[1.43,.13,.34,-.05]],-PI,PI,24);
  for(let j=0;j<64;j++){const t=j/63,z=.36-t*.88,w=.11+.045*Math.sin(t*PI),dy=.50+.30*Math.sin(t*PI);for(const q of [-1,1]){
-  const x=q*w*(.50+.50*Math.sin(j*2.1)**2);curve(head,j%4===0?horseLight:horse,[[x,1.25,z],[x*1.15,1.35+dy*.82,z-.15],[x*.8,1.35+dy,z-.37],[x*.48,1.27+dy*.62,z-.57]],.021+j%3*.005)
+  const x=q*w*(.50+.50*Math.sin(j*2.1)**2);curve(head,j%4===0?horseLight:horse,[[x,1.38,z],[x*1.15,1.48+dy*.82,z-.15],[x*.8,1.48+dy,z-.37],[x*.48,1.40+dy*.62,z-.57]],.021+j%3*.005)
  }}
  // Slender original straight rapier, swept hand cage and steel point.
  const sword=new T.Group();B['hand+'].add(sword);sword.position.set(.015,-.10,.10);sword.rotation.x=PI/2;
@@ -63,9 +69,20 @@ export function makeMagnus(real=false){
  const blade=add(sword,new T.CylinderGeometry(.004,.042,3.83,4),silver,0,2.21,0);blade.rotation.y=PI/4;
  const flat=B;const reset=()=>{for(const v of Object.values(flat))v.rotation.set(0,0,0);g.position.set(0,.25,0);root.position.y=0;root.rotation.set(0,0,0)};
  function pose(kind='ready',t=.5){reset();t=clamp(t);
-  if(kind==='bow'){const u=smooth(t);B.hips.rotation.x=.10*u;B.chest.rotation.x=.24*u;B.head.rotation.x=-.08*u;B['upper-'].rotation.x=-.60*u;B['forearm-'].rotation.x=-1.05*u;B['forearm+'].rotation.x=-.32*u;sword.rotation.set(PI/2,0,.36)}
+  if(kind==='bow'){const u=smooth(t);B.hips.rotation.x=.10*u;B.chest.rotation.x=.43*u;B.head.rotation.x=-.08*u;B['upper-'].rotation.set(-.64*u,0,.58*u);B['forearm-'].rotation.set(-1.29*u,0,.76*u);B['forearm+'].rotation.x=-.32*u;sword.rotation.set(PI/2,0,.36)}
   else if(kind==='lunge'){const u=smooth(Math.min(1,t*3)),v=1-smooth(Math.max(0,(t-.72)/.28)),k=u*v;
-   B.chest.rotation.set(.24*k,-.28*k,0);B['upper+'].rotation.x=-1.42*k;B['forearm+'].rotation.x=-.16*k;B['upper-'].rotation.x=.88*k;B['forearm-'].rotation.x=-.43;B['thigh+'].rotation.x=-.66*k;B['shin+'].rotation.x=.51*k;B['thigh-'].rotation.x=.47*k;B['shin-'].rotation.x=.13*k;B.hips.rotation.x=.15*k;sword.rotation.set(PI/2,0,0)}
+   B.chest.rotation.set(.18*k,-.18*k,0);B['upper+'].rotation.x=-1.65*k;B['forearm+'].rotation.x=-.035*k;B['upper-'].rotation.x=.96*k;B['forearm-'].rotation.x=-.29;B['thigh+'].rotation.x=-1.08*k;B['shin+'].rotation.x=.93*k;B['thigh-'].rotation.x=.79*k;B['shin-'].rotation.x=.03*k;B.hips.rotation.x=.065*k;sword.rotation.set(PI,0,0);
+   // Both soles stay on the same plane. Keep the long rear knee straight,
+   // solve its hip extension against the bent leading leg, then level boots.
+   const sole=new T.Vector3(0,-.43,.1);
+   const level=(name)=>B['foot'+name].rotation.x=-(B.hips.rotation.x+B['thigh'+name].rotation.x+B['shin'+name].rotation.x);
+   level('+');let lo=0,hi=1.12*k;
+   for(let i=0;i<18;i++){const a=(lo+hi)/2;B['thigh-'].rotation.x=a;level('-');g.updateMatrixWorld(true);
+    const front=B['foot+'].localToWorld(sole.clone()).y,rear=B['foot-'].localToWorld(sole.clone()).y;
+    if(rear>front)hi=a;else lo=a;
+   }
+   B['thigh-'].rotation.x=(lo+hi)/2;level('-')
+  }
   else if(kind==='spring'){const up=Math.sin(PI*t),brace=1-smooth(t/.19),land=smooth((t-.78)/.22);B.chest.rotation.x=-.16*up+.19*(brace+land);B.hips.rotation.x=.20*(brace+land);B['thigh+'].rotation.x=-1.0*up-.32*(brace+land);B['thigh-'].rotation.x=-.56*up-.32*(brace+land);B['shin+'].rotation.x=.88*up+.58*(brace+land);B['shin-'].rotation.x=.95*up+.58*(brace+land);B['foot+'].rotation.x=-.30*up;B['foot-'].rotation.x=-.33*up;B['upper+'].rotation.x=-.84*up;B['upper-'].rotation.x=.55*up;B['forearm+'].rotation.x=-.68;B['forearm-'].rotation.x=-.5;root.position.y=3.2*up;sword.rotation.set(PI/2,0,.25)}
   else{B.chest.rotation.y=-.13;B['upper+'].rotation.x=-.42;B['forearm+'].rotation.x=-.96;B['upper-'].rotation.x=.14;B['forearm-'].rotation.x=-.38;B['thigh+'].rotation.x=-.10;B['shin+'].rotation.x=.10;B['thigh-'].rotation.x=.08;sword.rotation.set(PI/2,0,.22)}
   g.updateMatrixWorld(true);
