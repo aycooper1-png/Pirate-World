@@ -4,7 +4,7 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {upperBody} from '../hagan-skin.mjs';
 export function makeHagan(real=false){
-const mat=(color,roughness=.86,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});const leather=mat('#795035'),leatherDark=mat('#4a3026'),trim=mat('#b38b58'),shirt=mat('#344c56'),shirtLight=mat('#526773'),trouser=mat('#383e40'),boot=mat('#2e2725'),skin=mat('#ba7854'),skinWarm=mat('#d38f64'),nose=mat('#c47d55'),rose=mat('#a85c43'),hair=mat('#a9472c'),hairLight=mat('#bd5a35'),brow=mat('#773123'),iron=mat('#69747a',.35,.75),ironDark=mat('#414c52',.5,.7),gold=mat('#bd9158',.38,.55),eyeWhite=mat('#e9d3ac'),pupil=mat('#313338'),glow=mat('#ffb46b',.5,.3);glow.emissive.set('#e85518');glow.emissiveIntensity=0;
+const mat=(color,roughness=.86,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness,emissive:color,emissiveIntensity:metalness>.3?.32:.68});const leather=mat('#9b6b43'),leatherDark=mat('#4a3026'),trim=mat('#b38b58'),shirt=mat('#344c56'),shirtLight=mat('#526773'),trouser=mat('#383e40'),boot=mat('#2e2725'),skin=mat('#ba7854'),skinWarm=mat('#d38f64'),nose=mat('#c47d55'),rose=mat('#a85c43'),hair=mat('#a9472c'),hairLight=mat('#bd5a35'),brow=mat('#773123'),iron=mat('#69747a',.35,.75),ironDark=mat('#414c52',.5,.7),gold=mat('#bd9158',.38,.55),eyeWhite=mat('#e9d3ac'),pupil=mat('#313338'),glow=mat('#ffb46b',.5,.3);glow.emissive.set('#e85518');glow.emissiveIntensity=0;
 // Hand-built grain, not photographic material. Distinct material contrast is retained in both looks.
 const grain=(kind,seed)=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),p=x.createImageData(256,256);let a=seed;const r=()=>{a=(a*1664525+1013904223)>>>0;return a/4294967296};
  for(let j=0;j<256;j++)for(let i=0;i<256;i++){const k=4*(j*256+i),fine=r()-.5,mottle=.5*Math.sin(i*.05+j*.034)+.30*Math.cos(j*.09-i*.032),weave=kind==='cloth'?(Math.cos(i*2.1)+Math.sin(j*2.1))*.14:0;
@@ -110,8 +110,8 @@ function pose(c={}){
  const h=Math.max(0,Math.min(1,(c.heat||0)/100)),m=c.kind||'idle';
  if(Math.abs(h-last)>.009||h===0&&last!==0){last=h;body.warmth(h);
  const hot=new T.Color(h>.87?'#fff1ab':h>.6?'#ff6c20':'#b63321');
- for(const mat of handMats){mat.color.set('#c48960').lerp(hot,h);mat.emissive.copy(hot);mat.emissiveIntensity=h*.60}
- skin.color.set('#ba7854').lerp(hot,h*.23);skinWarm.color.set('#d38f64').lerp(hot,h*.30);skin.emissive.copy(hot);skin.emissiveIntensity=h*.08;skinWarm.emissive.copy(hot);skinWarm.emissiveIntensity=h*.10;glow.emissiveIntensity=h*3;
+ for(const mat of handMats){mat.color.set('#c48960').lerp(hot,h);mat.emissive.copy(hot);mat.emissiveIntensity=.68+h*1.35}
+ skin.color.set('#ba7854').lerp(hot,h*.23);skinWarm.color.set('#d38f64').lerp(hot,h*.30);skin.emissive.copy(hot);skin.emissive.copy(skin.color).lerp(hot,h*.35);skin.emissiveIntensity=.72+h*.38;skinWarm.emissive.copy(skinWarm.color).lerp(hot,h*.45);skinWarm.emissiveIntensity=.74+h*.48;glow.emissiveIntensity=h*3;
  }
  aPose(m,c.phase??null);glow.emissiveIntensity=Math.max(h*3,m==='throw'?.55:0);
  if(c.walk&&m==='idle'){const a=c.walk;legs.forEach(({l,k},i)=>{const u=Math.sin(a+i*Math.PI);l.rotation.x=u*.25;k.rotation.x=Math.max(0,-u)*.38});for(const a of arms)a.a.rotation.x=Math.sin(c.walk+(a.sg<0?0:Math.PI))*.14}
@@ -127,7 +127,7 @@ pose();const outer=new T.Group();outer.add(root);outer.userData.haganMeshes=coun
 export function haganSkewer(hot=true){
  const group=new T.Group(),pivot=new T.Group();group.add(pivot);
  const metal=new T.MeshStandardMaterial({color:hot?'#9b6552':'#414952',metalness:.68,roughness:.56,emissive:hot?'#ed3e0d':'#000000',emissiveIntensity:hot?.85:0});
- const iron=new T.MeshStandardMaterial({color:'#49515a',metalness:.65,roughness:.64});const shaft=new T.Mesh(new T.CylinderGeometry(.11,.13,6.1,12),iron);shaft.position.y=-.35;
+ const iron=new T.MeshStandardMaterial({color:'#49515a',metalness:.65,roughness:.64,emissive:'#49515a',emissiveIntensity:.28});const shaft=new T.Mesh(new T.CylinderGeometry(.11,.13,6.1,12),iron);shaft.position.y=-.35;
  const s=new T.Shape();s.moveTo(0,3.7);s.lineTo(-.24,3.0);s.lineTo(-.13,2.7);s.lineTo(.13,2.7);s.lineTo(.24,3.0);s.closePath();
  const tip=new T.Mesh(new T.ExtrudeGeometry(s,{depth:.085,bevelEnabled:true,bevelSize:.035,bevelThickness:.025,bevelSegments:1,steps:1}),metal);
  const grip=new T.Mesh(new T.CylinderGeometry(.19,.19,.62,12),iron);pivot.add(shaft,tip,grip);

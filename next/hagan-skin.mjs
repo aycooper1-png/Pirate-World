@@ -36,7 +36,10 @@ export function upperBody(parent){
  for(let x=0;x<N[0];x++)for(let y=0;y<N[1];y++)for(let z=0;z<N[2];z++){const q=off.map(o=>idx(x+o[0],y+o[1],z+o[2]));const count=q.filter(i=>values[i]<0).length;if(!count||count===8)continue;
   for(const t of tets){const ins=t.map(i=>q[i]).filter(i=>values[i]<0),outs=t.map(i=>q[i]).filter(i=>values[i]>=0);if(ins.length===1)tri(...outs.map(b=>edge(ins[0],b)));else if(ins.length===3)tri(...ins.map(a=>edge(a,outs[0])));else if(ins.length===2){const [a,b]=ins,[c,d]=outs,p=edge(a,c),q=edge(a,d),r=edge(b,c),s=edge(b,d);tri(p,q,r);tri(q,s,r)}}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(ps,3));g.setAttribute('normal',new T.Float32BufferAttribute(ns,3));g.setAttribute('color',new T.Float32BufferAttribute(cs,3));g.setAttribute('skinIndex',new T.Uint16BufferAttribute(ids,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(ws,4));g.setIndex(index);g.computeBoundingSphere();
- const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.83});const mesh=new T.SkinnedMesh(g,material);mesh.add(bones[0]);parent.add(mesh);parent.updateMatrixWorld(true);mesh.bind(new T.Skeleton(bones));mesh.frustumCulled=false;
+ const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.83});
+ // Local warm bounce, proportional to the sculpted vertex colour. The
+ // original heat gradient remains visible in the game's shadows.
+ material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <emissiveMap_fragment>','#include <emissiveMap_fragment>\n#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )\n totalEmissiveRadiance += vColor.rgb * (0.69 + 1.05 * max(0.0, vColor.r - max(vColor.g,vColor.b)*1.7));\n#endif');};const mesh=new T.SkinnedMesh(g,material);mesh.add(bones[0]);parent.add(mesh);parent.updateMatrixWorld(true);mesh.bind(new T.Skeleton(bones));mesh.frustumCulled=false;
  const hot=new T.Color();function warmth(h){const c=g.attributes.color;for(let i=0;i<heat.length;i++){const t=clamp(h*heat[i]*1.4),l=t>.78?(t-.78)/.22:0;hot.setRGB(mix(1,1,l),mix(.08,.96,clamp((t-.2)*1.5)),mix(.015,.78,l));const n=i*3;const k=clamp(t*1.4);c.setXYZ(i,mix(base[n],hot.r,k),mix(base[n+1],hot.g,k),mix(base[n+2],hot.b,k))}c.needsUpdate=true}
  return {mesh,bones,warmth,vertices:ps.length/3};
 }

@@ -14,7 +14,7 @@ H.stop=()=>{if(!H.on)return;H.on=false;wipe();s=he=home=null;death=0};
 H.start=(x,z)=>{
  if(!test())return false;
  H.stop();P.brackenFight?.stop();P.hollowFight?.stop();P.unlitFight?.stop();P.foes=[];P.shots=[];
- s=R().create();home={x,z};he={x,z:z-18,rot:0};rest=1.25;death=0;told={};water=[{x:x-24,z:z+19,dry:0},{x:x+24,z:z+19,dry:0}];H.on=true;
+ s=R().create();home={x,z};he={x,z:z-18,rot:0,windSide:0};rest=1.25;death=0;told={};water=[{x:x-24,z:z+19,dry:0},{x:x+24,z:z+19,dry:0}];H.on=true;
  say('start','Hagan Spitt · watch the iron. Keep clear of the hot ground. Water at either side.',3700);P.sound('warn');return true
 };
 H.state=()=>s;H.he=()=>he;H.flights=()=>flight;H.water=()=>water;H.metalHot=()=>H.on&&!!s&&s.disarmedUntil>s.clock&&!death;
@@ -49,7 +49,12 @@ function choose(m,d){
  if(s.phase!=='idle'||rest>0||melee>0)return;
  if(s.heat>=88||s.stored===0){R().vent(s,true);P.sound('warn');rest=1.2;lock=.9;return}
  if(d<7.4){R().heatContact(s,18);if(s.phase!=='vent'){melee=.48;lock=.6;rest=1.35;P.sound('warn')}return}
- const target=inCourt(m);if(d<49&&R().tap(s,target.x,target.z)){rest=1.6;lock=.85;P.sound('warn')}
+ const target=inCourt(m);if(d<49&&R().tap(s,target.x,target.z)){rest=1.6;lock=.85;
+ // Side step away from the captain's camera line during the tell, without
+ // changing the committed ground target. Use the side with actual clearance.
+ const side=Math.atan2(m.x-he.x,m.z-he.z),L=inCourt({x:he.x+Math.cos(side)*6,z:he.z-Math.sin(side)*6}),Q=inCourt({x:he.x-Math.cos(side)*6,z:he.z+Math.sin(side)*6});
+ const free=q=>!vista.solid?.(q.x,q.z)&&!P.wallBetween(he,q);
+ he.windSide=free(L)?1:free(Q)?-1:0;he.windAngle=side;he.windStep=0;P.sound('warn')}
 }
 P.parts.push({combat:true,tick(dt){
  if(!H.on)return;if(!test()||P.falling||distance(home)>105){H.stop();return}if(P.busy())return;
@@ -63,6 +68,12 @@ P.parts.push({combat:true,tick(dt){
  if(melee>0){melee-=dt;if(melee<=0){melee=0;if(d<8.4&&Math.abs(P.turn(he.rot,to))<1.1){P.hurt(2,'A hot fist.',{from:self});burst(he,3,9,'#ff853b')}}}
  const old=s.phase,wasHot=H.metalHot();
  choose(m,d);
+ if(s.phase==='throw'&&s.attack&&he.windSide&&he.windStep<5.8){
+  const step=Math.min(5.8-he.windStep,10.5*dt),a=he.windAngle,q=inCourt({x:he.x+he.windSide*Math.cos(a)*step,z:he.z-he.windSide*Math.sin(a)*step});
+  if(!vista.solid?.(q.x,q.z)&&!P.wallBetween(he,q)){he.windStep+=distance(q,he);he.x=q.x;he.z=q.z;}
+  else he.windSide=0;
+  he.rot+=P.turn(he.rot,Math.atan2(s.attack.x-he.x,s.attack.z-he.z))*(1-Math.exp(-dt*12));
+ }
  for(const e of R().step(s,dt,{distance:d,metal:true})){
   if(e.kind==='skewer'){
    const a=he.rot,from={x:he.x+Math.cos(a)*1.45+Math.sin(a)*.8,z:he.z-Math.sin(a)*1.45+Math.cos(a)*.8};
