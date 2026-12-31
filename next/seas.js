@@ -466,7 +466,16 @@ for(const b of worlds)if(b.alien&&b.port)b.port.name=industries[b.alien][3];
  b.fortressPort={x:-760,z:-1649,sign:-1,kind:'fortress-port',radius:275,name:'Greyglass Roads'};
  b.sites.push(b.fortressPort);
 }
+// A separate surveyed military basin. This site is not the public port.
+{const L=globalThis.pirateMarineHQ,b=L&&worlds[L.HQ.island];if(b?.name==='Copperlight'){
+ const h=L.HQ;b.marineHQ={kind:'marine-hq',name:h.name,x:h.x,z:h.shore-h.sign*177,shore:h.shore,sign:h.sign,radius:185};b.sites.push(b.marineHQ)
+}}
+function hqQuay(b,x,z){
+ const h=b.marineHQ,L=globalThis.pirateMarineHQ;if(!h||!L)return false;
+ const u=x-h.x,v=(z-h.shore)*h.sign;return L.piers.some(([a,c,w,d])=>Math.abs(u-a)<=w/2&&Math.abs(v-c)<=d/2)
+}
 function quay(b,x,z){
+ if(hqQuay(b,x,z))return true;
  const f=b.fortressPort;
  if(f&&Math.abs(x-f.x)<=7){const v=(z-f.z)*f.sign;if(v>=124&&v<=184)return true}
  const s=b.port;
@@ -539,11 +548,11 @@ function planRoads(b){
  const junctions=[];
  for(const s of b.sites){
   if(s===b.fortressPort)continue;
-  const dir=s.kind==='port'?-s.sign:1;
+  const dir=s.kind==='port'||s.kind==='marine-hq'?-s.sign:1;
   if(b.name==='Pearl Bank'&&s.kind==='center'){junctions.push([120,0]);b.roads.push([[57,0],[120,0]]);continue}
-  const offset=s.kind==='capital'?237:s.kind==='center'?(b.h<900&&b.type!=='town'?135:219):s.kind==='manor'?127:s.kind==='fort'?122:s.kind==='castle'?120:s.kind==='stage'?70:107;
+  const offset=s.kind==='capital'?237:s.kind==='center'?(b.h<900&&b.type!=='town'?135:219):s.kind==='manor'?127:s.kind==='fort'?122:s.kind==='castle'?120:s.kind==='stage'?70:s.kind==='marine-hq'?202:107;
   const z=s.z+dir*offset;
-  const start=s.kind==='port'?s.shore-s.sign*18:s.kind==='town'?s.z:s.kind==='center'?s.z+(b.type==='volcano'?87:68):s.kind==='capital'?s.z-66:s.kind==='manor'?s.z+25:s.kind==='farm'?s.z:s.kind==='fort'?s.z+85:s.kind==='castle'?s.z+98:s.kind==='stage'?s.z+30:s.z+74;
+  const start=s.kind==='port'?s.shore-s.sign*18:s.kind==='town'?s.z:s.kind==='center'?s.z+(b.type==='volcano'?87:68):s.kind==='capital'?s.z-66:s.kind==='manor'?s.z+25:s.kind==='farm'?s.z:s.kind==='fort'?s.z+85:s.kind==='castle'?s.z+98:s.kind==='stage'?s.z+30:s.kind==='marine-hq'?s.z-s.sign*42:s.z+74;
   const end=coastDistance(b,s.x,z)>12?z:s.z+dir*81;
   junctions.push([s.x,end]);
   if(s.kind==='capital')for(const v of [-24,104])b.roads.push([[s.x-98,s.z+v],[s.x+98,s.z+v]]);

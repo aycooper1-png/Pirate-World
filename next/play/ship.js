@@ -30,10 +30,10 @@
    let r=from===base?-55:0;
    for(;r<Math.min(score,2*Math.max(b.w,b.h)+150)&&P.footAt(from.x+Math.cos(a)*r,from.y+Math.sin(a)*r)===b;r+=10){}
    const hull=point(from,a,r+Math.ceil(sternReach()+4));
-   if(P.footAt(hull.x,hull.y))continue;
+   if(P.footAt(hull.x,hull.y)||!hqBerthClear(hull))continue;
    for(let j=13;j<=72;j+=4){
     const g=point(from,a,r-j);
-    if(!clear(g,b))continue;
+    if(!clear(g,b)||!hqPlankPass(g,hull))continue;
     const cost=dist(player,g)+j+(i?50:0);
     if(cost<score){best={x:hull.x,y:hull.y,course:a,gangway:g};score=cost}
     break
@@ -117,7 +117,8 @@
  S.moorAt=g=>{
   if(S.trip||S.moor)return false;const base=Math.atan2(S.y-g.y,S.x-g.x);let to=null;
   const nearest=Math.ceil(sternReach()+6);
-  for(let k=0;k<13&&!to;k++){const a=base+Math.ceil(k/2)*(k%2?1:-1)*Math.PI/13;for(const d of [nearest,nearest+5,nearest+11,nearest+18]){const h=point(g,a,d),bow=point(h,a,bowReach());if(!P.footAt(h.x,h.y)&&!P.footAt(bow.x,bow.y)){to={...h,course:a};break}}}
+  for(let k=0;k<13&&!to;k++){const a=base+Math.ceil(k/2)*(k%2?1:-1)*Math.PI/13;for(const d of [nearest,nearest+5,nearest+11,nearest+18]){const h=point(g,a,d),bow=point(h,a,bowReach());if(!P.footAt(h.x,h.y)&&!P.footAt(bow.x,bow.y)&&hqPass({x:S.x,y:S.y},h)&&hqPass(h,bow)&&hqPlankPass(g,h)){to={...h,course:a};break}}}
+  if(!to&&(!hqBerthClear(S)||!hqPlankPass(g,S))){P.ui.note('The breakwater blocks the gangway. Find a clear berth.',2400);return false}
   to=to||{x:S.x,y:S.y,course:base};
   let dry=false;for(let i=1;i<=12;i++)dry=dry||!!P.footAt(S.x+(to.x-S.x)*i/12,S.y+(to.y-S.y)*i/12);
   S.speed=0;P.near=null;stop();S.gangway={...g};S.moor={g:{...g},...to,from:{x:S.x,y:S.y,course:S.course},t:dry?.999:0};
@@ -144,6 +145,66 @@
   }
   P.near={label:up?'Climb aboard':'Drop anchor',d:0,fn:()=>climb(g,up)}
  };
+ // The military basin is not a beach: use the swept hull clearance
+ // against the surveyed masonry and piers, even when the bow is at sea.
+ const hq=()=>{const L=globalThis.pirateMarineHQ,b=L&&worlds[L.HQ.island];return b?.marineHQ?{L,b}:null};
+ const hqPass=(a,c,r=20,commit=false)=>{
+  const h=hq();if(!h)return true;
+  const [u,v]=h.L.local(a.x,a.y,h.b),[U,V]=h.L.local(c.x,c.y,h.b);
+  if(Math.max(Math.abs(u),Math.abs(U))>3200||Math.max(Math.abs(v),Math.abs(V))>3200){if(commit)S.hqGateOpen=false;return true;}
+  const from={u,v},to={u:U,v:V},open=h.L.exitGateOpen(from,to,r);
+  const clear=h.L.hullPath(from,to,r,open);if(commit)S.hqGateOpen=(clear&&open&&v>210)||(S.hqGateOpen&&Math.abs(u)<41-r&&v>249&&v<309+r);return clear
+ };
+ const hqBerthClear=a=>{const h=hq();if(!h)return true;const [u,v]=h.L.local(a.x,a.y,h.b);return !h.L.hullSolid(u,v,20,false)};
+ const hqPlankPass=(a,c)=>{
+  const h=hq();if(!h)return true;
+  const [u,v]=h.L.local(a.x,a.y,h.b),[U,V]=h.L.local(c.x,c.y,h.b);
+  if(Math.max(Math.abs(u),Math.abs(U))>3200||Math.max(Math.abs(v),Math.abs(V))>3200)return true;
+  const n=Math.max(1,Math.ceil(Math.hypot(U-u,V-v)));
+  for(let i=0;i<=n;i++){const t=i/n;if(h.L.navySolid(u+(U-u)*t,v+(V-v)*t,.8,false))return false}return true
+ };
+ // A saved captain may be sitting where new masonry now stands. Recover
+ // only at voyage boot, never during steering or ordinary gate contact.
+ S.recoverHQSave=()=>{
+  const h=hq(),pos=P.save.pos;if(!h||P.cave)return false;
+  // A pre-HQ voyage may have saved in open water where we now have a pier.
+  // After a first load, legitimate new pier saves remain on foot.
+  const legacy=P.save.hqLayout!==1;
+  P.save.hqLayout=1;
+  if(!pos)return false;
+  const {L,b}=h,[u,v]=L.local(player.x,player.y,b);
+  const old={x:player.x,y:player.y},deck=P.save.ownDeck;
+  const own=deck&&Math.hypot(deck.x-old.x,deck.y-old.y)<=2;
+  const newPier=legacy&&hqQuay(b,old.x-b.x,old.y-b.y)&&coastDistance(b,old.x-b.x,old.y-b.y,true)<0;
+  if(P.footAt(old.x,old.y)&&!newPier&&!own)return false;
+  // A saved swinging berth can itself have become a wall, even if the
+  // vessel centre has not. Never let restoreDeck jump back into masonry.
+  if(own&&deck.moor&&Math.abs(u)<400&&Math.abs(v)<400){
+   const m=deck.moor,t=m.to;
+   if(!hqBerthClear(old)||!t||!hqBerthClear(t)||!hqPlankPass(m,t)||!hqPass(old,t))deck.moor=null;
+  }
+  if(!L.hullSolid(u,v,20,false)&&!newPier)return false;
+  const gate=Math.abs(u)<=21&&v>=249&&v<=307;
+  // A save midway through the one-way gate resumes outside, not across
+  // the shut gate into the military basin. Else prefer the nearest safe
+  // water; ties favour the outside of the basin.
+  let best=null;
+  const clear=(x,y)=>!P.footAt(x,y)&&hqBerthClear({x,y});
+  const consider=(x,y)=>{
+   if(!clear(x,y))return;const d=Math.hypot(x-old.x,y-old.y),local=L.local(x,y,b),outside=!L.basin(...local);
+   if(!best||d<best.d-.0001||Math.abs(d-best.d)<.0001&&outside&&!best.outside)best={x,y,d,outside}
+  };
+  if(gate){for(let d=0;d<=80&&!best;d+=2)consider(b.x+L.HQ.x+u,b.y+L.HQ.shore+L.HQ.sign*(309+d))}
+  else for(let r=2;r<=100&&!best;r+=2)for(let i=0;i<48;i++){
+   const a=i*Math.PI/24;consider(old.x+Math.cos(a)*r,old.y+Math.sin(a)*r)
+  }
+  if(!best)return false;
+  if(own){deck.x=best.x;deck.y=best.y;deck.moor=null}
+  player.x=best.x;player.y=best.y;P.save.pos={x:best.x,y:best.y};
+  return true
+ };
+ S.hqPass=hqPass;
+ S.hqPlankPass=hqPlankPass;
  S.sail=(dt,x,y,time)=>{
   const power=Math.min(1,Math.hypot(x,y)),want=Math.atan2(y,x);
   if(!power||Math.abs(P.turn(want,S.intent))>.42)S.scrape=0;
@@ -173,17 +234,18 @@
   let left=S.speed*dt,contact=false;
   while(left>0){
    const d=Math.min(5,left),next=point(player,dir+(trim?.slip||0),d),q=seaPosition(next.x,next.y);
+   if(!hqPass(player,q,20,true)){S.speed=0;walking=false;if(P.on&&time>(S.hqNotice||0)){S.hqNotice=time+3000;P.ui.note('The Marine harbour gate or breakwater blocks the ship.',2400)}break}
    if(P.footAt(q.x,q.y)){
     let escape=null,best=-Infinity;
     // Look beyond a single step to clear jetties and the inside of bends.
     // Keep steering around the same side unless the player changes course.
     for(let i=1;i<=12;i++)for(const sign of [1,-1]){
      const a=dir+sign*i*Math.PI/12,h=point(player,a,d);
-     if(P.footAt(h.x,h.y))continue;
+     if(P.footAt(h.x,h.y)||!hqPass(player,h))continue;
      let score=Math.cos(a-want)+1.8*Math.cos(a-(S.scrape?S.escape:dir));
      for(const r of [10,25,55,96]){
       const probe=point(player,a,r);
-      if(P.footAt(probe.x,probe.y))break;
+      if(P.footAt(probe.x,probe.y)||!hqPass(player,probe))break;
       score+=1.1
      }
      if(score>best){escape=h;best=score;escape.course=a}

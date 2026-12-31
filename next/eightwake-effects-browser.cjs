@@ -31,6 +31,14 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),fs=r
    const hold=await page.evaluate(()=>{F(9);return {ink:meshInfo('Eightwake spreading ink'),pose:Play.strayPose(),uses:Play.save.stray.uses,slow:foe.slowTill>Play.time,clouds:draws().filter(o=>o.id?.startsWith('ew-i')&&o.kind==='sp-cloud').length}});
    assert(hold.ink.length&&hold.ink[0][0].positions===245&&hold.ink[0][1].count===24&&hold.pose?.stow&&hold.uses===uses+1&&hold.slow&&hold.clouds===8,JSON.stringify(hold));await shot('ink-rise');
    await page.evaluate(()=>F(27));await shot('ink-spread');
+   const protection=await page.evaluate(()=>{
+    const P=Play,clouds=()=>draws().filter(o=>o.id?.startsWith('ew-i')&&o.kind==='sp-cloud'),before=clouds(),m=P.me(),q={x:foe.x,z:foe.z};
+    const a=before[3],b=before[7];P.put(a.x,a.z);foe.x=b.x;foe.z=b.z;
+    const after=clouds();P.put(m.x,m.z);foe.x=q.x;foe.z=q.z;
+    return {count:after.length,nearCaptain:after[3],nearFoe:after[7],maxLift:Math.max(...after.map(c=>c.lift)),maxFade:Math.max(...after.map(c=>c.fade)),maxSize:Math.max(...after.map(c=>c.size)),someVisible:after.some(c=>c.fade>.20)};
+   });
+   assert(protection.count===8&&protection.nearCaptain.fade<=.04&&protection.nearFoe.fade<=.04&&protection.nearCaptain.size<=.76&&protection.nearFoe.size<=.76&&protection.maxLift<=.81&&protection.maxFade<=.4&&protection.maxSize<=2.16&&protection.someVisible,JSON.stringify(protection));
+   console.log('ink visibility',look,JSON.stringify(protection));
    assert(await page.evaluate(()=>{F(135);return !draws().some(o=>o.kind==='sp-eightwake-ink')&&!meshInfo('Eightwake spreading ink').length}));
    assert.deepEqual(errors,[]);console.log('PASS',look,adventure?'Adventure':'Test Island','actual tap/hold, two continuous tentacles with cups, hit, body poses, ink ground and droplets, slow and expiry');await page.close();
   }
