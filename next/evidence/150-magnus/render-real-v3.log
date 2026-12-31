@@ -1,8 +1,0 @@
-real compare {"pieces":202,"look":"real","bones":25,"vertices":13020,"canvas":[390,844],"swordVisible":true}
-real ready {"pieces":202,"look":"real","bones":25,"vertices":13020,"canvas":[390,844],"swordVisible":true}
-real bow {"pieces":202,"look":"real","bones":25,"vertices":13020,"canvas":[390,844],"swordVisible":true}
-real lunge {"pieces":202,"look":"real","bones":25,"vertices":13020,"canvas":[390,844],"swordVisible":true}
-real spring {"pieces":202,"look":"real","bones":25,"vertices":13020,"canvas":[390,844],"swordVisible":true}
-real back {"pieces":202,"look":"real","bones":25,"vertices":13020,"canvas":[390,844],"swordVisible":true}
-real boots {"part":"boots","canvas":[390,844]}
-real face {"part":"face","canvas":[390,844]}

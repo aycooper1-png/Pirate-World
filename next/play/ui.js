@@ -158,11 +158,11 @@ U.tick=()=>{
  roll.classList.toggle('resting',!ready);roll.setAttribute('aria-disabled',String(!ready&&!P.cutlassGuard?.()));
  const anchor=atSea&&P.helm?.anchorable()&&(P.helm.anchor||!P.sea.canFire());
  const hit=$('hit'),charge=atSea?0:P.cutlassProgress?.()||0;
- const action=anchor?(P.helm.anchor?'Lift anchor':'Anchor'):atSea?'Fire':charge===1?'Release':'Strike';
+ const action=anchor?(P.helm.anchor?'Lift anchor':'Anchor'):atSea?'Fire':P.haganFight?.metalHot()?'Fists':charge===1?'Release':'Strike';
  hit.hidden=!!(P.knockPerch||P.knockFlight)||P.busy()||(atSea&&P.on&&!anchor&&!P.sea.canFire());hit.lastChild.textContent=action;
  hit.classList.toggle('heavy-ready',charge===1);
  hit.style.setProperty('--charge',Math.round(charge*100)+'%');
- hit.setAttribute('aria-label',atSea||charge===1?action:'Strike. Hold for a heavy cut.');
+ hit.setAttribute('aria-label',atSea||charge===1||P.haganFight?.metalHot()?action:'Strike. Hold for a heavy cut.');
  hit.title=atSea?action:'Tap to strike. Hold, then release for a heavy cut.';
  hit.querySelector('path').setAttribute('d',anchor?'M12 5v15M7 9h10M4 14c1 4 3 6 8 7 5-1 7-3 8-7M12 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4':atSea?'M3 14L15 7L18 12L7 18ZM19 6l2-2M20 9h3M17 4V1M6 20a2 2 0 1 0 .1 0':'M4 20L8 16M6 14L10 18M8 16L20 3Q21 8 11 17');
  if(U.was!==atSea){U.was=atSea;U.stats()}

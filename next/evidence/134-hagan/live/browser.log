@@ -1,0 +1,72 @@
+painted ready {
+  sign: 'Press: Hagan Spitt',
+  buttons: [ [ 'hit', false ], [ 'act', false ] ]
+}
+painted windup {
+  phase: 'throw',
+  n: 36,
+  heat: 0,
+  hot: 0,
+  flight: 0,
+  target: { x: 234088, z: 117814 },
+  meshes: 109
+}
+painted flight {
+  n: 10,
+  fly: true,
+  age: 0.03333333333333333,
+  lift: 5.20238656757157,
+  heat: 22,
+  hot: 0,
+  stored: 5
+}
+painted hot floor { n: 16, hot: 1, hurt: 1, avoided: 0, life: 5.416666666666667 }
+painted vent/tired { phase: 'tired', metal: true, label: 'Fists', hp: 42, stored: 6 }
+painted punch { hp: 40.11, pose: 0.6361904761905034, blade: null, metal: true }
+painted normal blade { hp: 39.11, pose: null }
+painted water {
+  sign: 'Fill the bucket',
+  throwLabel: 'Throw the water',
+  heat: 89.91333333333333,
+  cooled: 47.91333333333333
+}
+painted cold hit { heat: 72, cooled: 42, hp: 42, after: 40 }
+painted avoided vent { hp: 5, after: 5, metal: false, phase: 'tired' }
+painted defeat { blows: 4, on: false, foes: 0, bar: true, clear: 0 }
+PASS painted
+real ready {
+  sign: 'Press: Hagan Spitt',
+  buttons: [ [ 'hit', false ], [ 'act', false ] ]
+}
+real windup {
+  phase: 'throw',
+  n: 36,
+  heat: 0,
+  hot: 0,
+  flight: 0,
+  target: { x: 234088, z: 117814 },
+  meshes: 109
+}
+real flight {
+  n: 10,
+  fly: true,
+  age: 0.03333333333333333,
+  lift: 5.20238656757157,
+  heat: 22,
+  hot: 0,
+  stored: 5
+}
+real hot floor { n: 16, hot: 1, hurt: 1, avoided: 0, life: 5.416666666666667 }
+real vent/tired { phase: 'tired', metal: true, label: 'Fists', hp: 42, stored: 6 }
+real punch { hp: 40.11, pose: 0.6361904761905034, blade: null, metal: true }
+real normal blade { hp: 39.11, pose: null }
+real water {
+  sign: 'Fill the bucket',
+  throwLabel: 'Throw the water',
+  heat: 89.91333333333333,
+  cooled: 47.91333333333333
+}
+real cold hit { heat: 72, cooled: 42, hp: 42, after: 40 }
+real avoided vent { hp: 5, after: 5, metal: false, phase: 'tired' }
+real defeat { blows: 4, on: false, foes: 0, bar: true, clear: 0 }
+PASS real

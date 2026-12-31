@@ -76,7 +76,9 @@ A.fire=(sector=null)=>{
  }
 };
 const lob=(x,z,r,wait,d=1,who,bolt)=>marks.push({id:'k'+(++n),x,z,r,t:0,w:wait,d,who,bolt});
-A.hurt=(d,why)=>{if(P.safe>0||P.busy())return;P.safe=1;P.save.hull-=d*(P.has('della')?.8:1);P.shake=1.2;P.sound('crack');P.ui.flash('#c4182b');P.ui.stats();const m=P.me();splinters(m.x+(Math.random()-.5)*14,m.z+(Math.random()-.5)*14,6);vista.stage.burst(m.x,3,m.z,16,'#c98f55',9,10,.8);if(P.save.hull<=0){P.save.hull=0;P.fall(why)}};
+// 156: a hull that has just been struck holds for a moment, so one reef or one pack is one mistake, not five.
+let calmT=0;
+A.hurt=(d,why)=>{if(P.safe>0||P.busy())return;P.safe=2.4;calmT=0;P.save.hull-=d*(P.has('della')?.8:1);P.shake=1.2;P.sound('crack');P.ui.flash('#c4182b');P.ui.stats();const m=P.me();splinters(m.x+(Math.random()-.5)*14,m.z+(Math.random()-.5)*14,6);vista.stage.burst(m.x,3,m.z,16,'#c98f55',9,10,.8);if(P.save.hull<=0){P.save.hull=0;P.fall(why)}};
 const sunk=e=>{E.splice(E.indexOf(e),1);if(e.k.brain&&!e.owner){P.shake=2;P.sound('roar');splash(e.x,e.z,'#dffaff',70);E=E.filter(a=>a.owner!==e);P.ui.note(e.k.name+' goes down, and the water closes over it.',3600)}if(!e.k.pay){splash(e.x,e.z,'#ffb09a',30);P.sound('hit');return}splash(e.x,e.z,'#ffd9a0',24);splinters(e.x,e.z,6,30);if(e.k.ship)going.push({id:e.id+'-gone',ship:e.k.ship,x:e.x,z:e.z,rot:e.rot,size:(e.k.size||1)*(e.boss?1.35:1),side:Math.random()<.5?1:-1,nose:Math.random()<.5?1:-1,t:0});P.sound('crack');P.sound('splash');P.save.sunk++;P.deed?.('sink',e);const c=Math.round(e.k.pay*(e.boss?2:1)*(.8+Math.random()*.4));for(let i=0;i<3;i++)loot.push({id:'l'+(++n),kind:'crateSea',x:e.x+20*Math.sin(i*2.1),z:e.z+20*Math.cos(i*2.1),coins:Math.ceil(c/3),t:70});if(e.boss||e.k.ship)P.ui.note(e.boss?'She goes down.':'Down she goes. Pick up what floats.')};
 // Knockseed may attach only to a real nearby hostile vessel, not an arbitrary sea coordinate.
 A.nearHull=()=>E.filter(e=>e.k.ship&&!e.under&&e.hp>0&&P.far(e.x,e.z)<=45).sort((a,b)=>P.far(a.x,a.z)-P.far(b.x,b.z))[0]||null;
@@ -88,7 +90,7 @@ const open=A.open=(p,r=140)=>!islandAt(p.x,p.z)&&climateAt(p.x,p.z).offshore>r;
 // ---- What may happen on a crossing
 const events={
  wakes(){const p=ahead(420,.25);if(!open(p))return;P.ui.note('Two wakes ahead. One of them runs against the waves. Steer wide, or fire when it closes in.',5200);A.add('fin',p.x,p.z);const q=ahead(470,-.5);loot.push({id:'l'+(++n),kind:'crateSea',x:q.x,z:q.z,coins:12,t:90});return 1},
- fins(){const first=Object.keys(P.save.reached||{}).length<2,pack=first?1:2+(P.save.strands>20?1:0);for(let i=0;i<pack;i++){const p=ahead(380,(i-1)*.5);A.add('fin',p.x,p.z)}P.ui.note(first?'A fin! Fire when it comes close.':'Fins!',first?4200:undefined);return 1},
+ fins(){const first=Object.keys(P.save.reached||{}).length<2,pack=first?1:2+(P.save.strands>20?1:0);for(let i=0;i<pack;i++){const p=ahead(380,(i-1)*.5),f=A.add('fin',p.x,p.z,pack>1?{bites:1}:{});}P.ui.note(first?'A fin! Fire when it comes close.':'Fins!',first?4200:undefined);return 1},
  cutter(){const p=ahead(460,.4);if(!open(p))return;A.add('cutter',p.x,p.z);if(P.save.strands>18)A.add('cutter',p.x+90,p.z+30);P.ui.note(P.pick(['A white hull: Shearwater Company. They want to weigh your rope.','“Heave to, please. This is only an inspection.”']),3600);return 1},
  raider(){const p=ahead(460,-.4);if(!open(p))return;A.add('raider',p.x,p.z);if(P.save.strands>12)A.add('raider',p.x-80,p.z+40);P.ui.note('Wreckers under a torn sail!');return 1},
  ghost(){const p=ahead(420,.2);if(!open(p))return;A.add('ghost',p.x,p.z);P.sound('whisper');P.ui.note('A ship with no one at the wheel. It has seen you all the same.',3800);return 1},
@@ -237,7 +239,9 @@ P.parts.push({combat:true,tick(dt){
   }
   P.seaSpeed=1;return
  }
- const m=P.me(),off=climateAt(m.x,m.z).offshore;reload=Math.max(0,reload-dt);for(const k of Object.keys(sideReload))sideReload[k]=Math.max(0,sideReload[k]-dt);
+ const m=P.me(),off=climateAt(m.x,m.z).offshore;reload=Math.max(0,reload-dt);
+ // 156: between dangers the crew patches her with what is aboard, up to two thirds. The rest is a shipyard's work.
+ if(P.on&&!P.roam&&P.ship?.aboard&&P.save.hull>0&&P.save.hull<Math.floor(P.hullMax()*2/3)&&!A.danger()){calmT+=dt;if(calmT>14){calmT=0;P.save.hull=Math.min(Math.floor(P.hullMax()*2/3),P.save.hull+1);P.sound('tap');P.ui.stats();if(!P.save.shown.patch){P.save.shown.patch=1;P.ui.note('Your crew nails a plank over the hole. For more you need a shipyard.',3600)}}}else calmT=0;for(const k of Object.keys(sideReload))sideReload[k]=Math.max(0,sideReload[k]-dt);
  if(P.on)P.goal=P.goal?.sea?P.goal:P.story?.pointer?.()||null;
  P.sea.t=(P.sea.t||0)+dt;
  // The next thing that happens. Crossings are short: three in four of them have something in them.
@@ -257,9 +261,9 @@ P.parts.push({combat:true,tick(dt){
    // Hold a distance, show the broadside, fire where you will be.
    const a=d>k.keep*1.35?to:to+e.side*(Math.PI/2+(d<k.keep?.45:-.1));go(a,k.v*(e.boss?1:.95));
    if(e.t<=0&&d<230){e.t=k.shot*(.85+Math.random()*.4);const vx=walking?Math.cos(dir)*170:0,vz=walking?Math.sin(dir)*170:0;for(let i=0;i<(k.volley||1);i++)lob(m.x+vx*(.55+i*.35)+(Math.random()-.5)*16,m.z+vz*(.55+i*.35)+(Math.random()-.5)*16,13,1.25+i*.22,1,e);guns({x:e.x,z:e.z,a:e.rot,s:k.size||1},to,2+(k.volley||1),20,6);P.sound('cannon')}
-  }else if(k.ram&&e.fed>1){// 136: two bites and it has had enough. One or two can't sink a sound ship; three late in the story can.
+  }else if(k.ram&&e.fed>=(e.bites||2)){// 136: two bites and it has had enough. Alone a shark bites twice, in a pack each of them once.
    go(to+Math.PI+.35*e.side,k.v*1.35);if(d>430){E.splice(E.indexOf(e),1);continue}
-  }else if(k.ram){go(to,e.dash>0?300:k.v);e.dash=(e.dash||0)-dt;if(d<130&&e.t<=0){e.t=3.4;e.dash=1.15;P.sound('warn')}if(d<11){if(!(P.safe>0)){e.fed=(e.fed||0)+1;if(e.fed>1)e.k={...k,peaceful:1}}A.hurt(1,'It had teeth.');e.dash=0;go(to+Math.PI,1500);e.t=3}
+  }else if(k.ram){go(to,e.dash>0?300:k.v);e.dash=(e.dash||0)-dt;if(d<130&&e.t<=0){e.t=3.4;e.dash=1.15;P.sound('warn')}if(d<11){if(!(P.safe>0)){e.fed=(e.fed||0)+1;if(e.fed>=(e.bites||2))e.k={...k,peaceful:1}}A.hurt(1,'It had teeth.');e.dash=0;go(to+Math.PI,1500);e.t=3}
   }else{
    if(k.lunge){
     if(e.up>0){e.up-=dt;e.under=false;e.wind=Math.min(1,e.up>.8?(1.6-e.up)*1.4:e.up)}
@@ -281,7 +285,9 @@ P.parts.push({combat:true,tick(dt){
  {const w=P.helm?.windAt?.(m.x,m.z,P.time)||0,wx=Math.cos(w)*5,wz=Math.sin(w)*5;for(const s of smokes){s.t+=dt;if(s.t>0){s.x+=wx*dt*Math.min(1,s.t);s.z+=wz*dt*Math.min(1,s.t)}}smokes=smokes.filter(s=>s.t<5.2);for(const j of jets)j.t+=dt;jets=jets.filter(j=>j.t<1.5);
   for(const g of going){const was=g.t;g.t+=dt;if((was*2.2|0)!==(g.t*2.2|0)&&g.t<8){const q=Math.sin(g.t*31)*10*g.size;splash(g.x+q,g.z+q*.6,'#e9fbff',9)}}going=going.filter(g=>g.t<8.6)}
  for(const l of loot){l.t-=dt;const d=P.far(l.x,l.z);if(l.a!=null){l.x+=Math.cos(l.a)*14*dt;l.z+=Math.sin(l.a)*14*dt}
-  if(l.rock){if(d<9*l.size+3){A.hurt(1,'The rocks opened her.');const a=Math.atan2(m.z-l.z,m.x-l.x);P.shove(Math.cos(a)*14,Math.sin(a)*14)}continue}
+  if(l.rock){if(d<9*l.size+3){// each rock opens her once; after that she only scrapes along it, on the side she is already passing
+    if(!l.struck&&!(P.safe>0)){l.struck=1;A.hurt(1,'The rocks opened her.')}
+    const a=Math.atan2(m.z-l.z,m.x-l.x),c=P.ship?.course??dir,k=Math.sin(a-c)>=0?1:-1,b=c+k*Math.PI/2;P.shove(Math.cos(a)*10+Math.cos(b)*18,Math.sin(a)*10+Math.sin(b)*18)}continue}
   if(l.mine){if(d<14){l.t=0;splash(l.x,l.z,'#ffb05a',30);A.hurt(2,'A mine.')}continue}
   if(l.whale){if(d<60&&!l.sung){l.sung=1;P.sound('note',0);P.heal(1);P.ui.note('It sings one low note as you pass. Your chest hums for a mile.')}continue}
   if(d<(l.wreck||l.trader?30:17)&&l.t>0)take(l)}

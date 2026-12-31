@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {STAIRS,SCALE,FLOOR,insideHalf,upperSurface,holdSurface,stairAt,stateAt,walk,restore,roomAt,fixtures,bodyHeight} from './play/cutter-interior.mjs';
+const {top,bottom,upperX,lowerX}=STAIRS;
+assert.equal(SCALE*17.6*.4,20);
+let s=stateAt('deck',upperX,top-.35),path=[s];
+const go=(x,z)=>{for(let i=0;i<200;i++){
+ const dx=x-s.x,dz=z-s.z,d=Math.hypot(dx,dz);if(d<.04)return true;
+ s=walk(s,dx/Math.max(1,d/.055),dz/Math.max(1,d/.055));path.push(s);
+}return false};
+assert(go(upperX,top-.06));
+for(let z=top+.04;z<=bottom+.03;z+=.045)assert(go(stairAt(z).x,z),'stair path '+z+' '+JSON.stringify(s));
+assert(go(lowerX,bottom+.14));assert.equal(s.level,'hold');assert.equal(s.y,FLOOR);
+assert(go(0,bottom+.14));assert(go(0,-5.8));assert.equal(roomAt(s),'Captain’s cabin');
+assert(go(0,-.4));assert.equal(roomAt(s),'Crew quarters');
+assert(go(0,4.99));assert.equal(roomAt(s),'Cargo hold');assert(go(lowerX,4.99));
+for(let z=bottom-.04;z>=top-.03;z-=.045)assert(go(stairAt(z).x,z),'return stair '+z+' '+JSON.stringify(s));
+assert(go(upperX,top-.32));assert.equal(s.level,'deck');
+const stairSamples=path.filter(x=>x.level==='stairs');assert(stairSamples.length>80);
+let max=0;for(let i=1;i<path.length;i++)max=Math.max(max,Math.abs(path[i].y-path[i-1].y));assert(max<.105,'smooth vertical path '+max);
+let wall=stateAt('hold',0,-3.25);wall=walk(wall,10,0);assert(holdSurface(wall.x,wall.z)!==null);assert(wall.x<=insideHalf(wall.z)-.24+1e-7);
+for(const z of [-2.6,1.05])assert.equal(holdSurface(1,z),null);
+for(const f of fixtures)assert.equal(holdSurface(f.x,f.z),null);
+assert.equal(stateAt('deck',0,2.2).y,upperSurface(0,2.2));assert.equal(stateAt('deck',-1.55,2.2),null);
+const stop=stateAt('stairs',stairAt(2.8).x,2.8);assert.deepEqual(walk(stop,0,0),stop);
+assert.equal(restore({below:true,u:7,v:22}).level,'deck');
+assert.deepEqual(restore({level:'hold',u:0,v:4}),stateAt('hold',0,4));
+assert.deepEqual(restore({level:'stairs',u:stop.x,v:stop.z}),stop);
+assert.equal(restore({level:'hold',u:999,v:999}).level,'deck');
+let clear=0;for(let z=-6.7;z<=5.5;z+=.1){assert(insideHalf(z)>0);assert(upperSurface(0,z)===null||upperSurface(0,z)-FLOOR>bodyHeight);clear++}
+console.log('20 m scale; actual continuous upper/hold return; three rooms; stop on stair; level-aware collisions, walls, furniture and save fixtures. Path',path.length,'points; max vertical increment',max.toFixed(4),'interior slice checks',clear);

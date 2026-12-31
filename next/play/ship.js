@@ -140,7 +140,7 @@
   if(P.near?.d<0)return;
   const up=!S.aboard;
   if(P.on&&S.moorAt&&globalThis.pirateDeckLayout){
-   if(up){if(!P.save.shown.plank){P.save.shown.plank=1;P.ui.note('Walk up the gangway, or tap Board ship.',3600)}if(canBoard())P.near={label:'Board ship',d:0,fn:()=>board(true)};return}
+   if(up)return; // Walk the physical plank in either direction; no action prompt. 
    P.near={label:'Drop anchor',d:0,fn:()=>S.moorAt(g)};return
   }
   P.near={label:up?'Climb aboard':'Drop anchor',d:0,fn:()=>climb(g,up)}

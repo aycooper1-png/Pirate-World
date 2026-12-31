@@ -141,3 +141,6 @@ body:has(#lock:not([hidden])) #act{bottom:calc(var(--bottom) + clamp(70px,22vmin
 
 /* 138: leave a clear gap beneath the persistent boss health bar for the brief title card. */
 body:has(#bar:not([hidden])) #postcard.arrive{top:max(22%,calc(var(--top) + 109px))}
+
+/* Temporary Test Island heat-vent warning; the strike button stays available. */
+#hit.hagan-fists{border-color:#ffac61;box-shadow:0 0 0 3px #ff6b3740}

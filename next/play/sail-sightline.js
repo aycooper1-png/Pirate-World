@@ -6,11 +6,17 @@ export function sailSightline(){
  const ray=new Raycaster(),direction=new Vector3(),target=new Vector3(),screen=new Vector3();
  const blocked=new Set(),visible=[],hits=[];
 
- return (camera,cloth,foes,vessel,dt)=>{
+ return (camera,cloth,foes,vessel,dt,captain=[])=>{
   blocked.clear();visible.length=0;
-  if(foes.length){
+  if(foes.length||captain.length){
    camera.updateMatrixWorld();
    for(const sail of cloth)if(sail.visible){sail.updateWorldMatrix(true,false);visible.push(sail)}
+   const test=p=>{
+    screen.copy(p).project(camera);if(Math.abs(screen.x)>1.04||Math.abs(screen.y)>1.04||screen.z< -1||screen.z>1)return;
+    direction.copy(p).sub(camera.position);ray.near=.35;ray.far=direction.length();ray.set(camera.position,direction.normalize());
+    hits.length=0;ray.intersectObjects(visible,false,hits);for(const hit of hits)blocked.add(hit.object);
+   };
+   for(const p of captain)test(p);
    for(const foe of foes){
     if(foe.under||foe.k?.peaceful||Math.hypot(foe.x-vessel.x,foe.z-vessel.y)>320)continue;
     const lower=foe.k?.ship?7:2,upper=foe.k?.ship?18:9;
