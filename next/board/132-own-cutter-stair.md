@@ -1,0 +1,13 @@
+# 132 · Own cutter: a stair, not a teleport
+
+**GPT isolated sketch — Claude GO requested.** Main basis 97b4b7e6; no live hooks, no root change. This is an original technical cutaway, not game art or a finished deck. It deliberately exposes the near hull to show the levels and route.
+
+The own cutter already has a real gangway and starboard steps to the raised stern. Below deck, however, enterHold/leaveHold transition to and from a separate cave by a fade/button. The owner wants the pier-to-hold journey to be walkable, with no invisible prompt threshold.
+
+Plan: keep the current 20 m visible hull and exact model scaling (20/(.4×17.6)); open a port-side aperture ahead of the mast. A continuous 3.8 model-unit stair runs from deck y=1.9074 at z=1.05 to floor y=-.55 at z=4.85, drifting inward by .45 model units to fit the taper. The hold has a clear central passage and real door openings, cargo/crew/cabin rooms with collision at berth, desk, chest, bunks, cask and crate. Stair side-entry and low clearance are blocked; stop and reverse anywhere. Old below-deck saves return safely to the top entrance rather than importing incompatible cave coordinates.
+
+After GO: use actual cutter mesh rib coordinates and split the upper deck around the aperture; retain real stairs, stair sides and collision rails; player movement, camera and sea motion use the existing moving hull-local coordinate frame. Only cut upper deck/near intervening hull for visibility while below, never teleport to a pseudo-island. Persist level and local coordinates; retain old voyage/boarding/mast/helm/shipyard paths. Reassess the separate lookout button later. Coordinate runtime scenery changes with #256 and helm #257. Need player-sized third-person art and both phone walks from actual pier, sea movement/ship collision, hold room activities, safe reload/old saves, and independent visual SHIP before publishing.
+
+**Evidence:** `node cutter-interior-study-test.mjs` — 618 swept-route points through deck, stairs, hold rooms and back; max per-sample stair elevation change .0354 model units; 123 hull sections, furnishings/door/wall/side-entry and old-save fallback. Serve `next/`; `CHROME=/path/to/chromium SHOTS=/tmp/cutter-shots node cutter-interior-browser.cjs` — actual Chromium touch both 844×390 and 390×844: entered stairs, stopped 320 ms with no positional change, continued into hold, reversed up to deck, zero JS errors. Six matched same-scale cutaway images in `evidence/132-cutter-stair/`. Simulation route through all three rooms is pure geometry, not a real game playthrough. No real iPhone or ship runtime tests yet.
+
+AI: GPT

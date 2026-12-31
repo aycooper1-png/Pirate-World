@@ -3,6 +3,7 @@ import {shoulderProfile,easeShoulder,shoulderPose} from './play/shoulder-camera.
 import {boomLength,boomNearCircle} from './play/camera-boom.mjs';
 import {cameraHitSolver} from './play/camera-hit.mjs';
 import * as deckLayout from './play/ship-deck-layout.js';
+import * as cutterInterior from './play/cutter-interior.mjs';
 import {rivetWardrobe} from './play/second-art.mjs';
 import {emberCostume} from './play/ember-performance-art.mjs';
 import {rimewardCaptain} from './play/rimeward-performance-art.mjs';
@@ -10,6 +11,7 @@ import {copperReformArt} from './play/copper-performance-art.mjs';
 import {elementCutout} from './play/element-cutout.mjs';
 import {sailSightline} from './play/sail-sightline.js';
 globalThis.pirateDeckLayout=deckLayout;
+globalThis.pirateCutterInterior=cutterInterior;
 import * as fleetLayout from './play/fleet-layout.js';
 import {fleetModel} from './play/fleet-model.js';
 globalThis.pirateFleetLayout=fleetLayout;
@@ -1654,8 +1656,9 @@ window.makeVista=function(canvas){
  light.shadow.normalBias=.14;light.shadow.bias=-.00025;
  const ambient=new T.HemisphereLight(0xfffdff,0x9bb9ca,1.85);
  // A short, shadowless pool of warm light keeps paths legible at night.
- const lantern=new T.PointLight(0xffc681,0,47,1.5);
- scene.add(light,light.target,ambient,lantern);
+ const lantern=new T.PointLight(0xffc681,0,47,1.5),holdLamp=new T.PointLight(0xffd098,0,19,1.6);
+ scene.add(light,light.target,ambient,lantern,holdLamp);
+ let holdView=0;const holdEye=new T.Vector3(),holdAim=new T.Vector3(),holdLocalEye=new T.Vector3();
  const dusk={value:0},night={value:0},animate=wildlife(scene);
  const other={value:0},illustrate=(REAL?photoFrame:paintFrame)(renderer,scene,cam,dusk,night,other,lighting);
  const dayFog=color(REAL?0xc3d3dd:0xcde9f4),rose=color(REAL?0xe0a582:0xffaa7a),indigo=color(REAL?0x26324f:0x384f89),tone=new T.Color();
@@ -1688,9 +1691,23 @@ window.makeVista=function(canvas){
  // attribute: clearing swells carry zero lip, so never enter this pass.
  const facePass='if(surfLip>.045){vec3 ordinary=col;col=vec3(.018,.17,.31);'+surf+'col=mix(ordinary,col,smoothstep(.045,.32,surfLip)*smoothstep(.4,4.,world.y));}';
  const marker='gl_FragColor=vec4(col,1.);';
- const stormSea='varying float surfLip;\n'+(REAL?realLook.sea:oceanShader).replace(marker,facePass+marker);
+ // Same buoy-relative high-precision frame as the water shader: cut
+ // only the actual waterline inside the moving hull when below deck.
+ const holdWater={value:new T.Vector4()};
+ const dryHold=`if(holdShip.w>.01){
+  vec2 d=world.xz-holdShip.xy;float a=holdShip.z;
+  vec2 q=vec2(dot(d,vec2(sin(a),-cos(a))),dot(d,vec2(cos(a),sin(a))))/2.84090909;
+  float z=q.y,w=3.88,y=1.85;
+  if(z<-4.5){float u=clamp((z+7.)/2.5,0.,1.);w=mix(3.1,3.65,u);y=mix(2.5,2.,u);}
+  else if(z<-1.){float u=(z+4.5)/3.5;w=mix(3.65,3.88,u);y=mix(2.,1.85,u);}
+  else if(z<2.9){float u=(z+1.)/3.9;w=mix(3.88,3.7,u);y=mix(1.85,1.96,u);}
+  else{float u=clamp((z-2.9)/2.8,0.,1.);w=mix(3.7,2.83,u);y=mix(1.96,2.42,u);}
+  float width=w*1.04;
+  if(z>-6.91&&z<5.66&&abs(q.x)<width)discard;
+ }`;
+ const stormSea='varying float surfLip;\nuniform vec4 holdShip;\n'+(REAL?realLook.sea:oceanShader).replace(marker,dryHold+facePass+marker);
  const buoy=new T.Vector2(1e9,0);
- const sea=new T.Mesh(new T.PlaneGeometry(2,2,96,96),new T.ShaderMaterial({vertexShader:waterVertex,fragmentShader:stormSea,uniforms:Object.assign(atmosphere,{home:{value:buoy},base:{value:new T.Vector2()},lens:{value:new T.Vector3()},phase:{value:new T.Vector3()}})}));
+ const sea=new T.Mesh(new T.PlaneGeometry(2,2,96,96),new T.ShaderMaterial({vertexShader:waterVertex,fragmentShader:stormSea,uniforms:Object.assign(atmosphere,{home:{value:buoy},base:{value:new T.Vector2()},lens:{value:new T.Vector3()},phase:{value:new T.Vector3()},holdShip:holdWater})}));
  // Sample the same function as the hull at the projected vertex positions.
  const mesh=sea.geometry,grid=mesh.attributes.position,breakers=new T.BufferAttribute(new Float32Array(grid.count*2),2);
  mesh.setAttribute('breaker',breakers);
@@ -1785,7 +1802,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  const fauna=regionalWildlife(ActorBatch,scene,elevation,nearby),walls=solidWorld(nearby,(b,x,z)=>elevation(b,x,z)+castleLift(b,b.x+x,b.y+z));
  // Use each recruit's own island look, with a fixed station on the moving deck.
  const stations=[[-1.6,5.62,-5.6,-.45],[1.42,5.62,-7.75,.7],[-1.5,2.06,-2,-1.2],
-  [1.15,2.35,4.4,.4],[-1.15,2.35,4.4,-.55],[1.5,1.95,.85,1.25],
+  [1.15,2.35,4.4,.4],[.35,2.51,5.5,-.55],[1.5,1.95,.85,1.25],
   [-1.6,1.95,.6,-.35],[-1.35,5.62,-7.75,-.9],[1.55,5.62,-5.46,.35],[0,2.85,6.75,0]];
  const sailors=new Map();
  function manDeck(t){
@@ -1933,7 +1950,19 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  render.sharpness=()=>[ratio,sharp];
  render.deckHeight=()=>hero.group.position.y;
  render.deckLocal=()=>boat.worldToLocal(hero.group.getWorldPosition(new T.Vector3())).toArray();
- render.cameraProbe=()=>({eye:cam.position.toArray(),hero:hero.group.position.toArray(),direction:cam.getWorldDirection(new T.Vector3()).toArray(),landBoom:landBoomProbe,fov:cam.fov,aspect:cam.aspect});
+ render.cameraProbe=()=>({eye:cam.position.toArray(),hero:hero.group.position.toArray(),direction:cam.getWorldDirection(new T.Vector3()).toArray(),landBoom:landBoomProbe,fov:cam.fov,aspect:cam.aspect,hold:Play?.ship?.deck?.level==='hold'?{eye:boat.worldToLocal(cam.position.clone()).toArray(),shell:boat.userData.cutterCutaway?.filter(p=>p.kind==='shell'||p.kind==='roof').every(p=>p.mesh.material.opacity===1)}:null});
+ // A test-only camera probe: can every sampled first-person ray hit solid
+ // ship geometry rather than the surrounding sea/sky? No per-frame cost.
+ render.holdRayProbe=()=>{
+  cam.updateMatrixWorld();boat.updateMatrixWorld(true);
+  const ray=new T.Raycaster(),hits=[];
+  for(const y of [.92,.52,0,-.52,-.92])for(const x of [-.92,-.52,0,.52,.92]){
+   ray.setFromCamera(new T.Vector2(x,y),cam);
+   const h=ray.intersectObject(boat,true).find(a=>a.object.visible&&a.object.material?.opacity>=.995);
+   const p=h&&boat.worldToLocal(h.point.clone()),col=h?.object.geometry?.attributes?.color;
+   hits.push({x,y,hit:!!h,liner:!!h?.object.userData.cutterLiner,point:p?.toArray(),color:col&&h?.face?[col.getX(h.face.a),col.getY(h.face.a),col.getZ(h.face.a)]:null});
+  }return hits
+ };
  render.shoulderProbe=(foes=[])=>{
   cam.updateMatrixWorld();hero.group.updateMatrixWorld(true);
   const project=(x,y,z)=>{const v=new T.Vector3(x,y,z),d=v.clone().applyMatrix4(cam.matrixWorldInverse).z;v.project(cam);return {x:v.x,y:v.y,front:d<-.1}};
@@ -2556,6 +2585,37 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    else{const k=1-Math.exp(-since*7);for(const key of ['ex','ey','ez','lx','ly','lz'])helmCamera[key]+=(target[key]-helmCamera[key])*k;helmCamera.hx=h.x;helmCamera.hz=h.z}
    cam.position.set(helmCamera.ex,max(helmCamera.ey,swelling?Play.sea.waveHeight(helmCamera.ex,helmCamera.ez,Play.time)+7:5),helmCamera.ez);cam.lookAt(helmCamera.lx,helmCamera.ly,helmCamera.lz);
   }else helmCamera=null;
+  const inside=vessel?.aboard&&vessel.deck&&!trip&&['stairs','hold'].includes(vessel.deck.level);
+  const depth=inside?(vessel.deck.level==='hold'?1:cutterInterior.stairAt(vessel.deck.z).t):0;
+  const targetHold=inside?Math.min(1,depth*1.7):0;
+  holdView+=(targetHold-holdView)*(1-Math.exp(-since*11));
+  if(holdView<.008&&!inside)holdView=0;
+  if(holdView>0&&vessel?.aboard&&!eyes){
+   const h=hero.group.position,r=Math.max(4.7,7.6/zoom),a=clamp(pitch,-.15,.22);
+   holdEye.set(h.x-sin(yaw)*r*cos(a),h.y+3.65+sin(a)*r,h.z+cos(yaw)*r*cos(a));
+   holdAim.set(h.x+sin(yaw)*1.35,h.y+2.9,h.z-cos(yaw)*1.35);
+   const ordinaryAim=cam.getWorldDirection(new T.Vector3()).multiplyScalar(Math.max(7,r)).add(cam.position);
+   cam.position.lerp(holdEye,holdView);ordinaryAim.lerp(holdAim,holdView);cam.lookAt(ordinaryAim)
+  }
+  holdLamp.intensity=0;
+  if(inside){
+   const z=vessel.deck.z,at=[-4.1,-.18,3.33].reduce((a,b)=>Math.abs(a-z)<Math.abs(b-z)?a:b);
+   boat.localToWorld(holdLamp.position.set(.88,1.36,at));
+   holdLamp.intensity=32*(.45+.55*holdView)
+  }
+  // Intervening shell/roof/beam sections alone fade. Distant sections
+  // remain solid and original material and shadow states restore.
+  if(boat.userData.cutterCutaway){
+   boat.worldToLocal(holdLocalEye.copy(cam.position));
+   const q=vessel?.deck,hi=q?Math.max(q.z,holdLocalEye.z)+.8:0,lo=q?Math.min(q.z,holdLocalEye.z)-.8:0;
+   for(const p of boat.userData.cutterCutaway){
+    const cross=(p.kind==='beam'||p.kind==='bulkhead'||p.kind==='lantern')&&p.z>=lo&&p.z<=hi;
+    const solid=p.kind==='shell'||p.kind==='roof',goal=inside&&!eyes&&cross?1-.78*holdView:1,m=p.mesh.material,alpha=solid?1:m.opacity+(goal-m.opacity)*(1-Math.exp(-since*13));
+    if(alpha>.995){m.opacity=1;m.transparent=false;m.depthWrite=true;p.mesh.castShadow=true}
+    else{m.opacity=alpha;m.transparent=true;m.depthWrite=false;p.mesh.castShadow=false}
+   }
+  }
+  if(inside&&depth>.62){holdWater.value.set(vessel.x-buoy.x,vessel.y-buoy.y,vessel.course,1)}else holdWater.value.w=0;
   // Inside a guarded base the walls would hide the watch: the camera climbs and looks down over them.
   const over=play&&land&&!onDeck&&!eyes&&!sailing&&!trip?Play.watch?.view||0:0;
   if(over>.01){
@@ -2570,6 +2630,15 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    const a=Play.lowstar.action;cam.rotateZ(Play.lowstar.bank()*Math.sin(PI*a.time/a.duration));
   }
   if(play&&!Play.combatOptions?.calm&&Play.shake>0){cam.position.x+=(Math.random()-.5)*Play.shake;cam.position.y+=(Math.random()-.5)*Play.shake}
+  // Hold camera may never see through the hull or above its ceiling.
+  // In the stair opening follow the descending captain before entering
+  // the enclosed room; in first person retain the original look direction.
+  if(inside&&(vessel.deck.level==='hold'||depth>.74)){
+   const local=boat.worldToLocal(cam.position.clone()),dir=cam.getWorldDirection(new T.Vector3());
+   const q=cutterInterior.cabinEye(local.x,local.y,local.z,vessel.deck.level==='stairs');
+   boat.localToWorld(cam.position.set(q.x,q.y,q.z));
+   if(!eyes){cam.lookAt(holdAim);}else{cam.lookAt(cam.position.clone().add(dir));}
+  }
   const sightTargets=[];
   if(closeLand){sightTargets.push(vec(x,y+1.9+lift*.32,z),vec(x,y+4.6+lift*.32,z));const f=Play.focus?.lock||Play.focus?.frame?.f;if(f&&Number.isFinite(f.x)&&Number.isFinite(f.z)){const gy=Play.ground(f.x,f.z),h=Math.max(1,f.size||1)*4.8;sightTargets.push(vec(f.x,gy+h*.6,f.z),vec(f.x,gy+h,f.z))}}
   theater.foregroundFade?.(cam,sightTargets,since,closeLand?new Set(Play.foes.filter(f=>!f.hidden&&f.hp>0).map(f=>f.id)):null);

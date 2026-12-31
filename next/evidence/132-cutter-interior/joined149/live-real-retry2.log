@@ -1,0 +1,2 @@
+real plank stop/reverse/board {"x":9.251968664185781e-17,"z":-7.144519426284597,"y":5.62,"cruise":0,"face":1.5707963267948966,"level":null}
+PASS real actual touch plank both ways, stair pause and descent, three rooms, same hull saved level/restored, stairs up, no cave

@@ -1,0 +1,14 @@
+painted plank stop/reverse/board {"x":9.251965028524467e-17,"z":-7.144519723158875,"y":5.62,"cruise":0,"face":1.5707963267948966,"level":null}
+PASS painted actual touch plank both ways, stair pause and descent, three rooms, same hull saved level/restored, stairs up, no cave
+real plank stop/reverse/board {"x":9.251968664185781e-17,"z":-7.144519426284597,"y":5.62,"cruise":0,"face":1.5707963267948966,"level":null}
+page.goto: Timeout 90000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:8927/?voyage=adventure&look=real", waiting until "commit"[22m
+
+    at open (/workspace/scratch/7a2977e3c33e/cutter-149/next/cutter-interior-live.cjs:7:31)
+    at /workspace/scratch/7a2977e3c33e/cutter-149/next/cutter-interior-live.cjs:24:224 {
+  log: [
+    '  - navigating to "http://127.0.0.1:8927/?voyage=adventure&look=real", waiting until "commit"'
+  ],
+  name: 'TimeoutError'
+}
