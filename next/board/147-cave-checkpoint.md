@@ -1,0 +1,9 @@
+# 147 — authored cave checkpoints
+Status: rough playable, independent review requested. Only authored top-level below steps (island tale/story); no ship, boarding, or visitor caves.
+- Record version, island, tale/story owner, outer-step index, exact cave name and completed inner-step index. Persist on entry and step completion; matching parent restores after reload or fatal defeat. Exit clears record. Old saves still enter normally. Existing coin loss, Stray loss/recovery, and death count apply.
+- Safe restart uses connected walkable grid from entrance towards current objective; prefers a clear point 26–55 units from target, beyond the 17-unit wake, with a reachable fallback. Not a universal safety proof across every cave.
+- Actual phone-sized Chromium both looks: staged Moondrop well, four real find ticks, normal reload, actual 24hp boss spawned, fatal hit, 100→85 coins, Copperflash lost with Goldwake recovery; both resumed 26 units from goal on open ground, no awake enemy; advance to answer. Painted reload after fade, Real during fade. Existing land restart regression PASS both.
+- Actual Archive Bay Adventure story staged at chapter 3: three real find ticks, reload same boss step, safe 26 units, then explicitly advance final step and exit, record cleared and story advances to talk. Both actual orientations passed. Final advancement is scripted, not an actual natural victory; not a full voyage or native iPhone run.
+- Reproduce: CHROME=/tmp/chromium PW_URL=http://127.0.0.1:8918/ node cave-checkpoint-browser.cjs; node cave-checkpoint-side.cjs with same env; prior fight-restart-test.cjs. Logs under evidence/147-cave-checkpoint. World bundle unchanged on original test base; during join preserve the latest camera and helm bundle and rerun both scenarios.
+
+Exact joined 146 local runtime: all three browser suites rerun, exit 0, both looks. No generated world changes.

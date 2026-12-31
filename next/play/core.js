@@ -133,23 +133,44 @@ P.hurt=(n,why,o={})=>{
  return true
 };
 P.heal=n=>{P.save.hp=Math.min(P.hearts(),P.save.hp+n);P.ui.stats()};
+// A lost land-story battle restarts outside its activation circle, not at the distant dock.
+// Sample the original encounter anchor, not the moving foe marker. No exception for caves or ships.
+P.fightRestart=home=>{
+ const c=P.tale?.current;
+ if(!c?.step||c.b!==home||!['fight','defend'].includes(c.def?.do)||P.cave||P.boarded||P.ship?.aboard||P.ship?.trip||!vista)return null;
+ const foes=P.foes.filter(f=>f.hp>0&&!f.asleep&&!f.k?.peaceful&&!(f.fear>0));
+ if(!foes.some(f=>f.group==='step'))return null;
+ const g=P.at(c.def.at,home);if(!Number.isFinite(g?.x)||!Number.isFinite(g?.z))return null;
+ const bodies=P.bodies?.()||[];let best=null,score=Infinity;
+ for(const r of [84,92,100,76,68,60])for(let i=0;i<24;i++){
+  const a=i*Math.PI/12,x=g.x+Math.sin(a)*r,z=g.z+Math.cos(a)*r;
+  if(islandAt(x,z)!==home||P.wade?.(x,z)||!vista.free(x,z)||vista.solid(x,z,2)||foes.some(f=>Math.hypot(f.x-x,f.z-z)<66))continue;
+  const h=P.ground(x,z);
+  if([[3,0],[-3,0],[0,3],[0,-3]].some(([u,v])=>islandAt(x+u,z+v)!==home||P.wade?.(x+u,z+v)||Math.abs(P.ground(x+u,z+v)-h)>2.1||!vista.free(x+u,z+v)||vista.solid(x+u,z+v,1)))continue;
+  if(bodies.some(([u,v,q])=>Math.hypot(x-u,z-v)<q+3))continue;
+  const d=Math.hypot(x-player.x,z-player.y)+Math.abs(r-88)*.35;
+  if(d<score){score=d;best={x,y:z}}
+ }
+ return best
+};
 P.fall=why=>{
  if(P.roam)return P.wild.washUp();
  const b=P.land(),lost=Math.min(60,Math.ceil(P.save.coins*.15)),home=b?.culture?b:P.isle(P.save.last||'Petalwind');
+ const cave=P.tale?.prepareCaveFall?.(),nearby=cave?null:P.fightRestart(home),where=cave?.where||nearby||P.shore(home);
  // The whole loss is settled and saved at once; the fade only shows it. Close the game in the middle and you still wake up ashore, once.
- P.save.falls++;P.save.coins-=lost;P.save.hp=P.hearts();P.save.hull=P.hullMax();P.save.pos=P.shore(home);P.falling=true;P.keep();P.sound('fall');
+ P.save.falls++;P.save.coins-=lost;P.save.hp=P.hearts();P.save.hull=P.hullMax();P.save.pos=where;P.falling=true;P.keep();P.sound('fall');
  P.fade(()=>{
-  P.falling=false;P.foes=[];P.shots=[];P.leaveCave?.();P.sea?.clear?.();P.tale?.restart();P.ashore(home);
+  P.falling=false;P.foes=[];P.shots=[];if(cave){cave.retry()}else{delete P.save.caveStep;P.leaveCave?.();P.sea?.clear?.();P.tale?.restart();P.ashore(home,where)};
   P.ui.stats();P.keep()
- },[(why||'The sea had you for a while.')+' You wash ashore'+(b?.name?' at '+(b.culture?b.name:P.save.last||'Petalwind'):'')+(lost?', '+lost+' coins lighter.':'.')])
+ },[(why||'The sea had you for a while.')+(cave?' You catch your breath near the entrance of the room':nearby?' You catch your breath near the fight':' You wash ashore'+(b?.name?' at '+(b.culture?b.name:P.save.last||'Petalwind'):'') )+(lost?', '+lost+' coins lighter.':'.')])
 };
 P.shore=b=>{
  if(b.port){const x=b.x+b.port.x+3,y=b.y+b.port.shore-b.port.sign*70;if(islandAt(x,y)===b)return {x,y}}
  return {x:b.x,y:landing(b)}
 };
-P.ashore=b=>{
+P.ashore=(b,q=P.shore(b))=>{
  if(P.ship){P.ship.trip=null;P.ship.deck=null;P.ship.moor=null;P.save.ownDeck=null;P.ship.island=null}
- const q=P.shore(b);player.x=q.x;player.y=q.y;player.fortressDeck=false;
+ player.x=q.x;player.y=q.y;player.fortressDeck=false;
  vista?.landAt(player);yaw=b.port?.sign===-1?Math.PI:0;pitch=.185;dir=yaw-Math.PI/2;P.goalAge=0
 };
 P.fade=(middle,lines)=>{
