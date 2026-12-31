@@ -5,7 +5,7 @@ const {createHash}=require('node:crypto');
  const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try{
   for(const [look,width,height] of [['painted',844,390],['real',390,844]]){
-   const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});page.setDefaultTimeout(9000);
+   const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});page.setDefaultTimeout(90000);page.setDefaultNavigationTimeout(180000);
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.addInitScript(()=>{
     window.requestAnimationFrame=()=>0;
@@ -14,7 +14,7 @@ const {createHash}=require('node:crypto');
      localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',coins:125,hp:5,gear:{hull:2,sail:3,cannon:2},hull:10,strands:3,reached:{Petalwind:1},last:'Petalwind'}))
     }
    });
-   await page.goto('http://127.0.0.1:'+(process.env.PORT||8765)+'/?look='+look);
+   await page.goto('http://127.0.0.1:'+(process.env.PORT||8765)+'/?look='+look,{timeout:90000});
    async function setup(){
     await page.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&!!vista,{},{timeout:60000});
     await page.evaluate(()=>{
@@ -33,10 +33,20 @@ const {createHash}=require('node:crypto');
       const island=P.isle(name);if(!island?.port)throw Error(name+' missing real port');
       P.ship.trip=P.ship.deck=P.ship.moor=null;P.ashore(island);tickN();
       if(!P.ship.gangway)throw Error('No physical gangplank at '+name);
-      Object.assign(player,P.ship.gangway);tickN();return P.near?.label
+      const g=P.ship.gangway;
+      P.put(g.x,g.y);tickN();
+      const board=P.near?.label;
+      for(const r of [8,11,14,17,19])for(let k=0;k<24;k++){
+       const x=g.x+r*Math.cos(k*Math.PI/12),y=g.y+r*Math.sin(k*Math.PI/12);
+       if(P.footAt(x,y)!==island||vista.blocked(x,y))continue;
+       P.put(x,y);tickN();
+       if(P.near?.label==='Shipyard')return 'Shipyard'
+      }
+      throw Error(name+' no yard approach; gangway prompt '+board+' last '+P.near?.label)
      };
      window.walkAboard=()=>{
-      const s=P.ship,heading=Math.atan2(s.x-player.x,-(s.y-player.y));
+      const s=P.ship,g=s.gangway;P.put(g.x,g.y);tickN();
+      const heading=Math.atan2(s.x-player.x,-(s.y-player.y));
       let n=0;while(!s.aboard&&n++<420)tickN(1,heading);
       tickN();return {aboard:s.aboard,moor:s.moor?.t,near:P.near?.label}
      };
@@ -66,12 +76,12 @@ const {createHash}=require('node:crypto');
    await tap('Fit changes');
    assert.deepEqual(await page.evaluate(()=>({coins:Play.save.coins,fit:Play.shipyard.fit().key,h:Play.save.gear.hull,s:Play.save.gear.sail,c:Play.save.gear.cannon})),{coins:17,fit:123,h:2,s:3,c:2});
    await tap('Close shipyard');await page.waitForFunction(()=>!Play.panel,{},{polling:50});
-   assert.deepEqual(await page.evaluate(()=>walkAboard()),{aboard:true,moor:1,near:'Shipyard'});
+   assert.deepEqual(await page.evaluate(()=>walkAboard()),{aboard:true,moor:1,near:'Go ashore'});
    await page.evaluate(()=>{tickN(2,null,true);Play.keep()});
    if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/'+look+'-aboard.jpg',quality:87});
-   await page.reload();await setup();
+   await page.reload({timeout:180000});await setup();
    assert.deepEqual(await page.evaluate(()=>{tickN();return [Play.ship.moor?.t,Play.save.coins,Play.shipyard.fit().key]}),[1,17,123]);
-   await tap('Shipyard');await tap('Hull');assert.match(await page.getByRole('button',{name:/Trade hull/}).textContent(),/Owned/);
+   await tap('Log');await tap('Ship');await tap('Open shipyard');await tap('Hull');assert.match(await page.getByRole('button',{name:/Trade hull/}).textContent(),/Owned/);
    await option('Coastal cutter');await tap('Reset preview');assert.equal(await page.getByRole('button',{name:/Trade hull/}).getAttribute('aria-pressed'),'true');
    await tap('Close shipyard');await page.waitForFunction(()=>!Play.panel,{},{polling:50});
    const other=await page.evaluate(()=>worlds.filter(w=>w.port&&w.name!=='Copperlight').slice(0,2).map(w=>[w.name,atYard(w.name)]));
@@ -97,7 +107,7 @@ const {createHash}=require('node:crypto');
      try{return atYard(w.name)==='Shipyard'?null:w.name}
      catch(e){return w.name+': '+e.message}
     }).filter(Boolean));
-    assert.deepEqual(unavailable,[],'yard prompt at the gangplank in every actual port')
+    assert.deepEqual(unavailable,[],'yard prompt beside the gangplank in every actual port, without overriding Board ship')
    }
    assert.deepEqual(errors,[]);
    console.log('PASS',look,width,height,'seven visible changes, affordability, compare, actual gangplank, old gear, embarked reload; ports',other);

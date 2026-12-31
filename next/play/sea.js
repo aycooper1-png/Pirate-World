@@ -15,7 +15,11 @@ A.dismiss=enemy=>{
  E=E.filter(e=>!attached(e));
  marks=marks.filter(mark=>!attached(mark.who));
 };
-A.canFire=()=>E.some(e=>!e.k.peaceful&&P.far(e.x,e.z)<320)||loot.some(l=>l.mine&&P.far(l.x,l.z)<200);
+// The HUD and volley agree on the same legal target. Submerged or peaceful
+// creatures cannot light a gun; mines retain the shorter range. Keep reload
+// separate so the in-range button does not alternate with Anchor.
+const shotTarget=()=>{let best=null,bd=300;for(const e of [...E,...loot.filter(l=>l.mine)]){if(e.under||e.k?.peaceful||e.hp!=null&&e.hp<=0)continue;const d=P.far(e.x,e.z);if(d<bd&&(!e.mine||d<200)){bd=d;best=e}}return {best,bd}};
+A.canFire=()=>!!shotTarget().best;
 A.danger=()=>E.some(e=>P.far(e.x,e.z)<700)||P.monsters?.s>0||!!storm||!!maw||!!patch;
 A.clear=()=>{P.monsters?.reset();reload=0;E=[];balls=[];smokes=[];going=[];jets=[];marks=[];loot=[];storm=maw=patch=null;A.clearing=A.flash=A.storm=A.slack=0;P.seaSpeed=1;event=30;P.ui.bar(null);if(!P.land())P.hush=0};
 A.add=(kind,x,z,o={})=>{if(P.roam&&!P.wild.enabled)return null;o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));const k=kinds[kind]||kinds.cutter,hp=o.hp||k.hp*(o.boss?1.7:1)*(k.brain?(1+.5*(P.save.gear.cannon||0))/1.75:1);// better guns, tougher beasts: a fight stays a fight
@@ -33,8 +37,7 @@ const splinters=(x,z,y=5,q=20)=>{vista.stage.burst(x,y,z,q,'#7d5230',17,13,1.1);
 A.guns=()=>smokes;A.going=()=>going;
 A.fire=()=>{
  if(reload>0)return;
- let best,bd=300;const m=P.me();
- for(const e of [...E,...loot.filter(l=>l.mine)]){if(e.under||e.k?.peaceful)continue;const d=P.far(e.x,e.z);if(d<bd){bd=d;best=e}}
+ let {best,bd}=shotTarget();const m=P.me();
  if(!best&&P.roam){
   const a=eyes?yaw-Math.PI/2:dir;
   best={x:m.x+Math.cos(a)*175,z:m.z+Math.sin(a)*175}
@@ -60,7 +63,7 @@ const open=A.open=(p,r=140)=>!islandAt(p.x,p.z)&&climateAt(p.x,p.z).offshore>r;
 // ---- What may happen on a crossing
 const events={
  wakes(){const p=ahead(420,.25);if(!open(p))return;P.ui.note('Two wakes ahead. One of them runs against the waves. Steer wide, or fire when it closes in.',5200);A.add('fin',p.x,p.z);const q=ahead(470,-.5);loot.push({id:'l'+(++n),kind:'crateSea',x:q.x,z:q.z,coins:12,t:90});return 1},
- fins(){for(let i=0;i<2+(P.save.strands>20?1:0);i++){const p=ahead(380,(i-1)*.5);A.add('fin',p.x,p.z)}P.ui.note('Fins!');return 1},
+ fins(){const first=Object.keys(P.save.reached||{}).length<2,pack=first?1:2+(P.save.strands>20?1:0);for(let i=0;i<pack;i++){const p=ahead(380,(i-1)*.5);A.add('fin',p.x,p.z)}P.ui.note(first?'A fin! Fire when it comes close.':'Fins!',first?4200:undefined);return 1},
  cutter(){const p=ahead(460,.4);if(!open(p))return;A.add('cutter',p.x,p.z);if(P.save.strands>18)A.add('cutter',p.x+90,p.z+30);P.ui.note(P.pick(['A white hull: Shearwater Company. They want to weigh your rope.','“Heave to, please. This is only an inspection.”']),3600);return 1},
  raider(){const p=ahead(460,-.4);if(!open(p))return;A.add('raider',p.x,p.z);if(P.save.strands>12)A.add('raider',p.x-80,p.z+40);P.ui.note('Wreckers under a torn sail!');return 1},
  ghost(){const p=ahead(420,.2);if(!open(p))return;A.add('ghost',p.x,p.z);P.sound('whisper');P.ui.note('A ship with no one at the wheel. It has seen you all the same.',3800);return 1},
@@ -229,7 +232,9 @@ P.parts.push({combat:true,tick(dt){
    // Hold a distance, show the broadside, fire where you will be.
    const a=d>k.keep*1.35?to:to+e.side*(Math.PI/2+(d<k.keep?.45:-.1));go(a,k.v*(e.boss?1:.95));
    if(e.t<=0&&d<230){e.t=k.shot*(.85+Math.random()*.4);const vx=walking?Math.cos(dir)*170:0,vz=walking?Math.sin(dir)*170:0;for(let i=0;i<(k.volley||1);i++)lob(m.x+vx*(.55+i*.35)+(Math.random()-.5)*16,m.z+vz*(.55+i*.35)+(Math.random()-.5)*16,13,1.25+i*.22,1,e);guns({x:e.x,z:e.z,a:e.rot,s:k.size||1},to,2+(k.volley||1),20,6);P.sound('cannon')}
-  }else if(k.ram){go(to,e.dash>0?300:k.v);e.dash=(e.dash||0)-dt;if(d<130&&e.t<=0){e.t=3.4;e.dash=1.15;P.sound('warn')}if(d<11){A.hurt(1,'It had teeth.');e.dash=0;go(to+Math.PI,1500);e.t=3}
+  }else if(k.ram&&e.fed>1){// 136: two bites and it has had enough. One or two can't sink a sound ship; three late in the story can.
+   go(to+Math.PI+.35*e.side,k.v*1.35);if(d>430){E.splice(E.indexOf(e),1);continue}
+  }else if(k.ram){go(to,e.dash>0?300:k.v);e.dash=(e.dash||0)-dt;if(d<130&&e.t<=0){e.t=3.4;e.dash=1.15;P.sound('warn')}if(d<11){if(!(P.safe>0)){e.fed=(e.fed||0)+1;if(e.fed>1)e.k={...k,peaceful:1}}A.hurt(1,'It had teeth.');e.dash=0;go(to+Math.PI,1500);e.t=3}
   }else{
    if(k.lunge){
     if(e.up>0){e.up-=dt;e.under=false;e.wind=Math.min(1,e.up>.8?(1.6-e.up)*1.4:e.up)}
@@ -257,7 +262,7 @@ P.parts.push({combat:true,tick(dt){
   if(d<(l.wreck||l.trader?30:17)&&l.t>0)take(l)}
  loot=loot.filter(l=>l.t>0);
  if(storm)ride(m,dt);
- if(maw){maw.t+=dt;const dx=maw.x-m.x,dz=maw.z-m.z,d=Math.hypot(dx,dz)||1;if(d<210){const f=(1-d/210)*165;const x=m.x+(dx/d*f-dz/d*f*.6)*dt,z=m.z+(dz/d*f+dx/d*f*.6)*dt;if(!islandAt(x,z)){player.x=x;player.y=z}}if(d<13){A.hurt(2,'The maelstrom.');const a=Math.random()*7;player.x+=Math.sin(a)*150;player.y+=Math.cos(a)*150}if(maw.t>40||d>620){maw=null;P.ui.note('The water closes over the hole as if it had never been.')}}
+ if(maw){maw.t+=dt;const dx=maw.x-m.x,dz=maw.z-m.z,d=Math.hypot(dx,dz)||1;if(d<210){const f=(1-d/210)*165;const x=m.x+(dx/d*f-dz/d*f*.6)*dt,z=m.z+(dz/d*f+dx/d*f*.6)*dt;if(!islandAt(x,z)){player.x=x;player.y=z}}if(d<13){A.hurt(2,'The maelstrom.');const a=Math.random()*7;player.x+=Math.sin(a)*150;player.y+=Math.cos(a)*150}if(maw&&(maw.t>40||d>620)){maw=null;P.ui.note('The water closes over the hole as if it had never been.')}}
  if(patch){patch.t+=dt;A.slack=Math.min(1,patch.t/2);patch.at-=dt;P.calm=Math.min(P.calm,2);if(patch.at<=0&&patch.t<60){patch.at=8;const p=ahead(130,(Math.random()-.5)*2);E.length<2&&A.add('ghost',p.x,p.z,{hp:4});P.sound('whisper')}if(Math.hypot(m.x-patch.x,m.z-patch.z)>patch.r||patch.t>45){patch=null;A.slack=0;P.hush=0;P.ui.note('A wave. You never thought you would be glad of a wave.')}}
  P.ui.tone(A.slack?'#aeb6bb':'',A.slack?.35:0)
 },draw(l){
