@@ -45,8 +45,8 @@
   }
   // ---- Second button: glue one to the spot, or fly along your own rope
   function glue(b){
-   if(b){if(!pay(20))return false;const m=P.me(),f=ahead(60,.3)[0],a=f?Math.atan2(f.x-m.x,m.z-f.z):bearing();rope={x:m.x,z:m.z,t:0};P.air.go({a,speed:86,lift:19,time:.34,hold:22});P.safe=Math.max(P.safe,.4);P.sound('jump');return true}
-   const f=ahead(46,.6)[0];if(!f){P.ui.note('Nobody in front of you.',900);return false}if(!pay(14))return false;shot={f,t:0,from:{...P.me()}};P.sound('swing');return true
+   if(b){if(!pay(20))return false;const m=P.me(),f=ahead(60,.3)[0],a=f?Math.atan2(f.x-m.x,m.z-f.z):bearing();rope={x:m.x,z:m.z,t:0,originY:Math.max(0,P.ground(m.x,m.z))+.15};P.air.go({a,speed:86,lift:19,time:.34,hold:22});P.safe=Math.max(P.safe,.4);P.sound('jump');return true}
+   const f=ahead(46,.6)[0];if(!f){P.ui.note('Nobody in front of you.',900);return false}if(!pay(14))return false;shot={f,t:0,from:{...P.me(),y:Math.max(0,P.ground(P.me().x,P.me().z))+(P.air.on?P.air.h:0)+3.25}};P.sound('swing');return true
   }
   function runTick(dt){
    const r=run;r.t+=dt;walking=false;
@@ -78,19 +78,23 @@
     cool=Math.max(0,cool-dt);for(const f of P.foes)if(f.stuckTill&&P.time>f.stuckTill)loose(f);
     if(rope&&((rope.t+=dt)>.5||!P.air.on))rope=null;if(shot){shot.t+=dt;if(shot.t>.22){const f=shot.f;shot=null;if(f.hp>0){P.wound(f,1.5,true);if(f.hp>0)hold(f,f.boss?.8:3.4);P.sound('splash');vista.stage.burst(f.x,P.ground(f.x,f.z)+2,f.z,20,gold,7,5,.6)}}}if(palm)palmTick(dt);if(run)runTick(dt);if(field)fieldTick(dt)
    },
-   pose(){
-    if(!run)return null;const r=run,up=Math.min(1,r.t/.28),down=r.drop?Math.min(1,r.drop.t/.26):0,h=7.5*Math.sin(up*Math.PI/2)*(1-down*down);
+   pose(held=0){
+    if(!run){if(shot){const u=Math.min(1,shot.t/.22),f=shot.f,m=P.me(),a=Math.atan2(f.x-m.x,m.z-f.z);return {turn:Math.PI-a,tilt:.18*Math.sin(Math.PI*u),arms:[[-.5,0,-.65,.72],[-1.8+.4*u,0,.18,.3]],legs:[-.18,.26],stow:true}}
+     if(held>0&&!palm&&!P.air.on)return {tilt:.14,lift:-.20,arms:[[-.7,0,-.65,.7],[-.96,0,.65,.8]],legs:[-.3,.3],stow:true};
+     return null;
+    }const r=run,up=Math.min(1,r.t/.28),down=r.drop?Math.min(1,r.drop.t/.26):0,h=7.5*Math.sin(up*Math.PI/2)*(1-down*down);
     // Feet on the wall, head towards the street.
     return {lift:h,roll:(r.s>0?1:-1)*1.15*up*(1-down),turn:r.t<.28?Math.atan2(r.x,r.z):Math.atan2(r.u,r.v),tilt:down?.5*(1-down):0}
    },
    draw(l,t){
-    if(shot){const k=shot.t/.22,f=shot.f;l.push({id:'tack-shot',kind:'gum',x:shot.from.x+(f.x-shot.from.x)*k,z:shot.from.z+(f.z-shot.from.z)*k,y:P.ground(f.x,f.z)+3+2*Math.sin(k*3.1),size:1.1,tint:gold})}
-    if(rope){const m=P.me();l.push({id:'tack-rope',kind:'line',x:rope.x,z:rope.z,y:Math.max(0,P.ground(rope.x,rope.z))+3,x2:m.x,z2:m.z,y2:Math.max(0,P.ground(m.x,m.z))+P.air.h+3,size:2.2,tint:gum})}
+    if(shot){const k=shot.t/.22,f=shot.f,from=shot.from,dx=f.x-from.x,dz=f.z-from.z,dy=Math.max(0,P.ground(f.x,f.z))+2.5-from.y;
+     l.push({id:'tack-shot',kind:'sp-tack-dart',x:from.x+dx*k,z:from.z+dz*k,y:from.y+dy*k+1.3*Math.sin(k*Math.PI),dx:dx*k,dy:dy*k,dz:dz*k,progress:k})}
+    if(rope){const m=P.me();l.push({id:'tack-rope',kind:'sp-tack-rope',x:rope.x,z:rope.z,y:rope.originY,x2:m.x,z2:m.z,y2:Math.max(0,P.ground(m.x,m.z))+P.air.h+3.1,age:rope.t})}
     if(palm&&palm.f.hp>0){const m=P.me(),f=palm.f,k=Math.min(1,palm.t/.14),y=P.ground(m.x,m.z)+3.2,x=m.x+(f.x-m.x)*k,z=m.z+(f.z-m.z)*k;
      for(let i=1;i<=9;i++){const u=i/9;l.push({id:'tack-arm'+i,kind:'gum',x:m.x+(x-m.x)*u,z:m.z+(z-m.z)*u,y:y+Math.sin(u*Math.PI)*.8-.5,size:(i===9?.95:.42)*(1+.1*Math.sin(t*30+i)),tint:i===9?gold:gum})}}
     if(field){const q=field,g=Math.min(1,q.t*5)*Math.min(1,(q.life-q.t)*2);l.push({id:'tack-field',kind:'mark',x:q.x,z:q.z,size:q.r*g,fill:.75,tint:gum});
      for(let i=0;i<13;i++){const a=i*2.4,d=q.r*Math.sqrt((i+.5)/13)*g;l.push({id:'tack-blob'+i,kind:'gum',x:q.x+Math.sin(a)*d,z:q.z+Math.cos(a)*d,lift:-.55+.18*Math.sin(t*3+i),size:.7+.25*Math.sin(t*2+i*1.7),tint:i%3?gum:gold})}}
-    for(const f of P.foes)if(f.stuckTill>P.time)for(let i=0;i<3;i++)l.push({id:'tack-on'+f.id+i,kind:'gum',x:f.x+Math.sin(i*2.1)*1.1*f.size,z:f.z+Math.cos(i*2.1)*1.1*f.size,lift:.1,size:.55,tint:gum})
+    for(const f of P.foes)if(f.stuckTill>P.time)l.push({id:'tack-on'+f.id,kind:'sp-tack-bind',x:f.x,z:f.z,radius:1.5*(f.size||1),left:f.stuckTill-P.time,age:t%3})
    },
    cancel(){if(run){run=null;cool=.4}palm=null},
    reset(){run=palm=field=shot=rope=null;cool=0;for(const f of P.foes)loose(f)}

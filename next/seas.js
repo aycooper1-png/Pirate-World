@@ -244,6 +244,12 @@ const worlds=islands.map(([name,x,y,w,h,type],id)=>{
  const style=(id*3+Math.floor(id/5))%5;
  const b={name,x,y,w,h,type,id,path,points,style,weather,relief,sites:[],rx:w*.49,rz:h*.49};
  b.sites.push({x:0,z:0,kind:'center',name:centers[type]});
+ // The original central segment overlaps long mountain saddles. The
+ // western ledge has a dry bench and no second ridge under the keep.
+ if(ridge&&x===695*unit&&y===521*unit){
+  b.rustKeep={x:-1600,z:200,kind:'rust-keep',name:'Rust Divide Keep',radius:125};
+  b.sites.push(b.rustKeep)
+ }
  if(ring){
   const kind=['nautilus','harp','orrery','windmill','lotus','ruins','orchid','kites','moth','icegate'][id-80];
   b.sites[0]={x:0,z:0,kind,name:landmarks[kind]};
@@ -391,6 +397,13 @@ for(const b of worlds){
 const seats=new Map([['Petalwind','Vermilion Court'],['Copperlight','Admiralty Hill'],['Glass Harbor','Tide Palace'],['Marigold Court','Saffron Citadel'],['Gale Abbey','Stormhold']]);
 for(const b of worlds){
  b.roads=[];b.wards=[];b.districts=b.sites;
+ // A natural western landing path: no new island, settlement or voyage
+ // door. Stop on dry ground; the ordinary bare-shore gangplank remains.
+ if(b.rustKeep){const q=b.rustKeep,v=q.z+104;let shore=q.x;
+  while(shore>-b.w*1.2&&coastDistance(b,shore-10,v)>22)shore-=10;
+  b.roads.push([[shore,v],[q.x-105,v],[q.x,v],[q.x,q.z+63]]);
+  b.planned=true;continue
+ }
  if(b.sites.length<2)continue;
  const towns=b.sites.filter(s=>s.kind==='town');
  const room=(s,r)=>Array.from({length:32},(_,i)=>coastDistance(b,s.x+r*Math.sin(i*TAU/32),s.z+r*Math.cos(i*TAU/32))).every(d=>d>95);
@@ -694,6 +707,15 @@ function paint(b){
   let draw=rock?peak:type==='palm'||type==='desert'?palm:ice&&r()<.23?peak:tree;
   if(type==='desert'&&r()<.7)continue;
   objects.push({x,y,k:(.62+r()*.59)*(rock?1.35:1),draw});
+ }
+ for(const s of b.sites)if(s.kind==='rust-keep'){
+  objects.push({x:s.x,y:s.z,k:1.8,draw:()=>{
+   c.fillStyle='#63363a';c.fillRect(-38,-44,76,42);
+   c.fillStyle='#cb7951';c.fillRect(-36,-43,72,9);
+   for(const u of [-31,31]){c.fillStyle='#993b32';c.fillRect(u-8,-62,16,62);c.fillStyle='#37404b';c.fillRect(u-11,-67,22,8)}
+   c.fillStyle='#a95c45';c.fillRect(-13,-74,26,45);c.fillStyle='#37404b';c.fillRect(-17,-80,34,10);
+   c.fillStyle='#3d2f36';c.fillRect(-7,-20,14,18)
+  }})
  }
  for(const s of b.sites)if(['town','capital','manor','farm','port'].includes(s.kind)){
   for(const u of [-26,26])for(const v of [-25,25])objects.push({x:s.x+u,y:s.z+v,k:1,draw:house})

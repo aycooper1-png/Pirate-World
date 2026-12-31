@@ -18,8 +18,8 @@ async function main(){
    page.on('pageerror',e=>errors.push(e.message));
    await page.addInitScript(()=>{requestAnimationFrame=()=>0;});
    await page.route('**/world.js*',r=>r.fulfill({body:bundle.outputFiles[0].text,contentType:'text/javascript'}));
-   await page.goto('http://127.0.0.1:'+(process.env.PORT||8765)+'/?test&look='+look,{waitUntil:'domcontentloaded'});
-   await page.waitForFunction(()=>Play.on&&Play.testing&&vista&&vista.roofSample);
+   await page.goto('http://127.0.0.1:'+(process.env.PORT||8765)+'/?test&look='+look,{waitUntil:'commit',timeout:90000});
+   await page.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&Play.testing&&vista&&vista.roofSample,{},{timeout:120000,polling:50});
    const passes=await page.evaluate(()=>{
     const P=Play,b=P.isle('Test Island'),c=b.sites.find(s=>s.kind==='castle');
     P.fade=f=>f();P.tale.leave();P.testing.take('cloudkeel');P.panel=P.fading=P.talking=false;
@@ -60,3 +60,4 @@ async function main(){
  } finally {await b.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
+

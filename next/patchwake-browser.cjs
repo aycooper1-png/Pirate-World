@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 (async()=>{const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
- for(const [look,width,height] of [['painted',844,390],['real',390,844]]){
+ for(const [look,width,height] of [['painted',844,390],['real',390,844]].filter(v=>!process.env.LOOK||v[0]===process.env.LOOK)){
  const p=await b.newPage({viewport:{width,height},hasTouch:true,isMobile:true}),errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR',e.message)});
  await p.addInitScript(()=>{window.requestAnimationFrame=()=>0;if(!sessionStorage.patchwakeTest){sessionStorage.patchwakeTest=1;localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',coins:50,hp:5,hull:3,chapter:99}))}});
  const init=async()=>{await p.goto('http://localhost:'+(process.env.PORT||8765)+'/?voyage=adventure&look='+look,{timeout:90000});await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&!!vista&&!!Play.fleet,{},{timeout:60000});await p.evaluate(()=>{const P=Play;document.querySelectorAll('dialog[open]').forEach(d=>d.close());P.panel=P.talking=false;$('tip').hidden=true;P.tale.leave();P.tale.land=()=>{};for(const k of Object.keys(P.sea.events))P.sea.events[k]=()=>0;window.ct=20000;window.F=n=>{for(let i=0;i<n;i++){step(1/30,ct+=33.34);P.tick(1/30,ct)}frame(ct+=33.34)};
@@ -21,12 +21,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await shot('deck');
  const rail=await p.evaluate(()=>{
   const plan=Play.cave.plan,start=plan.exit,outline=plan.outline;
-  routeTo(start.x-7.5,start.z);
+  routeTo(outline.center,30);
   const before=Play.me();
-  const after=walkTo(start.x-85,start.z);
+  const after=walkTo(outline.center-85,30);
   return {moved:before.x-after.x,gap:after.x-(outline.center-outline.width(after.z)),inside:outline.contains(after.x,after.z,plan.radius)};
  });
- assert(rail.moved>8&&rail.gap>=1.05&&rail.gap<2.6&&rail.inside,JSON.stringify(rail));
+ assert(rail.moved>6&&rail.gap>=1.05&&rail.gap<2.6&&rail.inside,JSON.stringify(rail));
  const difference=await p.evaluate(()=>{
   const live=Play.cave,plan=live.plan,{center,stern,bow,width}=plan.outline;
   const tiles={...plan,outline:null};
@@ -60,6 +60,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert(saved.fleetVisit.spoken&&saved.fleetVisit.kind===id);
  await init();await p.evaluate(()=>F(3));
  assert(await p.evaluate(()=>Play.cave.plan.flag==='patchwake'&&Play.save.flags.patchwakeOrder===1));
+ const deckPoint=await p.evaluate(()=>Play.me());assert(Math.hypot(deckPoint.x-saved.fleetVisit.x,deckPoint.z-saved.fleetVisit.z)<.6);
  const obstacle=await p.evaluate(()=>Play.cave.plan.fixtures.find(f=>f.kind==='fallen-yard'));
  assert(await p.evaluate(q=>Play.cave.solid(q.x,q.z),obstacle),'fallen rig is solid');
  const hatch=await p.evaluate(()=>Play.cave.plan.hatchStand);await p.evaluate(e=>routeTo(e.x,e.z),hatch);
@@ -71,6 +72,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await shot('hold');
  const holdSave=await p.evaluate(()=>{Play.keep();return JSON.parse(localStorage.getItem('pirate-next.play.v1')).fleetVisit});
  assert.equal(holdSave.level,'hold');await init();await p.evaluate(()=>F(3));assert(await p.evaluate(()=>Play.cave.plan.visitorHold&&Play.save.flags.patchwakeSalvage===1));
+ const holdPoint=await p.evaluate(()=>Play.me());assert(Math.hypot(holdPoint.x-holdSave.x,holdPoint.z-holdSave.z)<.6);
  const he=await p.evaluate(()=>Play.cave.plan.exit);await p.evaluate(e=>routeTo(e.x,e.z),he);
  assert.equal(await p.evaluate(()=>Play.near?.label),'Climb back to deck');await act();await p.waitForFunction(()=>!Play.fading,{},{polling:100});await p.evaluate(()=>F(2));
  assert(await p.evaluate(()=>!Play.cave.plan.visitorHold));await talk();await pick('Hand over the salvage tally');

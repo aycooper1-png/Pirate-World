@@ -100,7 +100,7 @@ K.stormturtle={beast:'leviathan',hp:80,v:80,pay:220,name:'The one that brings th
 }};
 
 // ---- The finned dragon: it lays its coils round the ship and breathes steam along one side. Sail to the side it has already swept.
-K.finned={beast:'serpent',hp:64,v:150,pay:110,name:'The finned dragon',size:2.7,rad:27,weather:{storm:.12,swell:.45},brain(e,h,dt){
+K.finned={beast:'finneddragon',hp:64,v:150,pay:110,name:'The finned dragon',size:2.7,rad:27,weather:{storm:.12,swell:.45},brain(e,h,dt){
  if(!e.mode)mode(e,'coil');e.mt+=dt;
  if(e.mode==='coil'){e.under=false;e.wind=Math.max(0,e.wind-dt);const d=130-68*Math.min(1,e.mt/4);ring(e,h,d,170,dt);if(e.mt>2.2)A.drag=.6;if(Math.random()<dt*9)foam(e.x,e.z,4);
   if(once(e,2.2)&&!e.told){e.told=1;say('Its coils close round the ship. You are slower inside them.',3000)}
@@ -113,18 +113,18 @@ K.finned={beast:'serpent',hp:64,v:150,pay:110,name:'The finned dragon',size:2.7,
  else{e.open=1;e.wind=.3*Math.max(0,1-e.mt);h.face(dt*.3);if(once(e,.1)&&!e.told2){e.told2=1;say('Out of breath, neck stretched over the water. Fire, it counts double!',2600)}
   if(e.mt>3.4){mode(e,'coil');e.open=0;e.side*=-1;foam(e.x,e.z,36)}}
 },draw(e,l){if(e.under)return;const c=e.mode==='coil'?1:Math.max(0,1-e.mt*.8);if(c<=0)return;const m=P.me(),a=Math.atan2(e.x-m.x,e.z-m.z),r=Math.hypot(e.x-m.x,e.z-m.z);// the back of the coil, in arcs behind the head
- for(let i=1;i<9;i++){const w=a-e.side*i*.34,k=.6+.4*sin(P.time*3-i*.9);l.push({id:e.id+'c'+i,kind:'fin',x:m.x+sin(w)*r,z:m.z+cos(w)*r,y:0,lift:(k-1)*3-(1-c)*8,rot:w-e.side*PI/2,size:2.2-.12*i,wind:0,hurt:e.hurt,move:1})}}};
+ for(let i=1;i<9;i++){const w=a-e.side*i*.34,k=.6+.4*sin(P.time*3-i*.9);l.push({id:e.id+'c'+i,kind:'dragoncoil',x:m.x+sin(w)*r,z:m.z+cos(w)*r,y:0,lift:(k-1)*3-(1-c)*8,rot:w-e.side*PI/2,size:2.2-.12*i,wind:0,hurt:e.hurt,move:1})}}};
 
 // ---- The deep one: small heads on long necks, one for every part of the deck, and then the great mouth they feed.
 const DECK=[['bow',30,0],['port rail',2,-1],['starboard rail',2,1],['stern',-30,0],['bow again',18,-1]];
-K.deephead={beast:'serpent',hp:4.5,v:0,pay:0,name:'A biting head',size:.8,rad:13,brain(e,h,dt){
+K.deephead={beast:'deephead',hp:4.5,v:0,pay:0,name:'A biting head',size:.8,rad:13,brain(e,h,dt){
  const o=e.owner;if(!o||o.hp<=0||h.d>260){e.gone=1;return}e.mt=(e.mt||0)+dt;
  const c=P.ship?.aboard?P.ship.course:dir,[,f,s]=DECK[e.at],x=h.m.x+cos(c)*f*1.35-sin(c)*s*34,z=h.m.z+sin(c)*f*1.35+cos(c)*s*34;
  h.place(x+sin(P.time*1.3+e.at)*3,z+cos(P.time*1.1+e.at)*3,h.to);e.under=e.mt<.6;e.wind=Math.max(0,(e.wind||0)-dt*.9);
  // They bite one after the other, never all at once.
  if(e.mt>1.2&&o.turn===e.at&&o.bite<=0){o.bite=e.owner.pace;e.wind=1;P.sound('warn');const p=lead(1.2,.9);h.lob(p.x+cos(c)*f*.3,p.z+sin(c)*f*.3,14,1.2,1,e)}
 }};
-K.deepone={beast:'arms',hp:72,v:0,pay:150,name:'The deep one',size:2.5,rad:32,weather:{storm:.25,swell:.35},brain(e,h,dt){
+K.deepone={beast:'deepone',hp:72,v:0,pay:150,name:'The deep one',size:2.5,rad:32,weather:{storm:.25,swell:.35},brain(e,h,dt){
  if(!e.mode){mode(e,'below');e.round=0}e.mt+=dt;const heads=A.list().filter(a=>a.owner===e&&a.hp>0);
  if(e.mode==='below'){e.under=true;const s=Math.min(1,dt*.9);h.place(e.x+(h.m.x-e.x)*s,e.z+(h.m.z-e.z)*s,e.rot);
   if(once(e,.8)){P.hush=1;P.sound('whisper');if(!e.round)say('The birds have gone quiet. Something under you has more than one pair of eyes.',3200)}
@@ -140,7 +140,7 @@ K.deepone={beast:'arms',hp:72,v:0,pay:150,name:'The deep one',size:2.5,rad:32,we
  else if(e.mt<6.4)for(let i=0;i<14;i++){const u=(P.time*.5+i/14)%1,a=i*2.4+u*2,r=26+120*(1-u);l.push({id:e.id+'w'+i,kind:'sp-glow',x:e.x+sin(a)*r,z:e.z+cos(a)*r,y:.5+M.top(e.x+sin(a)*r,e.z+cos(a)*r),size:1.3*u,tint:'#d8f6ff'})}}};
 
 // ---- The three-tailed squid shark: a spark under the water, a leap right over the deck, and if it lands on you, three tails that hold on.
-K.squidshark={beast:'fin',hp:36,armor:e=>e.open?1:.5,v:190,pay:85,name:'The squid shark',size:3.1,rad:23,brain(e,h,dt){
+K.squidshark={beast:'squidshark',hp:36,armor:e=>e.open?1:.5,v:190,pay:85,name:'The squid shark',size:3.1,rad:23,brain(e,h,dt){
  if(!e.mode){mode(e,'lure');e.r=120}e.mt+=dt;const tails=A.list().filter(a=>a.owner===e&&a.hp>0);
  if(e.mode==='lure'){e.under=true;ring(e,h,100,120,dt);if(once(e,.6)&&!e.told){e.told=1;say('A small light blinks under the waves. It is not a lamp.',2800);P.sound('whisper')}
   if(e.mt>3.4&&h.d<150){mode(e,'aim');P.sound('warn');const p=lead(1.5,.8);e.to={x:p.x,z:p.z};e.go=Math.atan2(p.x-e.x,p.z-e.z);e.from={x:e.x,z:e.z};h.lob(p.x,p.z,21,1.5,1,e);e.near=0}}

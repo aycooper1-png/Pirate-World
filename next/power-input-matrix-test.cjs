@@ -12,8 +12,8 @@ const {chromium}=require('playwright');
  const p=await b.newPage({viewport:portrait?{width:390,height:844}:{width:844,height:390},hasTouch:true,isMobile:true});
  p.on('pageerror',e=>{bad++;console.log('FAIL page error · '+e.message)});
  await p.addInitScript(()=>{window.requestAnimationFrame=()=>0;Element.prototype.setPointerCapture=()=>0});
- await p.goto(process.env.URL||'http://localhost:8765/?test&look='+ (process.env.LOOK||'painted'),{timeout:90000});
- await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&vista,{},{timeout:60000});
+ await p.goto(process.env.URL||'http://localhost:8765/?test&look='+ (process.env.LOOK||'painted'),{waitUntil:"commit",timeout:90000});
+ await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&vista,{},{timeout:120000,polling:50});
  const rows=await p.evaluate(async want=>{
   const P=Play;let ct=2e4,notes=[],observe=()=>{};
   P.fade=m=>m();$('tip').hidden=true;

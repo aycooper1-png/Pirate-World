@@ -119,11 +119,12 @@ P.parts.push({combat:true,draw(list,t){
     x2:b.x,z2:b.z,y2:water(b.x,b.z),size:.26*(1.58-a.age),tint:'#e7fbff'})
   }
  }
- for(let i=0;i<14;i++){
+ const airflow=stillWaterDrive(p.z);
+ for(let i=0;i<Math.ceil(14*airflow);i++){
   const pulse=(t*.41+i*.6180339)%1;
   const lane=(i%7-3)*8.4+(i<7?-2.1:2.1),along=(pulse-.5)*74;
   const x=p.x+wx*along-wz*lane,z=p.z+wz*along+wx*lane;
-  const len=1.2+4.2*Math.sin(Math.PI*pulse)**2,x2=x+wx*len,z2=z+wz*len;
+  const len=(1.2+4.2*Math.sin(Math.PI*pulse)**2)*(.42+.58*airflow),x2=x+wx*len,z2=z+wz*len;
   if(islandAt(x,z)||islandAt(x2,z2))continue;
   list.push({id:'helm-wind-'+i,kind:'line',x,z,y:water(x,z),x2,z2,y2:water(x2,z2),size:.27,tint:'#84cbd0'})
  }
