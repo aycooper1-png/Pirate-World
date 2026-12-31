@@ -35,7 +35,7 @@ export function finnedDragonArt(){
  }
  for(let i=0;i<5;i++)taper(head,[0,1.4-i*.06,-.7-i*.63],[0,.82,-.5],.4,1.9-i*.10,red);
  return {group,seaMonster(o,t){const w=clamp(o.wind||0),spent=o.mode==='spent'?1:0,breath=o.mode==='breath'?w:0;
-  const path=u=>V(sin(u*8-t*2.1)*(1.2+u*3.7)*u,(-1+(.6+1.2*breath)*sin(u*PI*2-t*1.8))+(10.2-7.4*spent+1.8*breath)*Math.exp(-u*5.9),4.2-u*(27-3*breath));
+  const path=u=>V(sin(u*8-t*2.1)*(1.2+u*3.7)*u,(-1+(.6+1.2*breath)*sin(u*PI*2-t*1.8))+(14.4-11.4*spent+2.1*breath)*Math.exp(-u*(spent?5.9:3.9)),4.2-u*(27-3*breath));
   const a=body.pose(path,u=>1.8-.57*u+.10*sin(PI*u));head.position.copy(a[0]);head.rotation.set(.07+.12*spent-.18*breath,.10*sin(t*2),.055*sin(t*2.8));jaw.rotation.x=.12+.68*breath;
   whiskers.forEach((q,i)=>{q.rotation.y=.13*sin(t*3+i);q.rotation.z=.09*cos(t*2.7+i)});hands.forEach(({root,wrist},i)=>{const s=i*2-1;root.position.copy(path(.18));root.position.x+=s*1.52;root.rotation.x=-.2+.35*sin(t*3+i*PI)+.44*breath;root.rotation.z=s*(.18+.25*breath);wrist.rotation.x=.24*sin(t*3+i)});
   fins.forEach((f,i)=>{const u=.17+i*.12,p=path(u),q=path(min(1,u+.03));f.position.copy(p);f.position.y+=1.05;f.rotation.y=Math.atan2(p.x-q.x,p.z-q.z);f.rotation.z=.12*sin(t*3+i*.72)});

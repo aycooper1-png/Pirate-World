@@ -117,7 +117,7 @@
  S.moorAt=g=>{
   if(S.trip||S.moor)return false;const base=Math.atan2(S.y-g.y,S.x-g.x);let to=null;
   const nearest=Math.ceil(sternReach()+6);
-  for(let k=0;k<13&&!to;k++){const a=base+Math.ceil(k/2)*(k%2?1:-1)*Math.PI/13;for(const d of [nearest,nearest+5,nearest+11,nearest+18]){const h=point(g,a,d),bow=point(h,a,bowReach());if(!P.footAt(h.x,h.y)&&!P.footAt(bow.x,bow.y)){to={...h,course:a};break}}}
+  for(let k=0;k<13&&!to;k++){const a=base+Math.ceil(k/2)*(k%2?1:-1)*Math.PI/13;for(const d of [nearest,nearest+5,nearest+11,nearest+18]){const h=point(g,a,d),bow=point(h,a,bowReach());if(!P.footAt(h.x,h.y)&&!P.footAt(bow.x,bow.y)&&hqPass({x:S.x,y:S.y},h)&&hqPass(h,bow)){to={...h,course:a};break}}}
   to=to||{x:S.x,y:S.y,course:base};
   let dry=false;for(let i=1;i<=12;i++)dry=dry||!!P.footAt(S.x+(to.x-S.x)*i/12,S.y+(to.y-S.y)*i/12);
   S.speed=0;P.near=null;stop();S.gangway={...g};S.moor={g:{...g},...to,from:{x:S.x,y:S.y,course:S.course},t:dry?.999:0};
@@ -144,6 +144,17 @@
   }
   P.near={label:up?'Climb aboard':'Drop anchor',d:0,fn:()=>climb(g,up)}
  };
+ // The military basin is not a beach: use the swept hull clearance
+ // against the surveyed masonry and piers, even when the bow is at sea.
+ const hq=()=>{const L=globalThis.pirateMarineHQ,b=L&&worlds[L.HQ.island];return b?.marineHQ?{L,b}:null};
+ const hqPass=(a,c,r=20,commit=false)=>{
+  const h=hq();if(!h)return true;
+  const [u,v]=h.L.local(a.x,a.y,h.b),[U,V]=h.L.local(c.x,c.y,h.b);
+  if(Math.max(Math.abs(u),Math.abs(U))>3200||Math.max(Math.abs(v),Math.abs(V))>3200){if(commit)S.hqGateOpen=false;return true;}
+  const from={u,v},to={u:U,v:V},open=h.L.exitGateOpen(from,to,r);
+  const clear=h.L.hullPath(from,to,r,open);if(commit)S.hqGateOpen=(clear&&open&&v>210)||(S.hqGateOpen&&Math.abs(u)<41-r&&v>249&&v<309+r);return clear
+ };
+ S.hqPass=hqPass;
  S.sail=(dt,x,y,time)=>{
   const power=Math.min(1,Math.hypot(x,y)),want=Math.atan2(y,x);
   if(!power||Math.abs(P.turn(want,S.intent))>.42)S.scrape=0;
@@ -173,17 +184,18 @@
   let left=S.speed*dt,contact=false;
   while(left>0){
    const d=Math.min(5,left),next=point(player,dir+(trim?.slip||0),d),q=seaPosition(next.x,next.y);
+   if(!hqPass(player,q,20,true)){S.speed=0;walking=false;if(P.on&&time>(S.hqNotice||0)){S.hqNotice=time+3000;P.ui.note('The Marine harbour gate or breakwater blocks the ship.',2400)}break}
    if(P.footAt(q.x,q.y)){
     let escape=null,best=-Infinity;
     // Look beyond a single step to clear jetties and the inside of bends.
     // Keep steering around the same side unless the player changes course.
     for(let i=1;i<=12;i++)for(const sign of [1,-1]){
      const a=dir+sign*i*Math.PI/12,h=point(player,a,d);
-     if(P.footAt(h.x,h.y))continue;
+     if(P.footAt(h.x,h.y)||!hqPass(player,h))continue;
      let score=Math.cos(a-want)+1.8*Math.cos(a-(S.scrape?S.escape:dir));
      for(const r of [10,25,55,96]){
       const probe=point(player,a,r);
-      if(P.footAt(probe.x,probe.y))break;
+      if(P.footAt(probe.x,probe.y)||!hqPass(player,probe))break;
       score+=1.1
      }
      if(score>best){escape=h;best=score;escape.course=a}

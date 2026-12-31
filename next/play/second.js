@@ -202,8 +202,17 @@ add('eightwake',[{label:'Whip',icon:I.whip,cost:12,how:'tap: two arms strike lik
   draw(l,t){const m=P.me();if(whip){const s=whip,y=q.g(m.x,m.z)+3;for(let j=0;j<2;j++){const u=Math.max(0,Math.min(1,(s.t-j*.2)/.26));if(u<=0||u>=1)continue;const side=j?1:-1;
     l.push({id:'ew-whip-'+j,kind:'sp-eightwake-whip',x:m.x+cos(s.a)*side*.85,z:m.z+sin(s.a)*side*.85,y,bearing:s.a,side,progress:u});
    }}
-   if(ink){const f=Math.min(1,ink.t*5,(5-ink.t));l.push({id:'ew-ink-film',kind:'sp-eightwake-ink',x:ink.x,z:ink.z,age:ink.t});
-    for(let i=0;i<8;i++){const a=i*2.4+ink.t*.36,d=8.5*Math.sqrt(i/8)*Math.min(1,ink.t*4);l.push({id:'ew-i'+i,kind:'sp-cloud',x:ink.x+sin(a)*d,z:ink.z+cos(a)*d,lift:2.2+.7*sin(t+i),size:(3.1+.5*(i%3))*Math.min(1,ink.t*5),fade:f*.92,cols:['#101126','#242044','#453b6d','#9481a9']})}
+   if(ink){const f=Math.max(0,Math.min(1,ink.t*5,5-ink.t));
+    // Keep the dark, wet area readable without a solid curtain over the fight:
+    // low, broken ring wisps thin out around the moving captain and foes.
+    const people=[{x:m.x,z:m.z,r:1.7},...q.near(ink.x,ink.z,15).map(a=>({x:a.x,z:a.z,r:Math.max(1.2,(a.size||1)*.8)}))];
+    l.push({id:'ew-ink-film',kind:'sp-eightwake-ink',x:ink.x,z:ink.z,age:ink.t});
+    const grown=Math.min(1,ink.t*4);
+    for(let i=0;i<8;i++){
+     const a=i*2.4+ink.t*.36,d=(4.2+5.5*Math.sqrt(i/7))*grown,x=ink.x+sin(a)*d,z=ink.z+cos(a)*d;
+     let clear=1;for(const p of people){const k=Math.max(0,Math.min(1,(Math.hypot(x-p.x,z-p.z)-p.r-1.5)/3));clear=Math.min(clear,k*k*(3-2*k))}
+     l.push({id:'ew-i'+i,kind:'sp-cloud',x,z,lift:.55+.25*sin(t+i),size:(.75+clear*(1.1+.15*(i%3)))*grown,fade:f*(.035+.36*clear),cols:['#101126','#242044','#453b6d','#9481a9']})
+    }
    }},
   cancel(){},reset(){whip=ink=null;half.off()}}
 });
