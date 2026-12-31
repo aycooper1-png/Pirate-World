@@ -1,4 +1,5 @@
 import {rockContact} from './play/rock-contact.mjs';
+import {shoulderProfile,easeShoulder,shoulderPose} from './play/shoulder-camera.mjs';
 import {boomLength,boomNearCircle} from './play/camera-boom.mjs';
 import {cameraHitSolver} from './play/camera-hit.mjs';
 import * as deckLayout from './play/ship-deck-layout.js';
@@ -1928,7 +1929,15 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  render.sharpness=()=>[ratio,sharp];
  render.deckHeight=()=>hero.group.position.y;
  render.deckLocal=()=>boat.worldToLocal(hero.group.getWorldPosition(new T.Vector3())).toArray();
- render.cameraProbe=()=>({eye:cam.position.toArray(),hero:hero.group.position.toArray(),direction:cam.getWorldDirection(new T.Vector3()).toArray(),landBoom:landBoomProbe});
+ render.cameraProbe=()=>({eye:cam.position.toArray(),hero:hero.group.position.toArray(),direction:cam.getWorldDirection(new T.Vector3()).toArray(),landBoom:landBoomProbe,fov:cam.fov,aspect:cam.aspect});
+ render.shoulderProbe=(foes=[])=>{
+  cam.updateMatrixWorld();hero.group.updateMatrixWorld(true);
+  const project=(x,y,z)=>{const v=new T.Vector3(x,y,z),d=v.clone().applyMatrix4(cam.matrixWorldInverse).z;v.project(cam);return {x:v.x,y:v.y,front:d<-.1}};
+  const h=hero.group.position,head=hero.group.userData.bones?.head?.getWorldPosition(new T.Vector3()),top=(head?.y??h.y+5.3)+.65;
+  const a=project(h.x,h.y+.12,h.z),b=project(head?.x??h.x,top,head?.z??h.z);
+  const points=foes.map(f=>{const y=Play.ground(f.x,f.z),size=Math.max(.8,f.size||1);return {feet:project(f.x,y,f.z),head:project(f.x,y+size*5.6,f.z)}});
+  return {feet:a,head:b,foes:points,horizon:project(cam.position.x+cam.getWorldDirection(new T.Vector3()).x*1000,cam.position.y,cam.position.z+cam.getWorldDirection(new T.Vector3()).z*1000).y,profile:closeFrame,faded:theater.fadeProbe?.()||[],eye:cam.position.toArray(),direction:cam.getWorldDirection(new T.Vector3()).toArray(),boom:landBoomProbe};
+ };
  render.moor=(x,z)=>buoy.set(x,z);// for the test: the same water, counted from somewhere else
  // A sheet of moving water laid over the land: rows of [number, x, z, heading, half width, how full].
  const flowRows=40,flowCols=9,flowGeo=new T.BufferGeometry(),flowAt=new Map(),flowPos=new Float32Array(flowRows*flowCols*3),flowCol=new Float32Array(flowRows*flowCols*3);
@@ -2002,7 +2011,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  // No ray through open landscape, and a tiny dead-zone avoids recasting while
  // a stationary camera shakes/breathes by a fraction of a world unit.
  const boomOrigin=vec(),boomDirection=vec(),boomGoal=vec(),boomResolved=vec(),firstCameraHit=cameraHitSolver();
- let landBoom=null,landBoomProbe=null,boomCache=null;
+ let landBoom=null,landBoomProbe=null,boomCache=null,closeFrame=null,closeLock=null,closeSide=1;
  function clearLandBoom(){landBoom=null;landBoomProbe=null;boomCache=null}
  function cameraLandBoom(b,tx,ty,tz,cx,cy,cz,dt){
   const desired=boomDirection.set(cx-tx,cy-ty,cz-tz).length();
@@ -2422,6 +2431,28 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   }
 
   if(play&&Play.dodge&&land&&!sailing&&!trip&&form!==2&&!stag?.form&&!cloudForm)drawRoll(x,y,z,lift);
+  const closeLand=play&&land&&!eyes&&!sailing&&!onDeck&&!trip&&!giant&&!form&&!halfNow&&!stag?.form&&!bird&&!flight&&!rimeGlide&&!Play.air?.on&&!Play.ride&&!Play.knockPerch&&!(Play.watch?.view>.01)&&!Play.combatOptions?.far;
+  const normalFov=cam.aspect<.8?74:60;
+  if(closeLand){
+   const foe=Play.focus?.lock||Play.focus?.frame?.f||null;
+   if(foe!==closeLock){closeLock=foe;closeSide=foe?(Math.sign(Play.turn(Math.atan2(foe.x-x,z-foe.z),yaw))||1):1}
+   const tall=foe?Math.max(1,foe.size||1):1;
+   const target=shoulderProfile({aspect:cam.aspect,pitch,zoom,run:walking?Math.min(1,groundSpeed/29):0,fight:Math.max(brawlView,(foe&&!Play.combatOptions?.calm)?1:0),near:Play.combatOptions?.calm?0:Math.min(1,Play.focus?.back||0),tall,side:closeSide,calm:Play.combatOptions?.calm,foeDistance:foe?hypot(foe.x-x,foe.z-z):12});
+   closeFrame=easeShoulder(closeFrame,target,since);
+   // Small hops retain a stable horizon; over a tall wall the camera follows
+   // the captain's true lifted body rather than looking at the ground.
+   const trackedLift=lift*.32+Math.max(0,lift-3)*.68;
+   const pose=shoulderPose(closeFrame,{x,y:y+trackedLift,z,yaw});
+   const q=pose.eye,look=pose.target;
+   q.y=max(q.y,2+groundAt(islandAt(q.x,q.z),q.x,q.z));
+   // The boom starts on the actual visible body, not the shifted aim point.
+   // Existing triangle obstruction solver retracts along the shoulder ray.
+   cam.position.copy(cameraLandBoom(land,x,y+4.25+trackedLift,z,q.x,q.y,q.z,since));
+   cam.lookAt(look.x,look.y,look.z);
+   const fov=closeFrame.fov;if(abs(cam.fov-fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}
+  }else{
+  closeFrame=null;closeLock=null;closeSide=1;
+  if(abs(cam.fov-normalFov)>.05){cam.fov=normalFov;cam.updateProjectionMatrix()}
   if(eyes){
    clearLandBoom();airCameraLift=0;cam.position.set(x,y+dy,z);cam.lookAt(x+sin(yaw),y+dy+Math.tan(.28-pitch),z-cos(yaw))
   }else{
@@ -2451,6 +2482,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    }
    if(giant||form===2||bird||flight||play&&Play.air?.on||rimeGlide)clearLandBoom();
   }
+  } // end ordinary/special camera selection
   if(onDeck||trip?.walked){
    // Track the visible captain, not the navigation pivot (which is the hull's
    // centre). Blend the shore framing into the deck framing by plank progress.
@@ -2492,6 +2524,9 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    const a=Play.lowstar.action;cam.rotateZ(Play.lowstar.bank()*Math.sin(PI*a.time/a.duration));
   }
   if(play&&!Play.combatOptions?.calm&&Play.shake>0){cam.position.x+=(Math.random()-.5)*Play.shake;cam.position.y+=(Math.random()-.5)*Play.shake}
+  const sightTargets=[];
+  if(closeLand){sightTargets.push(vec(x,y+1.9+lift*.32,z),vec(x,y+4.6+lift*.32,z));const f=Play.focus?.lock||Play.focus?.frame?.f;if(f&&Number.isFinite(f.x)&&Number.isFinite(f.z)){const gy=Play.ground(f.x,f.z),h=Math.max(1,f.size||1)*4.8;sightTargets.push(vec(f.x,gy+h*.6,f.z),vec(f.x,gy+h,f.z))}}
+  theater.foregroundFade?.(cam,sightTargets,since);
   if(boat.userData.sightCloth){
    const foes=play&&sailing&&!eyes&&boat.visible?Play.sea?.list?.()||[]:[];
    fadeCloth(cam,boat.userData.sightCloth,foes,vessel,since);
