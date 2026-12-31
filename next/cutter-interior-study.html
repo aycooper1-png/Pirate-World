@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Own cutter — walk through the hold</title>
+<style>
+:root{color:#f6e5bc;background:#12313b;font:14px Georgia,serif}*{box-sizing:border-box}body{margin:0;height:100dvh;overflow:hidden;touch-action:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}header{position:absolute;top:12px;left:16px;right:16px;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
+header div{background:#0a2937ee;border:1px solid #b99a60;border-radius:12px;padding:9px 14px;box-shadow:0 4px 20px #0004}strong{font-size:18px;display:block}small{color:#c3d3c8}
+#joystick{position:absolute;left:18px;bottom:18px;width:126px;height:126px;border:2px solid #c5a76f;border-radius:50%;background:#122e3ad9;display:grid;place-items:center;touch-action:none;box-shadow:0 0 0 5px #0b263580}
+#knob{width:58px;height:58px;border-radius:50%;border:2px solid #fde2a3;background:radial-gradient(circle at 35% 30%,#a38151,#4e3e2c);pointer-events:none}
+#joystick:before{content:'↑';position:absolute;top:4px;color:#c9ba96}#joystick:after{content:'↓';position:absolute;bottom:4px;color:#c9ba96}
+#help{position:absolute;right:16px;bottom:18px;max-width:238px;padding:10px 12px;background:#0a2937e7;border:1px solid #b99a60;border-radius:12px}
+#help b{display:block;margin-bottom:4px;color:#f5d992}@media(max-width:600px){header{top:8px;left:8px;right:8px}header div{padding:7px 9px}strong{font-size:15px}#joystick{width:112px;height:112px;left:14px;bottom:14px}#help{right:14px;bottom:14px;max-width:174px;font-size:12px}}
+</style>
+<body><canvas id="view" aria-label="Cutaway of a walkable cutter with an open stair into the hull"></canvas>
+<header><div><strong>Own cutter · interior study</strong><small>20 m vessel · continuous cutaway</small></div><div id="location"><strong>Main deck</strong><small>Walk into the open stairs.</small></div></header>
+<div id="joystick" role="group" aria-label="Movement joystick"><div id="knob"></div></div><div id="help"><b>Walk — don’t press a hatch button</b>Right to the bow, left to the stern. Up and down move across the deck. The cutaway exposes the same moving hull.</div>
+<script type="module">
+import {STAIRS,FLOOR,RIBS,insideHalf,stairAt,stateAt,walk,roomAt,fixtures,rooms} from './play/cutter-interior-study.mjs';
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),joy=document.querySelector('#joystick'),knob=document.querySelector('#knob');
+let s=stateAt('deck',STAIRS.upperX,STAIRS.top-.34),keys=new Set(),input={x:0,z:0},pointer=null,start=performance.now(),last=start,steps=0;
+const palette={wood:'#956039',edge:'#4e3426',gold:'#e6bd78',floor:'#c8945a',deck:'#dba96e',water:'#176481'};
+const at=(z)=>{const i=RIBS.findIndex(r=>r[0]>=z);if(i<=0)return {w:RIBS[0][1],y:RIBS[0][2]};let a=RIBS[i-1],b=RIBS[i],t=(z-a[0])/(b[0]-a[0]);return {w:a[1]+(b[1]-a[1])*t,y:a[2]+(b[2]-a[2])*t}};
+let w,h,k,ox,oy;
+function resize(){const d=Math.min(2,devicePixelRatio);w=innerWidth;h=innerHeight;canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,0,0);k=Math.min((w-36)/21,(h-130)/11.9);ox=w*.48;oy=h*.51}
+function P(v){let [x,y,z]=v;return [ox+(z*.86+x*.52)*k,oy+(x*.36-z*.28-y*.94)*k]}
+function poly(v,fill,stroke=palette.edge,width=1){ctx.beginPath();v.forEach((a,i)=>{const p=P(a);i?ctx.lineTo(...p):ctx.moveTo(...p)});ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
+function line(a,b,col='#e0c397',width=1){ctx.beginPath();ctx.moveTo(...P(a));ctx.lineTo(...P(b));ctx.strokeStyle=col;ctx.lineWidth=width;ctx.stroke()}
+function box(x,z,y,w,d,h,c){const a=x-w/2,b=x+w/2,u=z-d/2,v=z+d/2;poly([[a,y,u],[b,y,u],[b,y+h,u],[a,y+h,u]],shade(c,.73));poly([[b,y,u],[b,y,v],[b,y+h,v],[b,y+h,u]],shade(c,.83));poly([[a,y+h,u],[b,y+h,u],[b,y+h,v],[a,y+h,v]],c)}
+function shade(c,f){const q=c.slice(1).match(/../g).map(n=>Math.round(parseInt(n,16)*f));return '#'+q.map(n=>n.toString(16).padStart(2,'0')).join('')}
+function label(v,msg,col='#f9e8c2',size=12){const [x,y]=P(v);ctx.font='bold '+size+'px Georgia';ctx.textAlign='center';const tw=ctx.measureText(msg).width;ctx.fillStyle='#102934db';ctx.fillRect(x-tw/2-5,y-14,tw+10,18);ctx.fillStyle=col;ctx.fillText(msg,x,y)}
+function hull(){
+ // A full far hull and a low cut edge on the near side.
+ for(let i=1;i<RIBS.length;i++){const a=RIBS[i-1],b=RIBS[i];for(const sg of [-1,1]){let max=sg===1?.36:1;for(let j=0;j<5;j++){const y=j*max/5,n=(j+1)*max/5;const v=(r,h)=>[sg*r[1]*(.47+.45*h+.49*Math.sin(Math.PI*h)*(.59+h*.75)),-1.3+h*(r[2]+1.3),r[0]];poly([v(a,y),v(b,y),v(b,n),v(a,n)],j%2?'#835735':'#a16d42');if(j===3)line(v(a,n),v(b,n),'#d2a264',1.2)}}}
+ // Floor, fitted to the actual hull cross-section. Visible plank seams.
+ for(let z=-6.8;z<5.55;z+=.34){const e=Math.min(5.55,z+.34),a=insideHalf(z),b=insideHalf(e);poly([[-a,FLOOR,z],[a,FLOOR,z],[b,FLOOR,e],[-b,FLOOR,e]],Math.round((z+7)*3)%2?'#bf8e5c':'#c89b67','#6e4d34',.6)}
+ // Bent ribs on the far interior; lamps are lit brass and warm glass.
+ for(let z=-6.5;z<5.6;z+=1.12){const a=insideHalf(z);line([-a,FLOOR,z],[-a-.28,1.65,z],'#d4ad78',2.4);line([-a-.28,1.65,z],[-a-.03,2.03,z],'#ad7b4b',2)}
+ for(const z of [-5.4,-.65,3.5]){box(-insideHalf(z)+.18,z,.72,.16,.24,.40,'#f0ce78');const q=P([-insideHalf(z)+.12,1,z]);const gr=ctx.createRadialGradient(...q,0,...q,k*.5);gr.addColorStop(0,'#ffda8060');gr.addColorStop(1,'#ffd66a00');ctx.fillStyle=gr;ctx.fillRect(q[0]-k*.5,q[1]-k*.5,k,k)}
+ // Two transverse bulkheads, openings aligned with central walkway.
+ for(const z of [-2.6,1.05]){const a=insideHalf(z);for(const [lo,hi] of [[-a,-.72],[.72,a]]){poly([[lo,FLOOR,z],[hi,FLOOR,z],[hi,1.73,z],[lo,1.73,z]],'#8d613be8','#59412f');for(let x=lo+.17;x<hi;x+=.23)line([x,FLOOR,z],[x,1.73,z],'#bb8a55',.65)}line([-.72,1.73,z],[.72,1.73,z],palette.gold,3);line([-.72,FLOOR,z],[-.72,1.73,z],'#d0a16c',2);line([.72,FLOOR,z],[.72,1.73,z],'#d0a16c',2)}
+ for(const f of fixtures)box(f.x,f.z,FLOOR,f.w,f.d,f.h,f.colour);
+ // Upper deck rendered as a translucent sectional outline on the far side;
+ // the open port stair in both levels is real, not an icon or portal.
+ const upper=at(1.05).y;for(let z=-1;z<6;z+=.30){const e=z+.30,t=at(z),u=at(e);let left=-Math.min(2.65,t.w*.73),right=-.03;if(z>=STAIRS.top-.1&&z<STAIRS.bottom+.1)left=stairAt(z).x+STAIRS.half;poly([[left,t.y,z],[right,t.y,z],[right,u.y,e],[left,u.y,e]],s.level==='deck'?'#d3a16b8a':'#d3a16b42','#e8c39990',.7)}
+ // Aft quarterdeck and its familiar starboard descent.
+ poly([[-2.05,5.62,-8.03],[2.05,5.62,-8.03],[2.05,5.62,-3.84],[-2.05,5.62,-3.84]],'#d1a16a88','#e4c58e',1);
+ for(let j=0;j<8;j++){const z=-4+j*.38,y=5.62-j*.44;box(1.29,z,y-.12,1.2,.37,.12,'#c6965d')}
+ // Hatch lip, sixteen physical treads, stringers, open side handrail.
+ for(let j=0;j<16;j++){const z=STAIRS.top+j*(STAIRS.bottom-STAIRS.top)/16,e=STAIRS.top+(j+1)*(STAIRS.bottom-STAIRS.top)/16,a=stairAt(z),b=stairAt(e);poly([[a.x-.61,a.y,z],[a.x+.61,a.y,z],[b.x+.61,a.y,e],[b.x-.61,a.y,e]],'#d1a46d','#4f3724',.85);poly([[b.x-.61,a.y,e],[b.x+.61,a.y,e],[b.x+.61,b.y,e],[b.x-.61,b.y,e]],'#845c3d')}
+ for(const side of [-1,1]){let a=stairAt(STAIRS.top),b=stairAt(STAIRS.bottom);line([a.x+side*.67,a.y+.84,STAIRS.top],[b.x+side*.67,b.y+.84,STAIRS.bottom],'#efd19a',2.3);for(let j=0;j<5;j++){const z=STAIRS.top+j*(STAIRS.bottom-STAIRS.top)/4,q=stairAt(z);line([q.x+side*.67,q.y,z],[q.x+side*.67,q.y+.84,z],'#ad7544',1.7)}}
+ // The other half of the deck is a faint outline, not a falsely solid roof.
+ for(const z of [-1,1,3,5.5]){const q=at(z);line([.05,q.y,z],[Math.min(2.65,q.w*.73),q.y,z],'#e8c39970',1)}
+}
+function captain(){const {x,y,z}=s;const p=P([x,y,z]),head=P([x,y+1.94,z]);ctx.fillStyle='#1b17199a';ctx.beginPath();ctx.ellipse(p[0],p[1],k*.30,k*.12,0,0,Math.PI*2);ctx.fill();
+ line([x-.15,y,z],[x-.16,y+.65,z],'#273f53',4);line([x+.15,y,z],[x+.16,y+.65,z],'#273f53',4);line([x,y+.65,z],[x,y+1.48,z],'#a84338',Math.max(6,k*.35));
+ line([x-.26,y+1.34,z],[x-.37,y+.87,z],'#a84338',3.5);line([x+.26,y+1.34,z],[x+.37,y+.87,z],'#a84338',3.5);ctx.beginPath();ctx.arc(head[0],head[1]+k*.13,k*.17,0,Math.PI*2);ctx.fillStyle='#efbe8b';ctx.fill();line([x-.24,y+1.97,z],[x+.24,y+1.97,z],'#e7c579',3);label([x,y+2.25,z],s.level==='stairs'?'On the stairs':s.level==='hold'?'Below deck':'Captain', '#fbe0a6',11)}
+function draw(t){ctx.clearRect(0,0,w,h);let gr=ctx.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#1f4e65');gr.addColorStop(1,'#103e53');ctx.fillStyle=gr;ctx.fillRect(0,0,w,h);for(let j=0;j<17;j++){ctx.strokeStyle=j%2?'#75bfce22':'#9bdce223';ctx.lineWidth=1;ctx.beginPath();for(let x=0;x<=w+24;x+=24){let y=h*.18+j*h*.05+Math.sin(x*.018+t*.0015+j)*3; x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}hull();captain();
+ for(const r of rooms)label([1.85,FLOOR-.10,(r.from+r.to)/2],r.name,'#e8cc9b',w<600?10:12);
+ const loc=document.querySelector('#location');loc.innerHTML='<strong>'+(s.level==='stairs'?'Open stair':roomAt(s)||'Hold')+'</strong><small>'+(s.level==='stairs'?'Stop or turn at any point.':s.level==='hold'?'Walk through the open passages.':'Walk into the open stairs.')+'</small>';
+}
+function control(e){const r=joy.getBoundingClientRect(),a=(e.clientX-r.left-r.width/2)/(r.width*.43),b=(e.clientY-r.top-r.height/2)/(r.height*.43),d=Math.max(1,Math.hypot(a,b));input={x:-b/d,z:a/d};knob.style.transform='translate('+a/d*r.width*.30+'px,'+b/d*r.height*.30+'px)'}
+joy.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;joy.setPointerCapture(pointer);control(e);e.preventDefault()};joy.onpointermove=e=>{if(e.pointerId===pointer)control(e)};
+joy.onpointerup=joy.onpointercancel=joy.onlostpointercapture=e=>{if(e.pointerId!==pointer)return;pointer=null;input={x:0,z:0};knob.style.transform='none'};
+addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','w','a','s','d'].includes(e.key)){e.preventDefault();keys.add(e.key)}});addEventListener('keyup',e=>keys.delete(e.key));addEventListener('resize',resize);
+function frame(t){const dt=Math.min(.065,(t-last)/1000);last=t;let dx=input.x+Number(keys.has('ArrowUp')||keys.has('w'))-Number(keys.has('ArrowDown')||keys.has('s')),dz=input.z+Number(keys.has('ArrowRight')||keys.has('d'))-Number(keys.has('ArrowLeft')||keys.has('a'));let n=Math.max(1,Math.hypot(dx,dz));if(dx||dz){let next=walk(s,dx/n*dt*2.45,dz/n*dt*2.45);if(next.x!==s.x||next.z!==s.z)steps++;s=next}draw(t);requestAnimationFrame(frame)}
+window.cutStudy={state:()=>({...s,steps}),project:P};resize();requestAnimationFrame(frame);
+</script></body></html>

@@ -115,7 +115,8 @@ document.addEventListener('click',e=>{
 // Last of all, when every other part has had its say: whatever else can be done here comes first.
 // A new player has a story to begin, no coins and often no ship: the yard waits until the first island is finished.
 const settled=()=>P.test||P.roam||P.save.strands>0||Object.values(P.save.tales||{}).some(t=>t?.done);
-const atPier=b=>{if(P.ship.aboard)return true;const g=P.ship.gangway,p=b.port;return Math.hypot(player.x-g.x,player.y-g.y)<20||Math.hypot(player.x-b.x-p.x,player.y-b.y-p.z)<30};
+// The physical gangway has no button now, but its boarding mouth (and the walk-up approach) still takes priority over the yard.
+const atPier=b=>{if(P.ship.aboard)return true;const g=P.ship.gangway,p=b.port,d=Math.hypot(player.x-g.x,player.y-g.y);return d>5.5&&(d<20||Math.hypot(player.x-b.x-p.x,player.y-b.y-p.z)<30)};
 addEventListener('load',()=>P.parts.push({tick(){
  let b;if(!P.busy()&&(!P.near||P.near.label==='Harbour')&&(b=port())&&settled()&&atPier(b))P.near={label:'Shipyard',d:9,fn:openYard}
 }}));

@@ -76,7 +76,7 @@ const {createHash}=require('node:crypto');
    await tap('Fit changes');
    assert.deepEqual(await page.evaluate(()=>({coins:Play.save.coins,fit:Play.shipyard.fit().key,h:Play.save.gear.hull,s:Play.save.gear.sail,c:Play.save.gear.cannon})),{coins:17,fit:123,h:2,s:3,c:2});
    await tap('Close shipyard');await page.waitForFunction(()=>!Play.panel,{},{polling:50});
-   assert.deepEqual(await page.evaluate(()=>walkAboard()),{aboard:true,moor:1,near:'Go ashore'});
+   assert.deepEqual(await page.evaluate(()=>walkAboard()),{aboard:true,moor:1,near:'Shipyard'});
    await page.evaluate(()=>{tickN(2,null,true);Play.keep()});
    if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/'+look+'-aboard.jpg',quality:87});
    await page.reload({timeout:180000});await setup();

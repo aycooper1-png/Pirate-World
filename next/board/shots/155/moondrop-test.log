@@ -1,0 +1,12 @@
+painted cabin {"probe":{"active":true,"objects":46,"materials":10,"custom":1,"debug":0,"depth":[0,0.9872794408209242],"pixels":[844,390]},"cam":{"eye":[1.2504653506621253,1.0960991276538792,-1.849488860461861],"shell":true},"ray":25}
+painted crew {"probe":{"active":true,"objects":50,"materials":14,"custom":1,"debug":0,"depth":[0,0.9912172576073994],"pixels":[700,323]},"cam":{"eye":[1.2312877089716492,1.093676944035337,2.8056143722278644],"shell":true},"ray":25}
+painted cargo {"probe":{"active":true,"objects":49,"materials":13,"custom":1,"debug":0,"depth":[0,0.9910771549683646],"pixels":[581,268]},"cam":{"eye":[1.216796152453753,1.1004188549077296,5.389999999988503],"shell":true},"ray":25}
+painted cabin-first {"probe":{"active":true,"objects":49,"materials":13,"custom":1,"debug":0,"depth":[0,0.9833387719231987],"pixels":[581,268]},"cam":{"eye":[-0.038150349937495776,1.3503698381507547,-4.186595931794727],"shell":true},"ray":25}
+painted stairs {"probe":{"active":true,"objects":48,"materials":12,"custom":1,"debug":0,"depth":[0,0.9937451780502253],"pixels":[581,268]},"cam":null,"ray":0}
+painted deck {"probe":{"active":true,"objects":46,"materials":10,"custom":1,"debug":0,"depth":[0,0.9946422380654705],"pixels":[581,268]},"cam":null,"ray":0}
+real cabin {"probe":{"active":true,"objects":53,"materials":9,"custom":1,"debug":0,"depth":[0,0.9872794408209242],"pixels":[844,390]},"cam":{"eye":[1.2504653506621253,1.0960991276538792,-1.849488860461861],"shell":true},"ray":25}
+real crew {"probe":{"active":true,"objects":57,"materials":13,"custom":1,"debug":0,"depth":[0,0.9912172576073994],"pixels":[700,323]},"cam":{"eye":[1.2312877089716492,1.093676944035337,2.8056143722278644],"shell":true},"ray":25}
+real cargo {"probe":{"active":true,"objects":56,"materials":12,"custom":1,"debug":0,"depth":[0,0.9910771549683646],"pixels":[581,268]},"cam":{"eye":[1.216796152453753,1.1004188549077296,5.389999999988503],"shell":true},"ray":25}
+real cabin-first {"probe":{"active":true,"objects":56,"materials":12,"custom":1,"debug":0,"depth":[0,0.9833387719231987],"pixels":[581,268]},"cam":{"eye":[-0.038150349937495776,1.3503698381507547,-4.186595931794727],"shell":true},"ray":25}
+real stairs {"probe":{"active":true,"objects":55,"materials":11,"custom":1,"debug":0,"depth":[0,0.9937451780502253],"pixels":[581,268]},"cam":null,"ray":0}
+real deck {"probe":{"active":true,"objects":53,"materials":9,"custom":1,"debug":0,"depth":[0,0.9946422380654705],"pixels":[581,268]},"cam":null,"ray":0}
