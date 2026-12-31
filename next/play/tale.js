@@ -43,6 +43,8 @@ P.way=(b,p,q)=>{
  const short=[];let u=p,i=0;while(i<out.length){let j=Math.min(out.length-1,i+14);while(j>i&&!clear(u,out[j]))j--;short.push(u=out[j]);i=j+1}return short
 };
 const near=(p,d=9)=>P.far(p.x,p.z)<d;
+// Only optional, repeatable chats yield to live local enemies. Required tale steps offer first.
+P.idleTalkSafe=()=>!P.foes.some(f=>f.hp>0&&!f.asleep&&!f.k?.peaceful&&!(f.fear>0)&&P.far(f.x,f.z)<62);
 const offer=(label,fn,d=0)=>{if(!P.near||P.near.d>d)P.near={label,fn,d}};
 const ring=(p,i,n,r)=>({x:p.x+Math.sin(i/n*6.283+.6)*r,z:p.z+Math.cos(i/n*6.283+.6)*r,raw:P.cave?0:1});
 const spots=(s,c,n)=>{// 'near' may be one place (scattered round it) or a list
@@ -319,7 +321,7 @@ P.parts.push({tick(dt){
  // People you know keep their places, and have something to say for as long as you ask.
  for(const o of [cur,T.past,T.side?.over?T.side:null])if(o&&!P.cave)for(const p of Object.values(o.people)){
   if(p.busy||p.gone||p.from&&o.rec.i<p.from||p.till&&o.rec.i>=p.till||(o===cur||o===T.past)&&twin(p,o))continue;if(P.far(p.x,p.z)<300)P.settle(p,b);
-  if(near(p,10)&&!(active?.def?.do==='talk'&&active.def.who===p.key)){const r=o.rec,l=o!==cur?p.after||p.idle:r.done?P.strands.lines(p,b,r):p.idle;if(l)offer('Talk to '+P.short(p.name),()=>{const a=[].concat(l);p.n=(p.n||0);P.ui.say(p,[a[p.n++%a.length]])},2)}
+  if(P.idleTalkSafe()&&near(p,10)&&!(active?.def?.do==='talk'&&active.def.who===p.key)){const r=o.rec,l=o!==cur?p.after||p.idle:r.done?P.strands.lines(p,b,r):p.idle;if(l)offer('Talk to '+P.short(p.name),()=>{const a=[].concat(l);p.n=(p.n||0);P.ui.say(p,[a[p.n++%a.length]])},2)}
  }
 },draw(list,t){
  if(P.cave?.ownShip||P.cave?.plan?.visitor)return;
