@@ -94,25 +94,49 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    assert(contact.started&&contact.windup&&contact.front<contact.before&&contact.back===40,JSON.stringify(contact));
    if(angle===-Math.PI/2)await shot('strike')
   }
-  const glide=await p.evaluate(()=>{
-   const start={...player},blocked=vista.blocked,free=vista.free,climb=vista.climb;
-   // Controlled wall with the first clear landing 14 units ahead.
-   vista.blocked=(x,y)=>y<start.y-.1&&y>start.y-13;
-   vista.free=(x,y)=>!vista.blocked(x,y);
-   vista.climb=(x,y,u,v)=>v<start.y-13?{lift:3.4}:null;
-   yaw=0;dir=-Math.PI/2;held.clear();held.add('w');priorInput=null;
-   const tick=i=>{step(.02,18000+i*20);Play.tick(.02,18000+i*20)};
-   for(let i=0;i<100&&!Play.vault;i++)tick(i);
-   const target=Play.vault?.v;let max=0;
-   for(let i=0;i<100&&Play.vault;i++){
-    if(i===10){held.clear();Play.keep()}
-    const prev=player.y;tick(i+100);max=Math.max(max,Math.abs(prev-player.y))
-   }
-   vista.blocked=blocked;vista.free=free;vista.climb=climb;
-   return {target,max,landed:player.y,saved:Play.save.pos.y}
+  // This synthetic strip is not part of the town. Petalwind gusts and
+  // random passers-by must not turn the fixed landing assertion into
+  // a weather/body collision test.
+  // Keep the real movement and vault ticks; separately test body separation
+  // on the exact landing frame.
+  const glides=await p.evaluate(()=>{
+   const P=Play,origin={...player},real={blocked:vista.blocked,free:vista.free,climb:vista.climb},bodies=P.bodies,finish=P.finishVault,rule=P.rule,isle=P.land()?.name;
+   const out=[];let time=Math.max(last,18000),landing=null;
+   const tick=()=>{time+=20;step(.02,time);P.tick(.02,time)};
+   try{
+    P.setRule(null,isle);
+    for(const crowded of [false,true]){
+     Object.assign(vista,real);P.bodies=()=>[];P.put(origin.x,origin.y);
+     held.clear();dx=dy=0;P.push.x=P.push.z=0;P.foes=[];P.safe=99;
+     P.focus?.unlock?.();P.cutlassCancel();priorInput=null;tick();
+     const start={...player};landing=null;
+     vista.blocked=(x,y)=>y<start.y-.1&&y>start.y-13;
+     vista.free=(x,y)=>!vista.blocked(x,y);
+     vista.climb=(x,y,u,v)=>v<start.y-13?{lift:3.4}:null;
+     // Record the precise point at which the normal vault code lands.
+     // Later parts in the same tick may legitimately separate solid bodies.
+     P.finishVault=()=>{finish();landing={x:player.x,y:player.y}};
+     yaw=0;dir=-Math.PI/2;held.add('w');priorInput=null;
+     for(let i=0;i<100&&!P.vault;i++)tick();
+     const target=P.vault&&{x:P.vault.u,y:P.vault.v};let max=0;
+     if(crowded&&target)P.bodies=()=>[[target.x+1,target.y,1.1]];
+     for(let i=0;i<100&&P.vault;i++){
+      if(i===10){held.clear();P.keep()}
+      const x=player.x,y=player.y;tick();max=Math.max(max,Math.hypot((landing?.x??player.x)-x,(landing?.y??player.y)-y))
+     }
+     const landed={x:player.x,y:player.y},saved={...P.save.pos};
+     out.push({crowded,target,landing,landed,saved,max,clear:!vista.blocked(landed.x,landed.y)});
+    }
+   }finally{held.clear();Object.assign(vista,real);P.bodies=bodies;P.finishVault=finish;P.setRule(rule,isle)}
+   return out;
   });
-  console.log('vault',glide);
-  assert(glide.max>0&&glide.max<1.2&&glide.target===glide.landed&&glide.saved===glide.target);
+  for(const g of glides){
+   console.log('vault',g);assert(g.target&&g.max>0&&g.max<1.2&&g.clear,JSON.stringify(g));
+   assert.deepEqual(g.landing,g.target,'continuous glide reached its exact target');
+   assert.equal(g.saved.x,g.target.x);assert.equal(g.saved.y,g.target.y);
+   if(g.crowded)assert(Math.hypot(g.landed.x-g.target.x,g.landed.y-g.target.y)>.1,'solid body gives way at landing');
+   else assert.deepEqual(g.landed,g.target,'isolated landing remains exact')
+  }
   assert.deepEqual(errors,[]);await p.close()
  }
  }finally{await b.close()}
