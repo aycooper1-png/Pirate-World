@@ -9,7 +9,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await p.addInitScript(()=>{
    window.requestAnimationFrame=()=>0;localStorage.setItem('pirate-next.play.v1',JSON.stringify({v:1,name:'Rin',reached:{Petalwind:1}}))
   });
-  await p.goto('http://localhost:8765/?look='+look);
+  await p.goto((process.env.PW_URL||'http://localhost:8765/')+'?look='+look,{timeout:90000});
+  await p.waitForFunction(()=>typeof Play!=='undefined'&&vista&&Play.ship,{},{timeout:90000,polling:50});
   if(process.env.PAIR){
    await p.evaluate(()=>{
     frame(12000);Play.ui.close();Play.panel=Play.talking=false;
@@ -66,12 +67,37 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.equal(gear.added,19/* fifteen fittings and people, and four things the people carry */);assert.ok(Math.max(...gear.before,...gear.after)<.35);
   assert.ok(Math.abs(gear.hullMetres-20)<.001,`The displayed hull measures ${gear.hullMetres} m`);
   await p.evaluate(()=>resetCrew());
-  const label=await p.evaluate(()=>{
-   const g=window.G0;
-   for(let j=0;j<120&&!/anchor/i.test(Play.near?.label);j++)advance(1,Math.atan2(g.x-player.x,player.y-g.y));
-   view();return Play.near?.label
-  });
-  assert.match(label,/anchor/i);await tap();
+  // The mobile wheel, not the former on-foot stick, steers a sailing ship.
+  // Make an actual outward leg, turn under held keys on the visible wheel,
+  // and approach the original gangway from water. No direct position/course writes.
+  const state=()=>p.evaluate(()=>{const g=G0,S=Play.ship;return {distance:Math.hypot(g.x-player.x,g.y-player.y),course:S.course,error:Play.turn(S.course,Math.atan2(g.y-player.y,g.x-player.x)),label:Play.near?.label,speed:S.speed,helm:Play.helmTouch.active(),rudder:Play.helmTouch.rudder,land:!!Play.land()}});
+  const first=await state();assert(first.helm&&!first.land);
+  await p.evaluate(()=>{advance(35);view()});
+  const outbound=await state();assert(outbound.distance>first.distance+40,JSON.stringify({first,outbound}));
+  await p.locator('#helm-trim').focus();
+  await p.keyboard.press('Home');
+  for(let i=0;i<6;i++)await p.keyboard.press('ArrowUp');
+  assert.ok(Math.abs(await p.evaluate(()=>Play.helm.sail)-1.2)<.001);
+  await p.locator('#helm-wheel').focus();
+  let current=await state(),turns=0,turned=0;
+  for(let j=0;j<180&&!/Drop anchor/i.test(current.label||'');j++){
+    const before=current,delta=before.error;
+    if(Math.abs(delta)>.10){
+      const key=delta>0?'ArrowRight':'ArrowLeft';
+      await p.keyboard.down(key);
+      assert.equal((await state()).rudder,Math.sign(delta));
+      await p.evaluate(n=>{advance(n);view()},Math.max(1,Math.min(10,Math.round(Math.abs(delta)*12))));
+      await p.keyboard.up(key);
+      const after=await state();assert.equal(after.rudder,0);
+      turned+=Math.abs(after.course-before.course);turns++;
+    }else await p.evaluate(()=>{advance(8);view()});
+    current=await state();
+    if(j%10===0)console.log(look,'return',j,JSON.stringify(current));
+  }
+  console.log(look,'wheel voyage',JSON.stringify({first,outbound,turns,turned,arrival:current}));
+  assert.ok(turns>0&&turned>1,JSON.stringify({turns,turned}));
+  assert.ok(current.distance<outbound.distance-40&&!current.land,JSON.stringify(current));
+  assert.match(current.label||'',/Drop anchor/i);await tap();
   assert.ok(await p.evaluate(()=>{advance(60);const g=Play.ship.gangway;let k=0;while((Play.ship.aboard||Play.ship.trip)&&k++<300)advance(1,Math.atan2(g.x-Play.ship.x,Play.ship.y-g.y));advance(3);return !Play.ship.aboard&&!!Play.land()}));
   assert.equal(await p.evaluate(()=>{
    const q=Play.tale.current;
