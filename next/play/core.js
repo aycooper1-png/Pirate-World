@@ -245,7 +245,7 @@ P.begin=()=>{
  if(P.roam)return P.wild.start();
  P.onName();
  if(P.save.pos){player.x=P.save.pos.x;player.y=P.save.pos.y;player.fortressDeck=P.save.pos.fortressDeck===true}else if(P.test)P.ashore(P.isle('Test Island'));else if(!P.firstPlace?.())P.ashore(P.isle('Petalwind'));
- P.tale.mend();vista.landAt(player);
+ P.tale.mend();P.ship?.recoverHQSave?.();vista.landAt(player);
  seen.clear();for(const s of P.save.spirits)seen.add(s);
  addEventListener('pagehide',P.keep);document.addEventListener('visibilitychange',P.keep);
  if(P.test)P.testing.start();else if(!P.save.name)P.ui.captain(true);else P.tale.resume()
