@@ -12,7 +12,9 @@ function field(x,y,z){const a=Math.abs(x);
  d=smooth(d,ell(a,y,z,1.35,.75,.01,.42,.58,.40),.20);
  d=smooth(d,ell(a,y,z,1.49,.23,.02,.43,.52,.38),.18);
  d=smooth(d,ell(a,y,z,1.53,-.24,.08,.34,.37,.31),.15);
- return d;
+ // Rounded cloth wrinkles concentrated in the sleeve, not on the forearm or face.
+ const sleeve=clamp((a-.82)/.35)*clamp((1.46-y)/.22)*clamp((y-.48)/.27);
+ return d+.034*sleeve*Math.sin(y*27+x*5+z*4)+.014*sleeve*Math.sin(z*21+y*7);
 }
 const step=.058,lo=[-2.05,-.78,-.85],hi=[2.05,2.12,.85];
 export function upperBody(parent){
@@ -22,7 +24,9 @@ export function upperBody(parent){
  const shirt=new T.Color('#354b53'),shirtLit=new T.Color('#677985'),skin=new T.Color('#bd7954'),skinShade=new T.Color('#9e5b3d');
  const normal=(p)=>{const [x,y,z]=p,e=.006;return new T.Vector3(field(x+e,y,z)-field(x-e,y,z),field(x,y+e,z)-field(x,y-e,z),field(x,y,z+e)-field(x,y,z-e)).normalize()};
  function push(p){const key=p.map(v=>Math.round(v*100000)).join(',');if(weld.has(key)){index.push(weld.get(key));return}const at=ps.length/3;weld.set(key,at);index.push(at);const [x,y,z]=p,a=Math.abs(x),n=normal(p);ps.push(...p);ns.push(n.x,n.y,n.z);
-  const arm=clamp((a-.76)/.51),fore=clamp((.95-y)/.50)*arm,neck=clamp((y-1.60)/.13)*(1-clamp((a-.36)/.16));const skinW=Math.max(fore,neck),c=shirt.clone().lerp(shirtLit,clamp((y+.1)*.21+n.y*.16)).lerp(skin.clone().lerp(skinShade,clamp(.30-n.y*.4)),skinW);cs.push(c.r,c.g,c.b);base.push(c.r,c.g,c.b);heat.push(Math.max(neck*.38,fore*clamp((.62-y)/1.12)));
+  const arm=clamp((a-.76)/.51),fore=clamp((.95-y)/.50)*arm,neck=clamp((y-1.60)/.13)*(1-clamp((a-.36)/.16));const skinW=Math.max(fore,neck),c=shirt.clone().lerp(shirtLit,clamp((y+.1)*.21+n.y*.16)).lerp(skin.clone().lerp(skinShade,clamp(.30-n.y*.4)),skinW);const clothNoise=.85+.13*Math.sin(y*38+x*17+z*13)*Math.cos(x*42-z*16)+.05*Math.sin(y*107+z*69);
+  const soot=fore*clamp((.45-y)/.65)*clamp(.40+.38*Math.sin(x*21+y*18+z*26)+.24*Math.sin(z*43-y*32));
+  c.multiplyScalar(mix(Math.max(.68,clothNoise),.93-.46*soot,skinW));cs.push(c.r,c.g,c.b);base.push(c.r,c.g,c.b);heat.push(Math.max(neck*.38,fore*clamp((.62-y)/1.12)));
   const b=x<0?1:3,elbow=clamp((.96-y)/.49),shoulder=clamp((a-.73)/.53);ids.push(0,b,b+1,0);ws.push(1-shoulder,shoulder*(1-elbow),shoulder*elbow,0)}
  function tri(a,b,c){const U=new T.Vector3(...b).sub(new T.Vector3(...a)),V=new T.Vector3(...c).sub(new T.Vector3(...a));if(U.cross(V).dot(normal(a))<0)[b,c]=[c,b];push(a);push(b);push(c)}
  const off=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]],tets=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]];
