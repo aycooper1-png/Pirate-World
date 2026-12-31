@@ -647,5 +647,6 @@ c9ab941f72b3103b0f3e2d3af0ebddb7e8221b45	d82a3e944e24640078f16f57a7537fac26c091c
 -	8c1b1bd7c6e81292d69f4fc33f37a53a32166bc9	tools/wind-study.js
 -	208f00adc8d640b8cf7c3c3d60c4ab626d04f0af	tools/wmerge.py
 -	9f2cdd0bbe09417ff99efec335c1850855b46888	regular-save-transfer.js
--	25788ba96a04322cacfa4ac4a1bb5866cfae1e3b	regular-promotion-test.cjs
--	644887804f4854de41b6a18163cb9aff222044b0	REGULAR-PROMOTION.md
+-	8eddb6dcf488de67e2d39599b3acd72dda21a9c4	regular-promotion-test.cjs
+-	see final commit	REGULAR-PROMOTION.md
+-	see final commit	REGULAR-PROMOTION-ROLLBACK.tsv

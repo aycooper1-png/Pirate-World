@@ -9,7 +9,7 @@ const go=async(p,url)=>{await p.goto(url,{timeout:90000});await ready(p)};
 const test=async(b,look,width,height)=>{
  const c=await b.newContext({viewport:{width,height},hasTouch:true,isMobile:true});
  const p=await c.newPage();let errors=[],wrong=[],dialogs=0,accept=true;
- p.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});p.on('request',r=>{if(new URL(r.url()).pathname.includes('/next/'))wrong.push(r.url())});
+ p.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});const rootRequests=r=>{if(new URL(r.url()).pathname.includes('/next/'))wrong.push(r.url())}; p.on('request',rootRequests);
  p.on('dialog',d=>{dialogs++;return accept?d.accept():d.dismiss()});
  await p.addInitScript(()=>window.requestAnimationFrame=()=>0);
  await p.goto(base,{timeout:90000});await p.waitForURL('**/title.html',{timeout:90000});
@@ -52,18 +52,25 @@ const test=async(b,look,width,height)=>{
  await go(p,base);assert.equal(dialogs,1);
  for(const d of slots)assert.equal(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).name,key('pirate-world',d)),'Root '+d);
  assert.equal(await p.evaluate(()=>localStorage.getItem('pirate-world.play.test.v1')),null);
+ for(const [k,v] of Object.entries(before).filter(([k])=>k.startsWith('pirate-world.captain')))assert.equal(await p.evaluate(k=>localStorage.getItem(k),k),v);
  await p.evaluate(()=>{Play.save.coins=321;Play.keep()});await p.reload({timeout:90000});await ready(p);assert.equal(dialogs,1);assert.equal(await p.evaluate(()=>Play.save.coins),321);
  assert.deepEqual(await p.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.startsWith('pirate-next.')))),trialBefore);
  // Existing root story makes transfer ineligible.
  await p.evaluate(()=>localStorage.removeItem('pirate-world.trial-copy-offered.v1'));await p.reload({timeout:90000});await ready(p);assert.equal(dialogs,1);
- // Decline once, no copy even on reloading title.
+ // Decline once, no copy even on reloading title. Leave the active
+ // story before cleaning fixture storage so its pagehide save cannot restore it.
+ await p.goto(base+'title.html',{timeout:90000});
  await p.evaluate(()=>{for(const k of Object.keys(localStorage))if(k.startsWith('pirate-world.'))localStorage.removeItem(k)});accept=false;
  await p.goto(base,{timeout:90000});await p.waitForURL('**/title.html',{timeout:90000});assert.equal(dialogs,2);
  await p.reload({timeout:90000});assert.equal(dialogs,2);assert.equal(await p.evaluate(()=>localStorage.getItem('pirate-world.play.v1')),null);
  assert.deepEqual(errors,[]);assert.deepEqual(wrong,[]);
+ // Deliberately open trial after root-only request assertion: same origin.
+ p.off('request',rootRequests);
+ const regBefore=await p.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.startsWith('pirate-world.'))));
+ if(process.env.CHECK_TRIAL==='1'){await go(p,base+'next/?test&look='+look);assert(await p.evaluate(()=>Play.test));await p.evaluate(()=>Play.keep());assert.deepEqual(await p.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.startsWith('pirate-world.')))),regBefore);}
  console.log('PASS',look,width+'x'+height,'3 fresh starts/reloads, Test Island, v2 roam, accept/decline once, existing root and trial isolated; no root /next/ requests');
  await c.close();
 };
 (async()=>{const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
- for(const [look,w,h] of [['painted',844,390],['real',390,844],['real',844,390],['painted',390,844]])await test(b,look,w,h)
+ const all=[['real',390,844],['painted',844,390],['real',844,390],['painted',390,844]]; const matrix=process.env.ROOT_MATRIX?process.env.ROOT_MATRIX.split(',').map(x=>all[Number(x)]):all; for(const [look,w,h] of matrix)await test(b,look,w,h)
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
