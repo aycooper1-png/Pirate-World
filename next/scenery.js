@@ -1877,6 +1877,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const dist=(blueDeck?22+(cam.aspect<1?4:0):broadDeck?23+(cam.aspect<1?3:0):compact?(c.plan.boarding?21:17)+(cam.aspect<1?3:0):c.plan?.boarding?35:c.ownShip?27:30)/(broadDeck?max(.80,zoom):zoom),lead=blueDeck?2:broadDeck?2:compact?1.2:3;
   if(eyes){cam.position.set(x,5.5+lift,z);cam.lookAt(x+sin(yaw),5.5+lift+Math.tan(.28-pitch),z-cos(yaw))}
   else{cam.position.set(x-sin(yaw)*dist*cos(P),3+sin(P)*dist,z+cos(yaw)*dist*cos(P));cam.lookAt(x+sin(yaw)*lead,2.5,z-cos(yaw)*lead)}
+  transitionCamera(eyes?'eyes':'cave',time,null,eyes);
   b.detail?.view(cam.position,eyes,t);
   watch.value.y=-10000;focus.value.set(x,3,z);dusk.value=0;night.value=.4;wind.value=t;illustrate()
  }
@@ -2012,6 +2013,46 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  // a stationary camera shakes/breathes by a fraction of a world unit.
  const boomOrigin=vec(),boomDirection=vec(),boomGoal=vec(),boomResolved=vec(),firstCameraHit=cameraHitSolver();
  let landBoom=null,landBoomProbe=null,boomCache=null,closeFrame=null,closeLock=null,closeSide=1;
+ // Blend configuration changes in captain-relative space, not across world
+ // coordinates (caves and chart travel can use entirely different origins).
+ // Normal movement and the collision-retracted close camera stay responsive.
+ const transitionOffset=vec(),transitionFrom=vec(),transitionPose=vec(),
+  transitionRotation=new T.Quaternion(),transitionFromRotation=new T.Quaternion();
+ let transitionMode=null,transitionAge=1,transitionTime=0,transitionFov=60,transitionFromFov=60;
+ function transitionCamera(mode,time,land,eyes){
+  const h=hero.group.position,elapsed=transitionTime?clamp((time-transitionTime)/1000,0,.1):0;
+  transitionTime=time;
+  if(mode!==transitionMode){
+   // First person and a newly entered separate room use their own immediate
+   // framing; a cave exit eases toward the outdoor camera at the new origin.
+   const blend=transitionMode&&!eyes&&transitionMode!=='eyes'&&mode!=='cave'&&
+      (mode==='close'||transitionMode==='close'||mode==='deck'||transitionMode==='deck'||transitionMode==='cave'||mode==='flight'||transitionMode==='flight');
+   transitionAge=blend?0:1;
+   if(blend){transitionFrom.copy(transitionOffset);transitionFromRotation.copy(transitionRotation);transitionFromFov=transitionFov}
+   transitionMode=mode;
+  }
+  if(transitionAge<1){
+   transitionAge=min(1,transitionAge+elapsed/.52);
+   // smoothstep has zero velocity at both endpoints; no sudden mode switch.
+   const k=transitionAge*transitionAge*(3-2*transitionAge);
+   transitionPose.copy(cam.position).sub(h).lerp(transitionFrom,1-k).add(h);
+   if(land&&mode==='close'){
+    // Retest the interpolated eye against outdoor geometry, not just the
+    // destination eye. A wall can shorten the move rather than be crossed.
+    transitionPose.y=max(transitionPose.y,groundAt(islandAt(transitionPose.x,transitionPose.z),transitionPose.x,transitionPose.z)+2);
+    // Raw close-profile calculation already updated the boom length.
+    // Reset the length for the interpolated pose; its geometry still casts
+    // normally. Otherwise a second spring retracts the old long pose
+    // instantaneously on cave/flight exit, defeating the transition.
+    clearLandBoom();
+    cam.position.copy(cameraLandBoom(land,h.x,h.y+4.25,h.z,transitionPose.x,transitionPose.y,transitionPose.z,elapsed));
+   }else cam.position.copy(transitionPose);
+   cam.quaternion.slerp(transitionFromRotation,1-k);
+   const f=cam.fov*k+transitionFromFov*(1-k);if(abs(cam.fov-f)>.05){cam.fov=f;cam.updateProjectionMatrix()}
+  }
+  transitionOffset.copy(cam.position).sub(h);transitionRotation.copy(cam.quaternion);transitionFov=cam.fov
+ }
+
  function clearLandBoom(){landBoom=null;landBoomProbe=null;boomCache=null}
  function cameraLandBoom(b,tx,ty,tz,cx,cy,cz,dt){
   const desired=boomDirection.set(cx-tx,cy-ty,cz-tz).length();
@@ -2519,6 +2560,8 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    cam.position.set(x-sin(yaw)*r*cos(high),y+dy+sin(high)*r,z+cos(yaw)*r*cos(high));
    cam.lookAt(x+sin(yaw)*5*e,y+dy+dist*.12*(1-e),z-cos(yaw)*5*e)
   }
+  const viewMode=eyes?'eyes':closeLand?'close':onDeck||trip?'deck':play&&Play.helmTouch?.active()?'helm':bird||flight||play&&Play.air?.on?'flight':'other';
+  if(play)transitionCamera(viewMode,time,land,eyes);
   if(play&&Play.tilt)cam.rotateZ(Play.tilt);
   if(play&&Play.lowstar?.action?.mode==='tilt'){
    const a=Play.lowstar.action;cam.rotateZ(Play.lowstar.bank()*Math.sin(PI*a.time/a.duration));
