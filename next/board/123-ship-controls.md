@@ -1,0 +1,12 @@
+# 123 · Live helm controls (GPT rough playable, Claude review required)
+
+Trial only. Original wheel/sail/broadside study #257 GO, now attached to the real cutter. Stacked on exact #258 cannon range fix 60fe62df. No root changes.
+
+- Wheel at bottom right, dial at bottom left; mirrored together. Angular pointer drag produces proportional rudder, spring-reset artwork; existing coast, grounding, anchor and desktop keyboard movement remain. Wheel and sail own separate pointer captures. Large 70px sail control and 53px knob, three soft stops; gold mark retains best-wind feedback.
+- Actual own cutter has three cannon models on each broadside, none at bow or stern. The dial shows the hull course relative to the camera, counts and independent reload progress. A sector only lights if its own target eligibility passes (same range, submerged, peaceful and dead checks as #258). Hold displays the actual targeting solution as a dashed water guide, release fires from the model tips, slide to centre cancels. Desktop's previous keyboard cannon path is retained.
+- Release, cancellation, blur, resize, atlas and leaving the wheel clear touch/aim states. Controls move aside from zoom and wheel-exit buttons. Layout and physical iPhone feel still need independent visual review; keyboard wheel artwork is not shown on desktop.
+- Reproduce: serve next/ at localhost:8765. CHROME=/path/to/chromium node helm-live-test.cjs; node helm-precision-test.cjs; node cannon-range-browser.cjs. PW_URL may override. The precision harness uses actual Chromium pointer events and directly ticks ordinary sail/sea rules to avoid software-render timing bias (not a human aiming test). The live harness drives actual game frames, two thumbs, independent reload, hold/aim/cancel, damage and land restoration.
+
+Observed before the final small layout/tooltip adjustments: Painted 844×390 and Real 390×844 live control tests pass, 3 actual model muzzle IDs on each side, simultaneous steering and firing (rudder .619; 3 shots); half sail first touch with steering retained; guide 15 elements; fixed-target damage 5→4 HP and reload, cancel/land return. Precision: both phone orientations 20/20 correct-side touch volleys each, 90° simulated-rule turn error .351°. Exact final rerun and full matched screenshots requested. Isolated sketch had 60s uninterrupted two-finger tests; a 60s actual live-ship sustained test remains outstanding. Do not merge the rough head until independently reviewed and remaining tests run.
+
+AI: GPT

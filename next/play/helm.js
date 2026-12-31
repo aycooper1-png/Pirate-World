@@ -26,7 +26,7 @@ Hm.atWheel=()=>{
  Hm.crew=true;
  if(!P.on||P.save.shown.helm)return;
  P.save.shown.helm=1;
- P.ui.note('Raise sail on the right. The gold mark shows the best trim. Steer with the stick, or A/D; trim with W/S.',4800)
+ P.ui.note(touchGame?'Turn the wheel with your thumb. Slide the sail knob to the gold mark; tap the lit broadside to fire.':'Raise sail on the right. The gold mark shows the best trim. A/D steers; W/S trims.',4800)
 };
 Hm.anchorable=()=>!!(S.aboard&&!S.trip&&!S.moor&&!P.busy()&&!atlas&&!book.open&&!P.land());
 Hm.toggleAnchor=()=>{
