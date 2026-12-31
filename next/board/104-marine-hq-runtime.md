@@ -1,0 +1,6 @@
+# 104 — Copperlight Headquarters rough playable
+Base: 1ed94748ef7d7bad5884dc3c7f2474bd07c583e0. GPT; separate review branch, following the approved layout sketch. Not ready to publish separately; intended for the next independently reviewed joined head.
+
+A public harbor stays usable while the separate Marine compound has its own walled yard, towers, keep, piers, paved approach and protected basin. Marine clearance opens the sea gate; outsiders cannot sail inward, but are never trapped inside. The compound is cleared of incidental vegetation and wildlife. No new quest or character introduced by this part.
+
+Evidence: `node marine-hq-survey.cjs` — 1,755 dry and 2,990 wet points and 72 sweeps. Build local world from scenery, serve next/ and run `CHROME=/tmp/chromium node hq-runtime-test.cjs` (see test for port). Actual 844x390 Painted and 390x844 Real phone Chromium tests both passed, including actual steering near closed gate, outward escape, geography, wall and pier. Four matching pictures in shots/104-hq-runtime/. No physical iPhone test. This is the rough environment pass; gate lift is immediate, not animated, and additional berth/save edge cases should be checked in the joined build. Independent visual review requested.

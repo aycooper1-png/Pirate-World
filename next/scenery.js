@@ -61,6 +61,7 @@ import {academy,verdict,isAcademy} from './academy.js';
 import {buildCastle,buildStage,castleLift,castleStepBlocked} from './test-castle.js';
 import {buildRustKeep} from './rust-keep.js';
 import {buildFort,fortSolid,fortLocal} from './marine-fort.js';
+import {marineHQArt,marineHQGate} from './marine-hq-art.js';
 import {buildFortressPort,fortressLift,fortressSolid,greyglassFleet} from './fortress-port.js';
 import {character,ship} from './voyager.js';
 import {settlement,wardBuildings} from './settlements.js';
@@ -325,13 +326,21 @@ function hill(b,x,z){
 }
 function terrain(b,x,z,d){
  if(d<0)return max(-6,d*.16);
+ const fort=b.fortressPort,hq=b.marineHQ;
+ // Grade the military yard and its approach to the quay; the rest of
+ // Copperlight keeps its original terrain and public port.
+ if(hq){const u=abs(x-hq.x),v=(z-hq.shore)*hq.sign,m=smooth((204-u)/42)*smooth((390+v)/65)*smooth((80-v)/65);if(m>0){const target=2.45+4.55*smooth((-v-40)/60);if(m>=.999)return target;return target*m+terrainWithoutHQ(b,x,z,d)*(1-m)}}
+ return terrainWithoutHQ(b,x,z,d)
+}
+function terrainWithoutHQ(b,x,z,d){
+ if(d<0)return max(-6,d*.16);
  const fort=b.fortressPort;
  const apron=fort?smooth((323-abs(x-fort.x))/48)*smooth((319-abs(z-fort.z))/42)*smooth((d-9)/46):0;
  if(apron>=1)return 7;
  const fade=min(b.type==='sky'?535:305,min(b.w,b.h)*.59);
  let height=hill(b,x,z),strength=0,target=0;
  for(const s of b.districts){
-  if(s===fort)continue;
+  if(s===fort||s===b.marineHQ)continue;
   if(abs(s.x-x)>324||abs(s.z-z)>324)continue;
   if(s.kind==='ward'){
    const u=x-s.x,v=z-s.z;
@@ -904,6 +913,7 @@ function grove(b,I,J,level){
    const u=x-s.x,v=z-s.z;
    if(s.kind==='fort')return abs(u)<95&&abs(v)<95||b.name==='Lark Quay'&&abs(u)<81&&v>=95&&v<194;
    if(s.kind==='fortress-port')return abs(u)<283&&abs(v)<276;
+   if(s.kind==='marine-hq')return abs(x-s.x)<170&&abs(z-s.shore)<300;
    if(s.kind==='stage')return abs(u)<95&&abs(v)<95;
    if(s.kind==='castle')return abs(u)<76&&abs(v)<122;
    if(s.kind==='rust-keep')return abs(u)<106&&abs(v)<118;
@@ -1101,6 +1111,7 @@ function district(b,s,i,detail){
    const z=s.z+s.sign*v;B.part('box',wood,s.x,2.16,z,14,.58,1.95);
    if(v%8===5)for(const u of [-6.3,6.3])B.part('cylinder',brace,s.x+u,-.66,z,.38,6.7,.38);
   }
+ }else if(s.kind==='marine-hq'){marineHQArt(B,globalThis.pirateMarineHQ,at,detail)
  }else if(s.kind==='fort'){buildFort(B,b,s,at,detail)
  }else if(s.kind==='town'){
   if(!academy(B,b,s,at,detail)){settlement(B,b,s.x,s.z,at,r,detail);
@@ -1109,6 +1120,10 @@ function district(b,s,i,detail){
  else wonderSite(B,b,s.x,s.z,at,r,detail,s.kind);
  const m=B.finish(scenery);m.userData.blocks=B.blocks;
  if(REAL)plantPhotos(m,B,detail);
+ if(s.kind==='marine-hq'){
+  const gate=new Batch();marineHQGate(gate,globalThis.pirateMarineHQ);
+  m.userData.hqGate=gate.finish(scenery);m.add(m.userData.hqGate);
+ }
  if(s.kind==='fortress-port'){
   m.userData.fleet=[];
   m.add(B.crags.finish(stoneFace));
@@ -1206,7 +1221,7 @@ function districtCache(scene,settings){
    }
    planRoads(b);
    const state=old||{parts:new Map(),blocks:[]},parts=state.parts,used=new Set();
-   state.rotors=[];state.fleet=[];
+   state.rotors=[];state.fleet=[];state.hqGates=[];
    state.blocks=[];state.near=[];state.groves=[];nearby.set(b,state);
    function use(key,f){
     if(!parts.has(key)){
@@ -1224,7 +1239,8 @@ function districtCache(scene,settings){
     const m=use('s'+i+':'+near+(isAcademy(b,s)?verdict():''),()=>district(b,s,i,near));
     if(near){state.blocks.push(...m.userData.blocks);state.near.push(m)}
     if(m.userData.fleet)state.fleet.push(...m.userData.fleet);
-    if(m.userData.rotor)state.rotors.push(m.userData.rotor)
+    if(m.userData.rotor)state.rotors.push(m.userData.rotor);
+    if(m.userData.hqGate)state.hqGates.push(m.userData.hqGate)
    }
    function tiles(size,range,fn){
     const l=Math.floor((X-range)/size),u=Math.floor((X+range)/size),top=Math.floor((Z-range)/size),bottom=Math.floor((Z+range)/size);
@@ -1967,7 +1983,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const e=nearby.get(b);
   const near=e?.near?.length&&(
    e.blocks.some(([u,v,r,low])=>!low&&r>=3&&boomNearCircle(tx,tz,cx,cz,b.x+u,b.y+v,r+2.1))||
-   b.sites.some(s=>['fort','castle','stage','fortress-port','capital','manor'].includes(s.kind)&&boomNearCircle(tx,tz,cx,cz,b.x+s.x,b.y+s.z,s.kind==='fortress-port'?300:155))
+   b.sites.some(s=>['fort','castle','stage','fortress-port','capital','manor','marine-hq'].includes(s.kind)&&boomNearCircle(tx,tz,cx,cz,b.x+s.x,b.y+s.z,['fortress-port','marine-hq'].includes(s.kind)?300:155))
   );
   let clear=desired,hit=null,castMs=0,cast=false;
   if(near){
@@ -2104,9 +2120,14 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(fray){for(const g of residents.people())if(g.visible&&hypot(g.position.x-x,g.position.z-z)<42)g.visible=false}
   // The legends and the big animals: never between the eye and the captain, and well away from a fight.
   for(const g of [...fauna.all(),...legends.beasts()])if(g?.visible){
+   const h=land?.marineHQ;if(h&&abs(g.position.x-land.x-h.x)<155&&abs(g.position.z-land.y-h.shore)<280){g.visible=false;continue}
    const X=g.position.x-x,Z=g.position.z-z,ex=cam.position.x-x,ez=cam.position.z-z,l=ex*ex+ez*ez||1,k=max(0,min(1.3,(X*ex+Z*ez)/l)),off=hypot(X-ex*k,Z-ez*k);
    if(k>.15&&off<8&&g.position.y-y<16||fray&&hypot(X,Z)<46&&g.position.y-y<26)g.visible=false}
   for(const entry of nearby.values())for(const rotor of entry.rotors)rotor.rotation.z=t*.44;
+  for(const [b,entry] of nearby)for(const gate of entry.hqGates||[]){
+   const S=typeof Play!=='undefined'&&Play.ship,L=globalThis.pirateMarineHQ,[u,v]=L.local(player.x,player.y,b);
+   gate.position.y=S?.aboard&&S.hqGateOpen&&Math.abs(u)<42&&v<335?18:0
+  }
   sea.position.set(x,0,z);
   sky.position.set(x,y,z);
   garden.position.set(x,max(y+40,land?.type==='sky'?525:154)+sin(t*.3)*6,z);
@@ -2493,7 +2514,8 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   }
  };
  const pirateGate=()=>typeof Play!=='undefined'&&Play.on&&Play.save.side==='pirate';
- const fortHit=(b,x,z,r=0)=>fortressSolid(b,x,z,r)||fortSolid(b,x,z,r,pirateGate(),typeof Play!=='undefined'&&Play.fort?.cellOpen());
+ const hqHit=(b,x,z,r)=>{const L=globalThis.pirateMarineHQ;if(!b?.marineHQ||!L)return false;const [u,v]=L.local(x,z,b);return L.navySolid(u,v,r,false)};
+ const fortHit=(b,x,z,r=0)=>hqHit(b,x,z,r)||fortressSolid(b,x,z,r)||fortSolid(b,x,z,r,pirateGate(),typeof Play!=='undefined'&&Play.fort?.cellOpen());
  render.fortLocal=(x,z)=>fortLocal(islandAt(x,z),x,z);
  render.fortHit=(x,z,r=0)=>fortHit(islandAt(x,z),x,z,r);
  // Only the apron at the foot of the ramp connects the two levels.
