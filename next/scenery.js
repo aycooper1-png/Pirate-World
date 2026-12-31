@@ -1830,7 +1830,12 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   Play.pose(t,theater);
   if(Play.dodge)drawRoll(x,0,z,lift);
   // From above and behind, over the tops of the walls: you see the room, not the stone.
-  const compact=c.plan?.flag==='needlefin',blueDeck=c.plan?.flag==='bluecant'&&c.plan.boarding,P=blueDeck?max(.48,min(1.24,pitch+.20)):compact?max(.76,min(1.29,pitch+.43)):c.plan?.boarding?max(.88,min(1.34,pitch+.53)):c.ownShip?max(.94,min(1.3,pitch+.61)):max(.74,min(1.3,pitch+.45)),dist=(blueDeck?22+(cam.aspect<1?4:0):compact?(c.plan.boarding?21:17)+(cam.aspect<1?3:0):c.plan?.boarding?35:c.ownShip?27:30)/zoom,lead=blueDeck?2:compact?1.2:3;
+  const compact=c.plan?.flag==='needlefin',blueDeck=c.plan?.flag==='bluecant'&&c.plan.boarding;
+  const broadDeck=c.plan?.visitor&&c.plan.boarding&&['hearthbell','patchwake','crownhold'].includes(c.plan.flag);
+  const P=blueDeck?max(.48,min(1.24,pitch+.20)):broadDeck?max(.48,min(1.22,pitch+.17)):compact?max(.76,min(1.29,pitch+.43)):c.plan?.boarding?max(.88,min(1.34,pitch+.53)):c.ownShip?max(.94,min(1.3,pitch+.61)):max(.74,min(1.3,pitch+.45));
+  // A sailing overview at minimum zoom should not turn a visiting captain
+  // into a speck on a deck. Keep the local orbit adjustable, just closer.
+  const dist=(blueDeck?22+(cam.aspect<1?4:0):broadDeck?23+(cam.aspect<1?3:0):compact?(c.plan.boarding?21:17)+(cam.aspect<1?3:0):c.plan?.boarding?35:c.ownShip?27:30)/(broadDeck?max(.80,zoom):zoom),lead=blueDeck?2:broadDeck?2:compact?1.2:3;
   if(eyes){cam.position.set(x,5.5+lift,z);cam.lookAt(x+sin(yaw),5.5+lift+Math.tan(.28-pitch),z-cos(yaw))}
   else{cam.position.set(x-sin(yaw)*dist*cos(P),3+sin(P)*dist,z+cos(yaw)*dist*cos(P));cam.lookAt(x+sin(yaw)*lead,2.5,z-cos(yaw)*lead)}
   b.detail?.view(cam.position,eyes,t);
