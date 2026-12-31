@@ -163,6 +163,46 @@
   const n=Math.max(1,Math.ceil(Math.hypot(U-u,V-v)));
   for(let i=0;i<=n;i++){const t=i/n;if(h.L.navySolid(u+(U-u)*t,v+(V-v)*t,.8,false))return false}return true
  };
+ // A saved captain may be sitting where new masonry now stands. Recover
+ // only at voyage boot, never during steering or ordinary gate contact.
+ S.recoverHQSave=()=>{
+  const h=hq(),pos=P.save.pos;if(!h||P.cave)return false;
+  // A pre-HQ voyage may have saved in open water where we now have a pier.
+  // After a first load, legitimate new pier saves remain on foot.
+  const legacy=P.save.hqLayout!==1;
+  P.save.hqLayout=1;
+  if(!pos)return false;
+  const {L,b}=h,[u,v]=L.local(player.x,player.y,b);
+  const old={x:player.x,y:player.y},deck=P.save.ownDeck;
+  const own=deck&&Math.hypot(deck.x-old.x,deck.y-old.y)<=2;
+  const newPier=legacy&&hqQuay(b,old.x-b.x,old.y-b.y)&&coastDistance(b,old.x-b.x,old.y-b.y,true)<0;
+  if(P.footAt(old.x,old.y)&&!newPier&&!own)return false;
+  // A saved swinging berth can itself have become a wall, even if the
+  // vessel centre has not. Never let restoreDeck jump back into masonry.
+  if(own&&deck.moor&&Math.abs(u)<400&&Math.abs(v)<400){
+   const m=deck.moor,t=m.to;
+   if(!hqBerthClear(old)||!t||!hqBerthClear(t)||!hqPlankPass(m,t)||!hqPass(old,t))deck.moor=null;
+  }
+  if(!L.hullSolid(u,v,20,false)&&!newPier)return false;
+  const gate=Math.abs(u)<=21&&v>=249&&v<=307;
+  // A save midway through the one-way gate resumes outside, not across
+  // the shut gate into the military basin. Else prefer the nearest safe
+  // water; ties favour the outside of the basin.
+  let best=null;
+  const clear=(x,y)=>!P.footAt(x,y)&&hqBerthClear({x,y});
+  const consider=(x,y)=>{
+   if(!clear(x,y))return;const d=Math.hypot(x-old.x,y-old.y),local=L.local(x,y,b),outside=!L.basin(...local);
+   if(!best||d<best.d-.0001||Math.abs(d-best.d)<.0001&&outside&&!best.outside)best={x,y,d,outside}
+  };
+  if(gate){for(let d=0;d<=80&&!best;d+=2)consider(b.x+L.HQ.x+u,b.y+L.HQ.shore+L.HQ.sign*(309+d))}
+  else for(let r=2;r<=100&&!best;r+=2)for(let i=0;i<48;i++){
+   const a=i*Math.PI/24;consider(old.x+Math.cos(a)*r,old.y+Math.sin(a)*r)
+  }
+  if(!best)return false;
+  if(own){deck.x=best.x;deck.y=best.y;deck.moor=null}
+  player.x=best.x;player.y=best.y;P.save.pos={x:best.x,y:best.y};
+  return true
+ };
  S.hqPass=hqPass;
  S.hqPlankPass=hqPlankPass;
  S.sail=(dt,x,y,time)=>{
