@@ -15,6 +15,13 @@ function bodyGeo(){
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(cols,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();return geo;
 }
 const mesh=(g,geo,mat,p,s)=>{const m=new T.Mesh(geo,mat);if(p)m.position.fromArray(p);if(s)m.scale.fromArray(s);g.add(m);return m};
+// Repeated rigid details share geometry/material while keeping the exact old
+// local transforms. Jaw teeth are a separate batch under the animated jaw.
+function details(parent,name,geo,mat,poses){
+ const batch=new T.InstancedMesh(geo,mat,poses.length),o=new T.Object3D();batch.name=name;
+ poses.forEach(({p,s=[1,1,1],r=[0,0,0]},i)=>{o.position.fromArray(p);o.scale.fromArray(s);o.rotation.set(...r);o.updateMatrix();batch.setMatrixAt(i,o.matrix)});
+ batch.instanceMatrix.needsUpdate=true;batch.computeBoundingBox();batch.computeBoundingSphere();parent.add(batch);return batch;
+}
 const mat=(color)=>new T.MeshLambertMaterial({color,side:T.DoubleSide});
 function fin(g,points,ink){
  const geometry=new T.BufferGeometry();const [a,b,c,d,e]=points,thick=points.every(p=>Math.abs(p.x)<.001)?vec(.16,0,0):vec(0,.12,0),p=points.flatMap(p=>p.toArray()),back=points.flatMap(p=>p.clone().sub(thick).toArray());
@@ -41,17 +48,19 @@ export function squidSharkArt(){
  const group=new T.Group(),root=new T.Group(),jaw=new T.Group(),body=mesh(root,bodyGeo(),skin());group.name='Squid shark: three-tailed abyssal hunter';group.add(root);root.add(jaw);
  const dark=mat('#152936'),pale=mat('#a6aa91'),blue=mat('#406e80'),finmat=mat('#244a5c'),mouth=mat('#100c1a'),tooth=mat('#fff0ca'),eyeM=new T.MeshBasicMaterial({color:'#c4f6b1'}),pupilM=mat('#051015'),glowM=new T.MeshBasicMaterial({color:'#a3f7e5'}),sphere=new T.SphereGeometry(1,18,12),ivory=mat('#d49b85');
  jaw.position.set(0,-.93,1.8);mesh(jaw,sphere,pale,[0,-.14,2.05],[2.04,.66,2.38]);mesh(jaw,sphere,mouth,[0,.25,2],[1.92,.16,2.02]);mesh(root,sphere,mouth,[0,-.87,3.83],[1.96,.34,2.0]);
- const teeth=new T.ConeGeometry(.12,.68,6);
+ const teeth=new T.ConeGeometry(.12,.68,6),upper=[],lower=[],gills=[],lights=[];
  for(const s of [-1,1]){
   const shoulder=new T.Group();shoulder.position.set(s*2.65,-.05,-.65);root.add(shoulder);const z=s;
   fin(shoulder,[[0,0,2.5],[s*2.45,.03,.6],[s*6.3,-.2,-3.7],[s*2.3,0,-2.9],[0,0,-1.8]].map(q=>vec(...q)),finmat);shoulder.name='pectoral '+s;
   mesh(root,sphere,dark,[s*2.48,1.04,3.4],[.56,.50,.64]);mesh(root,sphere,eyeM,[s*2.78,1.04,3.52],[.22,.29,.32]);mesh(root,sphere,pupilM,[s*2.93,1.04,3.57],[.07,.17,.15]);
-  for(let i=0;i<5;i++){const rib=mesh(root,new T.CapsuleGeometry(.073,1.23,3,6),dark,[s*(2.99-i*.09),.18,-1.55+i*.49]);rib.rotation.z=s*.25;rib.rotation.x=-.24}
-  for(let i=0;i<7;i++){let x=s*(.53+i*.22),z=5.25-i*.24;const toothUp=mesh(root,teeth,tooth,[x,-.89,z],[1,.67+.04*i,1]);toothUp.rotation.x=PI;mesh(jaw,teeth,tooth,[x,-.02,z-1.8],[.88,.59, .88]);}
+  for(let i=0;i<5;i++){gills.push({p:[s*(2.99-i*.09),.18,-1.55+i*.49],r:[-.24,0,s*.25]})}
+  for(let i=0;i<7;i++){let x=s*(.53+i*.22),z=5.25-i*.24;upper.push({p:[x,-.89,z],s:[1,.67+.04*i,1],r:[PI,0,0]});lower.push({p:[x,-.02,z-1.8],s:[.88,.59,.88]});}
  }
  // Tall swept dorsal sail, two smaller stabilisers, lateral light freckles.
  fin(root,[[0,2,-.7],[0,5.4,-2.5],[0,3.4,-5.4],[0,1.2,-4.8],[0,1.9,-2.6]].map(q=>vec(...q)),blue);
- for(let i=0;i<10;i++)for(const s of [-1,1]){const u=i/9,z=-4.6+u*7.2,x=s*(1.7+sin(u*PI)*1.52);mesh(root,sphere,glowM,[x,.82,z],[.07,.10+.035*sin(i),.16])}
+ for(let i=0;i<10;i++)for(const s of [-1,1]){const u=i/9,z=-4.6+u*7.2,x=s*(1.7+sin(u*PI)*1.52);lights.push({p:[x,.82,z],s:[.07,.10+.035*sin(i),.16]})}
+ details(root,'upper teeth',teeth,tooth,upper);details(jaw,'lower teeth',teeth,tooth,lower);
+ details(root,'gill ribs',new T.CapsuleGeometry(.073,1.23,3,6),dark,gills);details(root,'lateral freckles',sphere,glowM,lights);
  const lure=new T.Group();lure.position.set(0,1.4,5.65);root.add(lure);
  const stem=new T.TubeGeometry(new T.CatmullRomCurve3([vec(0,0,0),vec(.1,1.4,.4),vec(.15,2.7,1.2),vec(.05,1.4,2.0)]),18,.14,7,false);mesh(lure,stem,blue);const bulb=mesh(lure,sphere,glowM,[.05,1.4,2],[.38,.31,.38]),halo=mesh(lure,sphere,new T.MeshBasicMaterial({color:'#7debdc',transparent:true,opacity:.19,depthWrite:false}),[.05,1.4,2],[.69,.63,.69]);
  const tails=Array.from({length:3},()=>tail(root,new T.Color('#203b56'),new T.Color('#a46e74'),ivory));
