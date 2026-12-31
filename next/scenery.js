@@ -1965,7 +1965,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  render.facing=()=>new T.Vector3(0,0,1).applyQuaternion(hero.group.quaternion);
  render.stage=theater;render.folk=population;
  let sharp=1,steady=0,fell=0,tries=0;
- let lastAngle=PI,lastDir=null,ratio=1,prev=0,frameCount=0,interval=0,deckCameraFoot=1;
+ let lastAngle=PI,lastDir=null,ratio=1,prev=0,frameCount=0,interval=0,deckCameraFoot=1,helmCamera=null;
  const cameraRay=new T.Raycaster(),cameraRayDown=vec(0,-1,0),cameraRayStart=vec();
  let cameraRoofDistricts,cameraRoofMeshes=[],cameraRoofs=new Map(),airCameraLift=0;
  function cameraDistrictMeshes(b){
@@ -2469,6 +2469,17 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
     const ahead=13-9*deckCameraFoot,landTarget=min(shoreDist*.135,shoreDist*.42-5.1);cam.lookAt(hx+side*cos(yaw)+sin(yaw)*blend*ahead,hy+landTarget*(1-blend)+blend*1.5,hz+side*sin(yaw)-cos(yaw)*blend*ahead)
    }
   }else deckCameraFoot=1;
+  // At the helm the open sea, rather than the sail cloth, is the subject.
+  // A held broadside uses the real cannon solution; no ownership of yaw,
+  // steering or finger input. Ease the sideward look back on release.
+  if(play&&Play.helmTouch?.active()&&!eyes){
+   const h=hero.group.position,aim=Play.sea.aimView?.(),view=aim&&!Play.combatOptions?.calm,dx=view?aim.x-h.x:sin(yaw),dz=view?aim.z-h.z:-cos(yaw),length=max(.01,hypot(dx,dz)),ux=dx/length,uz=dz/length,d=view?length:0;
+   const radius=view?max(42,min(75,d*.28))/zoom:45/zoom,side=view?6:12/zoom,high=view?max(24,min(55,d*.22)):max(19,29+pitch*15)/zoom,lead=view?d*.43:16;
+   const target={ex:h.x-ux*radius+uz*side,ey:max(h.y+high,7),ez:h.z-uz*radius-ux*side,lx:h.x+ux*lead,ly:view?3:h.y+5,lz:h.z+uz*lead};
+   if(!helmCamera||hypot(helmCamera.hx-h.x,helmCamera.hz-h.z)>100)helmCamera={...target,hx:h.x,hz:h.z};
+   else{const k=1-Math.exp(-since*7);for(const key of ['ex','ey','ez','lx','ly','lz'])helmCamera[key]+=(target[key]-helmCamera[key])*k;helmCamera.hx=h.x;helmCamera.hz=h.z}
+   cam.position.set(helmCamera.ex,max(helmCamera.ey,swelling?Play.sea.waveHeight(helmCamera.ex,helmCamera.ez,Play.time)+7:5),helmCamera.ez);cam.lookAt(helmCamera.lx,helmCamera.ly,helmCamera.lz);
+  }else helmCamera=null;
   // Inside a guarded base the walls would hide the watch: the camera climbs and looks down over them.
   const over=play&&land&&!onDeck&&!eyes&&!sailing&&!trip?Play.watch?.view||0:0;
   if(over>.01){
