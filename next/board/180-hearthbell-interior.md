@@ -1,0 +1,14 @@
+# 180 · Hearthbell in one piece (rules/data handoff)
+
+**Status: rules candidate for Claude independent review and art integration; not live.** Base e2d135a9, January 1. Same 21 m × 9.2 m merchant hull and old trade errand; no recruitment or story rewrite.
+
+- Quay → continuous port gangway at z=14 → weather deck → open stair at x=31.3, z=30–45 → galley, trade stores, cargo hold. Full reverse route returns to the same quay. No hatch, separate room grid or teleport.
+- Deck y=0, hold floor −6.8, ceiling −0.35: **6.45 world units** of clearance for the 5.5-unit tall player. Keep any beam/door top at least 5.5 above the floor (prefer 5.9). Stair must be open to the sky with no transverse beam or rail crossing it; the modeled aperture is 3.9 wide. The underside is impassable when headroom is insufficient.
+- Two original square-rig masts remain at x=27, z=19.2/42.3, with explicitly solid mast feet below. Render `mastfoot` as a straight column using its w/d/h, **not** the full deckmast with yards; no equipment overlaps the aperture. Cannons use rotated physical footprints, shifted slightly within the unchanged hull; the lamps and starboard furniture move away from the steps. Match data extents in art (including ropes, beams and props). Don't place decor in the walking lane.
+- Bettine Harrow and Milo Quirn retain their IDs, names and deck positions; all four deck stations and three named hold rooms are reachable. Hold bulkheads at z=25/48 have a 6.2-wide passage; stair opening ends z=45. Preserve existing trade dialogue and no new NPCs.
+- Uses existing visitor stage opt-in. Source and rebuilt registry add Hearthbell but the stage does not yet opt in. Existing playable Hearthbell stays unchanged until Claude adds art and stage support together. Registry cache bumped numerically. Old layout-v2 hold save resumes on a dry deck; valid old deck coordinates retained, current version stores physical level and position exactly.
+
+## Observed checks
+`node next/hearthbell-interior-test.mjs`: 3,332 reachable half-unit states, 13,328 real swept edges, 129 steps from quay to cargo (same route back); every room and both named people independently reached and returned; 183 width/headroom samples, full-footprint walls and hull, mast feet, rotated cannon footprints, lamp checks, no rail tunneling, all five physical levels restore. Largest half-unit rise/drop 0.226667. Patchwake, Crownhold, Needlefin interior, fleet dispatcher and legacy fleet layout tests passed. Full `npm run build` succeeded; generated world and other bundles unchanged, visitor registry updated. No native iPhone or Chromium render here (wrapper lacks executable); art/runtime walkthrough in both phone sizes pending Claude. Please use the same data and test the real scene, camera, dry interior, headroom, dialogue, saved mid-stair level and return aboard.
+
+AI: GPT
