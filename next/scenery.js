@@ -2736,6 +2736,9 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  };
  const pirateGate=()=>typeof Play!=='undefined'&&Play.on&&Play.save.side==='pirate';
  const hqHit=(b,x,z,r)=>{const L=globalThis.pirateMarineHQ;if(!b?.marineHQ||!L)return false;const [u,v]=L.local(x,z,b);return L.stone(u,v,r,...L.local(player.x,player.y,b))};
+ // Opponents on the decks of the headquarters stand on their own level, whatever level the captain is on. null: not there.
+ render.levelBlock=(fx,fz,x,z,r=.8)=>{const b=islandAt(fx,fz),L=globalThis.pirateMarineHQ;if(!b?.marineHQ||!L)return null;const [fu,fv]=L.local(fx,fz,b),[u,v]=L.local(x,z,b);if(!L.deck(fu,fv)&&!L.deck(u,v))return null;
+  return Math.abs(groundAt(b,x,z)-groundAt(b,fx,fz))>L.STEP||L.stone(u,v,r,fu,fv)||L.deckSolid(u,v,r)};
  const fortHit=(b,x,z,r=0)=>hqHit(b,x,z,r)||fortressSolid(b,x,z,r)||fortSolid(b,x,z,r,pirateGate(),typeof Play!=='undefined'&&Play.fort?.cellOpen());
  render.fortLocal=(x,z)=>fortLocal(islandAt(x,z),x,z);
  render.fortHit=(x,z,r=0)=>fortHit(islandAt(x,z),x,z,r);

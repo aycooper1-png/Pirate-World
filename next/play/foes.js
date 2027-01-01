@@ -177,7 +177,8 @@ function land(f,d,r,minHeight=1.2){
 }
 // Every step of an enemy goes through here: walking, charging, being pushed. In small steps, so nothing is jumped over;
 // along the wall when straight ahead is shut. Says whether the way was clear. Whoever already stands inside something may get out.
-const shut=(f,x,z,r)=>P.cave?P.cave.solid(x,z):!P.airy.has(f.kind)&&!!P.land()&&!!vista.solid?.(x,z,r);
+const shut=(f,x,z,r)=>P.watch?.cur?P.watch.own(f,()=>closed(f,x,z,r)):closed(f,x,z,r);
+const closed=(f,x,z,r)=>P.cave?P.cave.solid(x,z):!P.airy.has(f.kind)&&!!P.land()&&(vista.levelBlock?.(f.x,f.z,x,z,r)??!!vista.solid?.(x,z,r));
 P.move=(f,dx,dz,along=true,r=.8)=>{
  if(f.engine)return false; // the visible boss, not its target proxy, owns movement
  const b=P.land(),n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.5)),off=(x,z)=>!P.cave&&b&&(along||!P.airy.has(f.kind))&&islandAt(x,z)!==b;let clear=true;dx/=n;dz/=n;
@@ -197,7 +198,7 @@ P.parts.push({combat:true,slow:1,tick(dt){
  for(const f of P.foes){
   // Cold, sand and gum make an enemy slow; everything about them, also the wind-up.
   const dt=f.slowTill>P.time?all*(f.slowBy??.45):all;
-  const k=f.k,style=fightingStyles[f.kind],d=P.far(f.x,f.z),to=Math.atan2(m.x-f.x,m.z-f.z),v=k.v*(f.quick||1);
+  const k=f.k,style=fightingStyles[f.kind],d=P.far(f.x,f.z),via=f.group==='watch'&&d>7&&P.watch?.cur?.s.way?.(f,m)||m,to=Math.atan2(via.x-f.x,via.z-f.z),v=k.v*(f.quick||1);
   f.t-=dt;f.hurt=Math.max(0,(f.hurt||0)-dt*5);f.safe=Math.max(0,(f.safe||0)-dt);f.born+=dt;f.move=0;f.swing=0;if(f.recoil&&P.time-f.recoil.at>(f.recoil.fall?.64:.31))delete f.recoil;
   if(f.boss&&!f.engine&&d<120)boss=f;
   if(d<70)P.calm=Math.min(P.calm,1);

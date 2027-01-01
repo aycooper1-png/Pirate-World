@@ -25,7 +25,10 @@ W.close=close;W.restart=()=>{if(w){const s=w.s;close();open(s)}};
 // ---- What a guard sees: a cone, shorter at night, stopped by walls. What he hears: running and fighting, also behind him.
 const night=()=>P.hour==='night'||P.hour==='dusk'?.62:1;
 W.range=f=>(f.post.range||27)*night()*(w.alarm>0?1.35:1);
-const sight=(f,x,z,y=P.ground(x,z))=>{const dx=x-f.x,dz=z-f.z,d=Math.hypot(dx,dz),R=W.range(f);if(d>R||Math.abs(y-P.ground(f.x,f.z))>18)return 0;const a=Math.abs(P.turn(f.rot,Math.atan2(dx,dz)));if(a>(f.post.arc||.62)&&d>3.2)return 0;
+// A low bar or a grating stops feet, not eyes (d.see).
+// The guards open their own bar for themselves.
+let eyes=false;W.own=(f,fn)=>{if(f.group!=='watch')return fn();const was=eyes;eyes=true;try{return fn()}finally{eyes=was}};const sight=(...a)=>{eyes=true;try{return seen(...a)}finally{eyes=false}};
+const seen=(f,x,z,y=P.ground(x,z))=>{const dx=x-f.x,dz=z-f.z,d=Math.hypot(dx,dz),R=W.range(f);if(d>R||Math.abs(y-P.ground(f.x,f.z))>18)return 0;const a=Math.abs(P.turn(f.rot,Math.atan2(dx,dz)));if(a>(f.post.arc||.62)&&d>3.2)return 0;
  const n=Math.ceil(d/1.4);for(let i=1;i<n;i++)if(vista.solid(f.x+dx*i/n,f.z+dz*i/n,.2,2))return 0;return 1-.72*d/R};
 function notice(f,dt){
  const m=me(),d=P.far(f.x,f.z),u=m.x-w.o.x,v=m.z-w.o.z;
@@ -65,14 +68,14 @@ function fell(f){P.foes=P.foes.filter(o=>o!==f);w.guards=w.guards.filter(o=>o!==
 W.behind=f=>{const m=me();return f.asleep&&P.far(f.x,f.z)<5.2&&Math.abs(P.turn(f.rot,Math.atan2(m.x-f.x,m.z-f.z)))>1.15&&f.see<.6};
 function raise(){w.whistle=0;w.alarm=1;w.calm=0;w.waves=0;w.next=1.2;P.sound('bell');P.sound('warn');P.shake=.6;P.ui.note('The whistle! Boots on stone, from every side.',2600);for(const f of w.guards)if(f.asleep&&P.far(f.x,f.z)<60)alert(f,true)}
 function reinforce(){
- const m=me(),g=(w.s.gates||[]).map(q=>spot(...q)).filter(q=>Math.hypot(q.x-m.x,q.z-m.z)>20).sort((a,b)=>Math.hypot(a.x-m.x,a.z-m.z)-Math.hypot(b.x-m.x,b.z-m.z));
+ const m=me(),g=(w.s.gates||[]).map(q=>spot(...q)).filter(q=>Math.hypot(q.x-m.x,q.z-m.z)>20).filter((q,i,l)=>{const near=o=>Math.abs(P.ground(o.x,o.z)-P.ground(m.x,m.z))<9;return near(q)||!l.some(near)}).sort((a,b)=>Math.hypot(a.x-m.x,a.z-m.z)-Math.hypot(b.x-m.x,b.z-m.z));
  if(!g.length)return;w.waves++;const n=Math.min(4,1+w.waves);for(let i=0;i<n;i++){const q=g[i%Math.min(2,g.length)],f=P.spawn(w.waves>1&&i===n-1&&!w.wet?'gunner':w.waves>2&&!i?'duelist':'cutter',q.x+(i%2)*3-1.5,q.z+(i>>1)*3,{group:'watch',stay:1,name:w.waves>2&&!i?'The duty officer':'The watch',look:look(340+w.waves*5+i,w.waves>2&&!i?2:0)});if(f)f.late=1}
  P.ui.note(w.waves>2?'The duty officer himself.':'More of them!',1500)
 }
 // ---- Doors. Rank opens them, a key opens them, and so do three hard blows, loudly.
 const shut=d=>!(rank()>=d.rank)&&!w.doors[d.id];
 W.crosses=(a,b)=>{if(!w)return false;const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.7)||1;for(let i=1;i<=n;i++)if(W.blocked(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n,.6))return true;return false};
-W.blocked=(x,z,r=1)=>!!w&&w.s.doors?.some(d=>!d.enter&&shut(d)&&Math.abs(x-w.o.x-d.u)<(d.w||3)+r&&Math.abs(z-w.o.z-d.v)<.8+r);
+W.blocked=(x,z,r=1)=>!!w&&w.s.doors?.some(d=>!d.enter&&!(eyes&&d.see)&&shut(d)&&Math.abs(x-w.o.x-d.u)<(d.w||3)+r&&Math.abs(z-w.o.z-d.v)<.8+r);
 const names={get:r=>(P.ranks?.[r]||'Officer')+'s'};
 W.knock=d=>{const k=w.doors['n'+d.id]=(w.doors['n'+d.id]||0)+1,q=spot(d.u,d.v);P.sound(k>=3?'crack':'stomp');P.shake=.5;vista.stage.burst(q.x,P.ground(q.x,q.z)+3,q.z,14,'#b98a5a',7,6,.6);for(const f of w.guards)if(f.asleep&&P.far(f.x,f.z)<34){f.see=Math.min(.95,f.see+.3);f.turnTo=Math.atan2(q.x-f.x,q.z-f.z)}if(k>=3){w.doors[d.id]=1;P.ui.note('The door gives way.',1400)}else P.ui.note(k===1?'It holds. That was loud.':'Once more!',1100)};
 function doors(){for(const d of w.s.doors||[]){if(!shut(d)){if(d.enter){const q=spot(d.u,d.v),n=P.far(q.x,q.z);if(n<6.5&&(!P.near||P.near.d>n*.1))P.near={label:'Go into '+d.label,d:n*.1,fn:()=>{w.room=d;d.enter()}}}continue}const q=spot(d.u,d.v),n=P.far(q.x,q.z);if(n<7.5&&(!P.near||P.near.d>n))P.near=w.key&&d.key!==false?{label:'Unlock '+d.label,d:n*.1,fn:()=>{w.doors[d.id]=1;P.sound('tap')}}:{label:'Force '+d.label,d:n*.1,fn:()=>W.knock(d)};if(n<7.5&&rank()>=0&&!d.told){d.told=1;P.ui.note(d.label[0].toUpperCase()+d.label.slice(1)+' is for '+names.get(d.rank)+' and above.',2400)}}}
