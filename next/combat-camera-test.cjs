@@ -24,7 +24,7 @@ function scene(reduced=false){
  F.lock=a;ok(F.moment(b,'finish'));tick(.2);ok(v.yaw<0);ok(F.back>0);ok(F.frame.name==='finish');
 }
 {
- const {F,foe,tick,v}=scene(),f=foe(0,-10);F.moment(f,'combo');v.yaw=.28-.04;tick(.1);ok(Math.abs(v.yaw-.24)<1e-10);
+ const {F,foe,tick,v}=scene(),f=foe(0,-10);F.moment(f,'combo');v.yaw=-.24+.04;tick(.1);ok(Math.abs(v.yaw+.20)<1e-10);
 }
 {
  const a=scene(),b=scene();a.F.moment(a.foe(),.9);b.F.moment(b.foe(),.9);a.tick(.5,30);b.tick(.5,120);ok(Math.abs(a.F.back-b.F.back)<.035);ok(Math.abs(a.v.yaw-b.v.yaw)<.035);

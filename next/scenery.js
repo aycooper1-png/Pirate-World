@@ -2547,7 +2547,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const normalFov=cam.aspect<.8?74:60;
   if(closeLand){
    const foe=Play.focus?.lock||Play.focus?.frame?.f||null;
-   if(foe!==closeLock){closeLock=foe;closeSide=foe?(Math.sign(Play.turn(Math.atan2(foe.x-x,z-foe.z),yaw))||1):1}
+   closeLock=foe;closeSide=1; // one shoulder for every fight: the picture never jumps across him
    const tall=foe?Math.max(1,foe.size||1):1;
    const target=shoulderProfile({aspect:cam.aspect,pitch,zoom,run:walking?Math.min(1,groundSpeed/29):0,fight:Math.max(brawlView,(foe&&!Play.combatOptions?.calm)?1:0),near:Play.combatOptions?.calm?0:Math.min(1,Play.focus?.back||0),tall,side:closeSide,calm:Play.combatOptions?.calm,foeDistance:foe?hypot(foe.x-x,foe.z-z):12});
    closeFrame=easeShoulder(closeFrame,target,since);

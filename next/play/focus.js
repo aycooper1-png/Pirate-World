@@ -83,10 +83,10 @@ F.aimed=(id,slot,big,cast)=>{
 };
 // ---- The camera. All tuneable shot numbers in one table; no teleport, FOV snap or input changes.
 const camera=F.cameraRules=Object.freeze({
- parry:Object.freeze({seconds:.9,back:.54,shoulder:.30,rate:3.3,maxYaw:2.25,dead:.07,priority:2}),
- finish:Object.freeze({seconds:1.05,back:.72,shoulder:.38,rate:2.8,maxYaw:1.85,dead:.08,priority:3}),
- combo:Object.freeze({seconds:.8,back:.48,shoulder:.28,rate:2.6,maxYaw:1.8,dead:.08,priority:1}),
- lock:Object.freeze({back:.35,shoulder:.30,rate:5,maxYaw:3.4,dead:.03}),
+ parry:Object.freeze({seconds:.9,back:.54,shoulder:.24,rate:3.3,maxYaw:2.25,dead:.07,priority:2}),
+ finish:Object.freeze({seconds:1.05,back:.72,shoulder:.24,rate:2.8,maxYaw:1.85,dead:.08,priority:3}),
+ combo:Object.freeze({seconds:.8,back:.48,shoulder:.24,rate:2.6,maxYaw:1.8,dead:.08,priority:1}),
+ lock:Object.freeze({back:.35,shoulder:.24,rate:5,maxYaw:3.4,dead:.03}),
  motion:Object.freeze({quiet:1.1,pullRate:3.2,returnRate:1.3,nearRange:24,nearAngle:.75,nearBack:.35,maxBack:1,eventRange:36})
 });
 let quiet=0,button=null,downAt=0,finger=null,let_=false,lost=0;
@@ -97,9 +97,8 @@ F.moment=(f,event='combo')=>{
  const name=event===.9?'parry':event===.8?'combo':typeof event==='string'?event:'combo',r=camera[name];
  if(!f||!r?.seconds||relaxed()||!armed()||drag||pinch||quiet||P.air?.on||F.manual||!Number.isFinite(f.x)||!Number.isFinite(f.z)||P.far(f.x,f.z)>camera.motion.eventRange)return false;
  if(F.frame&&P.time<F.frame.till&&camera[F.frame.name].priority>=r.priority)return false;
- const m=P.me(),a=angle(m,f),diff=P.turn(a,yaw);
- // Choose the shoulder once. Crossing the target will not switch sides each frame.
- F.frame={f,name,x:f.x,z:f.z,side:diff<0?-1:1,till:P.time+r.seconds};return true
+ // Always the same side: the opponent stands just right of the captain in the picture, whoever he is.
+ F.frame={f,name,x:f.x,z:f.z,side:-1,till:P.time+r.seconds};return true
 };
 const eye=dt=>{
  const o=camera.motion;
@@ -109,7 +108,7 @@ const eye=dt=>{
  const m=P.me();let back=0,want=null,r=camera.lock;
  if(F.lock){back=r.back;
   const d=P.far(F.lock.x,F.lock.z);if(d>3){
-   const a=angle(m,F.lock),side=P.turn(a,yaw)<0?-1:1;want=a+side*Math.min(r.shoulder,3.4/d)}
+   const a=angle(m,F.lock);want=a-Math.min(r.shoulder,3.4/d)}
  }
  if(F.frame){
   const s=F.frame,q=camera[s.name];

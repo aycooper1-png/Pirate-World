@@ -288,6 +288,8 @@ P.parts.push({combat:true,slow:1,tick(dt){
  $('hit').classList.toggle('counter',!cue&&P.wait<=0&&P.foes.some(f=>opening(f)&&P.far(f.x,f.z)-f.size<12))
 },draw(list){
  const mine=P.foes.length&&P.cutlassAim?.();
+ // And one under the captain himself while it's a fight, so that you find him at a glance: blue is you, red is them, gold is your next cut.
+ if(P.fighting?.()&&!P.ship?.aboard&&!P.air?.on&&P.save.hp>0){const m=P.me();list.push({id:'captain-ring',kind:'mark',x:m.x,z:m.z,size:2.5,tint:'#63c8ff',fill:1})}
  for(const f of P.foes){
   // A ring under everybody who means you harm, as full as the life left in them. Gold: your next cut goes there.
   if(!f.hidden&&!f.asleep&&!f.boss||f===mine)list.push({id:f.id+(f===mine?'gold':'ring'),kind:'mark',x:f.x,z:f.z,size:1.9+f.size*.9,tint:f===mine?'#ffd257':'#ff5a3c',fill:Math.max(.05,f.hp/f.max)});
