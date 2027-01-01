@@ -60,7 +60,7 @@ const port=process.env.PORT||8765;
    assert.deepEqual(initial,{offshore:true,dock:'Bosun',water:null,doors:[true,true],box:true,gates:[[true,true],[true,true]],paths:[true,true,true,true,true]});
    await shot('water');
    await phone.evaluate(()=>{PF.at(0,268,true);PF.eye(Math.PI,0,true)});
-   const pad=await phone.locator('#pad').boundingBox();
+   const pad=await phone.locator('#helm-wheel').boundingBox();
    assert(pad);
    const cx=pad.x+pad.width/2,cy=pad.y+pad.height/2;
    const cdp=await phone.context().newCDPSession(phone);
