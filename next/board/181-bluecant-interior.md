@@ -1,0 +1,15 @@
+# 181 · Blue Cant in one piece (rules/data handoff)
+
+**Status: rules candidate for Claude art and independent review — not live.** Separate review branch on exact e2d135a9; Hearthbell #286 independently authored on that same base. No fleet dialogue, stage or sea-physics changes.
+
+- Same 22 m × 6.4 m inspection schooner hull (55 × 16 nominal world units). Board from own quay over a sloped gangway at z=14. Open centre stair x=18, z=23–38 between the actual schooner mast stations z=19.35 and 41.9, then watch quarters, armoury, custody berth. No teleport or hatch.
+- Floor −6.75, roof −0.35: 6.4 units of headroom for a 5.5-unit body; keep any beam/door head at least 5.5 above floor, preferably 5.9. Actual hull keel 8.8 below deck; liner is smaller than the inner hull. A sloped underside is blocked when headroom is inadequate. Bulkheads z=22 and 46 with wide 6.9-unit passages. Both side weather-deck lanes and the full gangway width are traversable. Preserve the original schooner rig proportions; the existing `drawVisitorRig` is not enabled for Blue Cant — add matching original schooner art when enabling stage, not square-ship yards.
+- Deckmast stations now reflect the sea rig; each solid mastfoot below is a simple full-height column, not a full rig prop. Three original guns are staggered away from the stair, with rotated actual footprint bounds; relocated desk, barrels and lamps. The narrow side-walk lanes are essential. Draw furnishings to specified dimensions (especially the smaller bunk) and do not extend fixtures/rails into walking lanes. Blue Cant is tighter than Hearthbell; no additional cargo in the narrow hold side passage.
+- Original Officer Ada Mere and Rook Pelly retain identity and dialogue, shifted short distances to clear the new stair and fixtures. All two named NPCs, four deck stations and three named hold rooms independently reachable and returnable. Old hold saves migrate to deck; valid old deck coordinates preserved; modern current-level saves restore exact position. New registry entry behind existing stage art opt-in, no gameplay change until integration.
+
+## Observed checks
+`node next/bluecant-interior-test.mjs`: 1,762 reachable states, 7,048 swept movement edges, actual 112-step quay-to-cargo path and same way back. Both NPCs and all hold rooms individually reached and returned. Both deck lanes, all 3 bridge lateral seams, 183 stair samples, physical mast clearance, fixture bounds, collision, headroom, reload and legacy migration pass. Maximum half-unit rise/drop 0.225.
+Full build, generated registry VM and Patchwake, Crownhold, Needlefin, fleet dispatcher and legacy fleet layout regression pass. Chromium unavailable; real in-game phone pictures and native phone tests not claimed.
+When joining with #286, merge the two registry imports, remove the Hearthbell test's old assertion that Blue Cant is unregistered, and rebuild registry with a new numeric cache version. Do not replace the other ship's module or enable either stage without matching art. Please play both layouts from quay to every room/NPC and back, inspect mast/fixture and camera/headroom, reload midway through stair.
+
+AI: GPT

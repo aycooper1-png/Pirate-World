@@ -2,8 +2,10 @@ import {drawVisitorDeck,drawVisitorRig} from './visitor-deck.js';
 import {buildPatchwake} from './patchwake-interior-art.mjs';
 import {buildCrownhold} from './crownhold-interior-art.mjs';
 import {buildNeedlefin} from './needlefin-interior-art.mjs';
+import {buildHearthbell} from './hearthbell-interior-art.mjs';
+import {buildBluecant} from './bluecant-interior-art.mjs';
 // Visited ships you walk in one piece, each with her own builder.
-const WALKED={patchwake:buildPatchwake,crownhold:buildCrownhold,needlefin:buildNeedlefin};
+const WALKED={patchwake:buildPatchwake,crownhold:buildCrownhold,needlefin:buildNeedlefin,hearthbell:buildHearthbell,bluecant:buildBluecant};
 import {vesselProfile} from './fleet-layout.js';
 import {fleetModel,fishingRig,fishingCuddyDetail} from './fleet-model.js';
 import {combatBlade,combatBlades,weaponHoldPose,cutlassReaction,opponentCutlassPose} from '../combat-pose.js';
@@ -782,7 +784,7 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    if(lamps.length<5){const l=new T.PointLight(lampc,420,70,1.6);l.position.set(i*cell,5.6,j*cell);g.add(l);lamps.push(l)}
   }
   if(plan){
-   for(const f of plan.fixtures||[]){if(fullRig&&f.kind==='deckmast')continue;const q=buildProp(f.kind,f.tint).group;q.position.set(f.x,0,f.z);q.rotation.y=f.rot||0;g.add(q);if(f.kind==='fishmast')thin.push([q,f.x,f.z,1.8])}
+   for(const f of plan.fixtures||[]){if((fullRig||plan.ownMasts)&&f.kind==='deckmast')continue;const q=buildProp(f.kind,f.tint).group;q.position.set(f.x,0,f.z);q.rotation.y=f.rot||0;g.add(q);if(f.kind==='fishmast')thin.push([q,f.x,f.z,1.8])}
    for(const f of plan.lamps||[]){const o=buildProp('lamp',lampc).group;o.position.set(f.x,0,f.z);g.add(o);const l=new T.PointLight(lampc,95,22,1.7);l.position.set(f.x,4.6,f.z);g.add(l);lamps.push(l)}
    // Brass compass medallion marks the exit in the captain's cabin.
    if(!plan.boarding){const m=new T.Mesh(new T.RingGeometry(1.15,1.45,24),new T.MeshBasicMaterial({color:0xe9be68,side:T.DoubleSide}));m.rotation.x=-PI/2;m.position.set(plan.exit.x,.045,plan.exit.z);g.add(m)}
