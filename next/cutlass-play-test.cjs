@@ -63,7 +63,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  assert(f.open>=.68);deflects++;P.cutlassGuardUp();assert.equal(rolls,1);
  assert(P.cutlassGuardDown());advance(.38);
  assert.equal(P.hurt(1,'test',{from:f}),false);
- P.cutlassBalance=1;assert(P.hurt(1,'test',{from:f}));
+ // A later blow, not the same collision repeated in one frame.
+ advance(.18);P.cutlassBalance=1;assert(P.hurt(1,'test',{from:f}));
  assert(P.save.hp===hp-1&&!P.cutlassGuard());
  advance(.7);P.cutlassBalance=100;P.safe=0;f=foe();
  assert(P.strike());advance(.05);paused=true;advance(.3);paused=false;

@@ -118,7 +118,7 @@ P.canJump=()=>!(P.cave?.interior&&P.cave.level!=='deck')&&!P.ship?.trip&&!P.rule
 // ---- Losing: you wash ashore, a little poorer.
 P.hurt=(n,why,o={})=>{
  if(P.safe>0||P.busy()||P.save.hp<=0)return false;
- if(P.rollEvade?.())return false;
+ if(P.rollEvade?.(o.from))return false;
  if(P.cutlassBlock?.(n,o.from,o.air))return false;
  if(!o.air&&typeof jumpHeight==='function'&&jumpHeight()>1.2)return false;
  n=Math.max(.5,n*(P.has('bram')&&Math.random()<.2?0:1));if(P.greenhorn?.())n=Math.max(.5,Math.round(n*1.2)/2);
