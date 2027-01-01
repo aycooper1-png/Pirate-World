@@ -51,6 +51,8 @@ export function drawVisitorDeck(batch, outline, plan, shade) {
   const intervals = Math.ceil((bow - stern) / 1.12);
   const cuts=Array.from({length:intervals+1},(_,i)=>mix(stern,bow,i/intervals));
   if(plan.boardingGate)for(const z of [plan.boardingGate.z-plan.boardingGate.half,plan.boardingGate.z+plan.boardingGate.half])if(z>stern&&z<bow&&!cuts.some(v=>Math.abs(v-z)<1e-8))cuts.push(z);
+  // A stair that really leads below: no planks over the opening.
+  const well=plan.stairs;if(well)for(const z of [well.top,well.bottom])if(!cuts.some(v=>Math.abs(v-z)<1e-8))cuts.push(z);
   cuts.sort((a,b)=>a-b);
   const point = (z, side, y, scale = 1) => [center + side * width(z) * scale, y, z];
   const quad = (a, b, c, d, color) => {
@@ -64,6 +66,7 @@ export function drawVisitorDeck(batch, outline, plan, shade) {
     const wa = width(a), wb = width(b);
     const left = Math.floor((center - Math.max(wa, wb)) / .89);
     const right = Math.ceil((center + Math.max(wa, wb)) / .89);
+    const overWell = well && a > well.top - 1e-6 && b < well.bottom + 1e-6;
     const clamp = (x, w) => Math.max(center - w, Math.min(center + w, x));
     for (let j = left; j < right; j++) {
       const x = j * .89, x2 = x + .89;
@@ -71,10 +74,16 @@ export function drawVisitorDeck(batch, outline, plan, shade) {
       const A = clamp(x + .018, wa), B = clamp(x2 - .018, wa);
       const C = clamp(x2 - .018, wb), D = clamp(x + .018, wb);
       if (A === B && C === D) continue;
+      if(overWell&&B>well.x-well.half&&A<well.x+well.half){
+        if(A<well.x-well.half)quad([A,0,a],[well.x-well.half,0,a],[well.x-well.half,0,b],[D,0,b],shade(plank,1.18));
+        if(B>well.x+well.half)quad([well.x+well.half,0,a],[B,0,a],[C,0,b],[well.x+well.half,0,b],shade(plank,1.18));
+        continue;
+      }
       const tone = shade(plank, 1.18 + .14 * Math.sin(j * 1.71 + Math.floor((index + j * 2) / 6) * .52));
       quad([A, 0, a], [B, 0, a], [C, 0, b], [D, 0, b], tone);
     }
-    quad(point(a, -1, -.045), point(a, 1, -.045), point(b, 1, -.045), point(b, -1, -.045), shade(plank, .68));
+    if(!overWell)quad(point(a, -1, -.045), point(a, 1, -.045), point(b, 1, -.045), point(b, -1, -.045), shade(plank, .68));
+    else for(const s of [-1,1]){const e=well.x+s*well.half;quad(point(a,s,-.045),[e,-.045,a],[e,-.045,b],point(b,s,-.045),shade(plank,.68))}
     for (const side of [-1, 1]) {
       for(let j=0;j<hullRings.length-1;j++){
         const u=hullRings[j],v=hullRings[j+1],tone=j===1?band:shade(hull,1.04-j*.13);

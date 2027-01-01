@@ -114,7 +114,7 @@ P.steer=v=>{P.effort=Math.min(1,Math.hypot(v[0],v[1]))*(held.has('shift')?.5:1);
 P.walkBelow=(vx,vz,dt)=>{const c=P.cave;if(c.interior){Object.assign(c,c.interior.walk(c,vx*dt,vz*dt));return}if(!c.solid(c.x+vx*dt,c.z))c.x+=vx*dt;if(!c.solid(c.x,c.z+vz*dt))c.z+=vz*dt};
 // Light islands lift you well above a common jump, but never over the roofs.
 P.jumpScale=()=>Math.min(1.9,(1+.55*(P.rule?.light||0)));
-P.canJump=()=>!P.ship?.trip&&!P.rule?.heavy&&!P.busy()&&!P.dodge&&!P.cutlassGuard?.();
+P.canJump=()=>!(P.cave?.interior&&P.cave.level!=='deck')&&!P.ship?.trip&&!P.rule?.heavy&&!P.busy()&&!P.dodge&&!P.cutlassGuard?.();
 // ---- Losing: you wash ashore, a little poorer.
 P.hurt=(n,why,o={})=>{
  if(P.safe>0||P.busy()||P.save.hp<=0)return false;

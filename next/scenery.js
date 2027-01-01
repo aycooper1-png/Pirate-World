@@ -1856,7 +1856,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    hips:b.hips.getWorldPosition(foot).toArray(),feet:['-','+'].map(k=>b['foot'+k].getWorldPosition(foot).toArray())}
  };
  // A cave, a hold or a crypt is drawn alone: everything of the open world rests until you're out.
- let resting=null;
+ let resting=null,belowView=0,belowAt=0;
  function under(time,yaw,pitch,eyes){
   if(lighting.compiled)lighting.rain.value=0;
   const t=time/1000,c=Play.cave,x=c.x,z=c.z,b=theater.below;
@@ -1872,12 +1872,15 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   lantern.color.set(0xffd9a0);lantern.position.set(x,6.5,z);lantern.intensity=c.ownShip?45:c.dark?70:120;
   rollPrepare();hero.group.userData.tick(t,walking,gait,groundSpeed);
   if(Play.cutlassPose?.()||Play.swing&&!(walking&&Play.swing>.6))lastAngle=Play.attackAngle;else if(walking||Play.facing>Play.time)lastAngle=PI/2-dir;
+  // One ship in one piece (c.interior): the captain stands on deck, stairs or hold floor, and the camera goes down with him.
+  const I=c.interior,base=I?c.y:0,dt=min(.1,max(0,t-belowAt));belowAt=t;
+  const depth=!I?0:c.level==='hold'?1:c.level==='stairs'?I.stairAt(z).t:0;belowView+=(min(1,depth*1.5)-belowView)*(1-Math.exp(-dt*9));if(belowView<.004&&!depth)belowView=0;
   const lift=jumpHeight();
   hero.group.visible=!eyes;boat.visible=plank.visible=wake.visible=false;
-  hero.group.position.set(x,lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.set(0,lastAngle,0);
-  if(!Play.dodge){const inAir=airPose(),cut=cutlassLook(0+lift);finishMotion(lift,inAir&&!cut)}
+  hero.group.position.set(x,base+lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.set(0,lastAngle,0);
+  if(!Play.dodge){const inAir=airPose(),cut=cutlassLook(base+lift);finishMotion(base+lift,inAir&&!cut)}
   Play.pose(t,theater);
-  if(Play.dodge)drawRoll(x,0,z,lift);
+  if(Play.dodge)drawRoll(x,base,z,lift);
   // From above and behind, over the tops of the walls: you see the room, not the stone.
   const compact=c.plan?.flag==='needlefin',blueDeck=c.plan?.flag==='bluecant'&&c.plan.boarding;
   const broadDeck=c.plan?.visitor&&c.plan.boarding&&['hearthbell','patchwake','crownhold'].includes(c.plan.flag);
@@ -1885,11 +1888,28 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   // A sailing overview at minimum zoom should not turn a visiting captain
   // into a speck on a deck. Keep the local orbit adjustable, just closer.
   const dist=(blueDeck?22+(cam.aspect<1?4:0):broadDeck?23+(cam.aspect<1?3:0):compact?(c.plan.boarding?21:17)+(cam.aspect<1?3:0):c.plan?.boarding?35:c.ownShip?27:30)/(broadDeck?max(.80,zoom):zoom),lead=blueDeck?2:broadDeck?2:compact?1.2:3;
-  if(eyes){cam.position.set(x,5.5+lift,z);cam.lookAt(x+sin(yaw),5.5+lift+Math.tan(.28-pitch),z-cos(yaw))}
-  else{cam.position.set(x-sin(yaw)*dist*cos(P),3+sin(P)*dist,z+cos(yaw)*dist*cos(P));cam.lookAt(x+sin(yaw)*lead,2.5,z-cos(yaw)*lead)}
+  if(eyes){const e=base+(I?4.9:5.5)+lift;cam.position.set(x,e,z);cam.lookAt(x+sin(yaw),e+Math.tan(.28-pitch),z-cos(yaw))}
+  else{cam.position.set(x-sin(yaw)*dist*cos(P),base+3+sin(P)*dist,z+cos(yaw)*dist*cos(P));cam.lookAt(x+sin(yaw)*lead,base+2.5,z-cos(yaw)*lead)}
+  if(I)belowCamera(c,base,lift,yaw,pitch,eyes,depth);
   transitionCamera(eyes?'eyes':'cave',time,null,eyes);
-  b.detail?.view(cam.position,eyes,t);
+  b.detail?.view(cam.position,eyes,t);b.walk?.view(c,cam.position,belowView,eyes,dt);
+  if(I){const k=belowView;ambient.intensity=.95-.5*k;light.intensity=.35-.2*k;lantern.intensity*=1-.75*k;lantern.position.y=base+6.5-2.3*k;if(k>.5)ambient.color.set(0xd6cdbf);lantern.color.set(k>.5?0xffe6c8:0xffd9a0)}
   watch.value.y=-10000;focus.value.set(x,3,z);dusk.value=0;night.value=.4;wind.value=t;illustrate()
+ }
+ // Below deck the camera follows close behind, inside the planking and under the beams.
+ const belowEye=new T.Vector3(),belowAim=new T.Vector3(),belowLook=new T.Vector3();
+ function belowCamera(c,base,lift,yaw,pitch,eyes,depth){
+  const I=c.interior,k=belowView,x=c.x,z=c.z;
+  if(!eyes&&k>0){
+   const r=max(5.4,8.6/zoom)*(cam.aspect<1?1.12:1),a=clamp(pitch-.2,-.12,.24);
+   belowEye.set(x-sin(yaw)*r*cos(a),base+4.2+sin(a)*r,z+cos(yaw)*r*cos(a));belowAim.set(x+sin(yaw)*1.6,base+2.9,z-cos(yaw)*1.6);
+   cam.getWorldDirection(belowLook).multiplyScalar(max(8,r)).add(cam.position);cam.position.lerp(belowEye,k);belowLook.lerp(belowAim,k);cam.lookAt(belowLook)
+  }
+  if(c.level==='hold'||depth>.72){
+   const q=I.cabinEye(cam.position.x,cam.position.y,cam.position.z,c.level==='stairs');
+   if(eyes){belowLook.copy(cam.position);cam.getWorldDirection(belowAim);cam.position.set(q.x,q.y,q.z);cam.lookAt(belowLook.copy(cam.position).add(belowAim))}
+   else{cam.position.set(q.x,q.y,q.z);cam.lookAt(belowAim)}
+  }
  }
  function cutlassLook(floor){
   const punch=Play.haganFight?.punchPose(),B=hero.group.userData.bones;

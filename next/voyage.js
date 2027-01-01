@@ -683,12 +683,12 @@ function hud(x,y,land){
  paintHelmTouch();
  sailControl.hidden=!!land||!Play.ship.aboard||!!Play.ship.trip||!!Play.ship.moor||!!Play.ship.deck||!!Play.cave;
  if(!sailControl.hidden)paintSail();
- $('jump').hidden=!touchGame||!land||!!Play.cave?.ownShip;
+ $('jump').hidden=!touchGame||!land||!!Play.cave?.ownShip||!!Play.cave?.interior&&Play.cave.level!=='deck';
  if(!land)jumpTime=0;
  const sight=land?.sites.find(s=>Math.hypot(x-land.x-s.x,y-land.y-s.z)<(s.kind==='capital'?290:s.kind==='port'?225:158));
  const belt=!land&&beltAt(y);
  $('location').classList.toggle('still',!!belt);
- const name=Play.cave?.plan?.visitor?Play.cave.name:Play.cave?.plan?.boarding?Play.cave.name:Play.cave?.ownShip?Play.cave.name:Play.ship?.deck||Play.ship?.trip?.walked?'Your ship':land?land.name:belt?belt.name:'Open water',region=Play.cave?.plan?.visitorHold?'Visiting ship · Below deck':Play.cave?.plan?.visitor?'Visiting ship · On deck':Play.cave?.plan?.boarding?'Enemy ship · On deck':Play.cave?.ownShip?'Your ship · Below deck':Play.ship?.trip?.walked?'On the plank':Play.ship?.deck?.climb?'Climbing the mast':Play.ship?.deck?.level==='lookout'?'At the masthead':Play.ship?.deck?'On deck':belt?'Still waters · '+Math.round(stillWaterDrive(y)*100)+'% wind drive':(!atlas&&vista?.visitor)||(sight?sight.name:regionAt(x,y))+' · '+(land?'On foot':'Sailing');
+ const name=Play.cave?.plan?.visitor?Play.cave.name:Play.cave?.plan?.boarding?Play.cave.name:Play.cave?.ownShip?Play.cave.name:Play.ship?.deck||Play.ship?.trip?.walked?'Your ship':land?land.name:belt?belt.name:'Open water',region=Play.cave?.interior&&Play.cave.level!=='deck'?({quay:'Your ship',bridge:'Between the ships'}[Play.cave.level]||'Visiting ship · Below deck'):Play.cave?.plan?.visitorHold?'Visiting ship · Below deck':Play.cave?.plan?.visitor?'Visiting ship · On deck':Play.cave?.plan?.boarding?'Enemy ship · On deck':Play.cave?.ownShip?'Your ship · Below deck':Play.ship?.trip?.walked?'On the plank':Play.ship?.deck?.climb?'Climbing the mast':Play.ship?.deck?.level==='lookout'?'At the masthead':Play.ship?.deck?'On deck':belt?'Still waters · '+Math.round(stillWaterDrive(y)*100)+'% wind drive':(!atlas&&vista?.visitor)||(sight?sight.name:regionAt(x,y))+' · '+(land?'On foot':'Sailing');
  if(vista&&!atlas){
   const button=$('operate');
   if(button.hidden===!!vista.action)button.hidden=!vista.action;

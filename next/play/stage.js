@@ -1,4 +1,5 @@
 import {drawVisitorDeck,drawVisitorRig} from './visitor-deck.js';
+import {buildPatchwake} from './patchwake-interior-art.mjs';
 import {vesselProfile} from './fleet-layout.js';
 import {fleetModel,fishingRig,fishingCuddyDetail} from './fleet-model.js';
 import {combatBlade,combatBlades,weaponHoldPose,cutlassReaction,opponentCutlassPose} from '../combat-pose.js';
@@ -716,8 +717,8 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   const [wall,wall2,floor,lampc]=looks[theme]||looks.cave,B=new Batch(),g=new T.Group();
   const solid=(i,j)=>(map[j]?.[i]??'#')==='#';
   const shadeDeck=(color,k)=>'#'+new T.Color(color).multiplyScalar(k).getHexString();
-  let fullRig=0;
-  if(plan?.outline){drawVisitorDeck(B,plan.outline,plan,shadeDeck);fullRig=drawVisitorRig(B,plan.outline,plan,vesselProfile(plan.flag),shadeDeck)}
+  let fullRig=0,rig=null;
+  if(plan?.outline){drawVisitorDeck(B,plan.outline,plan,shadeDeck);const R=plan.interiorId?rig=new Batch():B;fullRig=drawVisitorRig(R,plan.outline,plan,vesselProfile(plan.flag),shadeDeck)}
   else for(let j=-1;j<=map.length;j++)for(let i=-1;i<=map[0].length;i++){
    const x=i*cell,z=j*cell;
    if(solid(i,j)){
@@ -779,10 +780,12 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    // Brass compass medallion marks the exit in the captain's cabin.
    if(!plan.boarding){const m=new T.Mesh(new T.RingGeometry(1.15,1.45,24),new T.MeshBasicMaterial({color:0xe9be68,side:T.DoubleSide}));m.rotation.x=-PI/2;m.position.set(plan.exit.x,.045,plan.exit.z);g.add(m)}
   }
+  // A visited ship in one piece: her hold lies under her own deck.
+  const walk=plan?.interiorId==='patchwake'?buildPatchwake(Batch,T,shadeDeck,buildProp):null;if(walk){g.add(walk.group);walk.rig(rig.finish())}
   const detail=theme==='hold'&&plan?.cutaway&&!plan.boarding?(plan.lowCuddy?fishingCuddyDetail(Batch,T,plan):holdDetail(Batch,plan)):null;if(detail)g.add(detail.group);
   scene.add(g);
-  below={g,lamps,theme,water,detail,color:new T.Color(plan?.boarding?'#18384b':looks[theme]?.[2]||'#22222c').multiplyScalar(plan?.boarding?1:.35),lampc}
+  below={g,lamps,theme,water,detail,walk,color:new T.Color(plan?.boarding?'#18384b':looks[theme]?.[2]||'#22222c').multiplyScalar(plan?.boarding?1:.35),lampc}
  }
- function leave(){if(!below)return;below.detail?.dispose();scene.remove(below.g);below.g.traverse(m=>{if(m.isMesh)m.geometry.dispose();if(m===below?.water)m.material.dispose()});below=null}
- return {sync,tick,burst,slash,sword,iron,bladeEcho,foregroundFade,fadeProbe:()=>faded,blades:()=>[heroBlade,twinLeft],enter,leave,height,cloudMotion:pose=>{cloudPose=pose},get below(){return below},group,points:pm,kinds}
+ function leave(){if(!below)return;below.detail?.dispose();below.walk?.dispose();scene.remove(below.g);below.g.traverse(m=>{if(m.isMesh)m.geometry.dispose();if(m===below?.water)m.material.dispose()});below=null}
+ return {sync,tick,burst,slash,sword,iron,bladeEcho,foregroundFade,fadeProbe:()=>faded,blades:()=>[heroBlade,twinLeft],enter,leave,supportsVisitorInterior:id=>id==='patchwake',height,cloudMotion:pose=>{cloudPose=pose},get below(){return below},group,points:pm,kinds}
 }

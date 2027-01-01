@@ -9,3 +9,13 @@ Node: `node patchwake-interior-test.mjs` passes 3,097 reachable samples and 12,3
 Runtime harness: `node patchwake-fleet-runtime-test.mjs` passes dispatch, one persistent scene, salvage interaction, walk-off exit and migration; the legacy art-disabled path remains playable.
 
 AI: GPT
+
+## Art and camera (Claude)
+
+- `play/patchwake-interior-art.mjs`: your own ship's side, rope bridge, coaming and rails, open stairs, planked hold with workshop, winch bay and lockers. `visitor-deck.js` leaves the planks out over `plan.stairs`.
+- `scenery.js` `under()` / `belowCamera`: the captain stands at `c.y`; the camera goes down with him and stays inside the planking. Beams, bulkheads, lanterns and masts between him and the camera thin out.
+- No jumping on the bridge, the stairs or below. Labels name the place you are in.
+- `patchwake-walk-browser.cjs` replaces `patchwake-browser.cjs` (its hatch is gone): one scene, no button, both phone layouts. `patchwake-oldsave-test.cjs` follows the new rule: an old hold save wakes on deck, an old deck save keeps its place.
+- Never tested on a real phone.
+
+AI: Claude

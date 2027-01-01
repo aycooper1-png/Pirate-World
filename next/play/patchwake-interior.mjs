@@ -11,7 +11,7 @@ export const BRIDGE=Object.freeze({z:13,half:2.1,quayX:10,deckX:23.5,quayY:.65,d
 export const QUAY=Object.freeze({minX:4,maxX:BRIDGE.quayX,z:BRIDGE.z,half:3.3,y:BRIDGE.quayY});
 export const passage=2.6,bulkheads=Object.freeze([24,50]);
 export const rooms=Object.freeze([
- {name:'Wreck chart and workshop',from:LINER_FROM,to:24,x:27,z:19},
+ {name:'Workshop',from:LINER_FROM,to:24,x:27,z:19},
  {name:'Winch and salvage',from:24,to:50,x:30.9,z:32},
  {name:'Recovered lockers',from:50,to:LINER_TO,x:27,z:53}
 ]);
