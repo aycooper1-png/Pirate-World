@@ -166,7 +166,7 @@ U.tick=()=>{
  hit.title=atSea?action:'Tap to strike. Hold, then release for a heavy cut.';
  hit.querySelector('path').setAttribute('d',anchor?'M12 5v15M7 9h10M4 14c1 4 3 6 8 7 5-1 7-3 8-7M12 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4':atSea?'M3 14L15 7L18 12L7 18ZM19 6l2-2M20 9h3M17 4V1M6 20a2 2 0 1 0 .1 0':'M4 20L8 16M6 14L10 18M8 16L20 3Q21 8 11 17');
  if(U.was!==atSea){U.was=atSea;U.stats()}
- if(P.cave){$('place').textContent=P.cave.name||'Below';$('region').textContent=P.cave.interior&&P.cave.level!=='deck'?({quay:'Your ship',bridge:'Between the ships',command:'Visiting ship · Quarterdeck',commandStairs:'Visiting ship · Quarterdeck'}[P.cave.level]||'Visiting ship · Below deck'):P.cave.plan?.visitorHold?'Visiting ship · Below deck':P.cave.plan?.visitor?'Visiting ship · On deck':P.cave.plan?.boarding?'Enemy ship · On deck':P.cave.b.name+' · Below'}
+ if(P.cave){$('place').textContent=P.cave.name||'Below';$('region').textContent=P.cave.interior&&P.cave.level!=='deck'?({quay:'Your ship',bridge:'Between the ships',command:'Visiting ship · Quarterdeck',commandStairs:'Visiting ship · Quarterdeck'}[P.cave.level]||(P.cave.interior.open?'Fishing boat':'Visiting ship · Below deck')):P.cave.plan?.visitorHold?'Visiting ship · Below deck':P.cave.plan?.visitor?'Visiting ship · On deck':P.cave.plan?.boarding?'Enemy ship · On deck':P.cave.b.name+' · Below'}
 };
 U.open=(html,wide)=>{const d=$('log');d.innerHTML=html;P.panel=true;stop();if(!d.open)d.showModal();d.scrollTop=0;return d};
 U.close=()=>{const d=$('log');if(d?.open)d.close()};

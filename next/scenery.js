@@ -1874,7 +1874,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(Play.cutlassPose?.()||Play.swing&&!(walking&&Play.swing>.6))lastAngle=Play.attackAngle;else if(walking||Play.facing>Play.time)lastAngle=PI/2-dir;
   // One ship in one piece (c.interior): the captain stands on deck, stairs or hold floor, and the camera goes down with him.
   const I=c.interior,base=I?c.y:0,dt=min(.1,max(0,t-belowAt));belowAt=t;
-  const depth=!I?0:c.level==='hold'?1:c.level==='stairs'?I.stairAt(z).t:0;belowView+=(min(1,depth*1.5)-belowView)*(1-Math.exp(-dt*9));if(belowView<.004&&!depth)belowView=0;
+  const depth=!I||I.open?0:c.level==='hold'?1:c.level==='stairs'?I.stairAt(z).t:0;belowView+=(min(1,depth*1.5)-belowView)*(1-Math.exp(-dt*9));if(belowView<.004&&!depth)belowView=0;
   const lift=jumpHeight();
   hero.group.visible=!eyes;boat.visible=plank.visible=wake.visible=false;
   hero.group.position.set(x,base+lift+(walking?.19*abs(sin(gait)):0),z);hero.group.rotation.set(0,lastAngle,0);
@@ -1905,7 +1905,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    belowEye.set(x-sin(yaw)*r*cos(a),base+4.2+sin(a)*r,z+cos(yaw)*r*cos(a));belowAim.set(x+sin(yaw)*1.6,base+2.9,z-cos(yaw)*1.6);
    cam.getWorldDirection(belowLook).multiplyScalar(max(8,r)).add(cam.position);cam.position.lerp(belowEye,k);belowLook.lerp(belowAim,k);cam.lookAt(belowLook)
   }
-  if(c.level==='hold'||depth>.72){
+  if(!I.open&&(c.level==='hold'||depth>.72)){
    const q=I.cabinEye(cam.position.x,cam.position.y,cam.position.z,c.level==='stairs');
    if(eyes){belowLook.copy(cam.position);cam.getWorldDirection(belowAim);cam.position.set(q.x,q.y,q.z);cam.lookAt(belowLook.copy(cam.position).add(belowAim))}
    else{cam.position.set(q.x,q.y,q.z);cam.lookAt(belowAim)}

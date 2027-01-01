@@ -75,6 +75,7 @@ const P=Play,L=globalThis.pirateFleetLayout,S=P.ship;if(L&&S){
   if(!triedRestore){triedRestore=true;const a=P.save.fleetVisit;if(a&&valid(a.kind)&&a.from&&[a.from.x,a.from.y,a.course].every(Number.isFinite)&&!islandAt(a.from.x,a.from.y)&&Math.hypot(player.x-a.from.x,player.y-a.from.y)<4&&!P.falling&&!P.cave){open({...a},true);return}else if(a)P.save.fleetVisit=null}
   if(F.active){if(!P.cave?.plan?.visitor){F.active=null;P.save.fleetVisit=null;return}const a=F.active,c=P.cave,p=L.vesselProfile(a.kind),m=P.me();snapshot();P.goal={text:a.kind==='needlefin'?'Explore the fishing deck and cuddy':a.kind==='crownhold'?(P.save.flags.crownholdPaid?'Inspect the flagship · return by the ladder':P.save.flags.crownholdTally?'Report at the raised command stern':P.save.flags.crownholdOrder?'Inspect the stores below deck':'Speak with the watch officer'):a.kind==='patchwake'?'Speak to Sabine or secure cargo below':a.kind==='hearthbell'?'Trade or visit the hold':'Visit the officer or armoury'};
    if(c.interior){
+    if(a.kind==='needlefin')P.goal={text:c.level==='hold'?'Climb back up the steps':'Look round the fishing boat · walk back over the plank'};
     if(c.level!=='quay')a.boardedOnce=true;
     c.name=p.name+' · '+c.interior.roomAt(c);
     if(c.interior.exit(c)&&a.boardedOnce&&!P.busy()){F.leave();return}
@@ -84,7 +85,7 @@ const P=Play,L=globalThis.pirateFleetLayout,S=P.ship;if(L&&S){
       if(!P.save.flags.crownholdOrder||P.save.flags.crownholdTally||P.cave?.level!=='hold')return;
       P.save.flags.crownholdTally=1;snapshot();P.keep();P.sound('tap');P.ui.note('Stores counted. Deliver the tally to Commodore Hale.',2200)
      }};
-    }else if(c.level==='hold'){
+    }else if(c.level==='hold'&&a.kind==='patchwake'){
      P.goal={text:P.save.flags.patchwakeOrder&&!P.save.flags.patchwakeSalvage?'Secure the loose lashing in the winch bay':'Explore the salvage hold · return by the stairs'};
      if(P.save.flags.patchwakeOrder&&!P.save.flags.patchwakeSalvage&&distance(m,c.interior.cargo)<3.8)P.near={d:-2,label:'Secure the cargo lashing',fn:()=>{
       if(P.save.flags.patchwakeSalvage||!P.save.flags.patchwakeOrder||P.cave?.level!=='hold')return;

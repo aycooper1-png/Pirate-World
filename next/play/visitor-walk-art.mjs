@@ -11,6 +11,8 @@ export function walkKit(Batch,T,glow=62){
   finish(b,meta){const m=b.finish();group.add(m);if(meta)fades.push({...meta,mesh:own(m)});return m},
   // Masts stand between the camera and the captain now and then: then they thin out.
   mast(m,x,z,r=2.6){group.add(m);masts.push({mesh:own(m),x,z,r})},
+  // The same for a mast that stands in the scene already.
+  thin(g,x,z,r=2.6){g.traverse(m=>{if(m.isMesh)masts.push({mesh:own(m),x,z,r})})},
   // A wall that fades when hides(me,eye) says so.
   wall(b,hides){const m=own(b.finish());group.add(m);walls.push({mesh:m,hides});return m},
   double(m){own(m).material.side=2;return m},
