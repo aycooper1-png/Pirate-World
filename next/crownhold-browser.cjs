@@ -7,7 +7,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  window.walkTo=(x,z)=>{for(let i=0;i<220;i++){const m=P.me(),u=x-m.x,v=z-m.z,d=Math.hypot(u,v);if(d<.35)break;yaw=Math.atan2(u,-v);priorInput=null;dx=0;dy=-Math.min(.70,d*.8);step(1/30,ct+=33.34);P.tick(1/30,ct)}dy=0;F(1);return P.me()};
  window.placeSea=()=>{const w=P.isle('Petalwind');P.sea.clear();P.put(w.x,w.y+w.h*1.25+2200);dir=0;yaw=Math.PI/2;P.ship.sync();P.ship.course=0;P.ship.speed=0;P.ship.deck=null;P.helm.anchor=false;P.helm.sail=1;F(2)};
  window.routeTo=(x,z)=>{const P=Play,m=P.me(),step=.5,ix=q=>Math.round(q/step),start=[ix(m.x),ix(m.z)],goal=[ix(x),ix(z)],key=q=>q.join(','),seen=new Map([[key(start),null]]),queue=[start];let end=null;for(let i=0;i<queue.length;i++){const a=queue[i];if(Math.hypot((a[0]-goal[0])*step,(a[1]-goal[1])*step)<.4){end=a;break}for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){const b=[a[0]+u,a[1]+v],k=key(b);if(!seen.has(k)&&!P.cave.solid(b[0]*step,b[1]*step)){seen.set(k,a);queue.push(b)}}}if(!end)throw Error('No deck route to '+x+','+z);let path=[];for(let a=end;a;a=seen.get(key(a)))path.push([a[0]*step,a[1]*step]);path.reverse();let i=0;const clear=(a,b)=>{const d=Math.hypot(a[0]-b[0],a[1]-b[1]),n=Math.ceil(d/.2);for(let j=0;j<=n;j++)if(P.cave.solid(a[0]+(b[0]-a[0])*j/Math.max(1,n),a[1]+(b[1]-a[1])*j/Math.max(1,n)))return false;return true};while(i<path.length-1){let j=i+1;while(j+1<path.length&&clear(path[i],path[j+1]))j++;walkTo(...path[j]);i=j}return walkTo(x,z)};
- window.match=(id)=>{const t=P.fleet.target,profile=pirateFleetLayout.vesselProfile(id);for(let i=0;i<240&&!P.fleet.target?.ready;i++){const m=P.me(),fore=(m.x-t.x)*Math.sin(t.angle)+(m.z-t.z)*Math.cos(t.angle);yaw=Math.atan2(Math.sin(t.angle),-Math.cos(t.angle));priorInput=null;dx=0;dy=-Math.max(.10,Math.min(.72,(profile.drift-fore*1.7)/202));step(1/30,ct+=33.34);P.tick(1/30,ct)}dy=0;F(1);return {ready:t.ready,label:P.near?.label,speed:P.ship.speed,delta:Math.hypot(player.x-t.x,player.y-t.z),q:pirateFleetLayout.alongside({x:player.x,z:player.y,course:P.ship.course,speed:P.ship.speed},t)}};
+ window.match=(id)=>{const t=P.fleet.target,profile=pirateFleetLayout.vesselProfile(id);for(let i=0;i<360&&!P.fleet.target?.ready;i++){
+   const ux=Math.sin(t.angle),uz=Math.cos(t.angle),gap=(profile.clearance||16)+4;
+   const tx=t.x+uz*gap,tz=t.z-ux*gap,m=P.me(),toX=tx-m.x,toZ=tz-m.z,d=Math.hypot(toX,toZ);
+   // Drive toward the alongside point with the live ship input path, then
+   // settle onto the target's parallel course. This replaces the pre-helm
+   // camera/backward-steering fixture that could sail past large hulls.
+   const parallel=Math.PI/2-t.angle,aim=d>18?Math.atan2(toZ,toX):parallel;
+   yaw=parallel-Math.PI/2;priorInput=null;dx=Math.cos(aim);dy=Math.sin(aim);
+   step(1/30,ct+=33.34);P.tick(1/30,ct)
+  }dx=dy=0;F(1);return {ready:t.ready,label:P.near?.label,speed:P.ship.speed,delta:Math.hypot(player.x-t.x,player.y-t.z),q:pirateFleetLayout.alongside({x:player.x,z:player.y,course:P.ship.course,speed:P.ship.speed},t)}};
  })};
  const tap=async(sel)=>{const el=p.locator(sel),r=await el.boundingBox();assert(r,sel+' visible');await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2)};
  const act=async()=>{await tap('#act');await p.waitForTimeout(160);await p.evaluate(()=>F(1))};
