@@ -3,5 +3,6 @@
 import * as patchwake from './patchwake-interior.mjs';
 import * as crownhold from './crownhold-interior.mjs';
 import * as needlefin from './needlefin-interior.mjs';
-const ships=Object.fromEntries([patchwake,crownhold,needlefin].map(s=>[s.ID,s]));
+import * as bluecant from './bluecant-interior.mjs';
+const ships=Object.fromEntries([patchwake,crownhold,needlefin,bluecant].map(s=>[s.ID,s]));
 export function visitorInterior(id){return Object.hasOwn(ships,id)?ships[id]:null}
