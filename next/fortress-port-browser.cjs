@@ -5,7 +5,7 @@ const port=process.env.PORT||8765;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try{
-  for(const [look,width,height] of [['painted',844,390],['real',390,844]]){
+  for(const [look,width,height] of [['painted',844,390],['real',390,844]].filter(q=>!process.env.LOOK||q[0]===process.env.LOOK)){
    const phone=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true}),errors=[];
    phone.on('pageerror',e=>errors.push(e.message));
    phone.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
@@ -59,25 +59,33 @@ const port=process.env.PORT||8765;
    console.log(look,'survey',JSON.stringify(initial));
    assert.deepEqual(initial,{offshore:true,dock:'Bosun',water:null,doors:[true,true],box:true,gates:[[true,true],[true,true]],paths:[true,true,true,true,true]});
    await shot('water');
-   await phone.evaluate(()=>{PF.at(0,268,true);PF.eye(Math.PI,0,true)});
-   const pad=await phone.locator('#pad').boundingBox();
-   assert(pad);
-   const cx=pad.x+pad.width/2,cy=pad.y+pad.height/2;
+   await phone.evaluate(()=>{PF.at(0,268,true);Play.ship.course=-PF.s.sign*Math.PI/2;Play.helm.release();Play.helm.setSail(0);PF.eye(Math.PI,0,true)});
+   const helm=await phone.evaluate(()=>({active:Play.helmTouch.active(),pad:getComputedStyle($('pad')).display}));
+   assert(helm.active&&helm.pad==='none','at sea the walking stick must be replaced by the helm: '+JSON.stringify(helm));
    const cdp=await phone.context().newCDPSession(phone);
    const drag=async run=>{
+    const pad=await phone.locator('#pad').boundingBox();assert(pad,'walking stick must return when moored/ashore');
+    const cx=pad.x+pad.width/2,cy=pad.y+pad.height/2;
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:cx,y:cy}]});
     const move=height>width?{x:cx+pad.width*.44,y:cy}:{x:cx,y:cy-pad.height*.44};
     await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[move]});
     try{return await run()}finally{await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
    };
-   const sail=await drag(()=>phone.evaluate(()=>{
-    const before=PF.loc(),power=Math.hypot(dx,dy);
-    yaw=Math.PI;priorInput=null;
-    for(let n=0;n<180&&PF.loc()[1]>208;n++)PF.walk(1);
+   // The wheel owns steering while at sea. The trim slider opens the canvas;
+   // the old pad is not a sailing input. Set a straight approach fixture, then
+   // exercise the real mobile trim from fully furled to full canvas.
+   const trim=await phone.locator('#helm-trim').boundingBox();assert(trim,'ship trim visible');
+   const c={x:trim.x+trim.width/2,y:trim.y+trim.height/2},logical=height>width?trim.width:trim.height;
+   const offset=Math.max(0,(logical-54)*.48),point=height>width?{x:c.x+offset,y:c.y,id:4}:{x:c.x,y:c.y-offset,id:4};
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   const sail=await phone.evaluate(()=>{
+    const before=PF.loc(),power=Play.helm.sail;
+    for(let n=0;n<300&&PF.loc()[1]>208;n++)PF.walk(1);
     PF.walk(0,true);
     return {before,after:PF.loc(),power,aboard:Play.ship.aboard,label:Play.near?.label};
-   }));
-   assert(sail.power>.8&&sail.before[1]-sail.after[1]>45&&sail.aboard,JSON.stringify(sail));
+   });
+   assert(sail.power>1.8&&sail.before[1]-sail.after[1]>45&&sail.aboard,JSON.stringify(sail));
    console.log(look,'sail',JSON.stringify(sail));
    assert.equal(sail.label,'Drop anchor');
    const act=await phone.locator('#act').boundingBox();
