@@ -35,8 +35,8 @@ function lay(){
  pad('heal',s.x+11,z,'Heal','hearts and balance','#ff8a8a',()=>{P.save.hp=P.hearts();P.cutlassBalance=100;P.ui.stats();P.sound('win')},null,up);
  pad('night',s.x+22,z,'Day or night','press to change','#9aa8ff',()=>{night=!night;P.sound('tap');P.ui.note(night?'Night.':'Day.')},()=>night,up);
  const b=isle(),dock={x:b.x+b.port.x+3,z:b.y+b.port.shore-52},f=site('fort'),q=ship();
- const places=[['stage','The stage','powers',go(s.x,s.z+44)],['castle','The castle','enemies',go(c.x,c.z+44)],['fort','The fortress','explore',go(f.x,f.z+92)],['ship','The great ship','explore',go(q.at.x,q.at.z,-Math.PI/2)]];
- places.forEach(([k,n,t,fn],i)=>pad('go-'+k,dock.x-1+(i%2?6:-6),dock.z-24-(i>1?9:0),n,'go there · '+t,'#8ff0e4',fn,null,i>1?4.6:0));
+ const places=[['stage','The stage','powers',go(s.x,s.z+44)],['castle','The castle','enemies',go(c.x,c.z+44)],['fort','The fortress','explore',go(f.x,f.z+92)],['ship','The great ship','explore',go(q.at.x,q.at.z,-Math.PI/2)],['hulk','The Patchwake','walk aboard',go(hulk().at.x,hulk().at.z,Math.PI*.78)]];
+ places.forEach(([k,n,t,fn],i)=>pad('go-'+k,dock.x-1+(i===4?0:i%2?6:-6),dock.z-24-(i>>1)*9,n,'go there · '+t,'#8ff0e4',fn,null,(i>>1)*4.6));
  // The creatures of the sea stand along the beach: each sign takes you out on your ship, to it.
  (P.monsters?.list||[]).forEach(([k,n],i)=>pad('m-'+k,dock.x+(i%2?17:-19)+(i%2?1:-1)*(i>>2)*11,dock.z-20-(i>>1)%2*13,n,'sail out to it','#7fd8ff',()=>T.sea(k),null,(i>>1)%2*3.2));
  pad('sneak',f.x+16,f.z+88,'Break in','guards, doors, strongbox','#ffb45e',()=>{T.sneak=!T.sneak;P.watch?.close();P.sound('tap');P.ui.note(T.sneak?'You are a pirate here now. The gate is shut: over the wall, through the west yard, or straight on. The orders are in the box by the bell.':'The fortress is quiet.',5600)},()=>!!T.sneak);
@@ -56,6 +56,8 @@ let sea=null;
 T.sea=k=>{const b=isle();let q=null;for(let r=2200;r<9000&&!q;r+=500)for(let i=0;i<16&&!q;i++){const x=b.x+Math.sin(i*.39+PI)*r,z=b.y+Math.cos(i*.39)*r;if(climateAt(x,z).offshore>1100)q={x,z}}
  if(!q)return false;P.fade(()=>{P.sea.clear();player.x=q.x;player.y=q.z;yaw=0;dir=-PI/2;P.ship.sync();P.ship.course=dir;P.ship.speed=60;P.save.hull=P.hullMax();P.save.hp=P.hearts();sea={k,t:0};});return true};
 const ship=()=>{const b=isle(),p=b.port;return {x:b.x+p.x-62,z:b.y+p.shore+58,at:{x:b.x+p.x-3,z:b.y+p.shore+56}}};
+// The salvage hulk lies off the head of the dock: the whole walk from your own ship to her hold begins here.
+const hulk=()=>{const b=isle(),p=b.port;return {x:b.x+p.x+19,z:b.y+p.shore+97,at:{x:b.x+p.x+2,z:b.y+p.shore+67}}};
 // Losing costs nothing here: same power, back on the dock.
 const fall=P.fall;let again=null;P.fall=why=>{again=P.save.stray?.id||null;P.foes=[];const r=fall(why);if(again)P.save.stray.id=null;return r};
 P.parts.push({combat:true,tick(){
@@ -72,10 +74,12 @@ P.parts.push({combat:true,tick(){
  let best=null,d=4.6;for(const p of pads){const q=P.far(p.x,p.z);if(q<d){d=q;best=p}}
  if(best){if(!P.near||P.near.d>-1)P.near={label:best.id.startsWith('test-e-')?'Send '+best.label:/^test-(go|back)/.test(best.id)?'Go to '+best.label.toLowerCase():best.id.startsWith('test-m-')?'Sail to: '+best.label:'Press: '+best.label,d:-1,fn:best.fn};return}
  const s=ship();if(P.far(s.at.x,s.at.z)<9)P.near={label:'Board the great ship',d:-2,fn:()=>{const from={x:player.x,y:player.y};P.fade(()=>{if(P.fleet.visit('crownhold',from))back={x:s.at.x,z:s.at.z}},['Up the long plank of the Crownhold.'])}}
+ const h=hulk();if(P.far(h.at.x,h.at.z)<8)P.near={label:'Board the Patchwake',d:-2,fn:()=>{const from={x:player.x,y:player.y};P.fade(()=>{if(P.fleet.visit('patchwake',from))back={x:h.at.x,z:h.at.z}},['Alongside the Patchwake.'])}}
 },draw(l){
  if(!pads||P.cave)return;const m=P.me();
  for(const p of pads){const q=P.far(p.x,p.z);if(q>190)continue;const on=!!p.on();l.push({id:p.id,kind:'testpad',label:p.label,sub:p.sub,x:p.x,z:p.z,tint:on?'#fff3a0':p.tint,on,up:p.up,size:1,rot:0})}
  const s=ship();if(P.far(s.x,s.z)<1100)l.push({id:'test-crownhold',kind:'ship',tint:'crownhold',x:s.x,z:s.z,y:0,rot:0,size:1.8,move:0})
+ const h=hulk();if(P.far(h.x,h.z)<1100)l.push({id:'test-patchwake',kind:'ship',tint:'patchwake',x:h.x,z:h.z,y:0,rot:0,size:1.8,move:0})
 }});
 // The fortress as a place to break into: play/watch.js with one round of everything.
 (P.watches=P.watches||[]).push({id:'test-fort',on:()=>T.sneak&&P.land()===isle(),at:()=>site('fort'),reach:210,
