@@ -16,7 +16,9 @@ const {chromium}=require('playwright');
   const rows=await p.evaluate(()=>{
    const P=Play;let ct=20000;
    P.fade=m=>m();P.ui.close();P.panel=false;P.talking=false;$('tip').hidden=true;
-   const advance=()=>{ct+=20;step(.02,ct);P.tick(.02,ct)};
+   // Fair offscreen attacks must have a real, painted HUD cue. Stepping only
+   // the simulation now correctly withholds such a strike.
+   const advance=()=>{ct+=20;frame(ct)};
    const part=P.parts.find(p=>p.draw?.toString().includes("f.wind>0&&ai!=='drain'"));
    if(!part)throw Error('Ordinary foe draw-list producer not found');
    const lane=f=>{const list=[];part.draw(list,P.time);return list.find(o=>o.id===f.id+'m'||o.id?.startsWith(f.id+'c')&&o.kind==='lane')};
