@@ -28,10 +28,31 @@ F.pick=(range=REACH)=>{
  const m=P.me();return F.threats(range).find(f=>P.far(f.x,f.z)<13||Math.abs(P.turn(yaw,angle(m,f)))<1.15)||null
 };
 // Where somebody will be when a thing of this speed gets there. Every power that throws something aims with this.
-F.lead=(f,speed,wait=0,from=P.me())=>{const v=Math.hypot(f.pathX||0,f.pathZ||0);if(!(v>1.5))return {x:f.x,z:f.z};let t=wait+Math.hypot(f.x-from.x,f.z-from.z)/speed;for(let i=0;i<2;i++)t=wait+Math.hypot(f.x+f.pathX*t-from.x,f.z+f.pathZ*t-from.z)/speed;t=Math.min(t,1);return {x:f.x+f.pathX*t,z:f.z+f.pathZ*t}};
-F.leadAngle=(f,speed,wait=0,from=P.me())=>{const q=F.lead(f,speed,wait,from);return Math.atan2(q.x-from.x,from.z-q.z)};
-// A thing in the air bends a little after its man: {x,z,a,f}, turn in radians a second.
-F.chase=(b,dt,turn=1.6)=>{const f=b.f;if(!(f?.hp>0)||!P.foes.includes(f))return;const d=P.turn(b.a,Math.atan2(f.x-b.x,b.z-f.z));if(Math.abs(d)<1.2)b.a+=Math.max(-turn*dt,Math.min(turn*dt,d))};
+// Constant-velocity interception, with a bounded time budget supplied by
+// each projectile. A target faster than a shot may have no valid solution;
+// keep a finite best-effort lead, never enlarge range or reverse a projectile.
+F.lead=(f,speed,wait=0,from=P.me(),horizon=1)=>{
+ const same={x:f.x,z:f.z},vx=Number.isFinite(f.pathX)?f.pathX:0,vz=Number.isFinite(f.pathZ)?f.pathZ:0;
+ if(!(speed>0)||!Number.isFinite(speed)||f.lowstarFloat||f.frozen>0||Math.hypot(vx,vz)<.05||Math.hypot(vx,vz)>60)return same;
+ horizon=clamp(Number.isFinite(horizon)?horizon:1,0,3);
+ wait=clamp(Number.isFinite(wait)?wait:0,0,horizon);
+ const rx=f.x-from.x+vx*wait,rz=f.z-from.z+vz*wait;
+ const a=vx*vx+vz*vz-speed*speed,b=2*(rx*vx+rz*vz),c=rx*rx+rz*rz;
+ let travel=Infinity;
+ if(c<1e-10)travel=0;
+ else if(Math.abs(a)<1e-8){if(b<0)travel=-c/b}
+ else{
+  const disc=b*b-4*a*c;
+  if(disc>=0){const q=-.5*(b+Math.sign(b||1)*Math.sqrt(disc));
+   for(const t of [q/a,q?c/q:Infinity])if(t>=0&&t<travel)travel=t}
+ }
+ const t=Math.min(horizon,wait+travel);
+ return {x:f.x+vx*t,z:f.z+vz*t}
+};
+F.leadAngle=(f,speed,wait=0,from=P.me(),horizon=1)=>{const q=F.lead(f,speed,wait,from,horizon);return Math.atan2(q.x-from.x,from.z-q.z)};
+// The limited bend follows the predicted intercept rather than the trailing
+// position. Other callers may retain the old current-position steering.
+F.chase=(b,dt,turn=1.6,speed=0,horizon=1)=>{const f=b.f;if(!seen(f))return;const q=speed?F.lead(f,speed,0,b,horizon):f,d=P.turn(b.a,Math.atan2(q.x-b.x,b.z-q.z));if(Math.abs(d)<1.2)b.a+=clamp(d,-turn*dt,turn*dt)};
 const paths=dt=>{if(dt>0)for(const f of P.foes){if(f.pathAt!==undefined){const k=Math.min(1,dt*9),x=(f.x-f.wasX)/dt,z=(f.z-f.wasZ)/dt,v=Math.hypot(x,z),still=f.lowstarFloat||f.frozen>0||v>60;f.pathX+=((still?0:x)-f.pathX)*k;f.pathZ+=((still?0:z)-f.pathZ)*k}else f.pathX=f.pathZ=0;f.pathAt=1;f.wasX=f.x;f.wasZ=f.z;
   // Whatever froze, glued or caged somebody: when its time is over he is free, also if that power is gone by then.
   const till=Math.max(f.heldTill||0,f.iceTill||0,f.clayTill||0,f.mothTill||0,f.stuckTill||0);if(f.lowstarFloat&&till&&P.time>till+.6){f.lowstarFloat=false;f.lowstarLift=0;f.sunk=0;f.heldTill=f.iceTill=f.clayTill=f.mothTill=f.stuckTill=0}}};
