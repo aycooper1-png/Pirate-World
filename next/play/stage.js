@@ -787,5 +787,5 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   below={g,lamps,theme,water,detail,walk,color:new T.Color(plan?.boarding?'#18384b':looks[theme]?.[2]||'#22222c').multiplyScalar(plan?.boarding?1:.35),lampc}
  }
  function leave(){if(!below)return;below.detail?.dispose();below.walk?.dispose();scene.remove(below.g);below.g.traverse(m=>{if(m.isMesh)m.geometry.dispose();if(m===below?.water)m.material.dispose()});below=null}
- return {sync,tick,burst,slash,sword,iron,bladeEcho,foregroundFade,fadeProbe:()=>faded,blades:()=>[heroBlade,twinLeft],enter,leave,supportsVisitorInterior:id=>id==='patchwake',height,cloudMotion:pose=>{cloudPose=pose},get below(){return below},group,points:pm,kinds}
+ return {sync,tick,burst,slash,sword,iron,bladeEcho,foregroundFade,fadeProbe:()=>faded,blades:()=>[heroBlade,twinLeft],enter,leave,supportsVisitorInterior:id=>id==='patchwake'||id==='needlefin',height,cloudMotion:pose=>{cloudPose=pose},get below(){return below},group,points:pm,kinds}
 }
