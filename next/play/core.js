@@ -62,11 +62,11 @@ P.onName=()=>{
 // ---- Small tools
 P.seed=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}};
 P.me=()=>P.cave?{x:P.cave.x,z:P.cave.z}:{x:player.x,z:player.y};
-P.put=(x,z)=>{P.vault=null;if(P.cave){P.cave.x=x;P.cave.z=z}else{player.x=x;player.y=z}};
+P.put=(x,z)=>{P.vault=null;if(P.cave?.interior){const c=P.cave;Object.assign(c,c.interior.walk(c,x-c.x,z-c.z))}else if(P.cave){P.cave.x=x;P.cave.z=z}else{player.x=x;player.y=z}};
 P.far=(x,z)=>{const m=P.me();return Math.hypot(m.x-x,m.z-z)};
 P.land=()=>P.cave?P.cave.b:(P.footAt||islandAt)(player.x,player.y);
-P.ground=(x,z)=>P.cave?0:Math.max(0,vista?.height?vista.height(x,z):0);
-P.walkHeight=(x,z)=>P.cave?0:Math.max(0,vista?.walkHeight?.(x,z)??P.ground(x,z));
+P.ground=(x,z)=>P.cave?.interior?(P.cave.interior.stateAt(P.cave.level,x,z)?.y??P.cave.y):P.cave?0:Math.max(0,vista?.height?vista.height(x,z):0);
+P.walkHeight=(x,z)=>P.cave?.interior?P.ground(x,z):P.cave?0:Math.max(0,vista?.walkHeight?.(x,z)??P.ground(x,z));
 P.moveFeet=(x,z)=>{vista?.moveLevel?.(x,z);player.x=x;player.y=z};
 P.turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 P.pick=(list,r=Math.random)=>list[Math.floor(r()*list.length)];
@@ -80,6 +80,7 @@ P.rot=(x,z)=>Math.atan2(x,z);
 // Move, but never through a wall and never off the island.
 P.shove=(dx,dz)=>{
  const m=P.me();
+ if(P.cave?.interior){P.put(m.x+dx,m.z+dz);return}
  if(P.cave){if(!P.cave.solid(m.x+dx,m.z))m.x+=dx;if(!P.cave.solid(m.x,m.z+dz))m.z+=dz;P.put(m.x,m.z);return}
  // In small steps, so that no thin wall is jumped over; along it when straight ahead is shut.
  const b=islandAt(m.x,m.z),n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.5)),ok=(x,z)=>islandAt(x,z)===b&&!(b&&vista?.blocked(x,z));dx/=n;dz/=n;
@@ -110,7 +111,7 @@ P.pace=(foot,length,dt=0)=>{
  return v
 };
 P.steer=v=>{P.effort=Math.min(1,Math.hypot(v[0],v[1]))*(held.has('shift')?.5:1);if(held.has('shift'))v=[v[0]*.5,v[1]*.5];if(P.rule?.flip&&!P.ship?.aboard)return[-v[0],-v[1]];return v};
-P.walkBelow=(vx,vz,dt)=>{const c=P.cave;if(!c.solid(c.x+vx*dt,c.z))c.x+=vx*dt;if(!c.solid(c.x,c.z+vz*dt))c.z+=vz*dt};
+P.walkBelow=(vx,vz,dt)=>{const c=P.cave;if(c.interior){Object.assign(c,c.interior.walk(c,vx*dt,vz*dt));return}if(!c.solid(c.x+vx*dt,c.z))c.x+=vx*dt;if(!c.solid(c.x,c.z+vz*dt))c.z+=vz*dt};
 // Light islands lift you well above a common jump, but never over the roofs.
 P.jumpScale=()=>Math.min(1.9,(1+.55*(P.rule?.light||0)));
 P.canJump=()=>!P.ship?.trip&&!P.rule?.heavy&&!P.busy()&&!P.dodge&&!P.cutlassGuard?.();
