@@ -124,7 +124,7 @@ export function drawVisitorRig(batch,outline,plan,profile,shade){
   const wood='#795139',rope='#9d825f',canvas=profile.sail;
   let count=0;
   for(let i=0;i<fixtures.length;i++){
-    const f=fixtures[i],m=profile.masts[i];if(!m||m.broken)continue;
+    const f=fixtures[i],m=profile.masts[i];if(!m||m.broken||plan.only!=null&&plan.only!==i)continue;
     const x=f.x,z=f.z,h=m.h*profile.actorScale,span=m.w*profile.actorScale;
     batch.bar(wood,[x,0,z],[x,h,z],.77);
     batch.bar('#c8aa78',[x,.2,z],[x,1.3,z],1.20);

@@ -27,7 +27,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
      for(let i=0;i<6;i++){step(1/30,ct+=33.34);Play.tick(1/30,ct)}
     });
     const out=await p.evaluate(()=>({flag:Play.cave?.plan?.flag,level:Play.fleet.active?.level,point:Play.me(),layout:Play.cave?.plan?.layoutVersion,spoken:Play.fleet.active?.spoken,order:Play.save.flags.crownholdOrder}));
-    assert.equal(out.flag,'crownhold');assert.equal(out.level,level);assert.equal(out.layout,2);assert.equal(out.spoken,true);assert.equal(out.order,1);assert(Math.hypot(out.point.x-fixture.exit.x,out.point.z-fixture.exit.z)<.6,JSON.stringify({out,fixture}));
+    assert.equal(out.flag,'crownhold');assert.equal(out.level,'deck');assert.equal(out.layout,1);assert.equal(out.spoken,true);assert.equal(out.order,1);assert(await p.evaluate(()=>{const c=Play.cave;return !!c.interior.stateAt('deck',c.x,c.z)&&c.y===0&&c.interior.walk(c,1,0).x>c.x+.5}),'stands free on her deck '+JSON.stringify({out,fixture}));
     assert(Math.hypot(out.point.x-fixture.old.x,out.point.z-fixture.old.z)>1);
     console.log('PASS',look,level,'old unversioned valid-coordinate save migrated to safe exit',JSON.stringify(out));await p.close();
    }

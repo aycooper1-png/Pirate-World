@@ -1,5 +1,8 @@
 import {drawVisitorDeck,drawVisitorRig} from './visitor-deck.js';
 import {buildPatchwake} from './patchwake-interior-art.mjs';
+import {buildCrownhold} from './crownhold-interior-art.mjs';
+// Visited ships you walk in one piece, each with her own builder.
+const WALKED={patchwake:buildPatchwake,crownhold:buildCrownhold};
 import {vesselProfile} from './fleet-layout.js';
 import {fleetModel,fishingRig,fishingCuddyDetail} from './fleet-model.js';
 import {combatBlade,combatBlades,weaponHoldPose,cutlassReaction,opponentCutlassPose} from '../combat-pose.js';
@@ -75,7 +78,7 @@ const props={
  fortgate:'box #39454d 0 14.9 0 28 .65 .70;box #39454d 0 7.2 0 28 .6 .7;box #39454d 0 .55 0 28 .65 .70;'+Array.from({length:14},(_,i)=>'box #43505b '+(-13+i*2)+' 7.6 0 .54 15.2 .54').join(';'),
  quaybar:'cylinder #39454d -10.4 1.7 0 1.1 3.4 1.1;cylinder #39454d 10.4 1.7 0 1.1 3.4 1.1;'+Array.from({length:10},(_,i)=>'box '+(i%2?'#2c4468':'#e7e8e2')+' '+(-9+i*2)+' 2.55 0 2.02 .5 .5').join(';')+';box #39454d 0 1.2 0 20 .22 .22',
  cellgate:'box #43505a 0 .52 0 5.98 .72 .56;box #43505a 0 6.99 0 5.98 .4 .56;'+Array.from({length:7},(_,i)=>'cylinder #32444b '+(-2.7+i*.9)+' 3.79 0 .112 6.54 .112').join(';'),
- deckmast:'cylinder #795139 0 5.9 0 .72 11.8 .72;cylinder #cfad79 0 1 0 .9 2 .9;cylinder #976b45 0 10 0 .27 10 .27 1.57;box T 0 9.75 0 10.3 .55 .85;box #a78862 0 9.8 0 10.9 .20 .25;cylinder #ccae7b 0 11.6 0 .88 .45 .88;box #456681 .95 12.25 0 1.65 .9 .09;box #edf0e4 .88 12.25 .06 1.0 .22 .05',
+ deckmast:'cylinder #795139 0 5.9 0 .72 11.8 .72;cylinder #cfad79 0 1 0 .9 2 .9;cylinder #976b45 0 10 0 .27 10 .27;box T 0 9.75 0 10.3 .55 .85;box #a78862 0 9.8 0 10.9 .20 .25;cylinder #ccae7b 0 11.6 0 .88 .45 .88;box #456681 .95 12.25 0 1.65 .9 .09;box #edf0e4 .88 12.25 .06 1.0 .22 .05',
  deckwheel:'cylinder #8c5835 0 1.55 0 .27 3.1 .27;cylinder #b1814c 0 2.6 -.08 1.07 .27 1.07 1.57;ball T 0 2.6 .13 .39 .39 .39;box #65412a 0 2.6 .15 .23 2.15 .16;box #65412a 0 2.6 .15 2.15 .23 .16',
  deckcannon:'box #77523c 0 .43 0 1.65 .85 2.8;cylinder #4e3a2d -.82 .49 -.85 .43 .18 .43 1.57;cylinder #4e3a2d .82 .49 -.85 .43 .18 .43 1.57;cylinder #4e3a2d -.82 .49 .85 .43 .18 .43 1.57;cylinder #4e3a2d .82 .49 .85 .43 .18 .43 1.57;cylinder #343b43 0 1.17 .2 .54 3.4 .54 1.57;cylinder T 0 1.17 1.76 .65 .2 .65 1.57;cylinder #1d242d 0 1.17 1.9 .39 .08 .39 1.57',
  deckbarrels:'cylinder T -.65 .95 0 .7 1.9 .7;cylinder #46444a -.65 .46 0 .72 .14 .72;cylinder #46444a -.65 1.45 0 .72 .14 .72;cylinder T .72 1.15 0 .78 2.3 .78;cylinder #46444a .72 .50 0 .8 .15 .8;cylinder #46444a .72 1.8 0 .8 .15 .8;box #bb945d 0 2.34 0 .6 .11 .20',
@@ -168,12 +171,14 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
  const live=new Map(),group=new T.Group();scene.add(group);
  let cloudPose;
  let streetLampMaterial=null;
+ // A quarter turn about its own axis means nothing for a cylinder: in the list 1.57 lays it along z (gun barrels, wheels).
+ const lying=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),PI/2);
  function buildProp(kind,tint='#ffd257',tint2='#ff7a4a'){
   if(kind==='fishmast')return {group:fishingRig(Batch,T,tint)};
   const B=new Batch();
   for(const line of props[kind].split(';')){
    const [s,c,...n]=line.trim().split(/\s+/),v=n.map(Number);
-   B.part(s,c==='T'?tint:c==='U'?tint2:c.length===4?'#'+[...c.slice(1)].map(h=>h+h).join(''):c,v[0],v[1],v[2],v[3],v[4],v[5],v[6]||0)
+   B.part(s,c==='T'?tint:c==='U'?tint2:c.length===4?'#'+[...c.slice(1)].map(h=>h+h).join(''):c,v[0],v[1],v[2],v[3],v[4],v[5],s==='cylinder'&&v[6]===1.57?lying:v[6]||0)
   }
   const g=new T.Group(),mesh=B.finish();
   if(kind==='lamp'||kind==='skylamp'){
@@ -718,7 +723,8 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   const solid=(i,j)=>(map[j]?.[i]??'#')==='#';
   const shadeDeck=(color,k)=>'#'+new T.Color(color).multiplyScalar(k).getHexString();
   let fullRig=0,rig=null;
-  if(plan?.outline){drawVisitorDeck(B,plan.outline,plan,shadeDeck);const R=plan.interiorId?rig=new Batch():B;fullRig=drawVisitorRig(R,plan.outline,plan,vesselProfile(plan.flag),shadeDeck)}
+  if(plan?.outline){drawVisitorDeck(B,plan.outline,plan,shadeDeck);if(plan.interiorId){rig=[];for(let i=0;i<plan.fixtures.filter(f=>f.kind==='deckmast').length;i++){const R=new Batch();fullRig+=drawVisitorRig(R,plan.outline,{...plan,only:i},vesselProfile(plan.flag),shadeDeck);rig.push(R)}}
+   else fullRig=drawVisitorRig(B,plan.outline,plan,vesselProfile(plan.flag),shadeDeck)}
   else for(let j=-1;j<=map.length;j++)for(let i=-1;i<=map[0].length;i++){
    const x=i*cell,z=j*cell;
    if(solid(i,j)){
@@ -781,11 +787,11 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
    if(!plan.boarding){const m=new T.Mesh(new T.RingGeometry(1.15,1.45,24),new T.MeshBasicMaterial({color:0xe9be68,side:T.DoubleSide}));m.rotation.x=-PI/2;m.position.set(plan.exit.x,.045,plan.exit.z);g.add(m)}
   }
   // A visited ship in one piece: her hold lies under her own deck.
-  const walk=plan?.interiorId==='patchwake'?buildPatchwake(Batch,T,shadeDeck,buildProp):null;if(walk){g.add(walk.group);walk.rig(rig.finish())}
+  const walk=plan?.interiorId?WALKED[plan.interiorId](Batch,T,shadeDeck,buildProp):null;if(walk){g.add(walk.group);walk.rigs.forEach((put,i)=>put(rig[i].finish()))}
   const detail=theme==='hold'&&plan?.cutaway&&!plan.boarding?(plan.lowCuddy?fishingCuddyDetail(Batch,T,plan):holdDetail(Batch,plan)):null;if(detail)g.add(detail.group);
   scene.add(g);
   below={g,lamps,theme,water,detail,walk,color:new T.Color(plan?.boarding?'#18384b':looks[theme]?.[2]||'#22222c').multiplyScalar(plan?.boarding?1:.35),lampc}
  }
  function leave(){if(!below)return;below.detail?.dispose();below.walk?.dispose();scene.remove(below.g);below.g.traverse(m=>{if(m.isMesh)m.geometry.dispose();if(m===below?.water)m.material.dispose()});below=null}
- return {sync,tick,burst,slash,sword,iron,bladeEcho,foregroundFade,fadeProbe:()=>faded,blades:()=>[heroBlade,twinLeft],enter,leave,supportsVisitorInterior:id=>id==='patchwake',height,cloudMotion:pose=>{cloudPose=pose},get below(){return below},group,points:pm,kinds}
+ return {sync,tick,burst,slash,sword,iron,bladeEcho,foregroundFade,fadeProbe:()=>faded,blades:()=>[heroBlade,twinLeft],enter,leave,supportsVisitorInterior:id=>!!WALKED[id],height,cloudMotion:pose=>{cloudPose=pose},get below(){return below},group,points:pm,kinds}
 }

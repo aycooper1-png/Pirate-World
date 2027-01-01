@@ -1,28 +1,13 @@
 // The Patchwake you walk through: your own ship's side, the rope bridge, her open stair and the salvage hold,
 // all in the one coordinate frame of patchwake-interior.mjs. No second scene, no hatch.
-import {drawVisitorDeck} from './visitor-deck.js';
+import {walkKit,ownShip,quad,pick} from './visitor-walk-art.mjs';
 import {FLOOR,ROOF,STAIRS,BRIDGE,QUAY,LINER_FROM,LINER_TO,insideHalf,linerHalf,stairAt,bulkheads,passage,fixtures,cargo,outline,deckFixtures} from './patchwake-interior.mjs';
 const C=outline.center,timber='#6b4f3b',dark='#3f2e25',trim='#a5875c',rope='#c9ac78',tar='#33261f',iron='#4d555a';
 // She is mended from many wrecks: no two planks need to match.
 const floorTones=['#8a7156','#7c654e','#97805f','#736a5c','#846d55','#66736f'],skinTones=['#665344','#74604d','#5a4a3f','#6b6253','#6f5a49','#55635f'];
-const quad=(b,p,q,r,s,col)=>{b.tri(p,q,r,col);b.tri(r,s,p,col)},pick=(l,i)=>l[Math.abs(Math.floor(Math.sin(i*12.9898)*43758.5))%l.length];
 export function buildPatchwake(Batch,T,shade,buildProp){
- const group=new T.Group(),fades=[],lamps=[];
- const finish=(b,meta)=>{const m=b.finish();group.add(m);if(meta){m.material=m.material.clone();fades.push({...meta,mesh:m})}return m};
- // Masts stand between the camera and the captain now and then: then they thin out.
- const masts=[];const mast=(m,x,z,r=2.6)=>{group.add(m);m.material=m.material.clone();masts.push({mesh:m,x,z,r})};
- const double=m=>{m.material=m.material.clone();m.material.side=2;return m};
- // ---- Your own ship lies alongside; the bridge starts at her open rail.
- {const own=new Batch(),half=7.6,c=QUAY.maxX-half,stern=-9,bow=35,width=z=>z<stern||z>bow?-1:half*(z>20?Math.sqrt(Math.max(0,1-((z-20)/(bow-20))**2)):z<-3?.84+.16*(z-stern)/6:1);
-  drawVisitorDeck(own,{center:c,stern,bow,width},{hullTint:'#8a4a2e',bandTint:'#d9a75a',deckTint:'#b98450',railTint:'#c08a4e',waterDepth:7.6,boardingGate:{side:1,z:BRIDGE.z,half:BRIDGE.half}},shade);
-  const rig=new Batch();{const own=rig;own.bar('#7a4a2f',[c,0,3],[c,31,3],.85);own.bar('#c9a877',[c,.2,3],[c,1.4,3],1.3);own.bar('#7a4a2f',[c-7,17,3],[c+7,17,3],.34);
-  for(let i=0;i<9;i++){const a=c-6.4+i*1.6;own.part('round',i%2?'#efe2c4':'#e4d3ae',a,16.2,3.1,.95,.62,.62)}
-  for(const s of [-1,1])for(const z of [-.5,3,6.5])own.bar(rope,[c+s*width(z)*.9,2.3,z],[c,15.5,3],.09)}{const r=rig.finish();r.position.y=QUAY.y;mast(r,c,3)}
-  // The part of her deck you stand on is roped off from the sleeping rest.
-  const posts=[[QUAY.maxX-.6,QUAY.z-QUAY.half],[QUAY.minX,QUAY.z-QUAY.half],[QUAY.minX,QUAY.z+QUAY.half],[QUAY.maxX-.6,QUAY.z+QUAY.half]];
-  for(const [x,z] of posts){own.part('cylinder',dark,x,1.05,z,.32,2.1,.32);own.part('ball',trim,x,2.2,z,.4,.4,.4)}
-  for(let i=0;i<4;i++){if(i===3)continue;const a=posts[i],b=posts[i+1];for(const y of [1.0,1.9])own.bar(rope,[a[0],y,a[1]],[b[0],y-.12,b[1]],.1)}
-  const m=finish(own);m.position.y=QUAY.y}
+ const kit=walkKit(Batch,T),{group,finish,mast,double}=kit;
+ ownShip(kit,Batch,shade,QUAY,BRIDGE);
  // ---- The rope bridge: thirteen boards over moving water, hand ropes that sag.
  {const b=new Batch(),y=x=>BRIDGE.quayY*(BRIDGE.deckX-x)/(BRIDGE.deckX-BRIDGE.quayX),edge=C-outline.width(BRIDGE.z);
   for(let x=BRIDGE.quayX-.2,i=0;x<BRIDGE.deckX-.1;x+=.72,i++)b.part('box',pick(floorTones,i+3),x+.34,y(x+.34)-.07,BRIDGE.z+.06*Math.sin(i*2.1),.62,.14,BRIDGE.half*2-.1+.12*Math.sin(i*1.7));
@@ -97,13 +82,6 @@ export function buildPatchwake(Batch,T,shade,buildProp){
  for(const f of fixtures){const q=buildProp(f.kind,f.tint).group;q.position.set(f.x,FLOOR,f.z);group.add(q)}
  // ---- Lanterns, one for each room, hung beside the walkway.
  for(const [x,z] of [[C-2.9,20.6],[C-3.6,30.5],[C+3.6,43],[C+2.6,53.6]]){const b=new Batch();b.bar(dark,[x,ROOF,z],[x,-1.15,z],.1);b.part('cylinder',dark,x,-1.95,z,.62,.14,.62);b.part('cylinder','#ffd48e',x,-1.55,z,.46,.72,.46);b.part('cone',trim,x,-1,z,.78,.45,.78);finish(b,{kind:'lantern',z});
-  const l=new T.PointLight(0xffe2bd,0,26,1.5);l.position.set(x,-2.1,z);group.add(l);lamps.push(l)}
- return {group,fades,lamps,rig(m){const f=deckFixtures.find(f=>f.kind==='deckmast');mast(m,f.x,f.z)},
-  // k: how far the captain is below deck. Only pieces between him and the camera fade.
-  view(me,eye,k,eyes,dt){for(const l of lamps)l.intensity=k>.01?k*62:0;
-   for(const p of masts){const ux=eye.x-me.x,uz=eye.z-me.z,n=Math.max(.01,ux*ux+uz*uz),q=Math.max(0,Math.min(1,((p.x-me.x)*ux+(p.z-me.z)*uz)/n)),near=Math.hypot(me.x+ux*q-p.x,me.z+uz*q-p.z)<p.r&&q>.04,m=p.mesh.material,a=m.opacity+((near&&!eyes?(p.r>3?.04:.22):1)-m.opacity)*(1-Math.exp(-dt*9));m.opacity=a>.995?1:a;m.transparent=a<=.995;m.depthWrite=a>.995}
-   const lo=Math.min(me.z,eye.z)-.9,hi=Math.max(me.z,eye.z)+.9;
-   for(const p of fades){const m=p.mesh.material,goal=k>.05&&!eyes&&p.z>=lo&&p.z<=hi&&Math.abs(p.z-me.z)>.3?1-.8*k:1,a=m.opacity+(goal-m.opacity)*(1-Math.exp(-dt*13));
-    m.opacity=a>.995?1:a;m.transparent=a<=.995;m.depthWrite=a>.995}},
-  dispose(){for(const p of [...fades,...masts])p.mesh.material.dispose()}}
+  kit.lamp(x,-2.1,z)}
+ return {...kit,rigs:[m=>{const f=deckFixtures.find(f=>f.kind==='deckmast');mast(m,f.x,f.z)}]}
 }
