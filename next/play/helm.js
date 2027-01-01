@@ -24,7 +24,7 @@ Hm.crew=true;
 Hm.release=()=>{Hm.anchor=false;Hm.pivot=0;Hm.lastTurn=0};
 Hm.atWheel=()=>{
  Hm.crew=true;
- if(!P.on||P.save.shown.helm)return;
+ if(!P.on||P.save.shown.helm||P.burning?.on||P.save.side==='pirate'&&!P.save.arc?.ch)return;
  P.save.shown.helm=1;
  P.ui.note(touchGame?'Wheel to steer · trim to gold · hold and release a lit gun.':'Raise sail on the right. The gold mark shows the best trim. A/D steers; W/S trims.',4800)
 };

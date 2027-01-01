@@ -258,7 +258,7 @@ const finds=[
  {id:'officer',a:2.6,r:1500,kind:'person',tint:'#fff',text:'The lieutenant who locked the irons. He can’t swim',got:['He’s stopped shouting. He looks at the hand you’ve put out as if it was written in another language.']}];
 function burn(){
  const s=P.save;s.chapter=99;s.bounty=s.bounty||30;s.strands=s.strands||0;P.save.arc={ch:0,i:0,flags:{},saved:{}};place();
- P.ui.say({name:'The dark'},['Smoke. A deck, tilting. Somebody has run past you twice and not stopped.','You’re chained to the wheel of a Marine cutter. It’s on fire, and everybody who could swim has gone.','They chained you to the *wheel*. You turn it, a little. The ship turns.','On the inside of the rim, where only a hand would find it, somebody’s scratched two words with a nail: STILL HERE.'],()=>{F.t=52;P.keep();P.ui.note('She’ll burn for under a minute. There are three lights in the water. Steer!',4600)})
+ P.ui.say({name:'The dark'},['Smoke. A deck, tilting. Somebody has run past you twice and not stopped.','You’re chained to the wheel of a Marine cutter. It’s on fire, and everybody who could swim has gone.','They chained you to the *wheel*. You turn it, a little. The ship turns.','On the inside of the rim, where only a hand would find it, somebody’s scratched two words with a nail: STILL HERE.'],()=>{F.t=52;P.keep();P.ui.note(touchGame?'Drag the wheel hub toward the gold arrow. Release to sail straight.':'A/D to steer toward the gold arrow. Three lights to save!',4600)})
 }
 function place(){
  const q=open();player.x=q.x;player.y=q.z;F.home=q;F.t=0;F.got=new Set();F.on=1;dir=Math.PI/2*3;yaw=0;P.ship.aboard=true;P.ship.gangway=null;P.ship.course=dir;P.ship.speed=0;P.ship.x=player.x;P.ship.y=player.y;P.hour='night';P.sea.clear();

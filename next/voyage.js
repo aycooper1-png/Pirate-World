@@ -448,15 +448,15 @@ sailRange.onchange=()=>Play.sound('tap');
 // Wheel touch owns its own pointer; the camera and both gun buttons retain independent contacts.
 // All coordinates use the same rotated phone coordinate transform as the walking stick.
 const helmRoot=$('helm-touch'),helmWheel=$('helm-wheel'),helmAnchor=$('helm-anchor'),helmRing=$('helm-ring');
-let wheelPointer=null,wheelStart=0,wheelValue=0,helmLeft=null,trimPointer=null,trimStop=null,heldGuns=0;const cancelGuns=[];
+let wheelPointer=null,wheelStart=0,wheelHubX=null,wheelValue=0,helmLeft=null,trimPointer=null,trimStop=null,heldGuns=0;const cancelGuns=[];
 const helmActive=()=>!!(touchGame&&Play.ship?.aboard&&!Play.ship.deck&&!Play.ship.trip&&!Play.ship.moor&&!Play.cave&&!Play.land()&&!atlas&&!book.open&&!Play.busy());
 function wheelPaint(value){wheelValue=clamp(value,-1,1);helmWheel.style.setProperty('--wheel',(wheelValue*75)+'deg');helmWheel.setAttribute('aria-valuenow',String(Math.round(wheelValue*100)))}
-function wheelCancel(){const id=wheelPointer;wheelPointer=null;helmWheel.classList.add('returning');wheelPaint(0);if(id!==null&&helmWheel.hasPointerCapture(id))helmWheel.releasePointerCapture(id)}
+function wheelCancel(){const id=wheelPointer;wheelPointer=null;wheelHubX=null;helmWheel.classList.add('returning');wheelPaint(0);if(id!==null&&helmWheel.hasPointerCapture(id))helmWheel.releasePointerCapture(id)}
 function cancelTrim(){const id=trimPointer;trimPointer=null;trimStop=null;if(id!==null&&helmTrim.hasPointerCapture(id))helmTrim.releasePointerCapture(id)}
 Play.helmTouch={active:helmActive,cancel:()=>{wheelCancel();cancelTrim();for(const cancel of cancelGuns)cancel();Play.sea?.aim(null)},get rudder(){return wheelValue}};
 function localHelmPoint(e,el){const r=el.getBoundingClientRect(),p=gamePoint(e),c=gamePoint({clientX:r.left+r.width/2,clientY:r.top+r.height/2});return {x:p.clientX-c.clientX,y:p.clientY-c.clientY}}
-helmWheel.onpointerdown=e=>{if(!helmActive()||wheelPointer!==null)return;const p=localHelmPoint(e,helmWheel);if(Math.hypot(p.x,p.y)<23)return;e.preventDefault();e.stopPropagation();wheelPointer=e.pointerId;wheelStart=Math.atan2(p.x,-p.y);helmWheel.classList.remove('returning');helmWheel.setPointerCapture(e.pointerId)};
-helmWheel.onpointermove=e=>{if(e.pointerId!==wheelPointer)return;const p=localHelmPoint(e,helmWheel),a=Math.atan2(p.x,-p.y);wheelPaint(wheelValue+Math.atan2(Math.sin(a-wheelStart),Math.cos(a-wheelStart))/1.65);wheelStart=a};
+helmWheel.onpointerdown=e=>{if(!helmActive()||wheelPointer!==null)return;const p=localHelmPoint(e,helmWheel);e.preventDefault();e.stopPropagation();wheelPointer=e.pointerId;wheelHubX=Math.hypot(p.x,p.y)<23?p.x:null;wheelStart=Math.atan2(p.x,-p.y);helmWheel.classList.remove('returning');helmWheel.setPointerCapture(e.pointerId)};
+helmWheel.onpointermove=e=>{if(e.pointerId!==wheelPointer)return;const p=localHelmPoint(e,helmWheel);if(wheelHubX!==null){wheelPaint((p.x-wheelHubX)/48);return}const a=Math.atan2(p.x,-p.y);wheelPaint(wheelValue+Math.atan2(Math.sin(a-wheelStart),Math.cos(a-wheelStart))/1.65);wheelStart=a};
 helmWheel.onpointerup=helmWheel.onpointercancel=helmWheel.onlostpointercapture=e=>{if(e.pointerId===wheelPointer)wheelCancel()};
 function touchTrim(e){const p=localHelmPoint(e,helmTrim),r=helmTrim.getBoundingClientRect(),height=sideways?r.width:r.height,t=clamp(.5-p.y/Math.max(1,height-54),0,1),stop=[0,.5,1].find(v=>Math.abs(v-t)<.045),value=stop??t;if(stop!==undefined&&stop!==trimStop){Play.sound('tap');if(Play.combatOptions?.vibration)try{navigator.vibrate(15)}catch{}}trimStop=stop;Play.helm.setSail(value*2);paintSail()}
 helmTrim.onpointerdown=e=>{if(!helmActive()||trimPointer!==null)return;e.preventDefault();e.stopPropagation();trimPointer=e.pointerId;helmTrim.setPointerCapture(e.pointerId);touchTrim(e)};
