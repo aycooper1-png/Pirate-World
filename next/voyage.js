@@ -30,7 +30,7 @@ const ocean=document.createElement('canvas');ocean.width=ocean.height=512;
  }
 }
 const water=c.createPattern(ocean,'repeat');
-let pinch=null,groundSpeed=0;
+let pinch=null,groundSpeed=0,groundDrive=null;
 let dx=0,dy=0,pointer=null,dir=-Math.PI/2,gait=0,walking=false,last=0,dirty=true,saveAt=0,touched=false;
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),pad=$('pad');
 const touchGame=typeof navigator!=='undefined'&&navigator.maxTouchPoints>0;
@@ -94,7 +94,11 @@ Play.requestMotion=kind=>{
  if(takeMotion(kind,aim))return true;
  // A roll asked for anywhere in a jump waits for the ground: nobody hits a window of half a second on a phone.
  // Whatever is asked for during a cut waits until the blade lets go, and a cut or a jump asked for during a roll until its end.
- bufferedMotion={kind,aim,expires:Play.time+(kind==='roll'&&jumpTime>0?jumpTime:Play.cutlassActive?.()?.95:Play.dodge&&kind!=='roll'?.5:.15),land:Play.land(),cave:Play.cave};
+ // Use the final .18s of ordinary airtime as landing input grace. A long
+ // hold or early tap cannot auto-repeat a jump; the request is consumed once.
+ if(kind==='jump'&&jumpTime>.18&&!Play.cutlassActive?.())return true;
+ const grace=kind==='jump'&&jumpTime>0&&jumpTime<=.18?jumpTime+.06:kind==='roll'&&jumpTime>0?jumpTime:Play.cutlassActive?.()?.95:Play.dodge&&kind!=='roll'?.5:.15;
+ bufferedMotion={kind,aim,expires:Play.time+grace,land:Play.land(),cave:Play.cave};
  return true
 };
 function advanceMotion(){
@@ -105,8 +109,7 @@ function advanceMotion(){
 function jump(){
  if(Play.knockLeaveRoof?.())return;
  if(Play.on||Play.roam){
-  if(Play.requestMotion('jump'))return;
-  if(!atlas&&!book.open&&!jumpTime&&islandAt(player.x,player.y)&&(!Play.on||Play.canJump()))beginJump();
+  Play.requestMotion('jump');
   return
  }
  if(!atlas&&!book.open&&!jumpTime&&islandAt(player.x,player.y))beginJump()
@@ -135,8 +138,8 @@ function gamePoint(e){
 }
 let flatBearing=1,baseX=0,baseY=0,stickRadius=0,heading=0,priorInput=null,hold=0;
 const angleDelta=a=>Math.atan2(Math.sin(a),Math.cos(a));
-function releaseStick(){pointer=null;Play.stride=Play.effort=0;dx=dy=0;pad.hidden=!touchGame;priorInput=null;$('knob').style.transform=''}
-function stop(){Play.helmTouch?.cancel();Play.knockCancelFlight?.();Play.cutlassCancel?.();Play.rollCancel?.();Play.finishVault?.();bufferedMotion=Play.motion=null;Play.springCancel?.();flatBearing=1;jumpTime=peekX=peekY=0;held.clear();releaseStick();drag=pinch=null;walking=false;chartDrag=null;save();dirty=true}
+function releaseStick(){pointer=null;groundDrive=null;Play.stride=Play.effort=0;dx=dy=0;pad.hidden=!touchGame;priorInput=null;$('knob').style.transform=''}
+function stop(){groundDrive=null;Play.helmTouch?.cancel();Play.knockCancelFlight?.();Play.cutlassCancel?.();Play.rollCancel?.();Play.finishVault?.();bufferedMotion=Play.motion=null;Play.springCancel?.();flatBearing=1;jumpTime=peekX=peekY=0;held.clear();releaseStick();drag=pinch=null;walking=false;chartDrag=null;save();dirty=true}
 addEventListener('blur',stop);addEventListener('pagehide',stop);document.addEventListener('visibilitychange',stop);
 function steer(e){
  const x=e.clientX-baseX,y=e.clientY-baseY,r=stickRadius,l=Math.hypot(x,y);
@@ -513,8 +516,22 @@ function followHelmCourse(ship,dt){
  const d=angleDelta(ship.course+Math.PI/2-yaw),a=clamp(d*(1-Math.exp(-6*dt)),-3.5*dt,3.5*dt);
  if(Math.abs(a)>.00001){yaw+=a;dirty=true}
 }
+// Start and reverse with a short planted acceleration, never leftover
+// momentum. Average the exponential ramp over dt to stay frame-rate neutral.
+function groundDriveStep(previous,x,z,dt){
+ const length=Math.hypot(x,z);
+ if(length<.0001||dt<=0)return {gain:0,level:.42,x:0,z:0};
+ x/=length;z/=length;
+ let level=previous?.level??.42;
+ if(previous){
+  const dot=clamp(previous.x*x+previous.z*z,-1,1);
+  if(dot<.35)level=Math.min(level,.42+.58*(dot+1)/1.35);
+ }
+ const t=dt/.13,e=Math.exp(-t);
+ return {x,z,level:1-(1-level)*e,gain:1-(1-level)*(-Math.expm1(-t))/t};
+}
 function step(dt,time){
- groundSpeed=0;
+ const previousDrive=groundDrive;groundDrive=null;groundSpeed=0;
  Play.wallStop=false;
  if(atlas)return;
  if(Play.air?.on){
@@ -541,7 +558,7 @@ function step(dt,time){
  advanceMotion();
  if(jumpTime){
   jumpTime=(Play.cave?.plan?.boarding||islandAt(player.x,player.y))?Math.max(0,jumpTime-dt):0;dirty=true;
-  if(!jumpTime&&!Play.dodge&&!Play.cutlassActive?.())Play.motionMark('land')
+  if(!jumpTime){if(!Play.dodge&&!Play.cutlassActive?.())Play.motionMark('land');advanceMotion()}
  }
  if((Play.on||Play.roam)&&Play.rollAdvance?.(dt))return;
  if(Play.springAdvance?.(dt))return;
@@ -600,7 +617,11 @@ function step(dt,time){
   Play.walkBelow(x*u,y*u,dt);stride(Play.far(m.x,m.z),dt);return
  }
  if(!vista||!foot)gait+=dt*14*Math.min(1,length);
- const v=dt*(foot?(vista?43:105)*travelFactor(foot,player.x,player.y,x/length,y/length):(vista?202:330))*pace/Math.max(1,length);
+ // Deck/plank/helm/cave/ride and special flight already returned above.
+ const ordinary=!!(vista&&foot&&!jumpTime&&!Play.knockPerch);
+ const prev=ordinary&&previousDrive?.foot===foot&&Math.hypot(ox-previousDrive.px,oy-previousDrive.pz)<2?previousDrive:null;
+ const drive=ordinary?groundDriveStep(prev,x,y,dt):null;
+ const v=dt*(foot?(vista?43:105)*travelFactor(foot,player.x,player.y,x/length,y/length):(vista?202:330))*pace/Math.max(1,length)*(drive?.gain??1);
  const next=seaPosition(player.x+x*v,player.y+y*v);
  if(ship&&foot&&Play.footAt(next.x,next.y)!==foot){
   ship.edge();walking=false;return
@@ -613,18 +634,25 @@ function step(dt,time){
   save();return
  }
  const X=next.x,Y=next.y;
- if(!vista||(!ship||Play.footAt(X,player.y)===foot)&&!vista.blocked(X,player.y)&&(!Play.strayFootClear||Play.strayFootClear(X,player.y)))Play.moveFeet(X,player.y);
- if(!vista||(!ship||Play.footAt(player.x,Y)===foot)&&!vista.blocked(player.x,Y)&&(!Play.strayFootClear||Play.strayFootClear(player.x,Y)))Play.moveFeet(player.x,Y);
- // Both axis detours can be blocked even though a narrow diagonal is open.
- // Only when neither axis moved, try the intended diagonal in short probes.
- // Preserve sliding, shore checks, form clearance, and the ordinary climb path.
- if(vista&&foot&&v>0&&player.x===ox&&player.y===oy&&Math.abs(X-ox)>.001&&Math.abs(Y-oy)>.001){
-  const n=Math.max(2,Math.ceil(Math.hypot(X-ox,Y-oy)/.3));let clear=true;
-  for(let i=1;i<=n;i++){const u=ox+(X-ox)*i/n,w=oy+(Y-oy)*i/n;
-   if((ship&&Play.footAt(u,w)!==foot)||vista.blocked(u,w)||(Play.strayFootClear&&!Play.strayFootClear(u,w))){clear=false;break}}
-  if(clear)Play.moveFeet(X,Y)
+ if(vista&&foot){
+  // Each checked position is also the origin of the next probe so that
+  // level-aware walls, ramps and castle stairs use the current foot level.
+  // Prefer the intended diagonal; slide along a clear axis when obstructed.
+  const n=Math.max(1,Math.ceil(Math.hypot(X-ox,Y-oy)/.35)),sx=(X-ox)/n,sz=(Y-oy)/n;
+  const clear=(u,w)=>(!ship||Play.footAt(u,w)===foot)&&!vista.blocked(u,w)&&(!Play.strayFootClear||Play.strayFootClear(u,w));
+  for(let i=0;i<n;i++){
+   const px=player.x,pz=player.y;
+   if(clear(px+sx,pz+sz))Play.moveFeet(px+sx,pz+sz);
+   else if(Math.abs(sx)>.00001&&clear(px+sx,pz))Play.moveFeet(px+sx,pz);
+   else if(Math.abs(sz)>.00001&&clear(px,pz+sz))Play.moveFeet(px,pz+sz);
+   else break;
+  }
+ }else{
+  if(!vista||(!ship||Play.footAt(X,player.y)===foot)&&!vista.blocked(X,player.y)&&(!Play.strayFootClear||Play.strayFootClear(X,player.y)))Play.moveFeet(X,player.y);
+  if(!vista||(!ship||Play.footAt(player.x,Y)===foot)&&!vista.blocked(player.x,Y)&&(!Play.strayFootClear||Play.strayFootClear(player.x,Y)))Play.moveFeet(player.x,Y);
  }
  Play.wallStop=!!(vista&&foot&&v>0&&player.x===ox&&player.y===oy);
+ if(drive&&!Play.wallStop)groundDrive={...drive,foot,px:player.x,pz:player.y};
  if(vista&&foot){
   const before=gait;
   stride(Math.hypot(player.x-ox,player.y-oy),dt);

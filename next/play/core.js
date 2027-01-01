@@ -97,14 +97,16 @@ P.busy=()=>!!(P.talking||P.fading||P.panel);
 P.pace=(foot,length,dt=0)=>{
  let v=1;
  if(foot||P.cave){
+  length=clamp(length??1,0,1);
   // Only the movement step advances acceleration. Rules also query pace.
   // Ease into a run, then open up on long stretches. Ease back into a
   // controllable approach over the last 120 units. Keep soft steps precise.
   const clear=P.calm>3&&!P.cave, g=P.goal;
   const far=g?.x==null?1:clamp((P.far(g.x,g.z)-40)/120,0,1);
-  if(dt)P.stride=clear&&length>.7?Math.min(1,(P.stride||0)+dt*.85):0;
+  if(dt)P.stride=clear?clamp((P.stride||0)+dt*(length>.7?.85:-3),0,1):0;
   const ramp=P.stride||0;
-  v=P.cave?1.05:!clear?1.12:length<=.7?1.7:1.12+1.08*Math.min(1,2*ramp)+far*ramp*ramp;
+  const throttle=clamp((length-.45)/.55,0,1);
+  v=P.cave?1.05:!clear?1.12:1.55-.43*length+throttle*(1.08*Math.min(1,2*ramp)+far*ramp*ramp);
   if(length<=.72&&['run','loud'].includes(P.rule?.meter?.up))v*=1.5;// treading softly is slow enough
   v*=P.ruleSpeed??1;if(P.slow>0)v*=.5
  }else{v=(1+.13*P.save.gear.sail)*(P.has('sol')?1.05:1)*(P.seaSpeed??1)}
