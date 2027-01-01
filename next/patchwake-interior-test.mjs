@@ -3,7 +3,7 @@ import * as p from './play/patchwake-interior.mjs';
 import {visitorInterior} from './play/visitor-interiors.mjs';
 import {visitPlan} from './play/fleet-layout.js';
 assert.equal(visitorInterior('patchwake'),p);
-for(const id of ['cutter','bluecant'])assert.equal(visitorInterior(id),null);
+for(const id of ['cutter'])assert.equal(visitorInterior(id),null);
 assert.equal(p.outline.bow-p.outline.stern,60);
 assert.equal(p.plan().hatch,null);
 // Reachability graph uses the *real swept movement* at every edge, not

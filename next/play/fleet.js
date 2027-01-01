@@ -76,6 +76,7 @@ const P=Play,L=globalThis.pirateFleetLayout,S=P.ship;if(L&&S){
   if(F.active){if(!P.cave?.plan?.visitor){F.active=null;P.save.fleetVisit=null;return}const a=F.active,c=P.cave,p=L.vesselProfile(a.kind),m=P.me();snapshot();P.goal={text:a.kind==='needlefin'?'Explore the fishing deck and cuddy':a.kind==='crownhold'?(P.save.flags.crownholdPaid?'Inspect the flagship · return by the ladder':P.save.flags.crownholdTally?'Report at the raised command stern':P.save.flags.crownholdOrder?'Inspect the stores below deck':'Speak with the watch officer'):a.kind==='patchwake'?'Speak to Sabine or secure cargo below':a.kind==='hearthbell'?'Trade or visit the hold':'Visit the officer or armoury'};
    if(c.interior){
     if(a.kind==='needlefin')P.goal={text:c.level==='hold'?'Climb back up the steps':'Look round the fishing boat · walk back over the plank'};
+    if(a.kind==='bluecant')P.goal={text:c.level==='hold'?'Look round below · the stair leads up again':'Speak with the officer · the stair leads to the armoury'};
     if(a.kind==='hearthbell'){P.goal={text:c.level==='hold'?'Look round below · the stair leads up again':'Trade with Bettine · the wide stair leads below'};
      // Her hearth is always lit. Stand by it and it does you good; nothing to press.
      if(c.level==='hold'&&Math.hypot(c.x-27,c.z-13.2)<4.2&&P.save.hp>0&&P.save.hp<P.hearts()){a.warm=(a.warm||0)+dt;if(a.warm>1.4){a.warm=0;if(!a.warmed){a.warmed=true;P.ui.note('The hearth warms you.',1600)}P.heal(.5)}}}
