@@ -26,7 +26,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
   rig.position.set(player.x,context.jumpTime,player.y);rig.rotation.set(0,P.attackAngle,0);rig.userData.tick(P.time,false,0,0);
   assert(combatPose(rig,i,ATTACKS[i].seconds*(phase+f),flags));return combatBlade(rig)
  });
- context.vista.walled=(x,z)=>wall&&z>2&&z<3;context.vista.cutlassReaches=(m,f,edges)=>bladeContact(m,f,edges,(x,z)=>wall&&z>2&&z<3,()=>0,false);
+ context.vista.walled=context.vista.blocked=(x,z)=>wall&&z>2&&z<3;context.vista.cutlassReaches=(m,f,edges)=>bladeContact(m,f,edges,(x,z)=>wall&&z>2&&z<3,()=>0,false);
  function advance(seconds){
   for(let n=Math.ceil(seconds/.01);n>0;n--) {P.time+=.01;P.wait=Math.max(0,P.wait-.01);P.cutlassAdvance(.01)}
  }
