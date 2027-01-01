@@ -10,13 +10,15 @@ const {chromium}=require('playwright');
  for(const look of ['painted','real'])for(const [layout,width,height] of [['wide',844,390],['tall',390,844]]){
   const p=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
-  await p.addInitScript(()=>{window.requestAnimationFrame=()=>0});
+  await require('./nodraw.cjs')(p);await p.addInitScript(()=>{window.requestAnimationFrame=()=>0});
   await p.goto((process.env.URL||'http://localhost:8765/')+'?test&look='+look,{timeout:90000});
   await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&vista,{},{timeout:60000});
   const rows=await p.evaluate(()=>{
    const P=Play;let ct=20000;
    P.fade=m=>m();P.ui.close();P.panel=false;P.talking=false;$('tip').hidden=true;
-   const advance=()=>{ct+=20;step(.02,ct);P.tick(.02,ct)};
+   // Fair offscreen attacks must have a real, painted HUD cue. Stepping only
+   // the simulation now correctly withholds such a strike.
+   const advance=()=>{ct+=20;frame(ct)};
    const part=P.parts.find(p=>p.draw?.toString().includes("f.wind>0&&ai!=='drain'"));
    if(!part)throw Error('Ordinary foe draw-list producer not found');
    const lane=f=>{const list=[];part.draw(list,P.time);return list.find(o=>o.id===f.id+'m'||o.id?.startsWith(f.id+'c')&&o.kind==='lane')};

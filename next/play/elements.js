@@ -132,8 +132,10 @@ S.push({id:'emberwake',about:{word:'fire',air:true,label:'Fireball',cost:13,icon
   const size=sec=>.85+Math.min(1,Math.max(0,sec-.2)/2)*4.4;
   function launch(sec){
    const big=sec>=.42,s=big?size(sec):.85;if(!q.pay(wetCost(big?Math.round(16+s*5):13)))return false;
-   const h=hand(),f=q.target(big?60:48),a=f?P.focus?.leadAngle(f,big?46:62,0,h)??Math.atan2(f.x-h.x,h.z-f.z):yaw,y=h.y+(big?6+s*1.35:3.4),aim=P.focus?.point(),D=f?P.far(f.x,f.z):aim?Math.max(8,P.far(aim.x,aim.z)):big?34:44,v=big?46:62;
-   balls.push({id:++n,x:h.x+sin(a)*2,z:h.z-cos(a)*2,y,a,f,v,s,big,t:0,fall:(y-q.g(h.x+sin(a)*D,h.z-cos(a)*D)-1.6)/(D/v),life:big?1.6:1.1,d:4+s*2.6,r:big?4+s*1.9:3.6});
+   const h=hand(),f=q.target(big?60:48),v=big?46:62,life=big?1.6:1.1;
+   const hit=f?(P.focus?.lead(f,v,0,h,life)||f):null,a=hit?Math.atan2(hit.x-h.x,h.z-hit.z):yaw;
+   const y=h.y+(big?6+s*1.35:3.4),aim=P.focus?.point(),D=hit?Math.hypot(hit.x-h.x,hit.z-h.z):aim?Math.max(8,P.far(aim.x,aim.z)):big?34:44;
+   balls.push({id:++n,x:h.x+sin(a)*2,z:h.z-cos(a)*2,y,a,f,v,s,big,t:0,fall:(y-q.g(h.x+sin(a)*D,h.z-cos(a)*D)-1.6)/(Math.max(3,hit?D-2:D)/v),life,d:4+s*2.6,r:big?4+s*1.9:3.6});
    show?.start(big?'release':'throw',a);dir=a-Math.PI/2;P.facing=P.time+.5;P.sound(big?'cannon':'swing');P.sound('emberWake');P.shake=Math.max(P.shake,big?.8:.15);return true
   }
   const boom=o=>{P.scatterLoose?.(o,o.r);booms.push({x:o.x,z:o.z,y:Math.max(o.y,q.g(o.x,o.z)+1),r:o.r,t:0,id:o.id,peak:show?.allowPeak()});P.sound(o.s>2?'cannon':'hit');P.shake=Math.max(P.shake,Math.min(2.6,o.s*.55));for(const f of q.near(o.x,o.z,o.r)){q.hit(f,o.d,o.x,o.z,2+o.s*2.4);burn(f)}patches.push({x:o.x,z:o.z,r:o.r*.55,t:0,life:2.4+o.s*.3,id:o.id})};
@@ -153,7 +155,7 @@ S.push({id:'emberwake',about:{word:'fire',air:true,label:'Fireball',cost:13,icon
    blow:q.blow,
    tick(dt){
     q.tick(dt);show?.tick(dt);const burning=blaze>0;blaze=Math.max(0,blaze-dt*(k.wet()?2:1));if(burning&&blaze===0&&!P.air.on)show?.mark('blaze-end',hand(),.52);
-    for(const b of balls){b.t+=dt;P.focus?.chase(b,dt,b.big?1.1:1.8);const m=Math.max(1,Math.ceil(b.v*dt/1));for(let i=0;i<m&&!b.done;i++){b.x+=sin(b.a)*b.v*dt/m;b.z-=cos(b.a)*b.v*dt/m;b.y-=b.fall*dt/m;const g=q.g(b.x,b.z);if(b.y<g+b.s*.6||b.t>b.life||vista.solid(b.x,b.z,b.s*.4)&&b.y<g+14||q.near(b.x,b.z,b.s*.9).length&&b.y<g+7+b.s)b.done=1}if(b.done)boom(b)}balls=balls.filter(b=>!b.done);
+    for(const b of balls){b.t+=dt;P.focus?.chase(b,dt,b.big?1.1:1.8,b.v,Math.max(0,b.life-b.t));const m=Math.max(1,Math.ceil(b.v*dt/1));for(let i=0;i<m&&!b.done;i++){b.x+=sin(b.a)*b.v*dt/m;b.z-=cos(b.a)*b.v*dt/m;b.y-=b.fall*dt/m;const g=q.g(b.x,b.z);if(b.y<g+b.s*.6||b.t>b.life||vista.solid(b.x,b.z,b.s*.4)&&b.y<g+14||q.near(b.x,b.z,b.s*.9).length&&b.y<g+7+b.s)b.done=1}if(b.done)boom(b)}balls=balls.filter(b=>!b.done);
     for(const b of booms)b.t+=dt;booms=booms.filter(b=>b.t<.5);
     for(const p of patches){p.t+=dt;for(const f of q.near(p.x,p.z,p.r))burn(f,1.2)}patches=patches.filter(p=>p.t<p.life);
     if(dash){dash.t+=dt;const h=hand();lineHits(q,dash.hits,dash.last,h,3.6,f=>{if(!P.air.on||P.air.h<8){q.hit(f,5,dash.last.x,dash.last.z,7);burn(f)}});dash.last=h;if(dash.t>.3||!P.air.on){for(const f of q.near(h.x,h.z,5))if(!dash.hits.has(f)&&(!P.air.on||P.air.h<6)){q.hit(f,4,h.x,h.z,6);burn(f)}dash=null}}
@@ -202,7 +204,7 @@ S.push({id:'rimeward',about:{word:'ice',label:'Frost',cost:14,icon:icon.frost,ra
    art?.capture(f,held,held?(weak?3:1.9):.58);
   };
   function front(){
-   if(P.strayOrigin?.chill?.())return true;if(!q.pay(14))return false;const m=q.me(),f=q.target(34),a=f?Math.atan2(f.x-m.x,m.z-f.z):yaw;
+   if(P.strayOrigin?.chill?.())return true;if(!q.pay(14))return false;const m=q.me(),f=q.target(34),a=f?P.focus?.leadAngle(f,68,0,m,.48)??Math.atan2(f.x-m.x,m.z-f.z):yaw;
    const source=art?.point(m,a,1.15)||m,water=nearWet(m,a,10);
    art?.begin('front',a);art?.front(source,a,false,water);
    sheets.push({id:++n,x:m.x,z:m.z,a,t:0,life:5.5,hits:new Map()});cast=.35;dir=a-Math.PI/2;P.facing=P.time+.5;P.sound('swing');P.sound('splash');return true
@@ -211,8 +213,8 @@ S.push({id:'rimeward',about:{word:'ice',label:'Frost',cost:14,icon:icon.frost,ra
    if(wave||!q.pay(36))return false;const m=q.me();wave={x:m.x,z:m.z,t:0,hits:new Set()};cast=.5;P.sound('thunder');P.shake=1.2;art?.begin('sweep',yaw);art?.front(art.point(m,yaw,1.05),yaw,true,nearWet(m,yaw,10));return true
   }
   function throwing(){
-   if(!q.pay(12))return false;const m=q.me(),f=q.target(48),a=f?Math.atan2(f.x-m.x,m.z-f.z):yaw,y=P.ground(m.x,m.z)+3.4;
-   for(let i=-2;i<=2;i++)shards.push({id:++n,x:m.x+cos(a)*i*1.1+sin(a)*1.5,z:m.z+sin(a)*i*1.1-cos(a)*1.5,y:y+.5*Math.abs(i),a:a+i*.055,t:-.03*Math.abs(i),drop:f?(y-q.g(f.x,f.z)-2)/Math.max(.25,P.far(f.x,f.z)/70):1.5});
+   if(!q.pay(12))return false;const m=q.me(),f=q.target(48),hit=f?(P.focus?.lead(f,70,.03,m,.85)||f):null,a=hit?Math.atan2(hit.x-m.x,m.z-hit.z):yaw,y=P.ground(m.x,m.z)+3.4;
+   for(let i=-2;i<=2;i++)shards.push({id:++n,x:m.x+cos(a)*i*1.1+sin(a)*1.5,z:m.z+sin(a)*i*1.1-cos(a)*1.5,y:y+.5*Math.abs(i),a:a+i*.055,t:-.03*Math.abs(i),drop:hit?(y-q.g(hit.x,hit.z)-2)/Math.max(.25,Math.hypot(hit.x-m.x,hit.z-m.z)/70):1.5});
    art?.begin('throw',a);cast=.25;dir=a-Math.PI/2;P.facing=P.time+.4;P.sound('swing');return true
   }
   function slide(){
@@ -286,7 +288,7 @@ S.push({id:'driftgrain',about:{word:'sand',label:'Blade',cost:14,icon:icon.blade
     if(slip)return false;
     const m=q.me();
     if(!w){
-     const f=q.target(46),a=f?P.focus?.leadAngle(f,big?17:58,big?0:.22,m)??Math.atan2(f.x-m.x,m.z-f.z):yaw;
+     const f=q.target(46),a=f?P.focus?.leadAngle(f,big?17:58,big?0:.22,m,big?2.4:.99)??Math.atan2(f.x-m.x,m.z-f.z):yaw;
      if(big&&storm||!q.pay(big?36:14))return false;
      dir=a-Math.PI/2;P.facing=P.time+.58;cast=.47;
      show?.start(big?'storm':'blade',a);
@@ -334,7 +336,7 @@ S.push({id:'driftgrain',about:{word:'sand',label:'Blade',cost:14,icon:icon.blade
       b.started=true;P.sound('stomp');
       if(!k.clear(b.origin,b)||vista.solid(b.x,b.z,.6)){b.done=true;continue}
      }
-     if(!b.hits.size)P.focus?.chase(b,dt,1.3);
+     if(!b.hits.size)P.focus?.chase(b,dt,1.3,58,Math.max(0,.99-b.t));
      const was={x:b.x,z:b.z},v=58*dt;
      const steps=Math.max(1,Math.ceil(v/.55));
      for(let i=0;i<steps;i++){
@@ -351,7 +353,7 @@ S.push({id:'driftgrain',about:{word:'sand',label:'Blade',cost:14,icon:icon.blade
     }
     blades=blades.filter(b=>!b.done);
     if(storm){
-     const s=storm;s.t+=dt;P.focus?.chase(s,dt,1.5);const v=17*dt,x=s.x+sin(s.a)*v,z=s.z-cos(s.a)*v;
+     const s=storm;s.t+=dt;P.focus?.chase(s,dt,1.5,17,Math.max(0,2.4-s.t));const v=17*dt,x=s.x+sin(s.a)*v,z=s.z-cos(s.a)*v;
      if(!vista.solid(x,z,2)){s.x=x;s.z=z}
      s.at-=dt;const hit=s.at<=0;if(hit){s.at=.3;P.sound('swing');P.scatterLoose?.(s,7)}
      for(const f of q.near(s.x,s.z,7.5)){

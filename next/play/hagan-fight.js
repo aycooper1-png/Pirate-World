@@ -38,8 +38,8 @@ function hit(d,heavy,source){
 // The original cutlass control remains the same outside the temporary hot-metal window.
 // During it a strike uses a short planted punch, roll is still available, metal guard cannot block.
 const normalStrike=P.cutlassStrike,normalBlock=P.cutlassBlock;
-if(normalStrike)P.cutlassStrike=(rise,heavy=false)=>{
- if(!H.metalHot())return normalStrike(rise,heavy);
+if(normalStrike)P.cutlassStrike=(rise,heavy=false,...rest)=>{
+ if(!H.metalHot())return normalStrike(rise,heavy,...rest);
  if(P.busy()||P.dodge||P.wait>0||punch||jumpHeight()>1.2||!test()||P.cutlassGuard?.())return false;
  const a=P.me(),dx=he.x-a.x,dz=he.z-a.z;P.attackAngle=Math.atan2(dx,dz);dir=Math.PI/2-P.attackAngle;P.facing=P.time+.42;
  punch={start:s.clock,landed:false};P.wait=.43;P.swing=0;P.sound('swing');return true

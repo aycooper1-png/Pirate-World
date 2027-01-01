@@ -26,7 +26,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
   rig.position.set(player.x,context.jumpTime,player.y);rig.rotation.set(0,P.attackAngle,0);rig.userData.tick(P.time,false,0,0);
   assert(combatPose(rig,i,ATTACKS[i].seconds*(phase+f),flags));return combatBlade(rig)
  });
- context.vista.walled=(x,z)=>wall&&z>2&&z<3;context.vista.cutlassReaches=(m,f,edges)=>bladeContact(m,f,edges,(x,z)=>wall&&z>2&&z<3,()=>0,false);
+ context.vista.walled=context.vista.blocked=(x,z)=>wall&&z>2&&z<3;context.vista.cutlassReaches=(m,f,edges)=>bladeContact(m,f,edges,(x,z)=>wall&&z>2&&z<3,()=>0,false);
  function advance(seconds){
   for(let n=Math.ceil(seconds/.01);n>0;n--) {P.time+=.01;P.wait=Math.max(0,P.wait-.01);P.cutlassAdvance(.01)}
  }
@@ -63,7 +63,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  assert(f.open>=.68);deflects++;P.cutlassGuardUp();assert.equal(rolls,1);
  assert(P.cutlassGuardDown());advance(.38);
  assert.equal(P.hurt(1,'test',{from:f}),false);
- P.cutlassBalance=1;assert(P.hurt(1,'test',{from:f}));
+ // A later blow, not the same collision repeated in one frame.
+ advance(.18);P.cutlassBalance=1;assert(P.hurt(1,'test',{from:f}));
  assert(P.save.hp===hp-1&&!P.cutlassGuard());
  advance(.7);P.cutlassBalance=100;P.safe=0;f=foe();
  assert(P.strike());advance(.05);paused=true;advance(.3);paused=false;

@@ -38,7 +38,7 @@ const blowR=f=>(f.k.ai==='shoot'?8:f.k.r)+f.size*1.2+.6;
 const green=P.greenhorn=()=>P.save.strands<5&&(P.save.arc?.ch||0)<3;
 // Nobody can answer what they can't see coming.
 const least=()=>green()?.78:.62;
-let turnAt=0;
+let turnAt=0,groupStartAt=0,formationLeaders=[],formationYaw=null;
 const slamR=f=>Math.min(21,f.k.r*f.size*.85+2);
 // spawn('hound',x,z,{name,hp,size,boss,ways:['charge','slam'],tint,look})
 P.spawn=(kind,x,z,o={})=>{
@@ -108,6 +108,10 @@ P.strike=(rise=false)=>{
  };
  setTimeout(()=>blows(true),70);
 };
+// Push strength is not the same as poise/guard breaking. In particular
+// the long blade should not send a target six units away on every light cut.
+const swordShove={cutlass:[1.6,1.8,4.2,1.6,6],twins:[1.2,1.4,2.1,1.2,4.8],greatblade:[2.8,3.2,4.8,2.3,6.5]};
+let swordPush=null;
 P.cutlassWound=(f,index,echo,weapon)=>{
  const spec=P.weaponProfile?.(weapon),poise=spec?.poise[index]??(index===2?1:index===4?2:0),hp=f.hp,heavy=poise>=1,old=f.state;
  const multiplier=spec?.damage[index]??(index===4?2.25:index===2?1.6:index===1?1.15:1);
@@ -115,7 +119,8 @@ P.cutlassWound=(f,index,echo,weapon)=>{
  // A greatblade can break stable guard or stagger even before the finishing cut;
  // twin blades rely on rapid alternating contact and openings, not brute force.
  if(weapon==='greatblade'&&poise>=2&&!f.boss&&f.k.man&&f.state==='wind'&&!(f.safe>0)&&f.hp>0){f.state='rest';f.t=Math.max(f.t||0,.48);f.wind=0;f.open=Math.max(f.open||0,.38)}
- P.wound(f,damage()*multiplier,heavy,!echo&&opening(f),'sword');
+ const oldPush=swordPush;swordPush={f,d:(swordShove[weapon]||swordShove.cutlass)[index]};
+ try{P.wound(f,damage()*multiplier,heavy,!echo&&opening(f),'sword')}finally{swordPush=oldPush}
  if(f.hp>=hp)return false;
  if(hp>0&&f.hp<=0&&!echo)P.focus?.moment(f,'finish');
  if(f.k.man){
@@ -150,7 +155,7 @@ P.wound=(f,d,heavy,timed=false,source='power')=>{
  const stout=f.boss||f.ai==='slam',reels=f.shaken>=(f.boss&&!heavy?9:stout?3:1);
  // A captain doesn't stand and take it: after four quick cuts they spring back and come again.
  if(f.boss&&!heavy&&f.k.man&&f.shaken>=4&&f.hp>d){f.shaken=0;const a=Math.atan2(f.x-m.x,f.z-m.z);f.leap={x:Math.sin(a)*46,z:Math.cos(a)*46,t:.3};f.wind=0;f.state='come';f.t=.45;P.sound('evade')}
- if(!stout){const a=Math.atan2(f.x-m.x,f.z-m.z),k=heavy?6:1.6;P.move(f,Math.sin(a)*k,Math.cos(a)*k)}
+ if(!stout){const a=Math.atan2(f.x-m.x,f.z-m.z),k=source==='sword'&&swordPush?.f===f?(swordPush.d??(heavy?6:1.6)):heavy?6:1.6;P.move(f,Math.sin(a)*k,Math.cos(a)*k)}
  if(reels&&(f.state==='wind'||f.state==='come')){f.wind=0;f.state='rest';f.t=Math.max(f.t,heavy?.75:.5);if(stout)f.shaken=0}
  if(f.hp<=0){
   P.foes.splice(P.foes.indexOf(f),1);P.sound('kill');vista.stage.burst(f.x,P.ground(f.x,f.z)+2.5,f.z,f.boss?40:16,f.spark||'#fff0c8',12,10,.8);
@@ -171,7 +176,7 @@ const parted=f=>P.wallBetween(P.me(),f);
 function land(f,d,r,minHeight=1.2){
  if(f.dodged||P.far(f.x,f.z)>=r||!airy.has(f.kind)&&parted(f))return;
  // One pass, one outcome. A landing inside the tail of the same dash is safe.
- if(P.rollEvade?.()){f.dodged=true;f.open=Math.max(f.open||0,.58);return}
+ if(P.rollEvade?.(f)){f.dodged=true;f.open=Math.max(f.open||0,.58);return}
  if(jumpHeight()>minHeight){f.dodged=true;P.evade();return}
  return P.hurt(f.d||d,f.name||f.k.man?'You were struck down.':'Teeth and claws.',{from:f})
 }
@@ -194,7 +199,13 @@ P.parts.push({combat:true,slow:1,tick(dt){
  const m=P.me(),b=P.land();
  P.foes=P.foes.filter(f=>{if(P.far(f.x,f.z)<260)return true;if(f.stay)return true;f.lost=1;return false});
  let boss=null;
- const all=dt;
+ const all=dt,F=globalThis.pirateFightFormation;
+ // Use the current camera direction, but let feet turn/reposition gradually.
+ if(formationYaw===null)formationYaw=yaw;
+ else formationYaw+=Math.max(-dt*3,Math.min(dt*3,F?F.wrap(yaw-formationYaw):0));
+ const formation=F?.plan(P.foes,m,formationYaw,green(),formationLeaders);
+ formationLeaders=formation?.leaders||[];
+ if(!formation?.slots.size)formationYaw=yaw;
  for(const f of P.foes){
   // Cold, sand and gum make an enemy slow; everything about them, also the wind-up.
   const dt=f.slowTill>P.time?all*(f.slowBy??.45):all;
@@ -205,8 +216,8 @@ P.parts.push({combat:true,slow:1,tick(dt){
   if(f.engine)continue;
   if(f.asleep){if(d<(f.wake||16)){f.asleep=0;P.sound('warn')}else continue}
   // They walk round houses and trees as you do. Who meets a wall picks the side with room and keeps to it for a moment.
-  const go=(a,s)=>{
-   const l=s*dt,walks=!P.cave&&b&&!airy.has(f.kind);
+  const go=(a,s,maxStep=Infinity)=>{
+   const l=Math.min(s*dt,maxStep),walks=!P.cave&&b&&!airy.has(f.kind);
    if(f.round>0){f.round-=dt;const q=a+f.side*f.bend;if(!shut(f,f.x+Math.sin(a)*3,f.z+Math.cos(a)*3,.8)&&f.round<.5)f.round=0;else a=q}
    const clear=P.move(f,Math.sin(a)*l,Math.cos(a)*l);f.move=1;f.rot+=P.turn(f.rot,a)*Math.min(1,dt*8);
    if(walks&&!clear){
@@ -221,7 +232,12 @@ P.parts.push({combat:true,slow:1,tick(dt){
   if(f.lowstarFloat){f.move=0;continue}
   if(f.leap){f.leap.t-=dt;P.move(f,f.leap.x*dt,f.leap.z*dt);f.move=1;if(f.leap.t<=0)f.leap=null;continue}
   // Everyone keeps a little room, so a crowd is still a row of single enemies.
-  for(const o of P.foes)if(o!==f){const q=Math.hypot(o.x-f.x,o.z-f.z);if(q<4.2&&q>.01)P.move(f,(f.x-o.x)/q*dt*9,(f.z-o.z)/q*dt*9)}
+  for(const o of P.foes)if(o!==f&&!o.hidden&&!o.asleep&&o.hp>0){const q=Math.hypot(o.x-f.x,o.z-f.z);
+   if(q<4.2&&!f.engine&&!f.boss&&f.state!=='wind'&&f.state!=='dash'){
+    const a=q>.01?Math.atan2(f.x-o.x,f.z-o.z):((f.seed||0)<(o.seed||0)?0:Math.PI)+(Math.min(f.seed||0,o.seed||0)*2.399);
+    const step=Math.min(9*dt,Math.max(0,4.2-q));P.move(f,Math.sin(a)*step,Math.cos(a)*step)
+   }
+  }
   if(P.cave&&P.cave.solid(f.x,f.z)){const c=P.cave.rooms.slice().sort((a,b)=>Math.hypot(a.x-f.x,a.z-f.z)-Math.hypot(b.x-f.x,b.z-f.z))[0],l=Math.hypot(c.x-f.x,c.z-f.z)||1;f.x+=(c.x-f.x)/l*30*dt;f.z+=(c.z-f.z)/l*30*dt}
   let ai=f.ai;if(f.ways){const i=Math.min(f.ways.length-1,Math.floor((1-f.hp/f.max)*f.ways.length));ai=f.ways[i];if(f.phase!==i){if(f.phase!=null){P.sound('roar');P.shake=1.2;f.state='rest';f.t=1;f.wind=0;if(f.call){for(let j=0;j<f.call[1];j++)P.spawn(f.call[0],f.x+12*Math.sin(j*2.1),f.z+12*Math.cos(j*2.1),{group:f.group})}}f.phase=i}}
   f.idle=(f.idle||0)+dt;if(ai==='shoot'&&f.idle>9)ai='rush';// someone you can't get at comes to you
@@ -230,11 +246,30 @@ P.parts.push({combat:true,slow:1,tick(dt){
   const lesson=f.kind==='wasp'&&f.group==='step'&&b?.name==='Petalwind';
   const hurt=k.d+(f.boss?.5:0),reach=(k.ai==='shoot'?8:k.r)+f.size*1.2;
   // Never more than two at you at once, and only one of them from afar.
-  const windUp=()=>{if(!f.boss){const busy=P.foes.filter(o=>o!==f&&(o.state==='wind'||o.state==='dash'));if(P.time<turnAt||busy.length>(green()?0:1)||ai==='shoot'&&busy.some(o=>o.ai==='shoot')){f.t=.4+Math.random()*.6;return}}f.dodged=false;f.open=0;f.state='wind';f.wind=.001;f.w=Math.max(least(),(lesson?.88:k.w)*(style?.wind||1)*(f.boss?.95:1))*(P.has('sanna')?1.2:1);if(d<60){P.sound('warn');if(style&&!f.taunted&&f.boss){f.taunted=true;P.ui.note(f.name==='The Still Man'?'The Still Man plants his weight.':style.id==='reckless'?'A reckless blade lunges in.':style.id==='sentinel'?'The sentinel holds the line.':'A weighted blow is coming.',1500)}}};
+  const windUp=()=>{
+   const grouped=!!formation?.group.has(f)&&formation.group.size>=2;
+   if(!f.boss||grouped){
+    const busy=P.foes.filter(o=>o!==f&&o.hp>0&&(F?.active(o)??(o.state==='wind'||o.state==='dash'))&&(!grouped||formation.group.has(o)));
+    if(P.time<turnAt||grouped&&P.time<groupStartAt||busy.length>=(green()?1:2)||ai==='shoot'&&busy.some(o=>(o.attack||o.ai)==='shoot')){f.t=.4+Math.random()*.6;return}
+   }
+   if(grouped){f.groupStart=P.time;groupStartAt=P.time+.20}
+   f.dodged=false;f.open=0;f.state='wind';f.wind=.001;
+   f.fairWarning=!!F&&!!P.threatWarnings&&!!vista?.threatProjection;
+   f.edgeSince=f.edgeLast=undefined;f.warnWait=0;
+   f.w=Math.max(least(),(lesson?.88:k.w)*(style?.wind||1)*(f.boss?.95:1))*(P.has('sanna')?1.2:1);
+   if(d<60||f.fairWarning){P.sound('warn');if(style&&!f.taunted&&f.boss){f.taunted=true;P.ui.note(f.name==='The Still Man'?'The Still Man plants his weight.':style.id==='reckless'?'A reckless blade lunges in.':style.id==='sentinel'?'The sentinel holds the line.':'A weighted blow is coming.',1500)}}
+  };
   if(f.state==='wind'){
    f.wind=Math.min(1,f.wind+dt/f.w);
    if(f.wind<.72)f.rot+=P.turn(f.rot,to)*Math.min(1,dt*(ai==='slam'?2:6));
    if(f.wind>=1){
+    // A group attack out of the picture waits for an actual rendered edge cue,
+    // not a yaw guess or a timer that may have elapsed behind a menu.
+    if(f.fairWarning&&!F?.mayRelease(f,P.time,vista.threatProjection(f,yaw)?.visible)){
+     f.wind=.96;f.warnWait+=dt;
+     if(f.warnWait>1.3){f.state='rest';f.t=.55;f.wind=0;f.fairWarning=false}
+     continue
+    }
     f.state='rest';f.t=Math.max(green()?1.15:.85,k.s*(style?.rest||1)*(f.boss?.9:1));f.wind=0;turnAt=P.time+(green()?.7:.3);f.swing=1;f.bladeAt=P.time;
     if(runs[ai]){f.state='dash';[f.v,f.t]=runs[ai];f.dash=f.rot}
     else if(style||['slam','burst','lurk','shoot'].includes(ai))f.open=style?.opening??.42;
@@ -246,12 +281,12 @@ P.parts.push({combat:true,slow:1,tick(dt){
    }continue
   }
   if(f.state==='dash'){f.move=1;f.swing=1;// a charge ends at the wall you see
-   if(!P.move(f,Math.sin(f.dash)*f.v*dt,Math.cos(f.dash)*f.v*dt,false)){f.state='rest';f.t=1.6;f.open=.8;P.sound('crack');if(!P.cave)vista.stage.burst(f.x,P.ground(f.x,f.z)+2,f.z,8,'#cbb9a0',8,5,.4);continue}
+   if(!P.move(f,Math.sin(f.dash)*f.v*dt,Math.cos(f.dash)*f.v*dt,false)){f.state='rest';f.t=1.6;f.open=(f.rollCounterUntil>P.time ? .84 : .8);f.rollCounterUntil=0;P.sound('crack');if(!P.cave)vista.stage.burst(f.x,P.ground(f.x,f.z)+2,f.z,8,'#cbb9a0',8,5,.4);continue}
    const hitYou=land(f,hurt,radius(f));
    // Whoever has run past you turns, instead of running out of the fight.
    if((m.x-f.x)*Math.sin(f.dash)+(m.z-f.z)*Math.cos(f.dash)<(ai==='charge'?-9:-5))f.t=0;
    // A missed dive flares its wings within reach instead of drifting away.
-   if(f.t<=0||ai==='swoop'&&(f.dodged||hitYou)){f.state='rest';f.t=Math.max(k.s,ai==='charge'?1.7:1.4);f.open=lesson?.68:.55}continue}
+   if(f.t<=0||ai==='swoop'&&(f.dodged||hitYou)){f.state='rest';f.t=Math.max(k.s,ai==='charge'?1.7:1.4);f.open=Math.max(f.open||0,(f.rollCounterUntil>P.time ? .84 : lesson ? .68 : .55));f.rollCounterUntil=0}continue}
   if(f.state==='rest'){if(style?.id==='reckless'&&P.time-f.bladeAt<.14&&!f.recoil&&!f.dodged)P.move(f,Math.sin(f.rot)*dt*6,Math.cos(f.rot)*dt*6);if(style?.id==='sentinel'&&f.t>.28&&f.t<.72&&!f.recoil&&d<reach&&d>4)P.move(f,-Math.sin(f.rot)*dt*4,-Math.cos(f.rot)*dt*4);if(f.kind==='duelist'&&f.t>.50&&f.bladeAt>P.time-.25&&!f.recoil)P.move(f,-Math.sin(f.rot)*dt*9,-Math.cos(f.rot)*dt*9);if(ai==='swoop'&&!f.dodged)P.move(f,Math.sin(f.rot)*v*.5*dt,Math.cos(f.rot)*v*.5*dt);if(f.t<=0)f.state=ai==='lurk'?'under':'come';continue}
   if(f.state==='under'){
    f.hidden=true;if(d>9)go(to,v);if(f.t<-1.2&&d<13||f.t<-6){f.hidden=false;windUp()}else if(d<40&&Math.random()<dt*6)vista.stage.burst(f.x,P.ground(f.x,f.z)+.5,f.z,3,'#c9a878',4,4,.4);continue
@@ -259,10 +294,35 @@ P.parts.push({combat:true,slow:1,tick(dt){
   f.hidden=false;
   if(ai==='shy'){// Moves only while nobody looks.
    if(seesMe(f)){f.stare=1;continue}f.stare=0;if(d>reach)go(to,v*(f.boss?1.2:1));else windUp();continue}
-  if(ai==='drain'){if(d>5)go(to,v);if(d<9){f.sip=(f.sip||0)+dt;P.slow=.3;f.wind=Math.min(.95,f.sip/1.7);if(f.sip>1.7){f.sip=0;P.hurt(hurt,'The Slack closed over you.',{air:1,from:f});P.sound('whisper')}}else{f.sip=0;f.wind=0}continue}
+  if(ai==='drain'){
+   if(d>5)go(to,v);
+   if(d<9){
+    const before=f.sip||0;
+    if(before<=.65&&before+dt>.65){
+     const others=P.foes.filter(o=>o!==f&&o.hp>0&&(F?.active(o)??(o.state==='wind'||o.state==='dash')));
+     if(P.time<turnAt||P.time<groupStartAt||others.length>=(green()?1:2)){f.sip=.65;continue}
+     f.fairWarning=!!F&&!!P.threatWarnings&&!!vista?.threatProjection;f.edgeSince=f.edgeLast=undefined;f.warnWait=0;P.sound('warn');groupStartAt=P.time+.20
+    }
+    f.sip=before+dt;P.slow=.3;f.wind=Math.min(.95,f.sip/1.7);
+    if(f.sip>1.7){
+     if(f.fairWarning&&!F?.mayRelease(f,P.time,vista.threatProjection(f,yaw)?.visible)){
+      f.sip=1.68;f.warnWait+=dt;if(f.warnWait>1.3){f.sip=0;f.wind=0;f.fairWarning=false}continue
+     }
+     f.sip=0;f.bladeAt=P.time;turnAt=P.time+(green()?.7:.3);P.hurt(hurt,'The Slack closed over you.',{air:1,from:f});P.sound('whisper')
+    }
+   }else{f.sip=0;f.wind=0;f.fairWarning=false}continue
+  }
   if(ai==='swoop'){const a=P.time*.9+f.seed*2.1,x=m.x+Math.sin(a)*13,z=m.z+Math.cos(a)*13;go(Math.atan2(x-f.x,z-f.z),v);if(f.t<=0&&d<38&&!P.foes.some(o=>o!==f&&o.state==='wind'&&o.ai==='swoop')){f.rot=to;windUp()}continue}
   if(ai==='shoot'){if(d<k.r*.4)go(to+Math.PI,v*.6);else if(d>k.r)go(to,v);else f.rot+=P.turn(f.rot,to)*dt*5;if(f.t<=0&&d<k.r*1.3)windUp();continue}
   const start=ai==='charge'?34:ai==='pounce'?k.r:ai==='slam'?slamR(f)*.8:reach;
+  const slot=formation?.slots.get(f);
+  if(slot&&via===m){
+   const q=F.goal(f,m,slot),err=Math.hypot(q.x-f.x,q.z-f.z);
+   if(slot.lead&&d<=start*.92&&Math.abs(q.delta)<.38&&(ai==='charge'||!parted(f))){f.rot=to;if(P.time>=turnAt&&P.time>=groupStartAt)windUp()}
+   else if(err>1.35){go(Math.atan2(q.x-f.x,q.z-f.z),v*(slot.lead?.86:.58),err);if(!slot.lead)f.rot+=P.turn(f.rot,to)*Math.min(1,dt*5)}
+   else f.rot+=P.turn(f.rot,to)*Math.min(1,dt*5);
+   continue
+  }
   if(d>start*.92||ai!=='charge'&&parted(f))go(to,v);else if(f.t<=0||d<4){f.rot=to;windUp()}else f.rot+=P.turn(f.rot,to)*dt*5
  }
  P.ui.bar(boss?boss.name||'':null,boss?boss.hp/boss.max:0);
