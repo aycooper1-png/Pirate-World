@@ -9,7 +9,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
   for(const path of ['play/core.js','play/foes.js','play/cutlass.js'])vm.runInContext(fs.readFileSync(path,'utf8'),context);
   const P=vm.runInContext('Play',context);P.on=true;P.keep=()=>{kept++};P.parts=[];P.sound=()=>{};P.ui={note(){},flash(){},stats(){},tick(){}};P.sea={fire(){}};
   const sample=(i,phase,flags)=>{const w=flags.weapon||'cutlass',a=weaponAttacks(w)[i];const edges=[];for(const f of [-.13,-.065,0,.065,.13]){rig.position.set(player.x,0,player.y);rig.rotation.set(0,P.attackAngle,0);rig.userData.tick(P.time,false,0,0);assert(combatPose(rig,i,a.seconds*Math.max(0,Math.min(1,phase+f)),flags));edges.push(...combatBlades(rig,w))}return edges.sort((a,b)=>a.side.localeCompare(b.side))};
-  context.vista.cutlassSweep=sample;context.vista.walled=(x,z)=>wall&&z>2&&z<3;context.vista.cutlassReaches=(m,f,edges)=>bladeContact(m,f,edges,(x,z)=>wall&&z>2&&z<3,()=>0,false);
+  context.vista.cutlassSweep=sample;context.vista.walled=context.vista.blocked=(x,z)=>wall&&z>2&&z<3;context.vista.cutlassReaches=(m,f,edges)=>bladeContact(m,f,edges,(x,z)=>wall&&z>2&&z<3,()=>0,false);
   const advance=s=>{for(let i=0;i<Math.ceil(s/.005);i++){P.time+=.005;P.wait=Math.max(0,P.wait-.005);P.cutlassAdvance(.005)}};
   const reset=()=>{P.foes=[];P.cutlassCancel();P.wait=0;P.cutlassBalance=100;player.x=player.y=0;context.dir=Math.PI/2;P.attackAngle=0};
   const foe=(dist=5.2)=>{const f={kind:'duelist',k:P.foeKinds.duelist,id:'f',x:0,z:dist,hp:60,max:60,rot:Math.PI,size:1,t:.3,wind:0,state:'rest'};P.foes=[f];return f};

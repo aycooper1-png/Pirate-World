@@ -108,6 +108,10 @@ P.strike=(rise=false)=>{
  };
  setTimeout(()=>blows(true),70);
 };
+// Push strength is not the same as poise/guard breaking. In particular
+// the long blade should not send a target six units away on every light cut.
+const swordShove={cutlass:[1.6,1.8,4.2,1.6,6],twins:[1.2,1.4,2.1,1.2,4.8],greatblade:[2.8,3.2,4.8,2.3,6.5]};
+let swordPush=null;
 P.cutlassWound=(f,index,echo,weapon)=>{
  const spec=P.weaponProfile?.(weapon),poise=spec?.poise[index]??(index===2?1:index===4?2:0),hp=f.hp,heavy=poise>=1,old=f.state;
  const multiplier=spec?.damage[index]??(index===4?2.25:index===2?1.6:index===1?1.15:1);
@@ -115,7 +119,8 @@ P.cutlassWound=(f,index,echo,weapon)=>{
  // A greatblade can break stable guard or stagger even before the finishing cut;
  // twin blades rely on rapid alternating contact and openings, not brute force.
  if(weapon==='greatblade'&&poise>=2&&!f.boss&&f.k.man&&f.state==='wind'&&!(f.safe>0)&&f.hp>0){f.state='rest';f.t=Math.max(f.t||0,.48);f.wind=0;f.open=Math.max(f.open||0,.38)}
- P.wound(f,damage()*multiplier,heavy,!echo&&opening(f),'sword');
+ const oldPush=swordPush;swordPush={f,d:(swordShove[weapon]||swordShove.cutlass)[index]};
+ try{P.wound(f,damage()*multiplier,heavy,!echo&&opening(f),'sword')}finally{swordPush=oldPush}
  if(f.hp>=hp)return false;
  if(hp>0&&f.hp<=0&&!echo)P.focus?.moment(f,'finish');
  if(f.k.man){
@@ -150,7 +155,7 @@ P.wound=(f,d,heavy,timed=false,source='power')=>{
  const stout=f.boss||f.ai==='slam',reels=f.shaken>=(f.boss&&!heavy?9:stout?3:1);
  // A captain doesn't stand and take it: after four quick cuts they spring back and come again.
  if(f.boss&&!heavy&&f.k.man&&f.shaken>=4&&f.hp>d){f.shaken=0;const a=Math.atan2(f.x-m.x,f.z-m.z);f.leap={x:Math.sin(a)*46,z:Math.cos(a)*46,t:.3};f.wind=0;f.state='come';f.t=.45;P.sound('evade')}
- if(!stout){const a=Math.atan2(f.x-m.x,f.z-m.z),k=heavy?6:1.6;P.move(f,Math.sin(a)*k,Math.cos(a)*k)}
+ if(!stout){const a=Math.atan2(f.x-m.x,f.z-m.z),k=source==='sword'&&swordPush?.f===f?(swordPush.d??(heavy?6:1.6)):heavy?6:1.6;P.move(f,Math.sin(a)*k,Math.cos(a)*k)}
  if(reels&&(f.state==='wind'||f.state==='come')){f.wind=0;f.state='rest';f.t=Math.max(f.t,heavy?.75:.5);if(stout)f.shaken=0}
  if(f.hp<=0){
   P.foes.splice(P.foes.indexOf(f),1);P.sound('kill');vista.stage.burst(f.x,P.ground(f.x,f.z)+2.5,f.z,f.boss?40:16,f.spark||'#fff0c8',12,10,.8);
