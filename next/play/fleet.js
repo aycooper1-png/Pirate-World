@@ -24,7 +24,7 @@ const P=Play,L=globalThis.pirateFleetLayout,S=P.ship;if(L&&S){
   player.x=a.from.x;player.y=a.from.y;S.x=player.x;S.y=player.y;S.aboard=true;S.deck=null;S.course=a.course;S.speed=S.heel=0;P.helm?.release();P.save.ownDeck=null;
   P.sea.clear();P.enterCave(b,{name:p.name+(plan.visitorHold?' · below deck':plan.visitorCommand?' · command stern':' · on deck'),theme:'hold',plan});yaw=Math.PI;dir=Math.PI/2;pitch=.44;
   F.active=a;
-  if(interior){const c=P.cave;const q=restored?interior.restore(a):interior.entry();Object.assign(c,q,{interior});c.solid=(x,z)=>!interior.stateAt(c.level,x,z);a.boardedOnce=!!a.boardedOnce||restored&&a.layoutVersion!==interior.VERSION;a.level=c.level}
+  if(interior){const c=P.cave;const q=restored?interior.restore(a):interior.entry();Object.assign(c,q,{interior});c.solid=(x,z)=>!interior.stateAt(c.level,x,z);a.boardedOnce=!!a.boardedOnce||restored&&(a.layoutVersion!==interior.VERSION||q.level!=='quay');a.level=c.level}
   else{a.level=plan.visitorHold?'hold':plan.visitorCommand?'command':'deck';if(restored&&(plan.layoutVersion==null||a.layoutVersion===plan.layoutVersion)&&!L.deckBlocked(plan,a.x,a.z)){P.cave.x=a.x;P.cave.z=a.z}}
   P.goal={text:visitGoal(a.kind)};
   snapshot();P.keep();return true
@@ -75,7 +75,7 @@ const P=Play,L=globalThis.pirateFleetLayout,S=P.ship;if(L&&S){
   if(!triedRestore){triedRestore=true;const a=P.save.fleetVisit;if(a&&valid(a.kind)&&a.from&&[a.from.x,a.from.y,a.course].every(Number.isFinite)&&!islandAt(a.from.x,a.from.y)&&Math.hypot(player.x-a.from.x,player.y-a.from.y)<4&&!P.falling&&!P.cave){open({...a},true);return}else if(a)P.save.fleetVisit=null}
   if(F.active){if(!P.cave?.plan?.visitor){F.active=null;P.save.fleetVisit=null;return}const a=F.active,c=P.cave,p=L.vesselProfile(a.kind),m=P.me();snapshot();P.goal={text:a.kind==='needlefin'?'Explore the fishing deck and cuddy':a.kind==='crownhold'?(P.save.flags.crownholdPaid?'Inspect the flagship · return by the ladder':P.save.flags.crownholdTally?'Report at the raised command stern':P.save.flags.crownholdOrder?'Inspect the stores below deck':'Speak with the watch officer'):a.kind==='patchwake'?'Speak to Sabine or secure cargo below':a.kind==='hearthbell'?'Trade or visit the hold':'Visit the officer or armoury'};
    if(c.interior){
-    if(['deck','stairs','hold'].includes(c.level))a.boardedOnce=true;
+    if(['bridge','deck','stairs','hold'].includes(c.level))a.boardedOnce=true;
     c.name=p.name+' · '+c.interior.roomAt(c);
     if(c.interior.exit(c)&&a.boardedOnce&&!P.busy()){F.leave();return}
     if(c.level==='hold'){

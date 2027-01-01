@@ -30,6 +30,7 @@ const at=(level,x,z)=>{const s=near(level,x,z);assert.ok(s,'unreachable '+[level
 for(const r of p.rooms)at('hold',r.x,r.z);
 for(const o of visitPlan('patchwake').people)assert.ok(queue.some(s=>s.level==='deck'&&Math.hypot(s.x-o.x,s.z-o.z)<3),'reachable people');
 at('deck',27,59);at('deck',27,12);at('stairs',27,41);
+for(const f of p.fixtures)for(const x of [f.x-f.w/2,f.x+f.w/2])for(const z of [f.z-f.d/2,f.z+f.d/2])assert.ok(p.insideHalf(z)>Math.abs(x-p.outline.center),'furniture fits hull '+f.kind);
 const goal=at('hold',p.cargo.x,p.cargo.z);
 function pathTo(s){const list=[s];for(let n=seen.get(key(s));n.parent;n=seen.get(n.parent))list.push(seen.get(n.parent).s);return list.reverse()}
 function follow(route){let s=route[0];const levels=[s.level];for(const t of route.slice(1)){
