@@ -171,7 +171,7 @@ const parted=f=>P.wallBetween(P.me(),f);
 function land(f,d,r,minHeight=1.2){
  if(f.dodged||P.far(f.x,f.z)>=r||!airy.has(f.kind)&&parted(f))return;
  // One pass, one outcome. A landing inside the tail of the same dash is safe.
- if(P.rollEvade?.()){f.dodged=true;f.open=Math.max(f.open||0,.58);return}
+ if(P.rollEvade?.(f)){f.dodged=true;f.open=Math.max(f.open||0,.58);return}
  if(jumpHeight()>minHeight){f.dodged=true;P.evade();return}
  return P.hurt(f.d||d,f.name||f.k.man?'You were struck down.':'Teeth and claws.',{from:f})
 }
@@ -246,12 +246,12 @@ P.parts.push({combat:true,slow:1,tick(dt){
    }continue
   }
   if(f.state==='dash'){f.move=1;f.swing=1;// a charge ends at the wall you see
-   if(!P.move(f,Math.sin(f.dash)*f.v*dt,Math.cos(f.dash)*f.v*dt,false)){f.state='rest';f.t=1.6;f.open=.8;P.sound('crack');if(!P.cave)vista.stage.burst(f.x,P.ground(f.x,f.z)+2,f.z,8,'#cbb9a0',8,5,.4);continue}
+   if(!P.move(f,Math.sin(f.dash)*f.v*dt,Math.cos(f.dash)*f.v*dt,false)){f.state='rest';f.t=1.6;f.open=(f.rollCounterUntil>P.time ? .84 : .8);f.rollCounterUntil=0;P.sound('crack');if(!P.cave)vista.stage.burst(f.x,P.ground(f.x,f.z)+2,f.z,8,'#cbb9a0',8,5,.4);continue}
    const hitYou=land(f,hurt,radius(f));
    // Whoever has run past you turns, instead of running out of the fight.
    if((m.x-f.x)*Math.sin(f.dash)+(m.z-f.z)*Math.cos(f.dash)<(ai==='charge'?-9:-5))f.t=0;
    // A missed dive flares its wings within reach instead of drifting away.
-   if(f.t<=0||ai==='swoop'&&(f.dodged||hitYou)){f.state='rest';f.t=Math.max(k.s,ai==='charge'?1.7:1.4);f.open=lesson?.68:.55}continue}
+   if(f.t<=0||ai==='swoop'&&(f.dodged||hitYou)){f.state='rest';f.t=Math.max(k.s,ai==='charge'?1.7:1.4);f.open=Math.max(f.open||0,(f.rollCounterUntil>P.time ? .84 : lesson ? .68 : .55));f.rollCounterUntil=0}continue}
   if(f.state==='rest'){if(style?.id==='reckless'&&P.time-f.bladeAt<.14&&!f.recoil&&!f.dodged)P.move(f,Math.sin(f.rot)*dt*6,Math.cos(f.rot)*dt*6);if(style?.id==='sentinel'&&f.t>.28&&f.t<.72&&!f.recoil&&d<reach&&d>4)P.move(f,-Math.sin(f.rot)*dt*4,-Math.cos(f.rot)*dt*4);if(f.kind==='duelist'&&f.t>.50&&f.bladeAt>P.time-.25&&!f.recoil)P.move(f,-Math.sin(f.rot)*dt*9,-Math.cos(f.rot)*dt*9);if(ai==='swoop'&&!f.dodged)P.move(f,Math.sin(f.rot)*v*.5*dt,Math.cos(f.rot)*v*.5*dt);if(f.t<=0)f.state=ai==='lurk'?'under':'come';continue}
   if(f.state==='under'){
    f.hidden=true;if(d>9)go(to,v);if(f.t<-1.2&&d<13||f.t<-6){f.hidden=false;windUp()}else if(d<40&&Math.random()<dt*6)vista.stage.burst(f.x,P.ground(f.x,f.z)+.5,f.z,3,'#c9a878',4,4,.4);continue

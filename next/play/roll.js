@@ -18,9 +18,18 @@ P.rollStart=(entry=0,transition=false,heading=null)=>{
 };
 P.rollCancel=()=>{if(!P.dodge)return;P.dodge=null;P.rollRest=Math.max(P.rollRest||0,rest);walking=false;dirty=true};
 P.rollInvulnerable=()=>!!(P.dodge&&P.dodge.t>=.09-1e-8&&P.dodge.t<duration-.10-1e-8);
-P.rollEvade=()=>{
+P.rollEvade=source=>{
  if(!P.rollInvulnerable())return false;
- if(!P.dodge.evaded){P.dodge.evaded=true;P.evade?.()}
+ const r=P.dodge;
+ if(!r.evaded){r.evaded=true;P.evade?.()}
+ // Last-moment dodge: first 90 ms of the ordinary protection window.
+ // Never award twice on the same roll even against two simultaneous hits.
+ if(!r.perfect&&r.t<.18-1e-8){
+  r.perfect=true;
+  if(Number.isFinite(P.cutlassBalance))P.cutlassBalance=Math.min(100,P.cutlassBalance+6);
+  if(source&&!source.engine&&source.hp>0&&P.foes?.includes(source)){source.open=Math.max(source.open||0,.84);if(source.state==='dash')source.rollCounterUntil=P.time+1.2}
+  P.sound?.('counter');P.ui?.note?.('Perfect roll',700)
+ }
  return true
 };
 P.rollBuffer=()=>{

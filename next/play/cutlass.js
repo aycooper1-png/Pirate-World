@@ -4,7 +4,7 @@
 {
 const P=Play, clock=window.pirateCutlassClock?.(), weapons=window.pirateWeapons;
 const fallback={cost:[3,3,4,3,24],reach:11,regen:16,guard:1,heavyAt:.30,lock:.77,damage:[1,1.15,1.6,1,2.25],poise:[0,0,1,0,2]};
-const guardAt=.175, parryFor=.145;
+const guardAt=.175, parryFor=.24, guardTurn=7.0;
 P.weaponOwned=id=>id==='cutlass'||!!weapons&&Object.hasOwn(weapons.profiles,id)&&Array.isArray(P.save.weapons)&&P.save.weapons.includes(id);
 P.weaponId=()=>P.weaponOwned(P.save.weapon)?P.save.weapon:'cutlass';
 P.weaponProfile=(id=P.weaponId())=>weapons?.profile(id)||fallback;
@@ -41,7 +41,7 @@ P.cutlassBalance=100;
 let guard=null,session=null,charge=null,freeze=0,wanted=null,later=null;
 const getLand=()=>P.cave||P.land();
 const allowed=()=>!!(getLand()&&!P.busy()&&!atlas&&!book.open&&!P.vault&&!P.ride&&!P.ship?.trip&&(!P.ship?.aboard||!!P.cave?.plan?.boarding));
-P.cutlassGuard=()=>guard&&!guard.tapOnly&&guard.held>=guardAt;
+P.cutlassGuard=()=>guard&&!guard.tapOnly&&(guard.held>=guardAt||guard.blocked);
 P.cutlassCancel=()=>{
  wanted=null;
  if(!clock?.active&&!session&&!guard&&!charge&&!freeze)return;
@@ -49,10 +49,17 @@ P.cutlassCancel=()=>{
  P.swing=0;P.wait=0
 };
 // A thumb can't aim a shield: the guard turns to whoever is about to strike, or else to the nearest.
-const faceThreat=()=>{
- const m=P.me();let best=null,most=1e9;
- for(const f of P.foes){if(f.hidden||f.state==='under')continue;const d=P.far(f.x,f.z);if(d>34)continue;const v=d-(f.state==='wind'||f.state==='dash'?40:0);if(v<most){most=v;best=f}}
- if(best){guard.angle=Math.atan2(best.x-m.x,best.z-m.z);dir=Math.PI/2-guard.angle}
+const faceThreat=(dt=0,instant=false)=>{
+ const m=P.me(),urgent=f=>f.state==='wind'||f.state==='dash',valid=f=>f&&f.hp>0&&!f.hidden&&!f.asleep&&!(f.fear>0)&&f.state!=='under'&&P.foes.includes(f)&&P.far(f.x,f.z)<=34;
+ let best=valid(guard.target)&&urgent(guard.target)?guard.target:null,most=1e9;
+ // Keep the already-winding threat through its blow; don't whip between
+ // two windups every frame. A fresh input can aim instantly.
+ if(!best)for(const f of P.foes){if(!valid(f))continue;const v=P.far(f.x,f.z)-(urgent(f)?40:0);if(v<most){most=v;best=f}}
+ if(best){
+  guard.target=best;const a=Math.atan2(best.x-m.x,best.z-m.z);
+  guard.angle=instant?a:guard.angle+Math.max(-guardTurn*dt,Math.min(guardTurn*dt,P.turn(guard.angle,a)));
+  dir=Math.PI/2-guard.angle
+ }
 };
 P.cutlassGuardDown=()=>{
  // A finger that goes down on Guard in the middle of a roll guards as soon as the roll is over, if it is still down.
@@ -60,14 +67,14 @@ P.cutlassGuardDown=()=>{
  if(!clock||!allowed()||P.dodge||guard)return false;
  later=null;
  charge=null;wanted=null;clock.clearBuffer();P.clearMotionRequest?.();
- guard={held:0,land:getLand(),angle:Math.PI/2-dir,tapOnly:!!(jumpTime||clock.active)};
- faceThreat();
+ guard={held:0,readyAge:0,land:getLand(),angle:Math.PI/2-dir,tapOnly:!!(jumpTime||clock.active),blocked:false,parried:false,contacts:new WeakMap()};
+ if(!guard.tapOnly)faceThreat(0,true);
  return true
 };
 P.cutlassGuardUp=(cancel=false)=>{
  if(later){const quick=P.time-later.t<guardAt;later=null;if(!cancel&&quick)return !!P.requestMotion?.('roll');if(!guard)return false}
  if(!guard)return false;
- const tap=guard.held<guardAt;
+ const tap=guard.held<guardAt&&!guard.blocked;
  guard=null;
  if(cancel||!tap)return false;
  if(P.requestMotion?.('roll'))return true;
@@ -75,17 +82,21 @@ P.cutlassGuardUp=(cancel=false)=>{
  return P.rollStart()
 };
 P.cutlassBlock=(damage,source,air)=>{
- if(!guard||guard.tapOnly||!allowed()||air||!source||!Number.isFinite(damage))return false;
+ if(!guard||guard.tapOnly||!allowed()||air||!source||!Number.isFinite(source.x)||!Number.isFinite(source.z)||!Number.isFinite(damage))return false;
  const m=P.me(),bearing=Math.atan2(source.x-m.x,source.z-m.z);
  const apart=Math.abs(P.turn(guard.angle,bearing));
  if(apart>Math.PI/3)return false;
- const parry=apart<=Math.PI/5&&guard.held<guardAt+parryFor&&P.cutlassBalance>=8;
+ // One contact cannot drain Balance repeatedly within a single collision
+ // window; distinct attackers still each cost a block. One parry per press.
+ if(!source.engine&&P.foes.includes(source)&&P.time-(guard.contacts.get(source)??-Infinity)<.17)return true;
+ const parry=!guard.parried&&apart<=Math.PI/5&&guard.readyAge<parryFor&&P.cutlassBalance>=8;
  if(!spend(parry?8:Math.ceil(16*damage*profile().guard))){
   guard=null;P.cutlassBalance=0;P.cutlassBalanceUntil=P.time+1;
   P.ui.note('Guard broken',800);return false
  }
- source.dodged=true;
+ guard.blocked=true;guard.contacts.set(source,P.time);source.dodged=true;
  if(parry){
+  guard.parried=true;
   source.state='rest';source.wind=0;source.open=Math.max(source.open||0,.68);
   source.t=Math.max(source.t||0,.68);freeze=.044;P.focus?.moment(source,.9)
  }
@@ -242,16 +253,16 @@ if(clock){
   }
   if((session||guard)&&(getLand()!==(session?.land??guard.land)||P.dodge)){P.cutlassCancel();return}
   if(guard){
-   guard.held+=dt;
+   const wasReady=!guard.tapOnly;guard.held+=dt;if(wasReady)guard.readyAge+=dt;
    if(guard.tapOnly&&!jumpTime&&guard.held>=guardAt){
     if(clock.canRecover('guard')){
      // The blade has landed. End only the remaining recovery, preserving
      // this held shield input, and never fire the buffered next contact.
      clock.cancel();session=null;charge=null;wanted=null;freeze=0;P.swing=0;P.wait=0;
     }
-    if(!clock.active)guard.tapOnly=false
+    if(!clock.active){guard.tapOnly=false;guard.readyAge=0;faceThreat(0,true)}
    }
-   if(!guard.tapOnly&&guard.held>=guardAt){faceThreat();P.facing=P.time+.1}
+   if(!guard.tapOnly&&(guard.held>=guardAt||guard.blocked)){faceThreat(dt);P.facing=P.time+.1}
   }
   if(!guard&&(!charge||charge.done&&!charge.begun)&&clock.index!==4)P.cutlassBalance=Math.min(100,P.cutlassBalance+dt*profile().regen*(clock.active?.6:1.25));
   if(freeze>0){freeze=Math.max(0,freeze-dt);return}
