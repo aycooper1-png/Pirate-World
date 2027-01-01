@@ -22,8 +22,8 @@ export const MASTS=Object.freeze(legacy.fixtures.filter(f=>f.kind==='deckmast').
 const mastFeet=MASTS.map(m=>item('mastfoot',m.x,m.z,1.65,1.65,ROOF-FLOOR,'#d6bb8d'));
 export const fixtures=Object.freeze([
  ...mastFeet,
- item('shipdesk',C-4,17,2.1,1.6,2,'#b58a54'),
- item('deckbarrels',C+4,18,2.1,1.8,2.1,'#b09054'),
+ item('shipdesk',C-5,17,2.1,1.6,2,'#b58a54'),
+ item('deckbarrels',C+5,18,2.1,1.8,2.1,'#b09054'),
  item('crate',C-5.5,32,1.8,1.8,2.2,'#b99462'),
  item('deckbarrels',C-5.5,38,2.1,1.8,2.1,'#956b45'),
  item('crate',C+4.5,26.5,1.8,1.8,2.1,'#ae7940'),
@@ -43,7 +43,8 @@ export const lamps=Object.freeze([{x:C-5,z:26},{x:C-5,z:45}]);
 export const people=Object.freeze(legacy.people.map(o=>({...o,level:'deck'})));
 // The existing visitor shell uses 0.52 + 0.48 sqrt(1 - level) as its
 // width fraction, keel=waterDepth+2.8; a continuous liner stays inside it.
-export const KEEL=legacy.waterDepth+2.8;
+// She rides a little higher when you visit: the sea must lie below the floor of her hold, or it stands in it.
+export const WATER=-FLOOR+.75,KEEL=WATER+2.8;
 export function insideHalf(z,y=FLOOR){
  if(z<LINER_FROM||z>LINER_TO||!Number.isFinite(z)||!Number.isFinite(y)||y< -KEEL||y>0)return 0;
  return Math.max(0,outline.width(z)*(.52+.48*Math.sqrt(1+y/KEEL))-.35);
@@ -124,7 +125,7 @@ export function cabinEye(x,y,z,stairs=false){
 // Renderer contract: build this plan once, not a separate stage on descent.
 // The stairwell is an actual cutout and the hull liner encloses the whole hold.
 export function plan(){
- return {...legacy,people,lamps,layoutVersion:VERSION,fixtures:deckFixtures,holdFixtures:fixtures,holdRooms:rooms,
+ return {...legacy,waterDepth:WATER,people,lamps,layoutVersion:VERSION,fixtures:deckFixtures,holdFixtures:fixtures,holdRooms:rooms,
   boardingGate:{side:-1,z:BRIDGE.z,half:BRIDGE.half},hatch:null,hatchStand:null,
   stairs:STAIRS,bridge:BRIDGE,quay:QUAY,interiorId:ID,exit:{x:entry().x,z:entry().z}};
 }

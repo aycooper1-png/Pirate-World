@@ -2,8 +2,9 @@ import {drawVisitorDeck,drawVisitorRig} from './visitor-deck.js';
 import {buildPatchwake} from './patchwake-interior-art.mjs';
 import {buildCrownhold} from './crownhold-interior-art.mjs';
 import {buildNeedlefin} from './needlefin-interior-art.mjs';
+import {buildHearthbell} from './hearthbell-interior-art.mjs';
 // Visited ships you walk in one piece, each with her own builder.
-const WALKED={patchwake:buildPatchwake,crownhold:buildCrownhold,needlefin:buildNeedlefin};
+const WALKED={patchwake:buildPatchwake,crownhold:buildCrownhold,needlefin:buildNeedlefin,hearthbell:buildHearthbell};
 import {vesselProfile} from './fleet-layout.js';
 import {fleetModel,fishingRig,fishingCuddyDetail} from './fleet-model.js';
 import {combatBlade,combatBlades,weaponHoldPose,cutlassReaction,opponentCutlassPose} from '../combat-pose.js';
