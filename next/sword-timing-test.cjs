@@ -45,5 +45,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
   for(let i=0;i<30;i++){target.z+=1.4;k.advance()}
   ok(Math.hypot(k.player.x,k.player.y)<=Math.min(20,WEAPONS[id].reach+7)+.01,'moving target lunge cap '+id)
  }
+ // Regression: Hagan's installed wrapper must forward the short-hold
+ // resume arguments even on an ordinary island outside his arena.
+ const wrapper=fs.readFileSync(path.join(here,'play/hagan-fight.js'),'utf8').split('const normalStrike=P.cutlassStrike,normalBlock=P.cutlassBlock;')[1].split('if(normalBlock)')[0];
+ const passed=[],mock={cutlassStrike:(...args)=>{passed.push(args);return true}};
+ new Function('P','H','const normalStrike=P.cutlassStrike;'+wrapper)(mock,{metalHot:()=>false});
+ ok(mock.cutlassStrike(false,false,.16,2.3)&&JSON.stringify(passed)==='[[false,false,0.16,2.3]]','Hagan forwards sword resume and lunge');
  console.log(checks+' sword timing and range assertions');
 })().catch(e=>{console.error(e);process.exit(1)});

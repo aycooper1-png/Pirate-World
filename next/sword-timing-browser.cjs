@@ -6,7 +6,7 @@ try{for(const [look,width,height] of [['painted',844,390],['real',390,844]]){
  const p=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true}),errors=[];
  p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(()=>{window.requestAnimationFrame=()=>0});
  await p.goto((process.env.PW_URL||'http://127.0.0.1:8765/')+'?test&look='+look,{timeout:90000});
- await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&vista);
+ await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&vista,{},{polling:100,timeout:90000});
  await p.evaluate(()=>{
   const P=Play,b=P.isle('Petalwind');P.fade=m=>m();P.tale.leave();P.tale.land=()=>{};P.ashore(b);P.testing.take(null);P.ui.close();P.panel=P.talking=false;P.ship.aboard=false;
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('tip').hidden=true;
@@ -17,7 +17,7 @@ try{for(const [look,width,height] of [['painted',844,390],['real',390,844]]){
    if(vista.free(x,z)&&vista.free(x,z+6))spot={x,z};
   }
   if(!spot)throw Error('No clear test fixture');
-  let ct=20000;window.swordFrames=n=>{for(let i=0;i<n;i++){P.safe=999;frame(ct+=16.67)}};
+  let ct=20000;window.swordFrames=n=>{for(let i=0;i<n;i++){P.safe=999;ct+=16.67;step(1/60,ct);P.tick(1/60,ct)}};
   const sounds=[];const sound=P.sound;P.sound=(s,...args)=>{sounds.push(s);return sound(s,...args)};
   const contacts=[],wound=P.cutlassWound;P.cutlassWound=(f,i,e,w)=>{const d=P.far(f.x,f.z),ok=wound(f,i,e,w);if(ok)contacts.push({i,d,time:P.time});return ok};
   window.swordState=()=>({time:P.time,pose:P.cutlassPose(),hits:contacts.slice(),swings:sounds.filter(s=>s==='swing').length});
