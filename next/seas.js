@@ -470,9 +470,11 @@ for(const b of worlds)if(b.alien&&b.port)b.port.name=industries[b.alien][3];
 {const L=globalThis.pirateMarineHQ,b=L&&worlds[L.HQ.island];if(b?.name==='Copperlight'){
  const h=L.HQ;b.marineHQ={kind:'marine-hq',name:h.name,x:h.x,z:h.shore-h.sign*177,shore:h.shore,sign:h.sign,radius:185};b.sites.push(b.marineHQ)
 }}
+// At the wheel the harbour walls are masonry for the hull (hqPass), never ground under the keel: a ship sails out below the gate's bridge.
+function hqAfloat(){return typeof Play!=='undefined'&&!!Play.ship?.aboard}
 function hqQuay(b,x,z){
  const h=b.marineHQ,L=globalThis.pirateMarineHQ;if(!h||!L)return false;
- const u=x-h.x,v=(z-h.shore)*h.sign;return L.piers.some(([a,c,w,d])=>Math.abs(u-a)<=w/2&&Math.abs(v-c)<=d/2)
+ const u=x-h.x,v=(z-h.shore)*h.sign;if(v>-95&&!hqAfloat()&&L.deck(u,v))return true;return L.piers.some(([a,c,w,d])=>Math.abs(u-a)<=w/2&&Math.abs(v-c)<=d/2)
 }
 function quay(b,x,z){
  if(hqQuay(b,x,z))return true;

@@ -410,8 +410,11 @@ function elevation(b,x,z,slope){
 }
 // Neighboring sections of the mountain divide meet along uneven seams.
 // The visible surface is the upper envelope of those triangles.
+// The walkable terraces, stairs and wall tops of the Marine headquarters (marine-hq-layout.js).
+function hqDeck(b,x,z){const L=globalThis.pirateMarineHQ;if(!b.marineHQ||!L)return null;const [u,v]=L.local(x,z,b);return v>-95&&hqAfloat()?null:L.deck(u,v)}
 function groundAt(b,x,z){
  if(!b)return 0;
+ const fort=hqDeck(b,x,z);if(fort)return fort.y;
  if(quay(b,x-b.x,z-b.y))return 2.45;
  let h=elevation(b,x-b.x,z-b.y)+castleLift(b,x,z);
  if(b.type==='ridge')for(const other of divides){
@@ -2732,7 +2735,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   }
  };
  const pirateGate=()=>typeof Play!=='undefined'&&Play.on&&Play.save.side==='pirate';
- const hqHit=(b,x,z,r)=>{const L=globalThis.pirateMarineHQ;if(!b?.marineHQ||!L)return false;const [u,v]=L.local(x,z,b);return L.navySolid(u,v,r,false)};
+ const hqHit=(b,x,z,r)=>{const L=globalThis.pirateMarineHQ;if(!b?.marineHQ||!L)return false;const [u,v]=L.local(x,z,b);return L.stone(u,v,r,...L.local(player.x,player.y,b))};
  const fortHit=(b,x,z,r=0)=>hqHit(b,x,z,r)||fortressSolid(b,x,z,r)||fortSolid(b,x,z,r,pirateGate(),typeof Play!=='undefined'&&Play.fort?.cellOpen());
  render.fortLocal=(x,z)=>fortLocal(islandAt(x,z),x,z);
  render.fortHit=(x,z,r=0)=>fortHit(islandAt(x,z),x,z,r);
@@ -2754,6 +2757,8 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(typeof Play!=='undefined'&&(Play.bulwark?.walkBlock(x,z)||Play.watch?.blocked(x,z,.9)))return true;
   const castleStep=castleStepBlocked(b,x,z,player.x,player.y);
   if(castleStep!==null)return castleStep;
+  if(b.marineHQ&&(hqDeck(b,x,z)||hqDeck(b,player.x,player.y))){const L=globalThis.pirateMarineHQ,[u,v]=L.local(x,z,b),[fu,fv]=L.local(player.x,player.y,b);
+   return Math.abs(groundAt(b,x,z)-groundAt(b,player.x,player.y))>L.STEP||L.deckSolid(u,v,.8)&&!L.deckSolid(fu,fv,.8)}
   if(b.fortressPort){
    const from=player.fortressDeck?roadLift(player.x,player.y):0,to=stepLift(x,z);
    if(abs(to-from)>2.8)return true;
