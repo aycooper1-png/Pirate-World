@@ -113,10 +113,10 @@
  globalThis.pirateThreatWarnings={rules,attack,place,select,logicalRect,hudRects};
  if(typeof Play!=='undefined'){
   const P=Play,marks=[];
-  function hide(){for(const m of marks)m.hidden=true}
+  function hide(){for(const m of marks)m.hidden=true;for(const f of P.foes||[]){f.edgeSince=f.edgeLast=undefined}}
   P.threatWarnings={hide,paint(project,w,h){
-   if(!P.on||P.busy?.()||P.senses&&!P.senses(2)||!(P.land()||P.cave)||P.ride||P.ship?.trip||P.ship?.aboard&&!P.cave?.plan?.boarding){hide();return []}
-   const me=P.me(),items=select(P.foes,me,project,w,h,f=>!P.airy?.has(f.kind)&&P.wallBetween?.(me,f),()=>hudRects(document));
+   if(!P.on&&!P.roam||P.busy?.()||!(P.land()||P.cave)||P.ride||P.ship?.trip||P.ship?.aboard&&!P.cave?.plan?.boarding){hide();return []}
+   const me=P.me(),foes=P.senses&&!P.senses(2)?P.foes.filter(f=>f.fairWarning&&(f.state==='wind'||f.attack==='drain'&&f.sip>.65)):P.foes,items=select(foes,me,project,w,h,f=>!P.airy?.has(f.kind)&&P.wallBetween?.(me,f),()=>hudRects(document));
    while(marks.length<items.length){
     const e=document.createElement('div');e.className='threat-warning';e.setAttribute('aria-hidden','true');
     e.innerHTML='<span class="threat-arrow"><svg viewBox="0 0 32 32" focusable="false"><path d="M7 5 27 16 7 27 12 16Z"/><path class="threat-stroke" d="M12 16h8"/></svg></span><b>!</b>';
@@ -126,6 +126,14 @@
     const el=marks[i],q=items[i];el.hidden=!q;if(!q)continue;
     el.style.left=q.x+'px';el.style.top=q.y+'px';el.style.setProperty('--threat-angle',q.angle+'rad');
     el.classList.toggle('urgent',q.time<.28);el.dataset.kind=q.kind;
+   }
+   // Report only marks we actually placed, including HUD collision clearance.
+   const shown=new Set(items.map(q=>q.id));
+   for(const f of P.foes){
+    if(f.fairWarning&&(f.state==='wind'||f.attack==='drain'&&f.sip>.65)&&shown.has(f.id)&&Number.isFinite(P.time)){
+     if(!Number.isFinite(f.edgeLast)||P.time-f.edgeLast>.13)f.edgeSince=P.time;
+     f.edgeLast=P.time;
+    }else f.edgeSince=f.edgeLast=undefined;
    }
    return items
   }}
