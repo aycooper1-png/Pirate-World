@@ -66,3 +66,24 @@ CHROME=/path/to/chromium PW_URL=http://127.0.0.1:8765/ RESUME_SAVE=chapter2.json
 CHROME=/path/to/chromium PW_URL=http://127.0.0.1:8765/ PORTRAIT=1 RESUME_SAVE=chapter2-portrait.json node chapter2-route-pilot.cjs
 ```
 Capture the portrait save using PORTRAIT=1 on the first command. Fresh uninterrupted full route in V7 has not been observed; only the separate V3 fresh-title through arc 2:0 and V7 actual resumed runs. No native iPhone, unassisted human or FPS claim. No runtime or root changes; request independent review.
+
+## Jan 2 — Halcyon Rise: chapter-three completion, both phone sizes
+
+Continuation of the actual earned V7 chapter-3:0 browser saves above, on exact 195 `4ab4ce6537758af0c1fcb0da4231026d73d44432`. Normal title resume, actual CDP touches with read-only collision-assisted land routing and steering, synthetic 33.4ms clock, drawing suppressed. No game-state writes after title, scripted wounds, teleports, or save fixtures included.
+
+Both pilots boarded their own ship at Coconut Cay, took the wheel, sailed to Halcyon Rise, anchored and physically walked ashore, approached Hester Quill at the manor, completed the eleven-second stillness bargain and the dialogue, fought the actual 13HP Mr. Loss through the ordinary touch Strike/Roll/joystick controls, returned to Quill and completed the first-page dialogue. Strict PASS, exit 0, zero page errors; both reached arc 4:0 ashore.
+
+| Look | Ashore Halcyon | Stillness begins | Mr. Loss defeated | Arc 4:0 | Final HP / hull | Coins |
+| --- | ---: | ---: | ---: | ---: | --- | ---: |
+| Painted 844×390 | 58.72s | 161.46s | 192.85s | 198.16s | 2/5 HP, 6/6 hull | 54 |
+| Real 390×844 | 98.27s | 185.47s | 214.56s | 220.34s | 3.5/5 HP, 6/6 hull | 40 |
+
+All times simulated from resumed title load. Both took real boss damage; no defeat or heal was scripted. Actual earned saves at chapter 4:0 were recorded locally for continuation. Chapter 4 itself is not tested. This is not a continuous fresh-title one-hour, unassisted player, rendered FPS, or native iPhone certification.
+
+Reproduce using the chapter-two pilot's earned `SAVE_PREFIX` files (e.g. `...-3-0.json`), no fixture committed:
+```sh
+CHROME=/path/to/chromium PW_URL=http://127.0.0.1:8765/ RESUME_SAVE=painted-3-0.json SAVE_PREFIX=painted-ch3 node chapter3-route-pilot.cjs
+CHROME=/path/to/chromium PW_URL=http://127.0.0.1:8765/ PORTRAIT=1 RESUME_SAVE=real-3-0.json SAVE_PREFIX=real-ch3 node chapter3-route-pilot.cjs
+```
+
+A separate short replay with `EXPLORE=1 TURNS=45` on exact #311 `8b3d93091ca519383a6112222d0ed1284b257eb8` verified the previously reported departure-goal bug also affects this leg. Exact 195 baseline logged 9 Painted / 14 Real wrong underway markers (Coconut local hum goal, sea:1); the patched short replays recorded 25/24 correct Halcyon destination markers, zero stale markers and zero errors. Both short replays exit 0, manually checked from the sampled logs; not full chapter play on patched runtime. No game changes in this PR.
