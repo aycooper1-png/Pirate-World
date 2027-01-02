@@ -104,7 +104,7 @@ scenery.onBeforeCompile=shader=>{
   float flowers=smoothstep(.52,.69,dot(swatch,vec3(.38,.41,.21)));
   diffuseColor.rgb+=flowers*vec3(.33,.17,.18);
  }
- float shade=sin(surface.y*2.1+sin(surface.x*.9+surface.z*.4))*.026;
+ float shade=sin(surface.y*.9+sin(surface.x*.5+surface.z*.3))*.022;
  diffuseColor.rgb*=1.+shade;
  // Stagger the courses of masonry with chipped, uneven seams. Smooth
  // stucco shares the same underpainting but has a much lighter joint.
@@ -117,8 +117,18 @@ scenery.onBeforeCompile=shader=>{
  float block=smoothstep(.424,.488,max(edgeUV.x,edgeUV.y));
  float clay=step(.03,pigment.r-pigment.g)*step(.028,pigment.g-pigment.b);
  float closeUp=1.-smoothstep(62.,152.,length(cameraPosition-surface));
- float wood=.048*sin(13.*local.y+wash*16.);
- diffuseColor.rgb*=1.+wash*.82+closeUp*(wood-.29*block*clay);
+ // 199 · Each stuff has its own touch: grain runs only in wood, lamplit glass stays clear, cut stone gets mottling
+ // and faint joints on its upright sides. Before, one fine ripple lay over everything and read as stripes.
+ vec3 flatSide=normalize(cross(dFdx(surface),dFdy(surface)));
+ float luma=dot(pigment,vec3(.3,.55,.15)),upright=1.-smoothstep(.25,.6,abs(flatSide.y));
+ float timber=step(pigment.b*1.9,pigment.r)*step(pigment.g*1.25,pigment.r)*(1.-smoothstep(.4,.55,pigment.r));
+ float pane=smoothstep(.62,.78,pigment.g)*step(pigment.b*1.5,pigment.g);
+ float grey=(1.-smoothstep(.10,.2,abs(pigment.r-pigment.b)))*smoothstep(.1,.2,luma)*(1.-smoothstep(.72,.86,luma));
+ clay*=1.-pane;
+ float ripple=.06*timber*sin(13.*local.y+wash*16.);
+ vec4 mottle=texture2D(brushMap,local*vec2(.06,.075)+.3);
+ float worn=dot(mottle-.5,vec4(.22,.2,.16,.12))*grey;
+ diffuseColor.rgb*=1.+wash*.82*(1.-.7*pane)+closeUp*(ripple+worn-.29*block*clay-.10*block*grey*upright);
  diffuseColor.rgb+=closeUp*clay*block*vec3(.056,.036,.024);
 
  if(pigment.b>.64&&pigment.g>.39&&pigment.b>pigment.r*1.45){
@@ -1662,7 +1672,8 @@ window.makeVista=function(canvas){
  const light=new T.DirectionalLight(0xffeed0,2.05);light.castShadow=true;
  light.shadow.mapSize.set(1024,1024);
  Object.assign(light.shadow.camera,{left:-94,right:94,top:94,bottom:-94,near:1,far:520});
- light.shadow.normalBias=.14;light.shadow.bias=-.00025;
+ // The step between two shadow texels decides how far a surface must stand off its own shadow, or it gets fine stripes.
+ const shadowStand=()=>{light.shadow.normalBias=188/light.shadow.mapSize.x*1.9;light.shadow.bias=-.0006};shadowStand();
  const ambient=new T.HemisphereLight(0xfffdff,0x9bb9ca,1.85);
  // A short, shadowless pool of warm light keeps paths legible at night.
  let indoorGlow=0,indoorAt=null,indoorLamp=null;
@@ -2885,7 +2896,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   if(!['lite','balanced','ultra'].includes(mode)||mode===settings.mode)return;
   settings.mode=mode;interval=frameCount=0;cost.value=mode==='lite'?0:1;
   const size=mode==='ultra'?2048:mode==='lite'?512:1024;
-  light.shadow.mapSize.set(size,size);
+  light.shadow.mapSize.set(size,size);shadowStand();
   if(light.shadow.map){light.shadow.map.dispose();light.shadow.map=null}
   renderer.shadowMap.enabled=lighting.setMode(mode).shadows;
   resize();stream(player.x,player.y,true)
