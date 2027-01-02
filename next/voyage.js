@@ -82,6 +82,7 @@ function takeMotion(kind,aim){
  return beginJump()
 }
 Play.requestMotion=kind=>{
+ if(Play.staticFight?.held()){bufferedMotion=null;return kind==='jump'?Play.staticFight.jump():false}
  if(kind==='roll'&&Play.strayRoll?.())return true;
  if(!motionSpace())return false;
  if(kind==='jump'&&Play.highreach?.giant){
@@ -536,6 +537,7 @@ function step(dt,time){
  const previousDrive=groundDrive;groundDrive=null;groundSpeed=0;
  Play.wallStop=false;
  if(atlas)return;
+ if(Play.staticFight?.held()){walking=false;dirty=true;return}
  if(Play.air?.on){
   // In the air the stick means what it means on the ground, and the eye comes round the same way.
   let x=dx+down('d','arrowright')-down('a','arrowleft'),y=dy+down('s','arrowdown')-down('w','arrowup');const turn=Number(held.has('e'))-Number(held.has('q'));hold=Math.max(0,hold-dt);if(turn)yaw+=dt*1.85*turn;

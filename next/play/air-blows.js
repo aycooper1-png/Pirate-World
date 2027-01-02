@@ -32,7 +32,7 @@ A.drop=(o)=>{const m=P.me(),c=P.focus?.casting,f=c?.manual?null:meant(34),t=.18+
  drops.push({id:++serial,from:{x:m.x,z:m.z,y:A.y+1.5},to:{x:q.x+cos(yaw)*s,z:q.z+sin(yaw)*s},t:-(o.wait||0),time:t,radius:o.radius||9,damage:o.damage||6})};
 P.parts.push({combat:true,tick(dt){
  if(!A.on)A.plunge=null;
- for(const b of drops){b.t+=dt;if(b.t<b.time||b.done)continue;b.done=1;const p=b.to,y=P.ground(p.x,p.z);P.sound('knockBurst',1);P.shake=max(P.shake,1.1);P.knockImpacts?.push({x:p.x,z:p.z,at:P.time,range:b.radius});if(P.knockImpacts?.length>5)P.knockImpacts.shift();P.scatterLoose?.(p,b.radius);
+ for(const b of drops){const k=min(1,max(0,b.t/b.time));if(b.t>=0&&P.staticFight?.frozen(b.from.x+(b.to.x-b.from.x)*k,b.from.z+(b.to.z-b.from.z)*k))continue;b.t+=dt;if(b.t<b.time||b.done)continue;b.done=1;const p=b.to,y=P.ground(p.x,p.z);P.sound('knockBurst',1);P.shake=max(P.shake,1.1);P.knockImpacts?.push({x:p.x,z:p.z,at:P.time,range:b.radius});if(P.knockImpacts?.length>5)P.knockImpacts.shift();P.scatterLoose?.(p,b.radius);
   vista.stage.burst(p.x,y+1,p.z,36,'#ffb46a',18,9,.7);vista.stage.burst(p.x,y+1,p.z,16,'#6b5a4c',9,8,1.1);
   for(const f of [...P.foes]){const d=hypot(f.x-p.x,f.z-p.z);if(!P.hittable(f)||d>b.radius+(f.size||1)*.6)continue;P.wound(f,b.damage*(f.boss?.7:1),true);if(f.hp>0&&!f.boss){f.state='rest';f.wind=0;f.t=max(f.t||0,1);P.move(f,(f.x-p.x)/(d||1)*7,(f.z-p.z)/(d||1)*7,false)}}}
  for(let i=drops.length-1;i>=0;i--)if(drops[i].done)drops.splice(i,1)
