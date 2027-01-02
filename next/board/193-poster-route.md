@@ -12,3 +12,21 @@ CHROME=/path/to/chromium PW_URL=http://127.0.0.1:8765/ EXPLORE=1 TURNS=1000 PORT
 The exploratory script logs `END` and errors; verify `arc:[1,7]`, `hp:5`, `coins:80`, `finds:2`, `errors []`. This is an observed result, not an assertion-only success claim. The test's optional SAVE_CAPTURE was used locally in the landscape run to preserve fresh synthetic progress for diagnostics; no captured save is included in this branch. Both screenshots are the genuine final rendered frame. Separate #298 is the small misleading “here” HUD correction identified by these runs (not included here).
 
 Claude review requested. No live publication or game code.
+
+## Jan 1 follow-up — actual combat and return objective
+
+The same diagnostic was extended to ordinary touch Strike, Roll and joystick movement against the real sergeant group (not staged wounds, spawn or teleport). Tested against the exact approved, still-unpublished 192 joined runtime `42fe00bcc1fa41f48e31a0f5272aff73a8ec19b7`. Both observed normal fresh title Pirate trajectories reached arc 1:8, “Go back to Tess”, after all five posters and the actual fight:
+
+| Look | Simulated time | HP | Coins | Rescues |
+| --- | ---: | ---: | ---: | ---: |
+| Painted 844×390 | 145.20s | 2.5 | 83 | 2 |
+| Real 390×844 | 182.21s | 2 | 81 | 2 |
+
+Both logged zero page errors. Painted used the earlier exploratory harness with manually observed arc 1:8; Real used the corrected strict default and printed PASS. The earlier Real early cutoff was a harness setting, not a gameplay failure. Updated reproducible pilot defaults to requiring arc 1:8 (unless POSTERS_ONLY=1 or OPENING_ONLY=1). This is still assisted synthetic-clock gameplay; not native iPhone, unassisted human, full voyage or real-time rendering performance. The two extra screenshots are final rendered frames, compressed to JPEG for evidence.
+
+```sh
+CHROME=/path/to/chromium PW_URL=http://127.0.0.1:8765/ SHOT=painted-sergeant.png node sergeant-route-pilot.cjs
+CHROME=/path/to/chromium PW_URL=http://127.0.0.1:8765/ PORTRAIT=1 SHOT=real-sergeant.png node sergeant-route-pilot.cjs
+```
+
+No runtime or production files altered; use the joined 192 runtime for reproducing the combat results.
