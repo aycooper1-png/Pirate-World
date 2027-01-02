@@ -1,0 +1,44 @@
+PASS painted {
+  throwBefore: {
+    label: 'Throw the borrowed spear',
+    hp: 32,
+    burden: 12.949999999999985,
+    phase: 'recover'
+  },
+  thrown: {
+    hp: 27,
+    burden: 30.183799999999994,
+    carried: true,
+    label: 'Put the spear down'
+  },
+  dropped: { label: 'Put the spear down', burden: 33.56713333333334 },
+  recovery: { carried: false, burden: 0, label: 'Lift the spear again' },
+  weak: {
+    phase: 'failed',
+    result: 'spirit too weak',
+    burden: 85.0509333333336,
+    view: true
+  }
+}
+PASS real {
+  throwBefore: {
+    label: 'Throw the borrowed spear',
+    hp: 32,
+    burden: 12.949999999999985,
+    phase: 'recover'
+  },
+  thrown: {
+    hp: 27,
+    burden: 30.183799999999994,
+    carried: true,
+    label: 'Put the spear down'
+  },
+  dropped: { label: 'Put the spear down', burden: 33.56713333333334 },
+  recovery: { carried: false, burden: 0, label: 'Lift the spear again' },
+  weak: {
+    phase: 'failed',
+    result: 'spirit too weak',
+    burden: 85.0509333333336,
+    view: true
+  }
+}
