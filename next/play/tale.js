@@ -21,6 +21,9 @@ P.at=(spec,b)=>{
   let best=-1e9;x=z=0;const near=b.sites[0];
   for(let i=0;i<(kind==='high'?70:26);i++){const a=r()*6.283,k=.18+.5*Math.sqrt(r()),u=Math.sin(a)*b.w*k,v=Math.cos(a)*b.h*k;if(coastDistance(b,u,v)<.04)continue;
    const s=kind==='high'?P.ground(b.x+u,b.y+v):Math.min(260,...b.sites.map(s=>Math.hypot(u-s.x,v-s.z)))-Math.hypot(u-near.x,v-near.z)*.05;if(s>best){best=s;x=u;z=v}}
+ }else if(kind==='palace'&&['Petalwind','Copperlight','Glass Harbor','Marigold Court','Gale Abbey'].includes(b.name)&&b.sites.some(s=>s.kind==='capital')){
+  // Explicit indoor anchor; the historic capital anchor remains in the outside court.
+  const s=b.sites.filter(s=>s.kind==='capital')[(n-1)%b.sites.filter(s=>s.kind==='capital').length];x=s.x;z=s.z-104;
  }else{
   const all=b.sites.filter(s=>s.kind===kind),s=all[(n-1)%Math.max(1,all.length)]||b.sites[Math.floor(hash(b.name+kind)*b.sites.length)];
   // In front of the building, a little to the side, never on top of it.
@@ -115,13 +118,14 @@ S.repeat=(s,c)=>{// Listen, then play it back.
   draw(l){ps.forEach((p,k)=>l.push({id:'song'+k,kind:s.prop||'bell',tint:glow===k?'#ffffff':tints[k%5],tint2:tints[k%5],x:p.x,z:p.z,size:(s.size||1)*(glow===k?1.25:1)}))}}
 };
 S.sneak=(s,c)=>{
- const goal=P.at(s.at,c.b);let seenBy=0,ws=null;const n=s.n||4;
+ const goal=P.at(s.at,c.b);let seenBy=0,ws=null;const n=s.posts?.length||s.n||4;
+ const clear=(a,b)=>{if(!s.posts||P.cave||!vista)return true;const d=Math.hypot(a.x-b.x,a.z-b.z),n=Math.ceil(d/.7);for(let i=1;i<n;i++){const t=i/n;if(vista.solid(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t,.12))return false}return true};
  return {goal:{text:s.text,x:goal.x,z:goal.z},beam:goal,tick(dt){P.settle(goal,c.b);this.goal.x=goal.x;this.goal.z=goal.z;
-  if(!ws&&P.far(goal.x,goal.z)<(P.cave?999:150))ws=Array.from({length:n},(_,i)=>P.cave?{...P.caveSpot(String.fromCharCode(97+i))}:ring(goal,i,n,26+22*(i%2))).map((p,i)=>({...p,a:i*1.7,k:i%2?1:-1}));
-  if(ws){let seen=false;for(const w of ws){w.a+=dt*.62*w.k;const d=P.far(w.x,w.z),m=P.me();if(d<(P.cave?20:27)&&Math.abs(P.turn(w.a,Math.atan2(m.x-w.x,m.z-w.z)))<.5)seen=true}
+  if(!ws&&P.far(goal.x,goal.z)<(P.cave?999:150))ws=Array.from({length:n},(_,i)=>P.cave?{...P.caveSpot(String.fromCharCode(97+i))}:s.posts?{...P.at(s.posts[i],c.b)}:ring(goal,i,n,26+22*(i%2))).map((p,i)=>({...p,a:i*1.7,k:i%2?1:-1}));
+  if(ws){let seen=false;for(const w of ws){if(s.posts)P.settle(w,c.b);w.a+=dt*.62*w.k;const d=P.far(w.x,w.z),m=P.me();if(d<(P.cave?20:27)&&Math.abs(P.turn(w.a,Math.atan2(m.x-w.x,m.z-w.z)))<.5&&clear(w,m))seen=true}
    seenBy=Math.max(0,Math.min(1,seenBy+dt*(seen?1.5:-.8)));P.ui.meter(seenBy>.02?'Seen':null,seenBy);
    if(seenBy>=1){P.ui.meter(null);const m=P.me();P.sound('bell');if(s.foe){P.ui.note(s.caught||'You were seen!');for(let i=0;i<2;i++)P.spawn(s.foe,m.x+18*Math.sin(i*3+1),m.z+18*Math.cos(i*3+1),{group:'step'});seenBy=.2}else return c.fail(s.caught||'You were seen.')}}
-  if(near(goal,11)){P.ui.meter(null);c.next()}},
+  if(near(goal,11)&&clear(goal,P.me())){P.ui.meter(null);c.next()}},
   draw(l){ws?.forEach((w,i)=>{l.push({id:'w'+i,kind:s.eyes||'person',x:w.x,z:w.z,rot:w.a,tint:s.tint,look:s.look||{seed:i+3,coat:'#dfe6e4',hair:'#33262c',armed:1}});l.push({id:'wc'+i,kind:'cone',arc:.5,x:w.x,z:w.z,rot:w.a,size:P.cave?20:27})});if(s.prop)l.push({id:'sg',kind:s.prop,tint:s.tint2,x:goal.x,z:goal.z})}}
 };
 S.carry=(s,c)=>{
