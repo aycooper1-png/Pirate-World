@@ -2602,8 +2602,8 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    // The boom starts on the actual visible body, not the shifted aim point.
    // Existing triangle obstruction solver retracts along the shoulder ray.
    cam.position.copy(cameraLandBoom(land,x,y+4.25+trackedLift,z,q.x,q.y,q.z,since));
-   // From up there he looks ahead, not straight down.
-   cam.lookAt(look.x+sin(yaw)*.9*boomHigh,look.y,look.z-cos(yaw)*.9*boomHigh);
+   // From up there he looks a little more at the captain himself, so that his feet stay in the picture.
+   cam.lookAt(look.x+(x-look.x)*.45*boomHigh,look.y-.8*boomHigh,look.z+(z-look.z)*.45*boomHigh);
    const fov=closeFrame.fov;if(abs(cam.fov-fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}
   }else{
   closeFrame=null;closeLock=null;closeSide=1;
@@ -2633,7 +2633,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
     const ordinary=play&&land&&!sailing&&!onDeck&&!trip&&!giant&&!form&&!halfNow&&!stag?.form&&!bird&&!flight&&!rimeGlide&&!Play.air?.on&&!Play.ride&&!Play.knockPerch&&!Play.vault&&!Play.dodge&&!Play.focus?.lock&&!Play.focus?.frame&&!(Play.watch?.view>.01);
     if(ordinary){const safe=cameraLandBoom(land,x,targetY,z,cx,naturalHeight,cz,since);cam.position.copy(safe)}
     else {clearLandBoom();boomHigh=0}
-    cam.lookAt(x+sin(angle)*3*boomHigh,targetY,z-cos(angle)*3*boomHigh)
+    cam.lookAt(x+sin(angle)*1.2*boomHigh,targetY-.5*boomHigh,z-cos(angle)*1.2*boomHigh)
    }
    if(giant||form===2||bird||flight||play&&Play.air?.on||rimeGlide)clearLandBoom();
   }
