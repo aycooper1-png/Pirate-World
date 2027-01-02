@@ -1,0 +1,5 @@
+const assert=require('node:assert/strict');require('./play/plumb-rules.js');const R=global.piratePlumb;
+for(let m=0;m<32;m++){const k=['ordoFallen','defeated','rebuilt','withPeople','forMaster'],flags=Object.fromEntries(k.map((x,i)=>[x,!!(m&(1<<i))]));assert.equal(R.eligible(flags),m===15)}
+const s=R.create(['site-a','site-b','site-a','site-c']);assert.equal(s.sites.length,3);assert(!R.defeat(s,true));assert(!R.rebuild(s,'site-a',{people:true,master:false}));assert(!R.unlock(s,false));assert(R.unlock(s,true));assert(!R.defeat(s,false));assert(R.defeat(s,true));
+for(const id of s.sites){for(const [people,master] of [[false,false],[true,true],[true,undefined],[undefined,false]])assert(!R.rebuild(s,id,{people,master}));assert(R.rebuild(s,id,{people:true,master:false}));assert(!R.rebuild(s,id,{people:true,master:false}))}
+assert(!R.rebuild(s,'unknown',{people:true,master:false}));assert(R.eligible(s));assert(!R.unlock(R.create([]),true));console.log('PASS Plumb 32 exact gate combinations, deduplicated sites, no coercion/master, no repeat');
