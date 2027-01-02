@@ -122,6 +122,9 @@ U.meter=(name,part)=>{const b=$('meter');b.hidden=name==null;if(name!=null){b.fi
 U.tone=(color,dark)=>{const t=$('tone');if(U.toneIs===color+dark)return;U.toneIs=color+dark;t.style.background=color||'transparent';t.style.opacity=color?1:0;$('dusk').style.opacity=dark||0};
 // Colour drains out of the world near the Slack, and wherever something is badly wrong.
 U.drain=k=>{k=Math.round(k*20)/20;if(U.drained===k)return;U.drained=k;canvas.style.filter=k?'saturate('+(1-.85*k)+') brightness('+(1-.2*k)+') contrast('+(1-.12*k)+')':''};
+// 'Here' means arrival, not merely being near a small land interaction radius.
+// Preserve the existing sea scale; finding, talking and using still own their actual radii.
+U.goalDistance=(d,onFoot)=>d<(onFoot?5:14)?'here':onFoot?Math.round(d/2.2)+' steps':(d/2200).toFixed(1)+' leagues';
 let hudAt=0;
 U.tick=()=>{
  U.drain(P.land()?(P.rule?.drain??(P.rule?.dread?.45:P.cave?.dread?.5:0)):P.sea.slack*.95+P.sea.storm*.05);
@@ -147,7 +150,7 @@ U.tick=()=>{
  aim.hidden=!g;
  if(g){
   const s=aim.querySelector('span'),d=g.x!=null?P.far(g.x,g.z):0;
-  const far=g.x==null?'':d<14?'here':P.land()||P.cave?Math.round(d/2.2)+' steps':(d/2200).toFixed(1)+' leagues';
+  const far=g.x==null?'':U.goalDistance(d,!!(P.land()||P.cave));
   const text=g.text+'|'+(g.count||'')+'|'+far;
   if(s.dataset.t!==text){s.dataset.t=text;s.innerHTML=em(g.text);const k=document.createElement('small');k.textContent=[g.count,far].filter(Boolean).join(' · ');s.append(k)}
   const n=aim.querySelector('svg');n.style.opacity=g.x==null?.25:1;if(g.x!=null){const m=P.me();n.style.transform='rotate('+(Math.atan2(g.x-m.x,-(g.z-m.z))-yaw)+'rad)'}
