@@ -1,0 +1,20 @@
+painted fatal { n: 1, falls: 1, on: false, steps: 365, view: true }
+painted staged victory {
+  defeated: 15,
+  hp: 0,
+  phase: 'fallen',
+  label: 'Hold the spear in his place',
+  view: true,
+  waves: 15
+}
+PASS painted sign, take, real fatal, 15 staged retinue wounds, king defeat, hold action, restore, Clear
+real fatal { n: 1, falls: 1, on: false, steps: 365, view: true }
+real staged victory {
+  defeated: 15,
+  hp: 0,
+  phase: 'fallen',
+  label: 'Hold the spear in his place',
+  view: true,
+  waves: 15
+}
+PASS real sign, take, real fatal, 15 staged retinue wounds, king defeat, hold action, restore, Clear

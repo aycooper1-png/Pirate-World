@@ -1,0 +1,4 @@
+painted fatal { n: 1, falls: 1, on: false, steps: 322, view: true }
+PASS painted sign, natural fatal, dodged ring, three actual knot taps, Clear
+real fatal { n: 1, falls: 1, on: false, steps: 322, view: true }
+PASS real sign, natural fatal, dodged ring, three actual knot taps, Clear
