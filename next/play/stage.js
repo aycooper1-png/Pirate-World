@@ -56,6 +56,8 @@ globalThis.pirateHagan=haganRules;
 import * as magnusRules from './magnus-duel-rules.mjs';
 import {makeMagnus} from './magnus-art.mjs';
 import {makeOsric,makeThrone,makeWinterSpear,makeCourtier,makeIdris} from './kept-old-ones-art.mjs';
+import {makeStatic,makeStillThing,makePlumb,makeTrueline,makeConstant,makeOldArrow,makeFenn,makeNameSmoke,makeNamePaper} from './kept-taxis-art.mjs';
+const KEPT={static:makeStatic,plumb:makePlumb,constant:makeConstant,fenn:makeFenn},KEPT_THING={stillthing:o=>makeStillThing(o.what),trueline:makeTrueline,oldarrow:makeOldArrow,namesmoke:o=>makeNameSmoke(o.text),namepaper:makeNamePaper};
 globalThis.pirateMagnus=magnusRules;
 import {folkMove} from '../folk-moves.js';
 import {rollBeast} from './beast-performance.js';
@@ -411,6 +413,8 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   if(o.kind==='unlit'){const s=makeUnlit(!REAL),group=new T.Group();sculpt(s,'unlit',group,REAL);group.add(s.root);return {group,seaMonster:(o,t)=>{poseUnlit(s,t,o.cue);s.root.scale.setScalar(1.3*max(.001,o.whole??1))},pad:s.free}}
   if(o.kind==='hagan'){const h=makeHagan(REAL);return {group:h.group,seaMonster:o=>{h.pose(o.cue);h.root.scale.setScalar(1.22*max(.001,o.whole??1))},pad:h.free}}
   if(o.kind==='magnus'){const h=makeMagnus(REAL);let last=null;return {group:h.outer,seaMonster:o=>{const t=Play.time;h.play(o.cue,last===null?.033:t-last);last=t;h.root.scale.setScalar(1.12*max(.001,o.whole??1))},pad:h.free}}
+  if(KEPT[o.kind]){const h=KEPT[o.kind](o);return {group:h.group,seaMonster:o=>h.play({age:o.age,petals:o.petals,echo:o.echo,whole:o.whole,...o.cue},Play.time),pad:h.free}}
+  if(KEPT_THING[o.kind]){const h=KEPT_THING[o.kind](o);return {group:h.group,seaMonster:o=>h.pose({...o,now:Play.time}),pad:h.free}}
   if(o.kind==='osric'||o.kind==='idris'){const h=o.kind==='osric'?makeOsric():makeIdris(o.nodes);return {group:h.group,seaMonster:o=>h.play({...o.cue,whole:o.whole},Play.time),pad:h.free}}
   if(o.kind==='osricthrone'||o.kind==='courtier'){const h=o.kind==='courtier'?makeCourtier(o.role):makeThrone();return {group:h.group,pad:h.free}}
   if(o.kind==='winterspear'){const h=makeWinterSpear();return {group:h.group,seaMonster:h.pose,pad:h.free}}
