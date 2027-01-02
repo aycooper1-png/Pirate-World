@@ -44,14 +44,35 @@ const radians=x=>Math.atan2(Math.sin(x),Math.cos(x));
    if(s.ship&&s.helm){
     const dest=sink&&s.target&&s.step==='regatta'?s.target:[s.story?.x,s.story?.z];if(!dest.every(Number.isFinite)){console.log('NO SEA DEST',s);break}
     const d=Math.hypot(dest[0]-s.coords[0],dest[1]-s.coords[1]);if(!sink&&s.near==='Drop anchor'&&await p.evaluate(()=>Array.from({length:12},(_,k)=>[14,28,43].some(r=>islandAt(player.x+Math.cos(Play.ship.course+k*Math.PI/6)*r,player.y+Math.sin(Play.ship.course+k*Math.PI/6)*r)?.name==='Springtide')).some(Boolean))){await tap('#act');await go(60);continue}
-    const ready=await p.evaluate(()=>['port','starboard'].filter(k=>Play.sea.sideState(k).ready));if(!sink&&ready.length){await tap('#helm-ring button[data-side='+ready[0]+']');await go(12);continue}
+    const ready=await p.evaluate(()=>['port','starboard'].filter(k=>Play.sea.sideState(k).ready));if(!sink&&ready.length){if(await tap('#helm-ring button[data-side='+ready[0]+']')){console.log('FIRE',turn,s.s,ready[0],s.hull);await go(6);continue}}
     let want=Math.atan2(dest[1]-s.coords[1],dest[0]-s.coords[0]);
     if(!sink){
-      const danger=await p.evaluate(()=>({e:Play.sea.list().filter(e=>!e.under&&!e.k?.peaceful&&e.hp>0).map(e=>({a:Math.atan2(e.z-player.y,e.x-player.x),d:Play.far(e.x,e.z),hp:e.hp,kind:e.kind})).sort((a,b)=>a.d-b.d)[0],sail:Play.helm.sail,best:Play.helm.best,load:Play.helm.load,danger:Play.sea.danger()}));
-      if(s.storm>.001){if(stormCourse===null)stormCourse=s.course;want=stormCourse;if(danger.sail>1.25){await trim(1);continue}}
-      else {stormCourse=null;if(danger.e&&danger.e.d<420){const a=danger.e.a,port=radians(a+Math.PI/2-s.course),starboard=radians(a-Math.PI/2-s.course);want=s.course+(Math.abs(port)<Math.abs(starboard)?port:starboard);if(turn%8===0)console.log('THREAT',turn,danger.e);}
-      if(Math.abs(danger.sail-danger.best)>.14&&danger.load<.8){await trim(danger.best);continue}}
-      if(danger.danger&&danger.e?.d<420){const r=radians(want-s.course);if(Math.abs(r)<.035)await go(8);else await drag('#helm-wheel',Math.max(-1,Math.min(1,r*1.3))*48,0,8);continue}
+      const nav=await p.evaluate(({dest,desired})=>{
+       const angle=x=>Math.atan2(Math.sin(x),Math.cos(x)),S=Play.ship,H=Play.helm,A=Play.sea,wind=H.windAt(player.x,player.y,Play.time),d=Math.hypot(dest[0]-player.x,dest[1]-player.y);
+       const threat=A.list().filter(e=>!e.under&&!e.k?.peaceful&&e.hp>0).map(e=>({a:Math.atan2(e.z-player.y,e.x-player.x),d:Play.far(e.x,e.z),hp:e.hp,kind:e.kind,id:e.id})).sort((a,b)=>a.d-b.d)[0];
+       const port=A.sideState('port'),starboard=A.sideState('starboard');
+       // Read-only lookahead along candidate course and choose useful velocity toward destination;
+       // do not simply aim into a headwind. Prefer a clear broadside when coming into range.
+       const clear=w=>[90,170,280,450,650].every(r=>{const i=islandAt(player.x+Math.cos(w)*r,player.y+Math.sin(w)*r);return !i||i.name==='Springtide'&&d<4500});
+       let chosen=desired,best=-Infinity;
+       for(const w of [S.course,desired,...Array.from({length:25},(_,j)=>desired+(j-12)*.13)]){
+        if(!clear(w))continue;
+        const off=angle(w-desired),turn=Math.abs(angle(w-S.course)),drive=H.polar(w,wind,Play.sea.storm||0).driving;
+        let score=drive*Math.cos(off)-.08*turn;
+        if(threat&&threat.d<390){
+         const rel=angle(threat.a-w),broadside=Math.abs(rel)>Math.PI/4&&Math.abs(rel)<3*Math.PI/4,cd=rel<0?port.reload:starboard.reload;
+         // Continue toward goal when reloading or when the enemy is retreating far astern.
+         if(broadside&&cd<.7)score+=(1-threat.d/430)*1.25+.15;
+         if(threat.d<115&&Math.abs(rel)<.65)score-=.6;
+        }
+        if(score>best){best=score;chosen=w}
+       }
+       return {course:chosen,score:best,threat,sail:H.sail,best:H.best,load:H.load,danger:A.danger(),wind,port,starboard};
+      },{dest,desired:want});
+      if(s.storm>.001){if(stormCourse===null)stormCourse=s.course;want=stormCourse;if(nav.sail>1.25){await trim(1);continue}}
+      else {stormCourse=null;if(d>800)want=nav.course;
+       if(turn%15===0)console.log('NAV',turn,Math.round(d),s.hull,JSON.stringify(nav));
+       if(Math.abs(nav.sail-nav.best)>.18&&nav.load<.8&&Math.abs(radians(want-s.course))<.35){await trim(nav.best);continue}}
     }
     if(sink){
       const wind=await p.evaluate(()=>({sail:Play.helm.sail,best:Play.helm.best,load:Play.helm.load,course:Play.ship.course,speed:Play.ship.speed,active:Play.tale.current?.step?.gates?.length||0}));
@@ -59,8 +80,7 @@ const radians=x=>Math.atan2(Math.sin(x),Math.cos(x));
       if(s.goal.includes('Ready')){await go(8);continue}
       if(Math.abs(wind.sail-wind.best)>.10&&wind.load<.8){await trim(wind.best);continue}
     }
-    if(!sink&&d>450&&stormCourse===null)want=await p.evaluate(a=>{for(let k=0;k<15;k++){const w=a+(k%2?1:-1)*Math.ceil(k/2)*.3;if([100,220,380].every(r=>!islandAt(player.x+Math.cos(w)*r,player.y+Math.sin(w)*r)||islandAt(player.x+Math.cos(w)*r,player.y+Math.sin(w)*r)?.name==='Springtide'))return w}return a},want);
-    let error=radians(want-s.course),r=Math.max(-1,Math.min(1,error*1.3));if(Math.abs(r)<.035)await go(d<350||sink?10:d<1600||s.storm>0?20:45);else await drag('#helm-wheel',r*48,0,Math.abs(error)>.6?12:8);continue
+    let error=radians(want-s.course),r=Math.max(-1,Math.min(1,error*1.3));if(Math.abs(r)<.035)await go(d<350||sink?10:d<1600||s.storm>0?20:60);else await drag('#helm-wheel',r*48,0,Math.abs(error)>.6?12:8);continue
    }
    if(!s.ship&&(s.land!=='Springtide'||sink)&&s.gw){const dx=s.gw.x-s.coords[0],dz=s.gw.y-s.coords[1],d=Math.hypot(dx,dz);
      if(d<8){const ux=s.shipPos[0]-s.gw.x,uz=s.shipPos[1]-s.gw.y,len=Math.hypot(ux,uz),lateral=Math.abs(dx*uz-dz*ux)/len;const tx=lateral<1.6?s.shipPos[0]:s.gw.x-ux/len*2,tz=lateral<1.6?s.shipPos[1]:s.gw.y-uz/len*2;const a=Math.atan2(tx-s.coords[0],-(tz-s.coords[1]))-s.yaw;await drag('#pad',Math.sin(a)*(lateral<1.6?40:22),-Math.cos(a)*(lateral<1.6?40:22),lateral<1.6?18:4);continue}

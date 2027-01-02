@@ -34,4 +34,30 @@ CHROME=/path/to/chromium PW_URL=http://localhost:8767/ RESUME_SAVE=/path/to/earn
 
 **Final R2 actual touch pilots, both exits 0:** exact local source rebuilt without a bundle diff. Both resumed their separate naturally earned chapter 4:0 saves and staged initial location near the Springtide harbour before title. Painted/Real first race-win step 4:3 at 257.07/257.10s, then anchor physically, plank ashore and Vane dialogue into arc 5:0 at 279.58/280.72s. 466/464 recorded active race samples, minimum hull 6/6 throughout; no hunter note or hull loss even after return, no falls or page errors; final 4/5 HP each, coins 54/40. No unrun visuals or FPS claim; these are actual browser touch interactions, not an uninterrupted natural voyage.
 
-Natural Halcyon→Springtide crossing, native iPhone and whether the owner intentionally wanted other ambient hazards during this race remain unverified. Independent Claude review requested; no main/root publication.
+At that first staged review, natural Halcyon→Springtide crossing, native iPhone and whether the owner intentionally wanted other ambient hazards during this race remained unverified (natural follow-up below). Independent Claude review requested; no main/root publication.
+
+### Natural-voyage follow-up (Jan 2, 04:12 New York)
+On the unchanged exact R2 runtime `9610ea51330d636f66a5fc8ce4b40aae1c57d8b4`, V4 of the same test-only CDP pilot resumes both separate chapter 4:0 saves earned by the chapter-three pilot in #299 at Halcyon Rise. **No location fixture** (`STAGED_SPRINGTIDE` unset), no state writes after title; initial story destination 37,608 world units away in each. Unlike V3, the open-water pilot reads the current wind polar and coast lookahead to select forward velocity, with an independent broadside/reload-aware preference; same normal touch wheel, sail, cannon, gangway, joystick and dialogue controls. Race steering remains the same direct gate-following approach. Synthetic 33.4ms frames and suppressed rendering, not native phone performance. The prior staged V3 results above remain from the exact R2 parent.
+
+| Observed browser run | Painted 844×390 | Real 390×844 |
+| --- | ---: | ---: |
+| Natural first landfall (simulated s) | 537.80 | 511.06 |
+| Logged pre-race cannon taps | 48 | 32 |
+| Lowest sampled hull before arrival (max 6) | 3 | 4 |
+| Hull when ashore | 6 | 6 |
+| Author race step 4:2 samples | 532 | 516 |
+| Minimum sampled hull during race | 6 | 6 |
+| Win at 4:3 (simulated s) | 865.66 | 851.58 |
+| Complete Vane dialogue into chapter 5:0 (simulated s) | 888.77 | 873.62 |
+| Final HP / hull / coins | 5 / 6 / 63 | 5 / 6 / 49 |
+| Defeats / uncaught page errors / process exit | 0 / 0 / 0 | 0 / 0 / 0 |
+
+Both completed the natural long crossing, physically anchored and traversed the plank, walked the shore to Merrily, accepted the challenge, returned to the actual departure ship, took the helm, started at the normal gate, finished ahead of her, anchored and walked ashore again, completed dialogue and reached 5:0. Both survived ordinary hostile vessels and reef damage on the passage; Painted also sailed through a storm, and crew patching restored 3→4 before landfall. No poster hunter note during authored race, normal pre-race pursuit was observed, no race hull loss; one Painted note 'Silver fins rise beyond the bow' is the existing non-predator stormray wildlife event (`wild.js`), not hostile fins from the ordinary scheduler. Both regained their race lead after the long headwind leg. These are sampled, naturally resumed browser runs with actual CDP touch, not an uninterrupted fresh title, exhaustive random-seed guarantee, or native iPhone validation.
+
+```sh
+# Serve the unchanged exact R2 runtime (or this test-only successor).
+CHROME=/path/to/chromium PW_URL=http://localhost:8767/ RESUME_SAVE=/path/to/earned-painted-4-0.json TURNS=4000 node chapter4-regatta-touch-pilot.cjs
+CHROME=/path/to/chromium PW_URL=http://localhost:8767/ RESUME_SAVE=/path/to/earned-real-4-0.json PORTRAIT=1 TURNS=4000 node chapter4-regatta-touch-pilot.cjs
+```
+
+This follow-up updates only the test script and this evidence card. No game source, cache, generated bundle, main or root change. The owner's desired race rules and native-device performance still need independent confirmation.
