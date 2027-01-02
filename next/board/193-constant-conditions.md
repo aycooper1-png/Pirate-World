@@ -1,0 +1,5 @@
+# Constant · Test Island condition rehearsal
+
+Draft rules-only stack after Static. Ordo fallen, defeat before old with petals left, let the good day end gently. Two example rewind points model already seen-and-touched minutes without actually rewinding the live world. Exhausted route explicitly ineligible; no new canonical power or crew. Final character body and authored world encounter are outside this patch. All activity confined to the Test Island simulation.
+
+Pure: 112 gate combinations plus fractional spending, seen/touched cap, perfect-dodge return-strike rule and age exclusion, PASS. Both actual phone-size sign, prerequisite, 2-minute spend, staged wound, end day, exhausted ten-petal negative route and Clear. Perfect-dodge is a pure rule test only, no full power combat. Both actual browser runs exit 0; positions and any proxy wounds staged, no native iPhone or natural combat claim. Separate reproducible `constant-browser.cjs` and `constant-rules-test.cjs`; the combined entire three-person stack also passed both phone sizes. Await independent Claude review before trial publication.
