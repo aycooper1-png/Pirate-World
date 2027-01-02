@@ -83,6 +83,25 @@ export function watchPose(actor,style,t){
  const group=actor.group;
  if(!style){delete group.userData.watchArt;return}
  group.userData.watchArt=style;
+ if(style==='hq-seated'){
+  // Existing skinned person, seated with thighs forward and shins down.
+  group.position.y-=.55;
+  for(const side of ['+','-']){
+   bones['thigh'+side].rotation.set(-1.45,0,side==='+'?.13:-.13);
+   bones['shin'+side].rotation.x=1.48;
+   bones['upper'+side].rotation.x=-.45;
+   bones['forearm'+side].rotation.x=-.8;
+  }
+  bones.head.rotation.x=.08+.06*Math.sin(t*1.8);return;
+ }
+ if(style==='hq-sleep'){
+  // Lower bunk mattress top is 2.1 above the room floor.
+  group.position.y+=2.9;group.rotation.z=Math.PI/2;
+  bones.head.rotation.x=.08;bones.head.rotation.y=.2;
+  bones['thigh+'].rotation.x=-.2;bones['shin+'].rotation.x=.4;
+  bones['forearm+'].rotation.x=-.75;bones['forearm-'].rotation.x=-.35;
+  person.userData.blink.value=1;return;
+ }
  if(style==='watch-down'){
   group.position.y+=1.10;group.rotation.z=1.48;
   bones.hips.rotation.y=-.17;bones.chest.rotation.y=.24;bones.head.rotation.x=.17;

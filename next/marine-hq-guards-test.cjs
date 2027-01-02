@@ -32,3 +32,9 @@ A.equal(G.alarmFor(G.entryDecision({side:'marine'},'land-gate')),null);
 A(G.alarm.close.includes('land-gate')&&G.alarm.close.includes('quay-head'));
 A.deepEqual(G.alarm.summon,G.posts.map(p=>p.id));
 console.log('PASS Marine HQ guards: 4 rounds, 2 entry points, unknown/Marine admit, wanted stop+alarm');
+const L=require('./marine-hq-layout.js');
+A.equal(G.residents.length,6);
+A.equal(new Set(G.residents.map(r=>r.id)).size,6);
+for(const r of G.residents){A(L.indoor(r.u,r.v));A(!L.deckSolid(...r.post,.8),r.id+' watch standing position');A(r.line.length<80)}
+for(const s of G.stations){A(L.indoor(s.u,s.v));A(!L.deckSolid(s.u,s.v,.8))}
+console.log('PASS six residents, clear wanted posts, clear rack and chart');
