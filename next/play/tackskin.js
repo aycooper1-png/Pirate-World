@@ -76,7 +76,7 @@
    blow:()=>run?false:undefined,
    tick(dt){
     cool=Math.max(0,cool-dt);for(const f of P.foes)if(f.stuckTill&&P.time>f.stuckTill)loose(f);
-    if(rope&&((rope.t+=dt)>.5||!P.air.on))rope=null;if(shot){shot.t+=dt;if(shot.t>.22){const f=shot.f;shot=null;if(f.hp>0){P.wound(f,1.5,true);if(f.hp>0)hold(f,f.boss?.8:3.4);P.sound('splash');vista.stage.burst(f.x,P.ground(f.x,f.z)+2,f.z,20,gold,7,5,.6)}}}if(palm)palmTick(dt);if(run)runTick(dt);if(field)fieldTick(dt)
+    if(rope&&((rope.t+=dt)>.5||!P.air.on))rope=null;if(shot&&!P.staticFight?.frozen(shot.from.x+(shot.f.x-shot.from.x)*Math.min(1,shot.t/.22),shot.from.z+(shot.f.z-shot.from.z)*Math.min(1,shot.t/.22))){shot.t+=dt;if(shot.t>.22){const f=shot.f;shot=null;if(f.hp>0){P.wound(f,1.5,true);if(f.hp>0)hold(f,f.boss?.8:3.4);P.sound('splash');vista.stage.burst(f.x,P.ground(f.x,f.z)+2,f.z,20,gold,7,5,.6)}}}if(palm)palmTick(dt);if(run)runTick(dt);if(field)fieldTick(dt)
    },
    pose(held=0){
     if(!run){if(shot){const u=Math.min(1,shot.t/.22),f=shot.f,m=P.me(),a=Math.atan2(f.x-m.x,m.z-f.z);return {turn:Math.PI-a,tilt:.18*Math.sin(Math.PI*u),arms:[[-.5,0,-.65,.72],[-1.8+.4*u,0,.18,.3]],legs:[-.18,.26],stow:true}}

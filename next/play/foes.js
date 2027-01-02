@@ -326,7 +326,7 @@ P.parts.push({combat:true,slow:1,tick(dt){
   if(d>start*.92||ai!=='charge'&&parted(f))go(to,v);else if(f.t<=0||d<4){f.rot=to;windUp()}else f.rot+=P.turn(f.rot,to)*dt*5
  }
  P.ui.bar(boss?boss.name||'':null,boss?boss.hp/boss.max:0);
- for(const s of P.shots){s.t-=dt;const n=Math.max(1,Math.ceil(Math.hypot(s.vx,s.vz)*dt/.5)),at=s.y<2.2?1:s.y<3.7?2:s.y<5.2?4:0;// above head height nothing is in the way
+ for(const s of P.shots){if(P.staticFight?.frozen(s.x,s.z))continue;s.t-=dt;const n=Math.max(1,Math.ceil(Math.hypot(s.vx,s.vz)*dt/.5)),at=s.y<2.2?1:s.y<3.7?2:s.y<5.2?4:0;// above head height nothing is in the way
 
   for(let i=0;i<n&&s.t>0;i++){s.x+=s.vx*dt/n;s.z+=s.vz*dt/n;const wall=!P.cave&&P.bulwark?.block(s.x,s.z,.3,s.y);if(wall)P.bulwark.absorb(wall);if(wall||(P.cave?P.cave.solid(s.x,s.z):vista.solid?.(s.x,s.z,.3,at))){s.t=0;P.sound('tap');vista.stage.burst(s.x,P.ground(s.x,s.z)+s.y,s.z,5,s.tint,5,4,.3)}}
   if(P.far(s.x,s.z)<s.r&&s.t>0){

@@ -12,7 +12,7 @@ const foes=[
  ['The Stooped',[['stooplong','The long one'],['stoopheavy','The heavy one'],['stoopback','Walks backwards']]]
 ];
 let pads=null,night=false,boss=false,back=null;
-const pad=(id,x,z,label,sub,tint,fn,on,up=0)=>pads.push({id:'test-'+id,x,z,label,sub,tint,fn,up,on:on||(()=>false)});
+const pad=(id,x,z,label,sub,tint,fn,on,up=0)=>pads.push({id:'test-'+id,x,z,label,sub,tint,fn:()=>{if(/^(?:bracken|hollow|unlit|hagan|magnus|idris|osric|clear|go-|back|e-|m-)/.test(id))P.staticFight?.stop();return fn()},up,on:on||(()=>false)});
 // Signposts that take you there, so that nobody has to walk half an island to try one thing.
 const go=(x,z,turn=0)=>()=>P.fade(()=>{player.x=x;player.y=z;vista.landAt(player);yaw=turn;dir=yaw-Math.PI/2;pitch=.24;P.haganFight?.stop();P.magnusFight?.stop();P.idrisFight?.stop();P.osricFight?.stop();P.foes=[]});
 T.take=id=>{P.giveStray(id);night=id==='duskpool';// darkness needs the dark
@@ -50,6 +50,7 @@ function lay(){
  if(P.magnusFight)pad('magnus',c.x-18,c.z+38,'Sir Magnus','a fair duel','#cfe0ee',()=>{P.idrisFight?.stop();P.osricFight?.stop();if(P.magnusFight.on){P.magnusFight.stop();return}night=false;P.magnusFight.start(c.x,c.z)},()=>P.magnusFight.on,0);
  if(P.idrisFight)pad('idris',c.x-8,c.z-38,'Idris · rope memory','three knots, avoid the ring','#ffd779',()=>{if(P.idrisFight.on){P.idrisFight.stop();return}night=false;P.idrisFight.start(c.x,c.z)},()=>P.idrisFight.on,0);
  if(P.osricFight)pad('osric',c.x+8,c.z-38,'Osric · Winter King','borrow the spear','#9de6ff',()=>{if(P.osricFight.on){P.osricFight.stop();return}night=false;P.osricFight.start(c.x,c.z)},()=>P.osricFight.on,0);
+ if(P.staticFight)for(const [i,label] of ['Static · first trial','Static · second trial','Static · third trial'].entries())pad('static-'+i,c.x-40+i*12,c.z+54,label,'Still things · touch and hush','#c9dce3',()=>{if(P.staticFight.on&&P.staticFight.state()?.tier===i){P.staticFight.stop();return}night=false;P.staticFight.start(c.x,c.z,i)},()=>P.staticFight.on&&P.staticFight.state()?.tier===i,0);
  pad('clear',c.x-7,c.z+38,'Clear','all enemies gone','#f3ead4',()=>{P.foes=[];P.shots=[];P.unlitFight?.stop();P.brackenFight?.stop();P.hollowFight?.stop();P.haganFight?.stop();P.magnusFight?.stop();P.idrisFight?.stop();P.osricFight?.stop();P.sound('tap')});
  pad('boss',c.x+7,c.z+38,'Captains','make the next ones great','#ffd257',()=>{boss=!boss;P.sound('tap');P.ui.note(boss?'The next enemies come as captains: bigger and tougher.':'Ordinary enemies again.')},()=>boss)
 }
