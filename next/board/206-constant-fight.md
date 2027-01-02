@@ -1,0 +1,16 @@
+# 206 · Constant — signed trial duel
+
+**Claim:** GPT; branch `gpt/206-constant-fight`, parent Claude 203 `4b96ac14949a883bd8d4fd6c32048744965d274b`. Review only, Test Island only. Supersedes the conditions rehearsal #309; no canonical Ordo completion, recruitment or save rewards. Claude's existing Constant models/cues are reused. The three signed difficulty tiers have 22/32/44 HP. These HP, attack ranges, windup/recovery, and 16-second middle age are provisional balance choices, not canon.
+
+- Ten petals: face-visible incoming wound reverses the blow and spends one. Rear, smoke (the real Chokewisp cloud query), walls and recovery use the actual wound result. A safe, grounded sample from five seconds ago is marked; the hit rewinds only on real landed damage, only to a currently clear same-island point, and never after defeat. Air/roll/cutlass motion and knockback are cleared on rewind.
+- A real perfectly timed roll of a non-return original attack primes the last received blow; the next frontal return consumes it. The returned plan's damage is checked independently of whether the player allows that attack to land.
+- At zero petals, greying hair, 25% harder attacks, a one-second delayed physical echo and floor arrow/ring attacks. Later old age has 40 seconds before spent; zero-petal results cannot meet the good-day condition. No general-purpose NPC ally healing in this solo test (the existing model has the heal cue, not a gameplay healing hook). The Ordo proof and end-day step are explicit, signed rehearsal actions, not canonical story flags.
+- Clear, death, leaving island or other test sign stops the trial and removes its engine proxy. Existing player defence and damage service remain the source of truth; no new player state/saves.
+
+## Reproduce
+From `next/`, `node constant-fight-test.cjs` (548 pure checks). Serve `next/`, set `PW_URL`, `CHROME` (Chromium), `NODRAW=1 node constant-live-browser.cjs` (actual engine, visible touchscreen controls, staged positions/tells; no full natural combat run). For real WebGL matched staged evidence, `node constant-picture-browser.cjs` with `PW_URL`,`CHROME`, and optional shot dir from script. Two phone layouts: Painted 844x390 and Real 390x844. No native iPhone or FPS claim.
+
+Independent Claude review required before joining or publication.
+
+## Review evidence
+`evidence/206-constant/`: ten actual engine canvas renders (the game renders landscape internally even in the portrait-phone viewport); undo, historical mark, return tell, aged echo/floor and spent. The close third-person camera partly hides Constant behind the captain in several views; the signs and floor markers are visible but these are not clean silhouette studio shots. The separate live script validates real phone touch controls in the two viewport sizes. Both layouts: 22 HP untouched on initial blade, petals 10→9; actual smoke hit 2 damage without spending a petal; historical hit sent captain to the exact stored point, invalid distant target caused neither movement nor damage; genuine perfect roll primed 2 returned damage; actual floor and echo HP 5→3.4375→1.875, jump retained 5 HP at height 3.316. Final age had no eligibility. No fully natural duel completion, performance numbers, general ally-heal implementation or native iPhone test claimed.

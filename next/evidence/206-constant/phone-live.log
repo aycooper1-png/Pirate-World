@@ -1,0 +1,44 @@
+painted actual blade undo { hp: 22, petals: 9, phase: 'undo' }
+painted actual smoke { active: true, damage: 2, petals: 9, old: 9 }
+painted five-second rewind {
+  hp: 4,
+  target: { x: 234090, z: 117821 },
+  now: { x: 234090, z: 117821 },
+  phase: 'back'
+}
+painted unsafe rewind rejected { hp: 5, shift: 0 }
+painted actual perfect roll 2
+painted aged echo {
+  first: [
+    [ 'constant-floor', 0.71 ],
+    [ 'constant-echo', undefined ],
+    [ 'constant-echo-floor', 0.016666666666666666 ]
+  ],
+  fired: true,
+  damage: 1.5625,
+  age: 1
+}
+painted floor and echo contact vs Jump { hp: 3.4375, echo: true } { before: 3.4375, after: 1.875, fired: true } { hp: 5, height: 3.3157578875171447, phase: 'floor' }
+PASS painted signed tiers, blade undo, real smoke, five-second rewind, perfect touch roll, returned damage, age echo, spent and Clear
+real actual blade undo { hp: 22, petals: 9, phase: 'undo' }
+real actual smoke { active: true, damage: 2, petals: 9, old: 9 }
+real five-second rewind {
+  hp: 4,
+  target: { x: 234090, z: 117821 },
+  now: { x: 234090, z: 117821 },
+  phase: 'back'
+}
+real unsafe rewind rejected { hp: 5, shift: 0 }
+real actual perfect roll 2
+real aged echo {
+  first: [
+    [ 'constant-floor', 0.71 ],
+    [ 'constant-echo', undefined ],
+    [ 'constant-echo-floor', 0.016666666666666666 ]
+  ],
+  fired: true,
+  damage: 1.5625,
+  age: 1
+}
+real floor and echo contact vs Jump { hp: 3.4375, echo: true } { before: 3.4375, after: 1.875, fired: true } { hp: 5, height: 3.3157578875171447, phase: 'floor' }
+PASS real signed tiers, blade undo, real smoke, five-second rewind, perfect touch roll, returned damage, age echo, spent and Clear

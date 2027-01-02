@@ -1,0 +1,32 @@
+painted registered {
+  tier: 0,
+  hp: 18,
+  nodes: 3,
+  art: [
+    'static-keeper-view',
+    'static-still-view-0',
+    'static-still-view-1',
+    'static-still-view-2'
+  ]
+}
+painted jump 1 { held: 1.0166666666666673, jumps: 1 }
+painted jump 2 { held: 1.0166666666666673, jumps: 2 }
+painted jump 3 { held: 0, jumps: 0 }
+painted frozen/resume {"before":{"phase":"hush","shot":{"x":234075,"z":117806,"t":5,"vx":20,"vz":0}},"raw":[{"x":234080,"z":117809,"y":27.537963511927448,"age":0}],"paused":{"phase":"hush","shot":{"x":234075,"z":117806,"t":5,"vx":20,"vz":0},"fire":[{"x":234080,"z":117809,"y":27.537963511927448,"age":0}]},"resumed":{"shot":{"x":234075.6666666667,"z":117806,"t":4.966666666666667,"vx":20,"vz":0},"fire":[{"x":234080,"z":117805.90000000002,"y":26.74082065478458,"age":0.05}],"hp":18}}
+PASS painted three signed tiers, locked legs, touch Jump×3, frozen enemy/player projectile, actual blade contact, weakness, full result and Clear
+real registered {
+  tier: 0,
+  hp: 18,
+  nodes: 3,
+  art: [
+    'static-keeper-view',
+    'static-still-view-0',
+    'static-still-view-1',
+    'static-still-view-2'
+  ]
+}
+real jump 1 { held: 1.0166666666666673, jumps: 1 }
+real jump 2 { held: 1.0166666666666673, jumps: 2 }
+real jump 3 { held: 0, jumps: 0 }
+real frozen/resume {"before":{"phase":"hush","shot":{"x":234075,"z":117806,"t":5,"vx":20,"vz":0}},"raw":[{"x":234080,"z":117809,"y":27.537963511927448,"age":0}],"paused":{"phase":"hush","shot":{"x":234075,"z":117806,"t":5,"vx":20,"vz":0},"fire":[{"x":234080,"z":117809,"y":27.537963511927448,"age":0}]},"resumed":{"shot":{"x":234075.6666666667,"z":117806,"t":4.966666666666667,"vx":20,"vz":0},"fire":[{"x":234080,"z":117805.90000000002,"y":26.74082065478458,"age":0.05}],"hp":18}}
+PASS real three signed tiers, locked legs, touch Jump×3, frozen enemy/player projectile, actual blade contact, weakness, full result and Clear
