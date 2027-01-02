@@ -49,7 +49,24 @@ function deck(u,v){
  return null
 }
 // Things that stand on the decks: [u, v, width, depth] or [u, v, radius].
-const onDeck=[[-100,-204,56,46],[100,-204,56,46]];
+// 197 · The two wings are houses you walk into: a front door to the terrace, a side door to the hall, two rooms each.
+// West: the mess with its hearth, and the bunks. East: the chart room, and the armoury. a = |u|.
+const wing=Object.freeze({u:100,v:-204,w:56,d:46,wall:2.6,door:4,high:20,split:110});
+const furniture=Object.freeze([
+ // [side, kind, a, v, size along u, size along v]
+ [-1,'hearth',91,-223,11,3.6],[-1,'table',82,-213,3.4,10],[-1,'table',100,-213,3.4,10],
+ [-1,'bench',79.2,-213,1.2,9],[-1,'bench',84.8,-213,1.2,9],[-1,'bench',97.2,-213,1.2,9],[-1,'bench',102.8,-213,1.2,9],
+ [-1,'counter',83,-186.6,13,2.6],[-1,'barrel',76.6,-191.4,2.4,2.4],[-1,'barrel',76.4,-194.4,2.4,2.4],
+ [-1,'bunk',122.2,-220.5,6,4],[-1,'bunk',122.2,-213,6,4],[-1,'bunk',122.2,-195,6,4],[-1,'bunk',122.2,-187.4,6,4],[-1,'chest',113.4,-222,3,2],[-1,'chest',113.4,-186,3,2],
+ [1,'chart',90,-212,15,8],[1,'shelf',86,-223.6,18,2],[1,'shelf',103,-223.6,9,2],[1,'desk',83,-188,8,3.4],[1,'stool',83,-191.6,1.4,1.4],[1,'globe',105,-214,2.6,2.6],
+ [1,'rack',124.2,-216,2,15],[1,'rack',124.2,-192,2,15],[1,'armour',113.6,-221.6,2.2,2.2],[1,'armour',113.6,-217,2.2,2.2],[1,'chest',114,-186,3.2,2.2],[1,'barrel',113.2,-190,2.4,2.4]
+].map(Object.freeze));
+const onDeck=[];
+for(const k of [-1,1]){const {u,v,w,d,wall:t,door:g,split}=wing,hw=w/2,hd=d/2;
+ onDeck.push([k*u,v-hd+t/2,w,t],[k*(u+hw-t/2),v,t,d]);
+ for(const s of [-1,1])onDeck.push([k*u+s*(g+(hw-g)/2),v+hd-t/2,hw-g,t],[k*(u-hw+t/2),v+s*(g+(hd-g)/2),t,hd-g],[k*split,v+s*(g+(hd-g)/2),t,hd-g])
+}
+for(const [k,,a,v,w,d] of furniture)onDeck.push([k*a,v,w,d]);
 for(const k of [-1,1]){
  onDeck.push([k*(hall.w/2-hall.wall/2),hall.v,hall.wall,hall.d]);
  for(const e of [-1,1])onDeck.push([k*(hall.door+(hall.w/2-hall.door)/2),hall.v+e*(hall.d/2-hall.wall/2),hall.w/2-hall.door,hall.wall]);
@@ -72,6 +89,11 @@ function stone(u,v,r,fu,fv){
  }
  return false
 }
+// Under which roof is this place, and which lamp lights it? null under the open sky.
+const lampChart=Object.freeze({u:90,v:-204,h:10,far:62,power:230}),lampStore=Object.freeze({u:118,v:-204,h:10,far:46,power:115}),lampNave=Object.freeze({u:0,v:-200,h:15,far:80,power:270});
+function indoor(u,v){const a=Math.abs(u),k=u<0?-1:1;
+ if(Math.abs(a-wing.u)<wing.w/2-1&&Math.abs(v-wing.v)<wing.d/2-1){const q=a<wing.split?lampChart:lampStore;return {...q,u:k*q.u}}
+ return a<hall.w/2-1&&Math.abs(v-hall.v)<hall.d/2-1?lampNave:null}
 const STEP=2.25;
 function local(x,z,b){return [x-b.x-HQ.x,(z-b.y-HQ.shore)*HQ.sign]}
 function navySolid(u,v,r=0,gateOpen=false){return walls.some(([x,z,w,d,kind])=>!(gateOpen&&kind==='closed-gate')&&Math.abs(u-x)<=w/2+r&&Math.abs(v-z)<=d/2+r)||towers.some(([x,z,rad])=>Math.hypot(u-x,v-z)<=rad+r)}
@@ -95,7 +117,8 @@ function basin(u,v){return Math.abs(u)<142&&v>30&&v<269}
 const walkRoute=Object.freeze([
  {name:'quay',u:81,v:120},{name:'quay head',u:81,v:-70},{name:'yard',u:0,v:-86},{name:'foot of the grand stairs',u:0,v:-94},
  {name:'terrace',u:0,v:-140},{name:'hall door',u:0,v:-172},{name:'nave',u:0,v:-200},{name:'road door',u:0,v:-230},
- {name:'nave again',u:0,v:-200},{name:'terrace again',u:0,v:-160},{name:'east terrace',u:132,v:-160},{name:'past the wing',u:132,v:-222},
+ {name:'nave again',u:0,v:-200},{name:'terrace again',u:0,v:-160},
+ {name:'east front door',u:100,v:-172},{name:'chart room',u:100,v:-200},{name:'armoury',u:117,v:-204},{name:'chart room again',u:100,v:-204},{name:'side door',u:64,v:-204},{name:'between hall and wing',u:60,v:-172},{name:'east terrace',u:132,v:-160},{name:'past the wing',u:132,v:-222},
  {name:'foot of the wall stairs',u:140,v:-222},{name:'wall stairs, top',u:140,v:-178},{name:'wall walk',u:151,v:-178},
  {name:'harbour stairs',u:150,v:-92},{name:'sea wall',u:148,v:-30},{name:'sea bastion',u:148,v:276},{name:'over the gate',u:0,v:275},{name:'west bastion',u:-148,v:276}
 ].map(Object.freeze));
@@ -105,6 +128,6 @@ function walkClear(route=walkRoute,r=.8){
   for(let i=0;i<=n;i++){const t=i/n,u=a.u+(b.u-a.u)*t,v=a.v+(b.v-a.v)*t,h=levelAt(u,v);if(Math.abs(h-y)>STEP||deckSolid(u,v,r)&&deck(u,v))return {from:a.name,to:b.name,u,v,y,h};y=h}}
  return true
 }
-const layout={HQ,walls,towers,piers,courts,keep,navySolid,hullSolid,hullPath,exitGateOpen,basin,local,Y,hall,stairs,gateRise,climb,deck,onDeck,deckSolid,stone,STEP,walkRoute,levelAt,walkClear};
+const layout={HQ,walls,towers,piers,courts,keep,navySolid,hullSolid,hullPath,exitGateOpen,basin,local,Y,hall,stairs,gateRise,climb,deck,wing,furniture,indoor,onDeck,deckSolid,stone,STEP,walkRoute,levelAt,walkClear};
 if(typeof module!=='undefined')module.exports=layout;
 if(typeof window!=='undefined')window.pirateMarineHQ=layout;

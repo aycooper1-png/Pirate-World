@@ -1664,6 +1664,7 @@ window.makeVista=function(canvas){
  light.shadow.normalBias=.14;light.shadow.bias=-.00025;
  const ambient=new T.HemisphereLight(0xfffdff,0x9bb9ca,1.85);
  // A short, shadowless pool of warm light keeps paths legible at night.
+ let indoorGlow=0,indoorAt=null,indoorLamp=null;
  const lantern=new T.PointLight(0xffc681,0,47,1.5),holdLamp=new T.PointLight(0xffd098,0,19,1.6);
  scene.add(light,light.target,ambient,lantern,holdLamp);
  let holdView=0;const holdEye=new T.Vector3(),holdAim=new T.Vector3(),holdLocalEye=new T.Vector3();
@@ -2217,6 +2218,10 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   lantern.color.set(0xffc681);lantern.distance=47;
   lantern.position.set(x,y+6,z);
   lantern.intensity=(3+41*n)*dark;
+  // 197 · Under a roof of the headquarters the lamps of that room light it, and the light comes up as you step in.
+  {const L=globalThis.pirateMarineHQ,b=play&&land?.marineHQ?land:null,q=b&&L?.indoor?.(...L.local(player.x,player.y,b)),dt=clamp(t-(indoorAt??t),0,.1);indoorAt=t;
+   indoorGlow=b?indoorGlow+((q?1:0)-indoorGlow)*(1-Math.exp(-dt*5)):0;if(q)indoorLamp=q;
+   if(indoorGlow>.02&&indoorLamp){const k=indoorGlow;lantern.position.set(b.x+L.HQ.x+indoorLamp.u,L.Y.terrace+indoorLamp.h,b.y+L.HQ.shore+L.HQ.sign*indoorLamp.v);lantern.color.set(0xffc98a);lantern.distance=indoorLamp.far;lantern.intensity=Math.max(lantern.intensity,indoorLamp.power*k)}}
   animate(t,land,x,y,z,mood,influence);
   atmosphere.gloom.value=dark;atmosphere.spell.value=magic;
   atmosphere.joy.value=mood.play*influence;atmosphere.ember.value=mood.red*influence;

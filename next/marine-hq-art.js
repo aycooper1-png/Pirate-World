@@ -3,7 +3,7 @@
 // Everything you can stand on comes from marine-hq-layout.js, so what you see is what carries you.
 import * as T from 'three';
 export function marineHQArt(B,L,at,detail){
- const {HQ,walls,towers,piers,keep,Y,hall,stairs,gateRise,climb,onDeck}=L,PI=Math.PI;
+ const {HQ,walls,towers,piers,keep,Y,hall,stairs,gateRise,climb,wing,furniture}=L,PI=Math.PI;
  const stone='#c6ccc6',pale='#d9dcd2',shade='#9aa5a6',dark='#5c6b75',navy='#274a72',gold='#d9b25c',roof='#4a5c6c',ridge='#37474f',glass='#fff0bd',wood='#7a5a3e',iron='#39424a',white='#f4f2e8';
  const world=(u,v)=>[HQ.x+u,HQ.shore+v*HQ.sign],level=(u,v)=>at(...world(u,v));
  const part=(kind,c,u,y,v,w,h,d,rot=0)=>{const [x,z]=world(u,v);B.part(kind,c,x,y,z,w,h,d,rot)};
@@ -121,14 +121,52 @@ export function marineHQArt(B,L,at,detail){
   for(const s of [-1,1]){bar(wood,[u+s*15,a+3,v],[u+s*15,a+21,v],.5);bar(white,[u+s*15,a+18,v],[u+s*26,a+25,v],.7);bar(navy,[u+s*15,a+18,v],[u+s*24,a+10,v],.7)}
  }
  // ---------- the two wings ----------
- for(const k of [-1,1]){const [u,v,w,d]=onDeck[k<0?0:1],y=Y.terrace,top=y+20;mass(u,v,w,d,y,top);gable(u,v,w,d,top,13);
-  for(const e of [-1,1])for(let i=0;i<6;i++){const x=u-w/2+6+i*8.8;for(const q of [y+3.4,y+12]){box(i%3===1&&q<y+9?glass:navy,x,v+e*(d/2+.1),3.2,.4,q,q+5);if(detail){box(pale,x,v+e*(d/2+.3),4.2,.7,q-.7,q);box(pale,x,v+e*(d/2+.3),4.2,.7,q+5,q+5.6)}}}
-  for(let i=0;i<3;i++){const z=v-14+i*14;for(const s of [-1,1])for(const q of [y+3.4,y+12])box(navy,u+s*(w/2+.1),z,.4,3.2,q,q+5)}
-  box(wood,u,v+d/2+.45,6.4,.6,y,y+9.4);arch(u,v+d/2+.2,7,y,y+9,1,{mouth:null});for(const x of [-16,16]){mass(u+x,v,4,4,top+6,top+17,{courses:false});box(dark,u+x,v,2.4,2.4,top+17,top+17.4)}
+ for(const k of [-1,1]){const {v,w,d,wall:t,door:g,high,split}=wing,u=k*wing.u,y=Y.terrace,top=y+high,hw=w/2,hd=d/2,lin=y+10.2;gable(u,v,w,d,top,13);
+  const plain={courses:false,cornice:false};
+  mass(u,v-hd+t/2,w,t,y,top);mass(u+k*(hw-t/2),v,t,d,y,top);
+  for(const s of [-1,1]){mass(u+s*(g+(hw-g)/2),v+hd-t/2,hw-g,t,y,top);mass(u-k*(hw-t/2),v+s*(g+(hd-g)/2),t,hd-g,y,top);box('#b9bdb2',k*split,v+s*(g+(hd-g)/2),t,hd-g,y,top)}
+  box(stone,u,v+hd-t/2,g*2,t,lin,top);box(stone,u-k*(hw-t/2),v,t,g*2,lin,top);box('#b9bdb2',k*split,v,t,g*2,lin,top);
+  for(const [x,z,ww,dd] of [[u,v+hd-t/2,g*2+1.6,t+.7],[u-k*(hw-t/2),v,t+.7,g*2+1.6],[k*split,v,t+.7,g*2+1.6]]){box(pale,x,z,ww,dd,lin-.9,lin);for(const s of [-1,1])dd<ww?box(pale,x+s*(g+.29),z,.7,dd,y,lin):box(pale,x,z+s*(g+.29),ww,.7,y,lin)}
+  // Windows look out and in: a deep frame right through the wall, panes that glow.
+  const pane=(x,z,q,along,lit)=>{const a=along?3.2:t+.5,b=along?t+.5:3.2;box(lit?'#fff3c4':'#a9cbe0',x,z,a,b,q,q+5);box(iron,x,z,along?.25:t+.7,along?t+.7:.25,q,q+5);box(iron,x,z,along?3.2:t+.7,along?t+.7:3.2,q+2.5,q+2.75);if(detail){box(pale,x,z,along?4.2:t+1,along?t+1:4.2,q-.7,q);box(pale,x,z,along?4.2:t+1,along?t+1:4.2,q+5,q+5.6)}};
+  for(const e of [-1,1])for(let i=0;i<6;i++){const x=u-hw+6+i*8.8;for(const q of [y+3.4,y+12]){if(e>0&&q<y+9&&Math.abs(x-u)<7)continue;pane(x,v+e*(hd-t/2),q,true,i%3===1)}}
+  for(let i=0;i<3;i++)for(const s of [-1,1])for(const q of [y+3.4,y+12]){if(i===1&&s===-k&&q<y+9)continue;pane(u+s*(hw-t/2),v-14+i*14,q,false,i===1)}
+  // Open leaves of the front door, folded back outside.
+  for(const s of [-1,1]){box(wood,u+s*(g+2.3),v+hd+.5,4,.45,y,y+9.2);for(const h of [2,7])box(iron,u+s*(g+2.3),v+hd+.78,4.1,.2,y+h,y+h+.5)}
+  arch(u,v+hd+.2,g*2,y,y+9.6,1,{mouth:null});
+  // Inside: warm plaster over a wooden wainscot, planks, beams under the roof.
+  const line=(x,z,ww,dd,sx,sz)=>{const a=sx?.12:ww,b=sz?.12:dd;box('#ecd6ab',x+sx*.06,z+sz*.06,a,b,y+3.2,top-.5);box('#8f6a46',x+sx*.35,z+sz*.35,sx?.7:ww,sz?.7:dd,y,y+3.1);box('#6b4c33',x+sx*.4,z+sz*.4,sx?.8:ww,sz?.8:dd,y+3.1,y+3.4)};
+  const parts=[[u-k*(hw-t),split*k-k*t/2],[split*k+k*t/2,u+k*(hw-t)]].map(([p,q])=>[(p+q)/2,Math.abs(q-p)]);
+  for(const [c,l] of parts)line(c,v-hd+t,l,0,0,1);line(u+k*(hw-t),v,0,d-2*t,-k,0);
+  for(const s of [-1,1]){const z=v+s*(g+(hd-t-g)/2),l=hd-t-g;line(u-k*(hw-t),z,0,l,k,0);line(k*split-k*t/2,z,0,l,-k,0);line(k*split+k*t/2,z,0,l,k,0)}
+  {const a0=u-g,a1=u+g,f=v+hd-t;for(const [c,l] of parts){const lo=c-l/2,hi=c+l/2;for(const [p,q] of [[lo,Math.min(hi,a0)],[Math.max(lo,a1),hi]])if(q-p>.3)line((p+q)/2,f,q-p,0,0,-1)}}
+  for(let i=0;i<17;i++)box(i%2?'#b08a5e':'#a37e54',u-hw+t+(i+.5)*(w-2*t)/17,v,(w-2*t)/17,d-2*t,y+.02,y+.14);
+  box('#8d7455',u,v,w-t*2+.2,d-t*2+.2,top-.5,top-.1);for(let i=0;i<7;i++)box(wood,u-hw+5+i*7.7,v,1.1,d-t*2,top-1.9,top-.5);box(wood,u,v,w-t*2,1.3,top-2.8,top-1.6);
+  // Lanterns on chains.
+  for(const [a,z] of [[88,-196],[98,-216],[118,-204]]){bar(iron,[k*a,top-1.6,z],[k*a,y+11.2,z],.09);box(iron,k*a,z,1.7,1.7,y+11,y+11.3);box('#fff6cf',k*a,z,1.2,1.2,y+9.4,y+11);box(iron,k*a,z,1.6,1.6,y+9.1,y+9.4)}
+  for(const x of [-16,16]){mass(u+x,v,4,4,top+6,top+17,{courses:false});box(dark,u+x,v,2.4,2.4,top+17,top+17.4)}
   banner(u-15,top-1.5,v+d/2+.5,4.4,10,1);banner(u+15,top-1.5,v+d/2+.5,4.4,10,1);
   // An anchor on a stone, for those who didn't come back.
   const x=k*34;cyl(pale,x,-150,3,y,y+1.4);cyl(stone,x,-150,2.3,y+1.4,y+2.6);bar(iron,[x,y+2.6,-150],[x,y+11,-150],.42);bar(iron,[x-2.6,y+9,-150],[x+2.6,y+9,-150],.34);for(let j=0;j<8;j++){const a=-.15-j*.355,b=a-.355;bar(iron,[x+3.4*Math.cos(a),y+6.4+3.4*Math.sin(a),-150],[x+3.4*Math.cos(b),y+6.4+3.4*Math.sin(b),-150],.38)}
   flag(k*112,-139,y,y+34,14);for(const a of [14,58,80])lamp(k*a,-142,y)
+ }
+ // ---------- what stands in the wings ----------
+ for(const [k,kind,a,z,w,d] of furniture){const u=k*a,y=Y.terrace,hw=w/2,hd=d/2,oak='#7a5a3e',light='#a37c54',cloth='#3b6384';
+  const legs=(h,t=.45)=>{for(const p of [-1,1])for(const q of [-1,1])box(oak,u+p*(hw-t),z+q*(hd-t),t,t,y,y+h)};
+  if(kind==='table'){legs(2.5,.6);box(light,u,z,w,d,y+2.5,y+2.95);for(let i=0;i<4;i++){const q=z-hd+1.6+i*2.3;for(const p of [-1,1]){cyl(pale,u+p*1,q,.45,y+2.95,y+3.05);cyl('#8d6a47',u+p*.35,q+.7,.2,y+2.95,y+3.45)}}cyl('#c98a3a',u,z,.5,y+2.95,y+3.5);cyl(glass,u,z+3.4,.18,y+2.95,y+3.9)}
+  else if(kind==='bench'){legs(1.4,.35);box(light,u,z,w,d,y+1.4,y+1.7)}
+  else if(kind==='stool'){legs(1.5,.3);box(light,u,z,w,d,y+1.5,y+1.8)}
+  else if(kind==='hearth'){for(const s of [-1,1])box(stone,u+s*(hw-1.1),z,2.2,d,y,y+6);box(pale,u,z,w+.6,d+.5,y+6,y+7);box(stone,u,z-.3,w-2,d-.6,y+7,y+19);box('#2b2e31',u,z-1.2,w-4.4,.6,y,y+6);for(const s of [-.9,0,.9])bar('#5a4030',[u+s-1.2,y+.5,z+.3],[u+s+1.2,y+.9,z-.2],.35);for(let i=0;i<5;i++){const x=u-1.6+i*.8,h=1.6+.9*Math.abs(Math.sin(i*2.1));tri([x-.5,y+.7,z+.1],[x+.5,y+.7,z+.1],[x,y+.7+h,z],i%2?'#ffb347':'#ff7d33')}bar(iron,[u-2.8,y+4.6,z],[u+2.8,y+4.6,z],.12);part('round',iron,u+.9,y+3.5,z,.9,.8,.9);box(navy,u,z+d/2+.12,3.4,.2,y+9,y+13);box(white,u,z+d/2+.26,3.4,.1,y+10.4,y+11.2)}
+  else if(kind==='counter'){box(oak,u,z,w,d,y,y+3.2);box(light,u,z,w+.5,d+.5,y+3.2,y+3.6);for(let i=0;i<5;i++)part('round',['#d9a25a','#c7894a','#b04a3a'][i%3],u-hw+1.6+i*1.5,y+3.95,z,.5,.38,.5);cyl(iron,u+hw-2,z,.9,y+3.6,y+5);for(let i=0;i<4;i++)cyl(pale,u+.8+i*.9,z+.6,.35,y+3.6,y+4)}
+  else if(kind==='barrel'){cyl('#8a6844',u,z,hw,y,y+3.1);for(const h of [.5,1.5,2.5])cyl(iron,u,z,hw+.07,y+h,y+h+.18)}
+  else if(kind==='bunk'){for(const p of [-1,1])for(const q of [-1,1])box(oak,u+p*(hw-.2),z+q*(hd-.2),.4,.4,y,y+7.4);for(const h of [1.2,5]){box(light,u,z,w,d,y+h,y+h+.35);box('#e9e4d4',u,z,w-.5,d-.5,y+h+.35,y+h+.9);box(cloth,u-k*.9,z,w-2.3,d-.4,y+h+.5,y+h+1);box(white,u+k*(hw-1),z,1.3,d-1,y+h+.9,y+h+1.25)}for(let i=0;i<5;i++)bar(oak,[u-k*(hw+.05),y+.8+i,z-.7+hd-1.2],[u-k*(hw+.05),y+.8+i,z+hd-.2],.1)}
+  else if(kind==='chest'){box(oak,u,z,w,d,y,y+1.5);box(light,u,z,w+.15,d+.15,y+1.5,y+2);for(const p of [-1,1])box(iron,u+p*(hw-.5),z,.3,d+.25,y,y+2.05);box(gold,u,z+hd+.1,.5,.2,y+1.1,y+1.6)}
+  else if(kind==='chart'){legs(2.6,.9);box(light,u,z,w,d,y+2.6,y+3.1);box('#5f93a8',u,z,w-1,d-1,y+3.1,y+3.2);for(const [p,q,r] of [[-4,-1.4,1.3],[-1.2,1.6,1],[2.6,-1,1.6],[5,1.5,.9],[.6,-2.3,.7]]){part('round','#c9b070',u+p,y+3.2,z+q,r,.35,r*.8);part('round','#7fa05a',u+p+.1,y+3.4,z+q,r*.6,.35,r*.5)}for(const [p,q] of [[-2.6,0],[0,-.4],[3.6,1.4]]){box(oak,u+p,z+q,.9,.35,y+3.2,y+3.5);tri([u+p,y+3.5,z+q],[u+p,y+4.5,z+q],[u+p+.55,y+3.6,z+q],white)}for(let i=0;i<3;i++)bar(gold,[u-hw+1,y+3.3,z-2+i*1.7],[u-hw+2.2,y+3.3,z-1.2+i*1.7],.06)}
+  else if(kind==='shelf'){box(oak,u,z-.7,w,.4,y,y+9.6);for(const h of [0,2.4,4.8,7.2,9.4])box(light,u,z,w,d,y+h,y+h+.25);for(const p of [-1,1])box(oak,u+p*(hw-.15),z,.3,d,y,y+9.6);const cs=['#274a72','#8a3b33','#5f7a4a','#c9a25a','#5a4636'];for(let r=0;r<4;r++)for(let i=0;i<w/1.15-1;i++){const n=(i*7+r*3)%11;if(n===4)continue;const h=1.2+.6*((n%4)/4),x=u-hw+.9+i*1.12;n===8?bar('#e9dcb4',[x-.5,y+r*2.4+.55,z],[x+.5,y+r*2.4+.55,z],.28):box(cs[n%5],x,z+.1,.8,1.2,y+r*2.4+.25,y+r*2.4+.25+h)}}
+  else if(kind==='desk'){legs(2.5,.5);box(light,u,z,w,d,y+2.5,y+2.9);box('#e9dcb4',u-1.4,z,2.2,1.6,y+2.9,y+3);box('#8a3b33',u+1.6,z-.2,1.7,1.3,y+2.9,y+3.4);cyl(navy,u+3,z+.7,.25,y+2.9,y+3.4);cyl(glass,u-3.2,z-.8,.2,y+2.9,y+3.9)}
+  else if(kind==='globe'){cyl(oak,u,z,.9,y,y+.4);cyl(gold,u,z,.18,y+.4,y+1.6);part('round','#5f93a8',u,y+3,z,1.35,1.35,1.35);part('round','#c9b070',u+.5,y+3.4,z+.5,.85,.7,.7);for(let i=0;i<12;i++){const p=i/12*PI*2,q=(i+1)/12*PI*2;bar(gold,[u+1.55*Math.sin(p),y+3+1.55*Math.cos(p),z],[u+1.55*Math.sin(q),y+3+1.55*Math.cos(q),z],.08)}}
+  else if(kind==='rack'){box(oak,u+k*.5,z,.5,d,y,y+7);for(const h of [1.2,4.6])box(light,u,z,1.2,d,y+h,y+h+.35);for(let i=0;i<d/1.25-1;i++){const q=z-hd+1.2+i*1.25;if(i%4===3){bar('#cfd6da',[u-k*.3,y+1.8,q],[u-k*.1,y+6,q],.13);box(gold,u-k*.28,q,.3,.8,y+2.4,y+2.6)}else{bar(oak,[u-k*.5,y+.2,q],[u-k*.3,y+2.6,q],.22);bar(iron,[u-k*.3,y+2.5,q],[u-k*.02,y+6.4,q],.11)}}}
+  else if(kind==='armour'){cyl(oak,u,z,.9,y,y+.3);cyl(oak,u,z,.15,y+.3,y+4.4);part('round','#aab6be',u,y+3.7,z,.95,1.1,.65);part('round',navy,u,y+2.5,z,.85,.7,.6);part('round','#aab6be',u,y+5.2,z,.5,.6,.5);box(gold,u,z,.14,1,y+5.5,y+6);for(const p of [-1,1])part('round','#8f9ca5',u+p*.95,y+4.2,z,.4,.4,.4)}
  }
  // ---------- yard and quays ----------
  for(const [u,v,w,d,kind] of walls)if(kind==='stores'){const y=level(u,v);mass(u,v,w,d,y-2,y+9,{courses:false});gable(u,v,w,d,y+9,7);for(const x of [-9,0,9]){box(wood,u+x,v+d/2+.3,5,.5,y,y+6.4);box(iron,u+x,v+d/2+.6,5.2,.3,y+3,y+3.5)}}
