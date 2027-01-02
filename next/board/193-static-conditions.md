@@ -1,0 +1,5 @@
+# Static · Test Island condition rehearsal
+
+Draft, rules only, based on joined #306. KEEP conditions: Ordo has fallen, defeat Static, return movement to Gale Abbey and show him one good change that he likes. This rehearsal intentionally stages the prerequisite, uses a normal duelist proxy (not Static's final body), three distinct abstract release points, and explicit acceptance of a liked change. No canonical Ordo/Gale Abbey state, crew member, new power, or actual story is written. Marks are rehearsal aids, not final world art. Exit/Clear/other boss signs stop the test and remove the proxy.
+
+Pure 34 enumerated gate/invalid/repeat cases plus ordered completion passed. Both actual phone-size browser layouts passed sign, gate, staged ordinary engine wound, three distinct actual release taps, confirmation and Clear. Tests stage positions and defeat hit; not a natural duel or native iPhone test. `CHROME=... PW_URL=http://... node static-browser.cjs` against the branch's next/. Review requested; no merge by GPT.
