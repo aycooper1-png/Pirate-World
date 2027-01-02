@@ -378,8 +378,10 @@ if(touchGame){
  };
  pad.onpointermove=e=>{if(pointer===e.pointerId)steer(gamePoint(e))};
  pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(pointer===e.pointerId)releaseStick()};
+ // Pointer activation is immediate. Its compatibility click must never
+ // request another jump; preserve device-independent keyboard activation.
  $('jump').onpointerdown=e=>{e.preventDefault();jump()};
- $('jump').onclick=e=>{if(!e.detail)jump()}
+ $('jump').onclick=e=>{if(!e.detail&&!e.pointerType&&!e.sourceCapabilities?.firesTouchEvents)jump()}
 }
 canvas.addEventListener("contextmenu",e=>e.preventDefault());
 for(const surface of [canvas,screenCanvas]){
