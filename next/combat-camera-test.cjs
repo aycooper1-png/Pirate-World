@@ -31,7 +31,19 @@ function scene(reduced=false){
 }
 {
  const s=scene(),f=s.foe();const P=s.P;s.v.P=P;P.weaponProfile=()=>null;P.wound=(o)=>{o.hp=0;P.foes=[]};s.v.damage=()=>1;s.v.opening=()=>false;
- f.k={};const source=src('play/foes.js');vm.runInContext(source.slice(source.indexOf('P.cutlassWound='),source.indexOf('P.wound=')),s.v);
+ f.k={};const source=src('play/foes.js');
+ // Include the real shared contact state declared just above the wound hook.
+ // Extracting only the hook lost the lexical swordPush/shove bindings when
+ // the gameplay added planted shove distances; never mock those constants.
+ const start=source.indexOf('const swordShove='),end=source.indexOf('P.wound=');
+ ok(start>=0&&end>start);vm.runInContext(source.slice(start,end),s.v);
  ok(P.cutlassWound(f,0,false,'cutlass')&&s.F.frame.name==='finish');s.F.frame=null;f.hp=5;ok(P.cutlassWound(f,0,true,'cutlass')&&!s.F.frame);f.hp=5;P.wound=()=>{};ok(!P.cutlassWound(f,0,false,'cutlass')&&!s.F.frame);
+ ok(vm.runInContext('swordPush===null',s.v));
+ // Actual wound hook brackets its shove context even when an early wound
+ // is rejected or the downstream callback throws; camera logic is unchanged.
+ s.v.testF=f;P.wound=()=>{ok(vm.runInContext('swordPush.f===testF&&swordPush.d===swordShove.greatblade[2]',s.v))};
+ ok(!P.cutlassWound(f,2,false,'greatblade'));ok(vm.runInContext('swordPush===null',s.v));
+ P.wound=()=>{ok(vm.runInContext('swordPush.f===testF&&swordPush.d===swordShove.twins[1]',s.v));throw Error('fixture wound failure')};
+ assert.throws(()=>P.cutlassWound(f,1,false,'twins'),/fixture wound failure/);count++;ok(vm.runInContext('swordPush===null',s.v));
 }
 console.log(count+' camera event/priority/dead-zone/cancel/finish assertions passed');
