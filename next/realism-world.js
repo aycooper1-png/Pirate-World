@@ -1,23 +1,25 @@
 // Surfaces, sky and sea of the realistic look. scenery.js uses these instead of its
 // painted shaders when the player picks Look: Realistic in the chart.
 import * as T from 'three';
+import {awningVertex,awningFragment,awningDiscard} from './play/awning-view.mjs';
 import {photoLib,bindPhotos,surfaces,reliefs,clearing} from './realism.js';
 import {matterPrefix} from './matter.js';
-export function realSurfaces({watch,focus,wind,grain,blankRoad,lighting}){
+export function realSurfaces({watch,focus,wind,grain,blankRoad,lighting,awningOn,awningFoeOn,awningFoe}){
  const matter=lighting?.compiled?matterPrefix:'';
  const bindMatter=shader=>{if(!matter)return;shader.uniforms.matterDry=lighting.roughness;shader.uniforms.matterWet=lighting.wetness;shader.uniforms.matterRain=lighting.rain;shader.uniforms.matterDetail=lighting.detail};
  // solidOnly: boats and other things that move, which never fade in front of the camera
  const built=(solidOnly=false)=>shader=>{
  shader.uniforms.guard=watch;shader.uniforms.focus=focus;shader.uniforms.brushMap=grain;
- shader.uniforms.clock=wind;bindPhotos(shader);bindMatter(shader);
- shader.vertexShader='attribute float mat; varying float stuff; varying vec3 surface,own;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n surface=(modelMatrix*vec4(position,1.)).xyz;own=position;stuff=mat;');
- shader.fragmentShader=matter+'const bool SOLID='+solidOnly+';\n'+photoLib+'uniform sampler2D brushMap; uniform float clock; uniform vec3 guard,focus; varying float stuff; varying vec3 surface,own;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.uniforms.clock=wind;shader.uniforms.awningOn=awningOn;shader.uniforms.awningFoeOn=awningFoeOn;shader.uniforms.awningFoe=awningFoe;bindPhotos(shader);bindMatter(shader);
+ shader.vertexShader=awningVertex+'attribute float mat; varying float stuff; varying vec3 surface,own;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n surface=(modelMatrix*vec4(position,1.)).xyz;own=position;stuff=mat;marketCloth=awning;');
+ shader.fragmentShader=matter+awningFragment+'const bool SOLID='+solidOnly+';\n'+photoLib+'uniform sampler2D brushMap; uniform float clock; uniform vec3 guard,focus; varying float stuff; varying vec3 surface,own;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec3 ray=focus-cameraPosition;
  float t=dot(surface-cameraPosition,ray)/max(.001,dot(ray,ray));
  float edge=distance(surface,cameraPosition+ray*t);
  vec3 faceNormal=normalize(cross(dFdx(surface),dFdy(surface)));
  float cover=smoothstep(.06,.16,t)*(1.-smoothstep(.80,.94,t))*(1.-smoothstep(.5,2.35,edge));
+ if(!SOLID){${awningDiscard}}
  if(!SOLID && t>0. && t<.94 && abs(faceNormal.y)<.72 && surface.y>focus.y-1.8 &&
     fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))<cover)discard;
  vec3 pigment=diffuseColor.rgb;
