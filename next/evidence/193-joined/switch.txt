@@ -1,0 +1,2 @@
+PASS painted 844 390 both signs, activated retinue, switching, Clear
+PASS real 390 844 both signs, activated retinue, switching, Clear

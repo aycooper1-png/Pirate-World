@@ -1,0 +1,20 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
+for(const [look,width,height] of [['painted',844,390],['real',390,844]]){
+ const p=await b.newPage({viewport:{width,height},hasTouch:true,isMobile:true}),errors=[];const tapAct=async()=>{const r=await p.locator('#act').boundingBox();assert(r);await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2)};p.on('pageerror',e=>errors.push(e.message));p.on('console',e=>{if(e.type()==='error')errors.push(e.text())});
+ await p.addInitScript(()=>requestAnimationFrame=()=>0);
+ await p.goto((process.env.PW_URL||'http://127.0.0.1:8765/')+'?test&look='+look,{timeout:90000});await p.waitForFunction(()=>typeof Play!=='undefined'&&Play.on&&Play.idrisFight&&vista,{},{timeout:90000,polling:100});
+ const sign=await p.evaluate(()=>{const P=Play,b=P.isle('Test Island'),c=b.sites.find(s=>s.kind==='castle');window.X=b.x+c.x;window.Z=b.y+c.z;P.fade=m=>m();P.ui.close();P.panel=P.talking=false;P.testing.take(null);P.ship.aboard=false;P.ship.trip=null;let ct=30000;window.F=(n=1,render=false)=>{for(let i=0;i<n;i++){ct+=33.4;if(render)frame(ct);else{step(1/30,ct);P.tick(1/30,ct)}}};window.at=(x,z)=>{player.x=x;player.y=z;vista.landAt(player);P.push.x=P.push.z=0};at(X-8,Z-38);F(3,true);return P.near?.label});assert.equal(sign,'Press: Idris · rope memory');await tapAct();await p.evaluate(()=>F(2,true));assert(await p.evaluate(()=>Play.idrisFight.on));
+ // Actual stay-in-warning fatal case, no unsafe timer override or fake damage.
+ const fatal=await p.evaluate(()=>{const P=Play,H=P.idrisFight;at(X,Z+5);P.save.hp=P.hearts();P.safe=0;let falls=P.save.falls||0,steps=0,old=P.fall,n=0;P.fall=(why)=>{n++;return old(why)};try{while(H.on&&steps++<500)F();return {n,falls:(P.save.falls||0)-falls,on:H.on,steps,view:!!vista}}finally{P.fall=old}});console.log(look,'fatal',fatal);assert.equal(fatal.n,1);assert.equal(fatal.falls,1);assert(!fatal.on&&fatal.view);
+ // Real sign touch to restart; stage positions only to test each dodge / context action.
+ await p.evaluate(()=>{const P=Play;P.ui.close();P.panel=P.talking=false;P.save.hp=P.hearts();P.safe=0;P.ship.aboard=false;at(X-8,Z-38);F(3,true)});await tapAct();await p.evaluate(()=>F(2,true));assert(await p.evaluate(()=>Play.idrisFight.on));
+ const before=await p.evaluate(()=>{const P=Play;at(X,Z);const H=P.idrisFight,s=H.state();let i=0;while(s.phase!=='tell'&&i++<100)F();F(1,true);return {x:s.plan.x,z:s.plan.z,hp:P.save.hp,phase:s.phase,view:!!vista}});assert(before.view&&before.phase==='tell');
+ if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+look+'-warning.png'});
+ const first=await p.evaluate(()=>{const P=Play,H=P.idrisFight,s=H.state(),node=s.nodes[0];at(node.x,node.z);let i=0;while(s.phase!=='recover'&&i++<100)F();F(1,true);return {hp:P.save.hp,label:P.near?.label,phase:s.phase}});assert.equal(first.hp,before.hp);assert.equal(first.label,'Secure the knot');
+ await tapAct();await p.evaluate(()=>F(1,true));assert.equal(await p.evaluate(()=>Play.idrisFight.state().secured.length),1);
+ for(let i=1;i<3;i++){const q=await p.evaluate(i=>{const P=Play,s=P.idrisFight.state(),n=s.nodes[i];at(n.x,n.z);F(2,true);return P.near?.label},i);assert.equal(q,'Secure the knot');await tapAct();await p.evaluate(()=>F(1,true))}
+ assert(await p.evaluate(()=>Play.idrisFight.state().done));if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+look+'-secured.png'});
+ const clean=await p.evaluate(()=>{const P=Play;at(X-7,Z+38);F(3,true);return P.near?.label});assert.equal(clean,'Press: Clear');await tapAct();await p.evaluate(()=>F(2,true));assert.equal(await p.evaluate(()=>Play.idrisFight.on),false);assert.deepEqual(errors,[]);console.log('PASS',look,'sign, natural fatal, dodged ring, three actual knot taps, Clear');await p.close();
+}
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
