@@ -295,7 +295,8 @@ const sky=P.weatherLook;P.weatherLook=(w,t)=>{sky?.(w,t);if(!F.on||!w.lantern)re
 let word=0,hunt=140,last=null;
 P.parts.push({tick(dt){
  if(side()!=='pirate'||F.on)return;const s=P.save,b=P.land(),rich=s.bounty||0;
- if(!b){hunt-=dt;if(hunt<0&&rich>=250&&!P.sea.danger()&&!P.busy()){hunt=170;const m=P.me(),a=P.ship.course+(Math.random()-.5);for(let i=0;i<(rich>=1000?2:1);i++)P.sea.add('cutter',m.x+Math.cos(a+i*.3)*470,m.z+Math.sin(a+i*.3)*470);P.ui.note('A white sail, and it’s turning towards you. They’ve got your poster.',4200)}}
+ // The no-guns timed regatta excludes ambient pursuit, not ordinary bounty travel.
+ if(!b&&!P.tale.current?.step?.seaRace){hunt-=dt;if(hunt<0&&rich>=250&&!P.sea.danger()&&!P.busy()){hunt=170;const m=P.me(),a=P.ship.course+(Math.random()-.5);for(let i=0;i<(rich>=1000?2:1);i++)P.sea.add('cutter',m.x+Math.cos(a+i*.3)*470,m.z+Math.sin(a+i*.3)*470);P.ui.note('A white sail, and it’s turning towards you. They’ve got your poster.',4200)}}
  if(b!==last){last=b;word=b?.culture&&rich>=100&&Math.random()<.7?5:0}
  if(word>0&&!P.busy()&&!P.foes.length&&(word-=dt)<=0)P.ui.note(P.pick((s.heart||0)>=2?['Someone has left a loaf on the harbour wall. There’s a poster of you under it, folded small.','Three children are playing at being you. They’re arguing about who has to be the Marines.','A shutter opens. “That’s them! That’s the one who went *back*!”']:['A door closes. Then, one after another, all the way up the street, so do the others.','“'+rich+' coins,” says somebody, and somebody else says, “Not for *me*, thank you.”','The fishwife counts out your change with one hand. The other’s under the counter.']),4600)
 }});

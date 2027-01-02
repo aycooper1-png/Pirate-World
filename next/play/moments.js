@@ -66,7 +66,7 @@ S.regatta=(s,c)=>{
  for(let i=0;i<ps.length-1&&ps.length<26;i++)if(!wet(ps[i],ps[i+1])){const p=ps[i],q=ps[i+1],m={x:(p.x+q.x)/2-b.x,z:(p.z+q.z)/2-b.y},l=Math.hypot(m.x,m.z)||1,far=Math.max(Math.hypot(p.x-b.x,p.z-b.y),Math.hypot(q.x-b.x,q.z-b.y))*1.12;ps.splice(i+1,0,{x:b.x+m.x/l*far,z:b.y+m.z/l*far});i--}
  const len=l=>l.reduce((q,p,i)=>i?q+Math.hypot(p.x-l[i-1].x,p.z-l[i-1].z):0,0),all=len(ps),way=(l,k)=>{let q=0;for(let i=1;i<=k;i++)q+=Math.hypot(l[i].x-l[i-1].x,l[i].z-l[i-1].z);return q};
  let i=0,on=0,count=0,h=null,hi=0,ang=0,said=0,mine=0,theirs=0,bump=0;
- return {sea:1,gates:ps,rival:()=>h,stop(){line=null},goal:{text:s.text},tick(dt){
+ return {sea:1,seaRace:true,gates:ps,rival:()=>h,stop(){this.seaRace=false;line=null},goal:{text:s.text},tick(dt){
   const p=ps[i];this.goal.x=p.x;this.goal.z=p.z;const m=P.me();
   if(!on){this.goal.count='Go to the start';if(!P.land()&&P.far(p.x,p.z)<120){on=1;count=3.2;line=1;if(P.ship)P.ship.speed=0;const q=ps[1],a=Math.atan2(q.x-p.x,q.z-p.z);h={x:p.x+Math.cos(a)*55,z:p.z-Math.sin(a)*55};ang=a;i=1;P.ui.note(s.shout||'Three. Two. …',3000);P.sound('bell')}return}
   if(count>0){count-=dt;this.goal.count='Ready…';if(P.ship)P.ship.speed=0;if(count<=0){line=null;P.sound('cannon');P.ui.note(s.go||'Go!',1400)}else return}
@@ -104,7 +104,7 @@ S.board=(s,c)=>{
   const beside=wide>17&&wide<64&&Math.abs(fore)<38,ok=beside&&along<.7&&P.ship.speed>20;
   // The hulls are solid: whoever steers into her is pushed off, with a crunch.
   if(wide<15&&Math.abs(fore)<44){const side=((m.x-h.x)*uz-(m.z-h.z)*ux)<0?-1:1,k=side*(16-wide);P.shove(uz*k,-ux*k);P.ship.speed*=.9;if((bump-=dt)<0){bump=1.4;P.sound('crack');P.shake=.5;P.ui.note(s.ram||'Too close. *Beside* her, not through her.',1800)}}hold=Math.max(0,Math.min(need,hold+dt*(ok?1:-.35)));
-  this.goal.count=ok?'Hold her there':d<115&&P.ship.speed>v*1.35&&fore<20?'Ease the stick, you are too fast':d<66?wide<=17?'Give her some room':Math.abs(fore)>=38?(fore<0?'Draw level with her':'Let her come up'):along>=.7?'Turn along with her':wide>=64?'A little closer':'Keep moving':Math.round(d/10)+' lengths';P.ui.meter(hold>0?'Hooks':null,hold/need);
+  this.goal.count=ok?'Hold her there':d<115&&P.ship.speed>v*1.35&&fore<20?'Reduce sail · too fast':d<66?wide<=17?'Give her some room':Math.abs(fore)>=38?(fore<0?'Draw level with her':'Let her come up'):along>=.7?'Turn along with her':wide>=64?'A little closer':'Keep moving':Math.round(d/10)+' lengths';P.ui.meter(hold>0?'Hooks':null,hold/need);
   if(ok&&Math.random()<dt*7)vista.stage.burst((h.x+m.x)/2,5,(h.z+m.z)/2,3,'#e9d6a4',5,6,.5);
   const l=s.says||[];if(said<l.length&&t>6+said*9){P.ui.note(l[said++],4000)}
 
