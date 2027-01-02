@@ -50,9 +50,9 @@
   if(s.phase==='recover'&&gap(node,m)<=R.reach&&(!P.near||P.near.d>-1))
    P.near={label:'Secure the knot',d:-1,fn:()=>{if(!H.on||!secure(s,i,P.me()))return false;P.sound('strand');P.ui.note(s.done?'Three knots hold. Memory complete — no crew or story reward.':'Knot secured. Find the next one.',2200);return true}};
  },draw(l){if(!H.on||!s||!test())return;
+  l.push({id:'idris-memory',kind:'idris',...s.home,rot:0,nodes:s.nodes.map(q=>[q.x-s.home.x,q.z-s.home.z]),cue:{kind:s.phase==='tell'?'tell':s.phase==='recover'?(s.age<.35?'pulse':'rest'):'weave',t:s.age/R.tell,tied:s.secured.length}});
   for(let i=0;i<s.nodes.length;i++){const q=s.nodes[i],done=s.secured.includes(i),active=i===s.secured.length;
    l.push({id:'idris-node'+i,kind:'mark',x:q.x,z:q.z,size:3.5,tint:done?'#75d99c':active?'#ffda70':'#758398',fill:done?1:active?.65:.15});
-   l.push({id:'idris-strand'+i,kind:'strand',x:q.x,z:q.z,size:.75,rot:P.time*.7,tint:done?'#75d99c':'#ffda70',tint2:'#e7ddbc'});
   }
   if(s.phase==='tell'&&s.plan)l.push({id:'idris-warn',kind:'mark',...s.plan,size:R.radius,tint:'#ffb43d',fill:clamp(s.age/R.tell,.12,1)});
  }});

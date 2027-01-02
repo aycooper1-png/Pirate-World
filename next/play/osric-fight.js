@@ -23,7 +23,7 @@ function nextWave(){
  if(queue>=O.roster.length||retainers.some(f=>f.hp>0))return;
  const count=queue===0?3:4;
  for(let i=0;i<count;i++){const name=O.roster[queue++],a=(i-(count-1)/2)*.63,x=s.home.x+Math.sin(a)*20,z=s.home.z-19+Math.cos(a)*7;
- const f=P.spawn(i===0?'guard':'duelist',x,z,{name,hp:6,group:'osric-retinue',tint:'#87bedb',tint2:'#d5eaf3',size:1.12});
+ const f=P.spawn(i===0?'guard':'duelist',x,z,{name,hp:6,group:'osric-retinue',size:1.12,look:{coat:'#5d7c93',hair:'#e8f5fd',skin:'#b9d6e6'}});
  if(f)retainers.push(f);else{queue--;break}}
 }
 P.parts.push({combat:true,tick(dt){
@@ -53,8 +53,15 @@ P.parts.push({combat:true,tick(dt){
  else if(s.carried&&s.phase==='recover'&&s.hp>0&&gap(s.pos,m)<25&&!P.wallBetween(m,s.pos)&&s.throwRest<=0)offer('Throw the borrowed spear',()=>{if(!H.on||!O.toss(s,tiers()))return false;burst(s.pos);wound(5);return true});
 },draw(l){
  if(!H.on||!s||!test())return;
- if(s.hp>0)l.push({id:'osric-memory',kind:'ice',...s.pos,size:2.6,rot:s.plan?.kind==='thrust'?Math.atan2(s.plan.ux,s.plan.uz):0,wind:s.phase==='tell'?s.age/O.S.tell:0,tint:'#c1e3ef'});
- if(s.phase==='frozen')for(let i=0;i<15;i++){const a=(i-7)*.18;l.push({id:'osric-frozen'+i,kind:'person',x:s.home.x+Math.sin(a)*24,z:s.home.z-18-Math.cos(a)*9,rot:0,size:.9,tint:'#b9d8e4',tint2:'#91b1c4'})}
+ // The king himself: still on his throne until you take the spear, a man again once you have held it for him.
+ const cold=s.phase==='frozen',k=s.plan?.kind,m=P.me();
+ const cue=cold?{kind:'throne'}:s.phase==='restored'?{kind:'man'}:s.hp<=0?{kind:'kneel'}:s.phase==='tell'?{kind:k+'Tell',t:s.age/O.S.tell}:s.phase==='recover'&&s.age<.5?{kind:k}:{kind:'ready'};
+ l.push({id:'osric-king',kind:'osric',...s.pos,rot:cold?0:k==='thrust'&&(s.phase==='tell'||s.phase==='recover')?Math.atan2(s.plan.ux,s.plan.uz):Math.atan2(m.x-s.pos.x,m.z-s.pos.z),cue});
+ l.push({id:'osric-throne',kind:'osricthrone',x:s.home.x,z:s.home.z-12-(cold?0:5.5),rot:0});
+ if(cold)l.push({id:'osric-spear',kind:'winterspear',x:s.pos.x-2.75,z:s.pos.z+1.95,tilt:.05,rot:0});
+ else if(spear)l.push({id:'osric-spear',kind:'winterspear',...spear,tilt:.16,rot:0});
+ else if(s.carried){const a=Math.PI/2-dir+1.15;l.push({id:'osric-spear',kind:'winterspear',x:m.x-Math.sin(a)*1.35,z:m.z-Math.cos(a)*1.35,rot:Math.PI/2-dir,lean:.22,lift:P.air?.on?0:undefined})}
+ if(s.phase==='frozen')for(let i=0;i<15;i++){const side=i%2?1:-1,n=(i>>1),row=n%2;l.push({id:'osric-frozen'+i,kind:'courtier',role:i===0?'captain':i===1?'standard':i===2?'cupbearer':'rider',x:s.pos.x+side*(7+n*2.9),z:s.pos.z-1-row*4+n*.9,rot:-side*(.12+n*.05)})}
  if(spear)l.push({id:'osric-spear-mark',kind:'mark',...spear,size:3.5,tint:'#84ddff',fill:.7});
  if(s.phase==='tell'&&s.plan){const q=s.plan;
   if(q.kind==='frost')l.push({id:'osric-tell',kind:'mark',x:q.x,z:q.z,size:O.S.frostRadius,tint:'#7ddcff',fill:s.age/O.S.tell});

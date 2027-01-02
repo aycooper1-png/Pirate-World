@@ -55,6 +55,7 @@ import {makeHagan,haganSkewer} from './hagan-art.mjs';
 globalThis.pirateHagan=haganRules;
 import * as magnusRules from './magnus-duel-rules.mjs';
 import {makeMagnus} from './magnus-art.mjs';
+import {makeOsric,makeThrone,makeWinterSpear,makeCourtier,makeIdris} from './kept-old-ones-art.mjs';
 globalThis.pirateMagnus=magnusRules;
 import {folkMove} from '../folk-moves.js';
 import {rollBeast} from './beast-performance.js';
@@ -410,6 +411,9 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   if(o.kind==='unlit'){const s=makeUnlit(!REAL),group=new T.Group();sculpt(s,'unlit',group,REAL);group.add(s.root);return {group,seaMonster:(o,t)=>{poseUnlit(s,t,o.cue);s.root.scale.setScalar(1.3*max(.001,o.whole??1))},pad:s.free}}
   if(o.kind==='hagan'){const h=makeHagan(REAL);return {group:h.group,seaMonster:o=>{h.pose(o.cue);h.root.scale.setScalar(1.22*max(.001,o.whole??1))},pad:h.free}}
   if(o.kind==='magnus'){const h=makeMagnus(REAL);let last=null;return {group:h.outer,seaMonster:o=>{const t=Play.time;h.play(o.cue,last===null?.033:t-last);last=t;h.root.scale.setScalar(1.12*max(.001,o.whole??1))},pad:h.free}}
+  if(o.kind==='osric'||o.kind==='idris'){const h=o.kind==='osric'?makeOsric():makeIdris(o.nodes);return {group:h.group,seaMonster:o=>h.play({...o.cue,whole:o.whole},Play.time),pad:h.free}}
+  if(o.kind==='osricthrone'||o.kind==='courtier'){const h=o.kind==='courtier'?makeCourtier(o.role):makeThrone();return {group:h.group,pad:h.free}}
+  if(o.kind==='winterspear'){const h=makeWinterSpear();return {group:h.group,seaMonster:h.pose,pad:h.free}}
   if(o.kind==='haganskewer'){const k=haganSkewer();return {group:k.group,seaMonster:k.pose,pad:k.free}}
   if(o.kind==='bracken'){const s=makeBracken(!REAL),group=new T.Group();sculpt(s,'bracken',group,REAL);group.add(s.root);return {group,seaMonster:(o,t)=>{poseBracken(s,t,o.cue);s.root.scale.setScalar(1.12*max(.001,o.whole??1))},pad:s.free}}
   if(o.kind==='brackenroot'){const s=makeRoot();return {group:s.group,seaMonster:s.pose}}
