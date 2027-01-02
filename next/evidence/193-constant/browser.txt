@@ -1,0 +1,2 @@
+PASS painted Constant eligible and exhausted
+PASS real Constant eligible and exhausted
