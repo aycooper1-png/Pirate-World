@@ -11,9 +11,10 @@ for(const [look,width,height] of [['painted',844,390],['real',390,844]]){
  const sail=b=>{const q=wet(b);P.put(q.x,q.z);P.ship.sync();P.ship.deck=null;P.ship.moor=null;P.ship.trip=null;P.ship.aboard=true;tick();return {goal:P.goal,story:P.story.pointer(),step:P.tale.current?.def?.do,seaStep:!!P.tale.current?.step?.sea,land:P.land()?.name||null}};
  const b=setup('Lark Quay',0),land={goal:P.goal,step:P.tale.current?.def?.do};const departure=sail(b);
  // A real authored chapter-2 cannon encounter must retain the hunt objective, not replace it with generic destination text.
+ const m=b,mpos=wet(m);P.put(mpos.x,mpos.z);P.ship.sync();P.ship.deck=null;P.ship.trip=null;P.ship.aboard=true;P.ship.moor={t:1,x:mpos.x,y:mpos.z,course:P.ship.course,g:{x:m.x,y:m.y}};tick();const moored={goal:P.goal,story:P.story.pointer()};
  const c=setup('Coconut Cay',5),sea=sail(c);
- return {land,departure,sea};
+ return {land,departure,moored,sea};
  });
- console.log(JSON.stringify({look,result,errors}));A.deepEqual(errors,[]);A(result.land.goal?.text);A.equal(result.departure.land,null);A.equal(result.departure.seaStep,false);if(process.env.EXPECT_BASELINE==='1'){A.equal(result.departure.goal?.text,result.land.goal?.text);A.equal(result.departure.goal?.sea,1);A.notEqual(result.departure.goal?.text,result.departure.story?.text)}else{A.equal(result.departure.goal?.text,result.departure.story?.text,'departing land errand must not mask destination');A.equal(result.departure.goal?.sea,undefined)}A.equal(result.sea.seaStep,true);A.equal(result.sea.goal?.sea,1);A.match(result.sea.goal.text,/Two cutters/);await p.close();
+ console.log(JSON.stringify({look,result,errors}));A.deepEqual(errors,[]);A(result.land.goal?.text);A.equal(result.departure.land,null);A.equal(result.departure.seaStep,false);if(process.env.EXPECT_BASELINE==='1'){A.equal(result.departure.goal?.text,result.land.goal?.text);A.equal(result.departure.goal?.sea,1);A.notEqual(result.departure.goal?.text,result.departure.story?.text)}else{A.equal(result.departure.goal?.text,result.departure.story?.text,'departing land errand must not mask destination');A.equal(result.departure.goal?.sea,undefined)}A.equal(result.moored.goal?.text,result.land.goal?.text);A.equal(result.moored.goal?.sea,1);A.equal(result.sea.seaStep,true);A.equal(result.sea.goal?.sea,1);A.match(result.sea.goal.text,/Two cutters/);await p.close();
 }
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
