@@ -1,0 +1,2 @@
+PASS painted 844 390 sign, Ordo gate, proxy wound, three distinct release taps, accepted change, Clear
+PASS real 390 844 sign, Ordo gate, proxy wound, three distinct release taps, accepted change, Clear
