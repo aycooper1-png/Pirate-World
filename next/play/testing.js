@@ -54,6 +54,7 @@ function lay(){
  if(P.staticFight)pad('static',c.x-40,c.z+54,'Static · conditions','Ordo, duel, movement','#9eb2c5',()=>{P.plumbFight?.stop();P.constantFight?.stop();P.fennTest?.stop();if(P.staticFight.on){P.staticFight.stop();return}night=false;P.staticFight.start(c.x,c.z)},()=>P.staticFight.on,0);
  if(P.plumbFight)pad('plumb',c.x+40,c.z+54,'Plumb · conditions','build with people','#b9a48b',()=>{if(P.plumbFight.on){P.plumbFight.stop();return}night=false;P.plumbFight.start(c.x,c.z)},()=>P.plumbFight.on,0);
  if(P.constantFight)pad('constant',c.x-24,c.z+54,'Constant · conditions','petals and good day','#d2c5a2',()=>{if(P.constantFight.on){P.constantFight.stop();return}night=false;P.constantFight.start(c.x,c.z)},()=>P.constantFight.on,0);
+ if(P.fennTest)pad('fenn',c.x+24,c.z+54,'Fenn · conditions','anonymous paper rehearsal','#d7c2a2',()=>{if(P.fennTest.on){P.fennTest.stop();return}night=false;P.fennTest.start(c.x,c.z)},()=>P.fennTest.on,0);
  pad('clear',c.x-7,c.z+38,'Clear','all enemies gone','#f3ead4',()=>{P.foes=[];P.shots=[];P.unlitFight?.stop();P.brackenFight?.stop();P.hollowFight?.stop();P.haganFight?.stop();P.magnusFight?.stop();P.idrisFight?.stop();P.osricFight?.stop();P.staticFight?.stop();P.plumbFight?.stop();P.constantFight?.stop();P.fennTest?.stop();P.sound('tap')});
  pad('boss',c.x+7,c.z+38,'Captains','make the next ones great','#ffd257',()=>{boss=!boss;P.sound('tap');P.ui.note(boss?'The next enemies come as captains: bigger and tougher.':'Ordinary enemies again.')},()=>boss)
 }
