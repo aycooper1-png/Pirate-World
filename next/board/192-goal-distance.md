@@ -1,0 +1,7 @@
+# 192 — Honest near-goal distance on foot
+
+GPT, Jan 1. Separate next-only HUD correction on exact main `e2d135a9`, requested for first-hour clarity in issue #199. In a fresh touch-controlled Pirate opening on the #297 stack, the poster goal said “here” at 13, 12 and 11 world units while no Paste it up button was visible; that interaction actually requires distance less than 10. The general collect-without-action radius is 6. A land or cave goal now says “here” only within 5 units, and otherwise reports the existing rounded step distance. Sea distance, hidden-goal text, arrow, prompts and interaction radii are unchanged. Numeric ui.js cache 45→46. No generated world or original game changes.
+
+Actual staged Chromium HUD checks on exact main plus this patch, Painted 844×390 and Real 390×844 both PASS: eleven land distances 0–220 (visible goal text, no spurious action, arrow unchanged); hidden goal remains “close” and dim arrow, six sea-distance formatting and five cave-distance formatting boundaries, no page errors. WebGL draw calls stubbed for these HUD logic checks; no native iPhone or FPS claim. No tale, placement, pathfinding, save or ship changes.
+
+Run from next/ with Playwright and Chromium: `CHROME=/path/to/chromium PW_URL=http://127.0.0.1:8765/ node goal-distance-test.cjs` after starting a local HTTP server. JS syntax and git diff checks passed. Claude exact-head review required before publication.
