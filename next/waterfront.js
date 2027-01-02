@@ -74,8 +74,10 @@ export function market(B,b,x,z,at,camp){
   }
   for(let i=0;i<8;i++){
    const a=i-4,c=i%2?cream:dye;
-   quad(B,pt(-2.4,5.7,a),pt(2.45,7.51,a),pt(2.45,7.51,a+1),pt(-2.4,5.7,a+1),c);
-   B.tri(pt(-2.4,5.7,a),pt(-2.4,5.7,a+1),pt(-2.4,5,a+.5),c)
+   const A=pt(-2.4,5.7,a),D=pt(-2.4,5.7,a+1),U=pt(2.45,7.51,a),V=pt(2.45,7.51,a+1);
+   // exactly the existing cloth geometry, not the counter or floor
+   const clothTri=B.awningTri?B.awningTri.bind(B):B.tri.bind(B);
+   clothTri(A,U,V,c);clothTri(A,V,D,c);clothTri(A,D,pt(-2.4,5,a+.5),c)
   }
   box(wood,-.9,.92,0,2.3,2,7);
   for(const h of [.32,1.91])box(brass,-2.11,h,0,.15,.12,7.1);
