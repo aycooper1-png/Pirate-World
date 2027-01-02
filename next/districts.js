@@ -1,4 +1,5 @@
 import {building,colors} from './heritage.js';
+import {buildPalace} from './palace.js';
 // Port streets meet a working pier. Inland estates, fields and fortifications
 // share a regional palette with the nearby market.
 export function buildDistrict(B,b,s,at,r,detail,settlement,plaza){
@@ -81,8 +82,9 @@ export function buildDistrict(B,b,s,at,r,detail,settlement,plaza){
  }
  const back=cap?-104:-30;
  const size=cap?2.5:1.82;
- building(B,b,x,ground(0,back),z+back,0,size,detail,true);
- block(0,back,size*10.5);
+ if(cap&&!b.alien)buildPalace(B,b,s,at,detail,{wall,trim,roof,accent,edge,dome,east});
+ else building(B,b,x,ground(0,back),z+back,0,size,detail,true);
+ if(!cap||b.alien)block(0,back,size*10.5);// the hall is walked into: its own walls stop you
  if(cap){
   for(const side of [-1,1])turret(side*43,back,46,11);
   for(const side of [-1,1]){

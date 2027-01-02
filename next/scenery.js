@@ -67,6 +67,7 @@ import {academy,verdict,isAcademy} from './academy.js';
 import {buildCastle,buildStage,castleLift,castleStepBlocked} from './test-castle.js';
 import {buildRustKeep} from './rust-keep.js';
 import {buildFort,fortSolid,fortLocal} from './marine-fort.js';
+import {palaceIndoor} from './palace.js';
 import {marineHQArt,marineHQGate} from './marine-hq-art.js';
 import {buildFortressPort,fortressLift,fortressSolid,greyglassFleet} from './fortress-port.js';
 import {character,ship} from './voyager.js';
@@ -2219,9 +2220,11 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   lantern.position.set(x,y+6,z);
   lantern.intensity=(3+41*n)*dark;
   // 197 · Under a roof of the headquarters the lamps of that room light it, and the light comes up as you step in.
-  {const L=globalThis.pirateMarineHQ,b=play&&land?.marineHQ?land:null,q=b&&L?.indoor?.(...L.local(player.x,player.y,b)),dt=clamp(t-(indoorAt??t),0,.1);indoorAt=t;
+  {const L=globalThis.pirateMarineHQ,b=play&&land?land:null,dt=clamp(t-(indoorAt??t),0,.1);indoorAt=t;let q=null;
+   if(b?.marineHQ&&L?.indoor){const a=L.indoor(...L.local(player.x,player.y,b));if(a)q={x:b.x+L.HQ.x+a.u,z:b.y+L.HQ.shore+L.HQ.sign*a.v,y:L.Y.terrace+a.h,far:a.far,power:a.power}}
+   if(b&&!q)for(const s of b.sites){const a=s.kind==='capital'&&palaceIndoor(s,player.x-b.x-s.x,player.y-b.y-s.z);if(a){q={x:b.x+s.x+a.u,z:b.y+s.z+a.v,far:a.far,power:a.power};q.y=groundAt(b,q.x,q.z)+a.h}}
    indoorGlow=b?indoorGlow+((q?1:0)-indoorGlow)*(1-Math.exp(-dt*5)):0;if(q)indoorLamp=q;
-   if(indoorGlow>.02&&indoorLamp){const k=indoorGlow;lantern.position.set(b.x+L.HQ.x+indoorLamp.u,L.Y.terrace+indoorLamp.h,b.y+L.HQ.shore+L.HQ.sign*indoorLamp.v);lantern.color.set(0xffc98a);lantern.distance=indoorLamp.far;lantern.intensity=Math.max(lantern.intensity,indoorLamp.power*k)}}
+   if(indoorGlow>.02&&indoorLamp){lantern.position.set(indoorLamp.x,indoorLamp.y,indoorLamp.z);lantern.color.set(0xffc98a);lantern.distance=indoorLamp.far;lantern.intensity=Math.max(lantern.intensity,indoorLamp.power*indoorGlow)}}
   animate(t,land,x,y,z,mood,influence);
   atmosphere.gloom.value=dark;atmosphere.spell.value=magic;
   atmosphere.joy.value=mood.play*influence;atmosphere.ember.value=mood.red*influence;
