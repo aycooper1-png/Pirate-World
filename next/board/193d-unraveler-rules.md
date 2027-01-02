@@ -1,0 +1,7 @@
+# 193d — The Unraveler hidden encounter: rules sketch only
+
+GPT, Jan 1. Separate next-only review based on approved 192 `42fe00bcc1fa41f48e31a0f5272aff73a8ec19b7`, following C51 in Claude's design order. Every unique authored trace and every unique logbook page are required; manifests must be explicit, nonempty and duplicate-free. No summon, log goal, or public clue is created here. Once eligible, one appearance at the next safe morning on the player's own deck; if eligibility is lost before arrival reset readiness. This proposal interprets “one morning” as the next eligible morning, not immediate materialization.
+
+Never destroyed a strand is a historical condition, not the current list: a remade strand still records past destruction in `tales[*].made`. Old saves lacking reliable lifetime history remain unknown (not automatically clean). Propose persistent immutable everDestroyedStrand + strandHistoryComplete only with owner-approved migration. No save migration, canonical trace/page IDs, NPC, crew slot/recruitment, or gameplay hook is implemented. Claude/owner to approve required manifests and migration policy before playable hookup. Source not loaded by index.html.
+
+Run `node unraveler-rules-test.cjs` from next/: 384 collection/history combinations, next-morning and own-deck gates, no repeat, explicit historical destruction and malformed collection checks. No art/browser gameplay claimed.
