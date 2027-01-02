@@ -2108,7 +2108,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  // No ray through open landscape, and a tiny dead-zone avoids recasting while
  // a stationary camera shakes/breathes by a fraction of a world unit.
  const boomOrigin=vec(),boomDirection=vec(),boomGoal=vec(),boomResolved=vec(),firstCameraHit=cameraHitSolver();
- let landBoom=null,landBoomProbe=null,boomCache=null,closeFrame=null,closeLock=null,closeSide=1;
+ let boomHigh=0,landBoom=null,landBoomProbe=null,boomCache=null,closeFrame=null,closeLock=null,closeSide=1;
  // Blend configuration changes in captain-relative space, not across world
  // coordinates (caves and chart travel can use entirely different origins).
  // Normal movement and the collision-retracted close camera stay responsive.
@@ -2149,7 +2149,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   transitionOffset.copy(cam.position).sub(h);transitionRotation.copy(cam.quaternion);transitionFov=cam.fov
  }
 
- function clearLandBoom(){landBoom=null;landBoomProbe=null;boomCache=null}
+ function clearLandBoom(){boomHigh=0;landBoom=null;landBoomProbe=null;boomCache=null}
  function cameraLandBoom(b,tx,ty,tz,cx,cy,cz,dt){
   const desired=boomDirection.set(cx-tx,cy-ty,cz-tz).length();
   if(desired<.001){clearLandBoom();return boomResolved.set(cx,cy,cz)}
@@ -2179,7 +2179,16 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   const length=boomLength(landBoom?.length,desired,clear,dt,reset);
   landBoom={b,x:tx,z:tz,length};
   landBoomProbe={desired,clear,length,hit,cast,castMs};
-  return boomResolved.copy(boomGoal.set(tx,ty,tz)).addScaledVector(boomDirection,length)
+  boomResolved.copy(boomGoal.set(tx,ty,tz)).addScaledVector(boomDirection,length);
+  // 199 · With a wall right behind him the lens would end in his coat. It climbs up the wall instead and looks down over
+  // his hat, as far as the ceiling lets it. At ROOMY both places are the same, so nothing jumps.
+  const ROOMY=7.2,c=boomCache;boomHigh=0;
+  if(c&&clear<ROOMY&&length<ROOMY&&desired>ROOMY){
+   if(c.lift===undefined){const X=boomDirection.x*clear,Z=boomDirection.z*clear,up=Math.sqrt(Math.max(0,ROOMY*ROOMY-X*X-Z*Z));c.lift=new T.Vector3(X,up,Z).normalize();
+    const h=firstCameraHit(byRock?[...cameraDistrictMeshes(b),rock]:cameraDistrictMeshes(b),boomOrigin.set(tx,ty,tz),c.lift,ROOMY);c.reach=h===null?ROOMY:Math.max(.35,h-1.15)}
+   if(c.reach>length){const k=Math.min(1,(ROOMY-length)/Math.max(.5,ROOMY-clear));boomResolved.lerp(boomGoal.addScaledVector(c.lift,c.reach),k);boomHigh=k*clamp((boomResolved.y-ty)/ROOMY,0,1)}
+  }
+  return boomResolved
  }
  function resize(){
   const lite=settings.mode==='lite',ultra=settings.mode==='ultra';
@@ -2591,7 +2600,8 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    // The boom starts on the actual visible body, not the shifted aim point.
    // Existing triangle obstruction solver retracts along the shoulder ray.
    cam.position.copy(cameraLandBoom(land,x,y+4.25+trackedLift,z,q.x,q.y,q.z,since));
-   cam.lookAt(look.x,look.y,look.z);
+   // From up there he looks ahead, not straight down.
+   cam.lookAt(look.x+sin(yaw)*.9*boomHigh,look.y,look.z-cos(yaw)*.9*boomHigh);
    const fov=closeFrame.fov;if(abs(cam.fov-fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}
   }else{
   closeFrame=null;closeLock=null;closeSide=1;
@@ -2620,8 +2630,8 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
     // overhead fort cameras keep their existing framing.
     const ordinary=play&&land&&!sailing&&!onDeck&&!trip&&!giant&&!form&&!halfNow&&!stag?.form&&!bird&&!flight&&!rimeGlide&&!Play.air?.on&&!Play.ride&&!Play.knockPerch&&!Play.vault&&!Play.dodge&&!Play.focus?.lock&&!Play.focus?.frame&&!(Play.watch?.view>.01);
     if(ordinary){const safe=cameraLandBoom(land,x,targetY,z,cx,naturalHeight,cz,since);cam.position.copy(safe)}
-    else clearLandBoom();
-    cam.lookAt(x,targetY,z)
+    else {clearLandBoom();boomHigh=0}
+    cam.lookAt(x+sin(angle)*3*boomHigh,targetY,z-cos(angle)*3*boomHigh)
    }
    if(giant||form===2||bird||flight||play&&Play.air?.on||rimeGlide)clearLandBoom();
   }
