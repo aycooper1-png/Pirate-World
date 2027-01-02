@@ -71,7 +71,12 @@ export function makeThrone(){const S=new T.Group(),ice=mat('#9fd4ee',.18,.1,.18,
 const court={};
 function still(root){root.updateMatrixWorld(true);const out=[],v=new T.Vector3(),c=new T.Color(),t=new T.Color();root.traverse(o=>{if(!o.isMesh||o.material.blending===T.AdditiveBlending)return;
   let g=o.geometry.clone();const P=g.attributes.position,n=P.count,col=new Float32Array(n*3),C=g.attributes.color;for(let i=0;i<n;i++){v.fromBufferAttribute(P,i);if(o.isSkinnedMesh)o.applyBoneTransform(i,v);v.applyMatrix4(o.matrixWorld);P.setXYZ(i,v.x,v.y,v.z);if(C)c.fromBufferAttribute(C,i);else c.copy(o.material.color);const L=c.r*.3+c.g*.55+c.b*.15;c.lerp(t.set('#a9d8ee').multiplyScalar(.75+1.3*L),.5);c.toArray(col,i*3)}
-  const k=new T.BufferGeometry();k.setAttribute('position',P);k.setAttribute('color',new T.BufferAttribute(col,3));k.setIndex(g.index||[...Array(n).keys()]);k.computeVertexNormals();out.push(k)});return mergeGeometries(out,false)}
+  const k=new T.BufferGeometry();k.setAttribute('position',P);k.setAttribute('color',new T.BufferAttribute(col,3));k.setIndex(g.index||[...Array(n).keys()]);k.computeVertexNormals();out.push(k)});return thin(mergeGeometries(out,false))}
+// Fifteen of them stand in one picture: points closer together than a finger's width become one. The face keeps more.
+function thin(g){const P=g.attributes.position,C=g.attributes.color,I=g.index,seen=new Map(),to=new Uint32Array(P.count),pos=[],col=[],idx=[];
+ for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),s=y>5.2&&y<6.1&&z>.15&&Math.abs(x)<.4?.065:.16,c=Math.round((C.getX(i)+C.getY(i)*2+C.getZ(i)*3)*3),k=[s,Math.round(x/s),Math.round(y/s),Math.round(z/s),c].join();let n=seen.get(k);if(n===undefined){n=pos.length/3;seen.set(k,n);pos.push(x,y,z);col.push(C.getX(i),C.getY(i),C.getZ(i))}to[i]=n}
+ const had=new Set();for(let i=0;i<I.count;i+=3){const a=to[I.getX(i)],b=to[I.getX(i+1)],c=to[I.getX(i+2)];if(a===b||b===c||a===c)continue;const k=[a,b,c].sort((p,q)=>p-q).join();if(had.has(k))continue;had.add(k);idx.push(a,b,c)}
+ const t=new T.BufferGeometry();t.setAttribute('position',new T.Float32BufferAttribute(pos,3));t.setAttribute('color',new T.Float32BufferAttribute(col,3));t.setIndex(idx);t.computeVertexNormals();g.dispose();return t}
 function courtier(kind){const A=body({quality:'lite',seed:{captain:25,cupbearer:27,standard:26}[kind]||28,female:kind==='cupbearer',skin:'#c4dcea',hair:'#e8f5fd',iris:'#9adfff',face:{pale:.9,tone:'#a9c8da',gaunt:1,eye:'#bff0ff',ink:'#41637c'},shirt:'#5d7c93',legs:'#466077',boots:'#435767',cuffs:'#7895a9'});
  const ice=mat('#bfe8fb',.15,.1,.2),fur=mat('#dcebf3',.95),steel=mat('#7f9bb2',.4,.4),cloak=mat('#35587a',.95);
  cloth(A.on.chest,fur,[[5,.5,.4,0],[4.7,.84,.5,0,.03]],-PI,PI);
@@ -79,8 +84,8 @@ function courtier(kind){const A=body({quality:'lite',seed:{captain:25,cupbearer:
  else{cloth(A.on.head,kind==='captain'?steel:ice,[[6.45,.05,.05,0],[6.25,.36,.36,-.03],[5.95,.47,.47,-.03]],-PI,PI,{seg:20});cloth(A.on.chest,steel,TORSO.map(([y,w,d,z])=>[y,w+.02,d+.03,z]),-PI,PI,{seg:30});
   if(kind==='captain')cloth(A.on.chest,cloak,[[4.95,.72,.40,-.2,.01],[4.3,1,.6,-.4,.05],[2.4,1.1,.6,-.66,.08],[.5,1.2,.65,-.85,.1]],PI*.55,PI*1.45,{seg:50,flutes:11,rag:.08})}
  const up=kind==='standard',cup=kind==='cupbearer';A.pose({...stand,'upper-':up?[-1.0,0,-.15]:[.03,0,-.12],'forearm-':up?[-.75,0,.1]:[-.22,0,0],'upper+':cup?[-.75,0,.05]:[.03,0,.12],'forearm+':cup?[-1.15,0,-.1]:[-.22,0,0],head:[.10,0,0]});
- const S=new T.Group();S.add(A.root);if(up){const h=A.B['hand-'].getWorldPosition(new T.Vector3());rod(S,mat('#51677a',.6),[h.x,0,h.z+.2],[h.x,9.2,h.z+.2],.07);cloth(S,cloak,[[9,.9,.03,h.z+.2,.02,h.x-.95],[7.6,.9,.05,h.z+.2,.03,h.x-.95],[6.1,.86,.05,h.z+.2,.05,h.x-.95]],-PI/2,PI/2,{seg:30,rag:.18})}
- if(kind==='rider')rod(S,mat('#51677a',.6),[1.35,0,.3],[1.35,7.6,.3],.05),put(S,new T.ConeGeometry(.12,.9,6),ice,1.35,8,.3);
+ const S=new T.Group();S.add(A.root);if(up){const h=A.B['hand-'].getWorldPosition(new T.Vector3());rod(S,mat('#51677a',.6),[h.x,0,h.z+.2],[h.x,9.2,h.z+.2],.13);cloth(S,cloak,[[9,.9,.03,h.z+.2,.02,h.x-.95],[7.6,.9,.05,h.z+.2,.03,h.x-.95],[6.1,.86,.05,h.z+.2,.05,h.x-.95]],-PI/2,PI/2,{seg:30,rag:.18})}
+ if(kind==='rider')rod(S,mat('#51677a',.6),[1.35,0,.3],[1.35,7.6,.3],.13),put(S,new T.ConeGeometry(.12,.9,6),ice,1.35,8,.3);
  for(let i=0;i<9;i++){const a=i*.7,h=.5+1.1*abs(sin(i*2.3));put(S,new T.ConeGeometry(.24,h,5),ice,sin(a)*.95,h/2,cos(a)*.75).rotation.set(cos(a)*.25,0,-sin(a)*.25)}
  const geo=still(S);free(S)();return geo}
 let frozen=null;
