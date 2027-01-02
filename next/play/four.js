@@ -33,6 +33,8 @@ S.push({id:'chokewisp',about:{name:'Chokewisp',site:'Torch Hollow',tint:'#dce8ef
   const cough=(f,sec)=>{if(f.boss)sec*=.4;f.wind=0;f.leap=null;f.state='rest';f.t=Math.max(f.t||0,sec);f.open=Math.max(f.open||0,sec+.3);f.coughTill=P.time+sec};
   return {
    busy:()=>false,
+   // Only a live, formed cloud blocks a sight line. Exposed for Constant.
+   obscures:(a,b)=>clouds.some(c=>{if(c.t<.35||c.life-c.t<.35)return false;const dx=b.x-a.x,dz=b.z-a.z,L=dx*dx+dz*dz,u=L?Math.max(0,Math.min(1,((c.x-a.x)*dx+(c.z-a.z)*dz)/L)):0;return Math.hypot(a.x+u*dx-c.x,a.z+u*dz-c.z)<c.r*.85})||screen>0,
    cast(big,w){
     const m=q.me();
     if(w){

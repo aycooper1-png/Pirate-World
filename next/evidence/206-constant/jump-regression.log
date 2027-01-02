@@ -1,0 +1,92 @@
+painted touch x3 3 [
+  {
+    n: 'pointerdown',
+    type: 'touch',
+    detail: 0,
+    source: null,
+    trusted: true
+  },
+  { n: 'click', type: 'touch', detail: 0, source: true, trusted: true },
+  {
+    n: 'pointerdown',
+    type: 'touch',
+    detail: 0,
+    source: null,
+    trusted: true
+  },
+  { n: 'click', type: 'touch', detail: 0, source: true, trusted: true },
+  {
+    n: 'pointerdown',
+    type: 'touch',
+    detail: 0,
+    source: null,
+    trusted: true
+  },
+  { n: 'click', type: 'touch', detail: 0, source: true, trusted: true }
+]
+painted mouse click 1 [
+  {
+    n: 'pointerdown',
+    type: 'mouse',
+    detail: 0,
+    source: null,
+    trusted: true
+  },
+  {
+    n: 'click',
+    type: 'mouse',
+    detail: 1,
+    source: false,
+    trusted: true
+  }
+]
+painted Enter keyboard 1 [ { n: 'click', type: '', detail: 0, source: null, trusted: true } ]
+painted space keyboard 1 []
+painted nonpointer assistive activation 1 [ { n: 'click', type: '', detail: 0, source: null, trusted: false } ]
+PASS painted
+real touch x3 3 [
+  {
+    n: 'pointerdown',
+    type: 'touch',
+    detail: 0,
+    source: null,
+    trusted: true
+  },
+  { n: 'click', type: 'touch', detail: 0, source: true, trusted: true },
+  {
+    n: 'pointerdown',
+    type: 'touch',
+    detail: 0,
+    source: null,
+    trusted: true
+  },
+  { n: 'click', type: 'touch', detail: 0, source: true, trusted: true },
+  {
+    n: 'pointerdown',
+    type: 'touch',
+    detail: 0,
+    source: null,
+    trusted: true
+  },
+  { n: 'click', type: 'touch', detail: 0, source: true, trusted: true }
+]
+real mouse click 1 [
+  {
+    n: 'pointerdown',
+    type: 'mouse',
+    detail: 0,
+    source: null,
+    trusted: true
+  },
+  {
+    n: 'click',
+    type: 'mouse',
+    detail: 1,
+    source: false,
+    trusted: true
+  }
+]
+real Enter keyboard 1 [ { n: 'click', type: '', detail: 0, source: null, trusted: true } ]
+real space keyboard 1 []
+real nonpointer assistive activation 1 [ { n: 'click', type: '', detail: 0, source: null, trusted: false } ]
+PASS real
