@@ -1,0 +1,7 @@
+# 199 · Marine HQ occupied rooms, armoury and chart
+
+Review-only GPT step, based on Claude's 197 R2 `bd948dcbe6cc81e14ed20307744b771a4e2ffff1`. No production/root changes or new story progression.
+
+- Six calm characters: cook at counter end, two seated off-duty guards, sleeper on lower bunk, combined chart officer/clerk and armourer. The combined job keeps the agreed six-person count. Each has a nearby, line-of-sight conversation with hysteresis, without a Talk button.
+- Wanted visitors encounter the existing watch plus six people assigned to clear standing floor positions. No peaceful-room interaction while wanted/busy/airborne; armory is Marine-only and unavailable to fugitives. Rack uses normal paid catalog/equip; chart opens ordinary map and does not reveal any new leads.
+- Actual Chromium landscape Painted and portrait Real staged gameplay: all six conversations, no Talk prompt, 55-coin twins purchase 500→445 and actual touch equip, chart unchanged knowledge, wanted sixteen guards and rack denial. `CHROME=/tmp/chromium PW_URL=http://127.0.0.1:8958/ node hq-residents-browser.cjs` from `next/` with HTTP server. Pure guard checks cover standing posts and station clearance. Visual reproduction: `node hq-residents-visual.cjs` with same variables; captures matching 5 room views each layout. Visual approval still pending; no native iPhone/FPS or all-route wanted combat claim. Furniture stepping/jumping remains a separate agreed follow-up.
