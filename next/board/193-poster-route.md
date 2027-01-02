@@ -118,3 +118,17 @@ Both separate, previously earned unchanged post-Mim Chapter 5:1 saves were resum
 Painted lost one hull point at sea before the prison target appeared (ambient encounter present, cause not isolated), then successfully boarded and completed the lamp. Warden's observed HP was reduced from 27.5 to 20.5, but the captain's Balance was low and the guard broke. Falls 0→1, coins 80→68, Sweetwater quay, 5HP/6 hull, Chapter 5:1 board step restored. No uncaught page errors in either replay. Portrait was still alive, with no falls and 6 hull, when the harness stopped; its Warden fight was **not** tested this time. Both scripts correctly exit 1 on the incomplete chapter assertion. These are difficult or inefficient pilot attempts, not proof of a runtime bug, and not full Chapter 5 completion. The V2 earlier loss recoveries likewise deducted coins (Painted 75→63 and Real 60→51).
 
 Repeat from separately earned `...-5-1.json` files, with `CHROME`, `PW_URL`, `RESUME_SAVE`, and optionally `PORTRAIT=1`; run `node chapter5-defensive-touch-pilot.cjs`. Set `TURNS` high enough to permit the full run; avoid equating a test-limit exit with a game defeat. The next pilot should conserve Balance and avoid starting guard during an active sword swing, and preferably use real movement to sidestep the Warden's large tells. No gameplay files changed. No new iPhone or performance claim.
+
+
+## Jan 2 — V4 movement/guard conservation (incomplete, both exit 1)
+
+Both separate earned post-Mim Chapter 5:1 saves were resumed on exact unchanged #314 R2 runtime `bbfc51da4770d812d66bdf4ddb64bd2868358da2`. Touch-only movement, helm, attacks, jumping and guard; read-only navigation, synthetic clock and draw suppression. The pilot now avoids holding guard during an active cut and conserves Balance using movement and the Warden's recovery windows. No game code modified.
+
+| Layout | First logged aboard/fight | Keys step | Lamp begins | End |
+| --- | ---: | ---: | ---: | --- |
+| Painted 844×390 | 201.31s | 211.06s | 212.50s | Warden fight, 246.70s |
+| Real 390×844 | 223.14s | 234.00s | 235.50s | Warden fight, 480.09s |
+
+Both defeated the two turnkeys, acquired the three keys and survived the lamp defense at 5HP/6 hull, no falls and no page errors. Neither completed the Warden fight. Painted was stopped by the test pilot's stale lamp goal/stuck counter at the actual transition into the Warden encounter, not by defeat or a confirmed game defect. Real stayed close to the Warden but on the opposite side of a wall, with the pilot's too-close idle rule preventing it from navigating around; Warden retained 29HP, captain retained 5HP and 100 Balance in final combat samples. Exact final coordinates Painted [28.405,44.398], Real [35.763,41.880] with Warden at [32.383,48.586]; both in the prison hold. Real stopped at the test turn cap. Both correctly exit 1 on incomplete chapter assertions, not a PASS.
+
+Reproduce from the earned `...-5-1.json` files using `CHROME`, `PW_URL`, `RESUME_SAVE`, optional `PORTRAIT=1`, and `TURNS=2800 node chapter5-evasive-touch-pilot.cjs`. V5 pilot preparation corrects stale step resets and line-of-sight approach for a blocked boss; results will be reported separately. No native iPhone, normal rendering FPS, unassisted full voyage, or boss defect claimed.
