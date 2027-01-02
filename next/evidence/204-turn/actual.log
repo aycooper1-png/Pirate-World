@@ -1,0 +1,24 @@
+painted all authored turns + synthetic explicit answer/blind/clue { authored: 23, assertions: 687, actions: 320, overlap: true }
+painted real cave start { i: 3, cave: 'The Works', step: 1, n: 4 }
+painted partial real touch {
+  count: '1 of 4',
+  rot: 2.356194490192345,
+  kept: {
+    path: '[3,1,"c","Set the valves to their marks",4,[3,4,3,3]]',
+    values: [ 3, 2, 5, 2 ]
+  },
+  settled: true
+}
+PASS painted real cave touch, reload, progress, finish { do: 'fight', k: 9, kept: undefined, step: 2 }
+real all authored turns + synthetic explicit answer/blind/clue { authored: 23, assertions: 687, actions: 320, overlap: true }
+real real cave start { i: 3, cave: 'The Works', step: 1, n: 4 }
+real partial real touch {
+  count: '1 of 4',
+  rot: 2.356194490192345,
+  kept: {
+    path: '[3,1,"c","Set the valves to their marks",4,[3,4,3,3]]',
+    values: [ 3, 2, 5, 2 ]
+  },
+  settled: true
+}
+PASS real real cave touch, reload, progress, finish { do: 'fight', k: 9, kept: undefined, step: 2 }

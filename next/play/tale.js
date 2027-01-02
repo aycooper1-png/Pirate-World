@@ -169,10 +169,21 @@ S.lure=(s,c)=>{// Bring a creature to a place: it comes after you, or shies away
   if(!left)return c.next();const far=P.far(f.x,f.z)>40;this.goal.x=far?f.x:z.x;this.goal.z=far?f.z:z.z;this.goal.count=n>1?(n-left)+' of '+n:s.herd?'Drive it from behind':'Keep it after you'},
   draw(l){q?.forEach((o,i)=>l.push({id:'lure'+i,kind:s.what||'stag',look:s.look,tint:s.tint,tint2:s.tint2,x:o.in?z.x+Math.sin(i*2)*7:o.x,z:o.in?z.z+Math.cos(i*2)*7:o.z,rot:o.a,move:o.in?0:o.move,wind:o.w||0,size:s.size||1}));if(s.prop)l.push({id:'lp',kind:s.prop,tint:s.tint2,x:z.x,z:z.z,size:s.propSize||1})}}
 };
-S.turn=(s,c)=>{// Turn mirrors, vanes or statues until each looks the right way.
+S.turn=(s,c)=>{// Turn each piece until it settles; a settled piece cannot be turned again.
  const n=s.n||3,p=P.at(s.at,c.b),ps=spots({near:s.at,spread:s.spread||(P.cave?7:18)},c,n),r=P.seed(c.b.name+'turn'),now=ps.map(()=>1+Math.floor(r()*7)),want=ps.map((q,i)=>s.answer?.[i]??Math.floor(r()*8));now.forEach((v,i)=>{if(v===want[i])now[i]=(v+3)%8});
- return {bot:()=>ps[now.findIndex((v,i)=>v!==want[i])],goal:{text:s.text},tick(){P.settle(p,c.b);let ok=0;ps.forEach((q,i)=>{P.settle(q,c.b);if(now[i]===want[i])ok++;if(near(q,8))offer(s.verb||'Turn it',()=>{now[i]=(now[i]+1)%8;P.sound(now[i]===want[i]?'find':'tap');if(now.every((v,k)=>v===want[k]))c.next()},P.far(q.x,q.z)-9)});this.goal.x=p.x;this.goal.z=p.z;this.goal.count=ok+' of '+n+(s.clue?' · '+s.clue:'')},
-  draw(l){ps.forEach((q,i)=>{const a=now[i]*Math.PI/4;l.push({id:'turn'+i,kind:s.prop||'mirror',tint:now[i]===want[i]?'#fff3a0':s.tint||'#7fb4c9',tint2:s.tint2,x:q.x,z:q.z,rot:a,size:s.size||1.1});const w=want[i]*Math.PI/4,k=now[i]===want[i];l.push({id:'ray'+i,kind:'line',tint:k?'#fff3a0':'#6b7f8a',x:q.x,z:q.z,x2:q.x+Math.sin(a)*(k?26:9),z2:q.z+Math.cos(a)*(k?26:9),lift:3.2,size:k?1.4:.7});if(!s.blind)l.push({id:'want'+i,kind:'post',tint:k?'#fff3a0':'#c96a4a',x:q.x+Math.sin(w)*11,z:q.z+Math.cos(w)*11,size:.8})})}}
+ // The record is already saved for island tales, the main story and faction chapters.
+ // Include the nested frame indices and target data so another puzzle never inherits these turns.
+ const path=JSON.stringify([c.rec.i,...(c.stack||[]).map(f=>f.i),s.at,s.text,n,want]),saved=c.rec.turn;
+ if(saved?.path===path&&Array.isArray(saved.values)&&saved.values.length===n&&saved.values.every(v=>Number.isInteger(v)&&v>=0&&v<8)&&!saved.values.every((v,i)=>v===want[i]))now.splice(0,n,...saved.values);
+ let closed=false;
+ return {bot:()=>ps[now.findIndex((v,i)=>v!==want[i])],goal:{text:s.text},stop(){closed=true},tick(){if(closed)return;P.settle(p,c.b);let ok=0;ps.forEach((q,i)=>{P.settle(q,c.b);if(now[i]===want[i]){ok++;return}if(near(q,8))offer(s.verb||'Turn it',()=>{
+   // An old callback can survive one input/frame; it must not undo a settled piece.
+   if(closed||now[i]===want[i])return;
+   now[i]=(now[i]+1)%8;P.sound(now[i]===want[i]?'find':'tap');
+   if(now.every((v,k)=>v===want[k])){closed=true;delete c.rec.turn;c.next()}
+   else{c.rec.turn={path,values:now.slice()};P.keep()}
+  },P.far(q.x,q.z)-9)});this.goal.x=p.x;this.goal.z=p.z;this.goal.count=ok+' of '+n+(s.clue?' · '+s.clue:'')},
+  draw(l){ps.forEach((q,i)=>{const a=now[i]*Math.PI/4;l.push({id:'turn'+i,kind:s.prop||'mirror',tint:now[i]===want[i]?'#fff3a0':s.tint||'#7fb4c9',tint2:s.tint2,x:q.x,z:q.z,rot:a,size:s.size||1.1});const w=want[i]*Math.PI/4,k=now[i]===want[i];l.push({id:'ray'+i,kind:'line',tint:k?'#fff3a0':'#6b7f8a',x:q.x,z:q.z,x2:q.x+Math.sin(a)*(k?5:9),z2:q.z+Math.cos(a)*(k?5:9),lift:3.2,size:k?1.4:.7});if(!s.blind)l.push({id:'want'+i,kind:'post',tint:k?'#fff3a0':'#c96a4a',x:q.x+Math.sin(w)*11,z:q.z+Math.cos(w)*11,size:.8})})}}
 };
 S.listen=(s,c)=>{// Hot and cold: the closer, the quicker it beats.
  const at=P.at(s.at,c.b),r=P.seed(c.b.name+'hid'+(s.seed||''));let u=r()*6.28;for(let i=0;i<12&&!P.cave&&islandAt(at.x+Math.sin(u)*(s.range||52)*1.1,at.z+Math.cos(u)*(s.range||52)*1.1)!==c.b;i++)u+=.55;const p=P.cave?{...P.caveSpot(s.hid||'end')}:{x:at.x+Math.sin(u)*(s.range||52),z:at.z+Math.cos(u)*(s.range||52),raw:1};let beat=0,met=0;
