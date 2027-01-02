@@ -337,7 +337,13 @@ P.parts.push({tick(dt){
  if(here!==was&&(here||!was)){if(was)T.leave();was=here;if(here)T.land(here)}
  else if(!here&&was){// Close inshore the tale goes on: some of it happens on the water.
   if(P.foes.length){P.foes=[];wet=1}if(Math.abs(player.x-was.x)>was.w*1.25+1500||Math.abs(player.y-was.y)>was.h*1.25+1500){T.leave();was=null;return}
-  const c=cur?.step?cur:T.side?.step?T.side:null;if(!c)return;P.tale.current=c;if(c.step.sea)c.step.tick(dt);const g=c.step?.goal,e=c.step?.beam;if(g?.text)P.goal={...g,sea:1,x:g.x??e?.x??was.x,z:g.x!=null?g.z:e?.z??landing(was)};return
+  const c=cur?.step?cur:T.side?.step?T.side:null;if(!c)return;P.tale.current=c;
+  // A land errand must not masquerade as a sea target when the captain has set sail for another island.
+  // Keep authored sea steps and local island objectives (including a moored deck) unchanged.
+  const destination=P.story?.pointer?.(),departing=P.ship?.aboard&&!P.ship.moor&&!P.ship.trip&&!P.ship.deck;
+  if(!c.step.sea&&departing&&destination&&Number.isFinite(destination.x)&&Number.isFinite(destination.z)&&
+     (Math.abs(destination.x-was.x)>was.w*1.25||Math.abs(destination.z-was.y)>was.h*1.25)){P.goal=destination;return}
+  if(c.step.sea)c.step.tick(dt);const g=c.step?.goal,e=c.step?.beam;if(g?.text)P.goal={...g,sea:1,x:g.x??e?.x??was.x,z:g.x!=null?g.z:e?.z??landing(was)};return
  }
  if(!here)return;
  if(wet){wet=0;const c=cur?.step?cur:T.side;if(c?.def?.do==='fight'||c?.def?.do==='defend'){c.step?.stop?.();begin(c)}}
