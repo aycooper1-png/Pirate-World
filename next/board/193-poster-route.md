@@ -104,3 +104,17 @@ Exact #314 R2 runtime `bbfc51da4770d812d66bdf4ddb64bd2868358da2`, unchanged in t
 Times are sampled simulated seconds from V2 resumed title. Both actually defeated the two turnkeys, found all three keys, completed the 34-second defense, then were defeated by the warden: falls 0→1, returned to the Sweetwater quay with 5HP and hull 6, chapter remains 5:1/board. Both started walking/sailing again; V2 was deliberately stopped rather than repeating a poor fight pilot (exit 130, **not** PASS). No uncaught page errors observed in these runs. This is negative playtest evidence, not proof of a boss bug; the pilot often attacked through the windup and used a short guard. No runtime changes made. No native iPhone/performance or uninterrupted fresh-title claim. The local V3 guard-through-contact retry is separate and not yet certified.
 
 To reproduce with actual `...-5-0.json` saves made by `chapter4-regatta-touch-pilot.cjs` on #314, run `chapter5-entry-touch-pilot.cjs` with `RESUME_SAVE` and `SAVE_PREFIX` (same CHROME, PW_URL, PORTRAIT variables as above). Stop after the earned `...-5-1.json` checkpoint; run `chapter5-boarding-touch-pilot.cjs` with that earned save to reproduce the V2 approach. The scripts exercise normal CDP touch input and read-only navigation, run synthetic 33.4ms clock and suppress draw submissions. Saved fixtures are not committed.
+
+
+## Jan 2 — defensive V3 replay (both exit 1; not a PASS)
+
+Both separate, previously earned unchanged post-Mim Chapter 5:1 saves were resumed on the same #314 R2 runtime, with ordinary CDP wheel, trim, joystick, hit and held-guard inputs; no game state writes after the title. The new `chapter5-defensive-touch-pilot.cjs` prioritizes holding guard through contact and attacks the Warden only during its recovery. The earlier short-guard strategy was demonstrably insufficient. Real and Painted synthetic time/render suppression limitations remain.
+
+| Layout | First aboard | Keys step | Lamp begins | Warden begins | End |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Painted 844×390 | 267.82s | 278.85s | 280.62s | 314.88s (4.1 HP) | Defeat 326.07s; restored at 328.48s |
+| Real 390×844 | 226.52s | 239.85s | 241.65s | not reached | Test turn limit 273.65s, 2s lamp left, 3.2 HP |
+
+Painted lost one hull point at sea before the prison target appeared (ambient encounter present, cause not isolated), then successfully boarded and completed the lamp. Warden's observed HP was reduced from 27.5 to 20.5, but the captain's Balance was low and the guard broke. Falls 0→1, coins 80→68, Sweetwater quay, 5HP/6 hull, Chapter 5:1 board step restored. No uncaught page errors in either replay. Portrait was still alive, with no falls and 6 hull, when the harness stopped; its Warden fight was **not** tested this time. Both scripts correctly exit 1 on the incomplete chapter assertion. These are difficult or inefficient pilot attempts, not proof of a runtime bug, and not full Chapter 5 completion. The V2 earlier loss recoveries likewise deducted coins (Painted 75→63 and Real 60→51).
+
+Repeat from separately earned `...-5-1.json` files, with `CHROME`, `PW_URL`, `RESUME_SAVE`, and optionally `PORTRAIT=1`; run `node chapter5-defensive-touch-pilot.cjs`. Set `TURNS` high enough to permit the full run; avoid equating a test-limit exit with a game defeat. The next pilot should conserve Balance and avoid starting guard during an active sword swing, and preferably use real movement to sidestep the Warden's large tells. No gameplay files changed. No new iPhone or performance claim.
