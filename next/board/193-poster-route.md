@@ -146,3 +146,17 @@ Same exact #314 R2 runtime and independent earned post-Mim 5:1 saves as V4. `cha
 Portrait's minimum sampled HP was 2.5, hull 6, Warden reached 2 HP in final combat sample before defeat; the captain healed naturally on the walk. Actual chapter 6 destination is Rainsong/Barnabas Oake; no travel to Rainsong tested. Painted's minimum sampled hull was 3 during the pursuit, recovered to 4 before boarding, and minimum sampled HP before death 2.5; Warden lowest sampled 22.5. At fatal recovery the true board step was restored and no cave remained. Both zero uncaught page errors. One layout complete, one not; no universal difficulty/bug conclusion.
 
 Reproduce with `TURNS=2800`, `CHROME`, `PW_URL`, separately earned `RESUME_SAVE=...-5-1.json`, `PORTRAIT=1` for Real. Run `node chapter5-wall-aware-touch-pilot.cjs`; optionally `SAVE_PREFIX=...` to retain future earned chapter checkpoints (the observed V5 runs did not use that option). Report the actual outcome, not guaranteed victory from a stochastic replay. No game files modified and no publication.
+
+
+## Jan 2 — V6 timed-guard retry and earned Chapter 6 checkpoint
+
+Test/evidence only, exact #314 R2 runtime `bbfc51da4770d812d66bdf4ddb64bd2868358da2`. All twelve checked runtime/bundle blobs (index, world, tales, foes, cutlass, roll, UI, core, tale, voyages, sea and moments) match that head. `chapter5-timed-guard-touch-pilot.cjs` waits through the tracking portion of Warden's tell and estimates actual contact time for the visible hold-to-guard input. It still uses ordinary CDP touches, earned separate 5:1 saves, read-only navigation assistance, synthetic frame clock and suppressed drawing. No direct damage, position, progression or game-rule writes.
+
+| Look | First aboard | Keys | Lamp begins | Actual outcome |
+| --- | ---: | ---: | ---: | --- |
+| Painted 844×390 | 225.35s | 235.54s | 237.04s | Pilot incorrectly stopped at 269.61s with 2s of the lamp remaining, 4.1HP/5 hull/70 coins, zero falls/errors, exit 1. No Warden test this replay. |
+| Real 390×844 | 211.80s | 224.66s | 226.53s | Warden defeated, 5:2 at 316.47s, walked ashore and to Ottoline, completed the third page and reached 6:0 at 569.34s. 5HP/5 hull/61 coins, zero falls/errors; exit 0 PASS. |
+
+Real had minimum sampled HP 2.5 and hull 5. 24 timed guard action logs, nine ended in rest; lowest sampled guard Balance 22.4259. Some actions unnecessarily re-guarded an already-evaded dash and one hit landed; this is a reproducible pilot limitation, not evidence that the boss needs rebalancing. Painted's `ROUTE_STUCK` pilot check incorrectly counted time spent defending the lamp as no movement progress; the observed lamp still had four hold bars and 2s left, and the final sample was eight units away. V7 pilot is being separately tested with timer-aware progress and shorter guard timing. No claim of two-layout chapter completion, native phone, FPS, or all-voyage playability.
+
+Reproduce from the independently earned 5:1 save with `CHROME`, `PW_URL`, `RESUME_SAVE`, `SAVE_PREFIX`, `TURNS=2800`, optional `PORTRAIT=1`, and `node chapter5-timed-guard-touch-pilot.cjs`. The observed portrait run retained a genuine 6:0 save after the last dialogue; verified saved arc 6:0 and zero falls. Personal replay save files are local, not part of the PR. No runtime or root files changed.
