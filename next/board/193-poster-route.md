@@ -45,3 +45,24 @@ Both strict tests printed PASS and zero captured page errors. The new chapter's 
 CHROME=/path/to/chromium PW_URL=http://127.0.0.1:8765/ SHOT=painted-tess.png node return-tess-pilot.cjs
 CHROME=/path/to/chromium PW_URL=http://127.0.0.1:8765/ PORTRAIT=1 SHOT=real-tess.png node return-tess-pilot.cjs
 ```
+
+## Jan 2 — resumed chapter-two completion, both phone sizes
+
+Exact 195 joined runtime `4ab4ce6537758af0c1fcb0da4231026d73d44432`. The prior V3 fresh-title touch pilots separately reached arc 2:0 at 171.64s Painted (2 rescues, 4 HP, 84 coins) and 157.68s Real (2 rescues, 3 HP, 80 coins), saving the game normally. The V7 diagnostic resumes those exact browser-owned saves through the normal title. From that point onward no gameplay-state writes, hidden action calls, teleport, scripted damage or fixture edits; only CDP touch inputs, read-only collision-assisted routing/steering, synthetic 33.4ms clock and suppressed drawing.
+
+Both V7 runs physically boarded at Lark, used wheel and anchor, landed by plank at Coconut Cay, walked inland, paid Oke 40 coins and selected a flag, walked back to the same ship, sailed and sank both actual quest cutters using ordinary broadside touch controls, returned to Coconut Cay, walked ashore and completed the authored dialogue. Both strict tests printed PASS, exit 0 and zero page errors.
+
+| Look | Oke arrival | Two cutters defeated (arc 2:6) | Chapter 3:0 | Final HP / hull | Final coins |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Painted 844×390 | 145.54s | 411.91s | 420.26s | 5 / 6 | 54 |
+| Real 390×844 | 171.29s | 459.56s | 462.64s | 5 / 6 | 40 |
+
+Times are simulated elapsed seconds from resumed load. Ends physically ashore on Coconut Cay, chapter 3 unlocked; chapter 3 travel itself is not tested. Earlier V6 pilots also won the two-cutter encounter but mistakenly re-took the wheel after anchoring; V7 corrected the test pilot's disembark condition, not game code. #311 is a separate review-only correction to the stale departure HUD found during these voyages; V7 used the original exact 195 runtime, not #311.
+
+Reproduce with a naturally earned chapter-two browser save captured by the diagnostic (no save fixtures included here). The script supports a fresh title and `SAVE_DIAGNOSTIC` to capture at arc 2:0, or resume a capture:
+```sh
+CHROME=/path/to/chromium PW_URL=http://127.0.0.1:8765/ SAVE_DIAGNOSTIC=chapter2.json node chapter2-route-pilot.cjs
+CHROME=/path/to/chromium PW_URL=http://127.0.0.1:8765/ RESUME_SAVE=chapter2.json node chapter2-route-pilot.cjs
+CHROME=/path/to/chromium PW_URL=http://127.0.0.1:8765/ PORTRAIT=1 RESUME_SAVE=chapter2-portrait.json node chapter2-route-pilot.cjs
+```
+Capture the portrait save using PORTRAIT=1 on the first command. Fresh uninterrupted full route in V7 has not been observed; only the separate V3 fresh-title through arc 2:0 and V7 actual resumed runs. No native iPhone, unassisted human or FPS claim. No runtime or root changes; request independent review.
