@@ -2603,7 +2603,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    // Existing triangle obstruction solver retracts along the shoulder ray.
    cam.position.copy(cameraLandBoom(land,x,y+4.25+trackedLift,z,q.x,q.y,q.z,since));
    // From up there he looks a little more at the captain himself, so that his feet stay in the picture.
-   cam.lookAt(look.x+(x-look.x)*.45*boomHigh,look.y-.8*boomHigh,look.z+(z-look.z)*.45*boomHigh);
+   cam.lookAt(look.x+(x-look.x)*.15*boomHigh,look.y-.3*boomHigh,look.z+(z-look.z)*.15*boomHigh);
    const fov=closeFrame.fov;if(abs(cam.fov-fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}
   }else{
   closeFrame=null;closeLock=null;closeSide=1;
