@@ -132,3 +132,17 @@ Both separate earned post-Mim Chapter 5:1 saves were resumed on exact unchanged 
 Both defeated the two turnkeys, acquired the three keys and survived the lamp defense at 5HP/6 hull, no falls and no page errors. Neither completed the Warden fight. Painted was stopped by the test pilot's stale lamp goal/stuck counter at the actual transition into the Warden encounter, not by defeat or a confirmed game defect. Real stayed close to the Warden but on the opposite side of a wall, with the pilot's too-close idle rule preventing it from navigating around; Warden retained 29HP, captain retained 5HP and 100 Balance in final combat samples. Exact final coordinates Painted [28.405,44.398], Real [35.763,41.880] with Warden at [32.383,48.586]; both in the prison hold. Real stopped at the test turn cap. Both correctly exit 1 on incomplete chapter assertions, not a PASS.
 
 Reproduce from the earned `...-5-1.json` files using `CHROME`, `PW_URL`, `RESUME_SAVE`, optional `PORTRAIT=1`, and `TURNS=2800 node chapter5-evasive-touch-pilot.cjs`. V5 pilot preparation corrects stale step resets and line-of-sight approach for a blocked boss; results will be reported separately. No native iPhone, normal rendering FPS, unassisted full voyage, or boss defect claimed.
+
+
+## Jan 2 — V5 line-of-sight approach: one natural Chapter 5 completion
+
+Same exact #314 R2 runtime and independent earned post-Mim 5:1 saves as V4. `chapter5-wall-aware-touch-pilot.cjs` resets progress on an actual nested story step change, chooses clear cave routes around a blocked enemy, does not idle just because a wall-obstructed foe is numerically close, and caps no-boss-damage time at 60 simulated seconds. Ordinary CDP touch controls only after starting from the earned save; no position, HP, story or damage writes. Wind/geometry read-only assistance, synthetic normal frame/timer clock, suppressed draws (not native iPhone or real FPS). Ordinary ambient event RNG still varies between replays.
+
+| Look | Aboard fight | Keys begin | Lamp begins | Result |
+| --- | ---: | ---: | ---: | --- |
+| Painted 844×390 | 273.64s | 284.96s | 286.83s | Reached Warden, died; returned to Sweetwater quay 339.13s, 5:1, 5HP/6 hull, 60 coins, falls 1; exit 1 |
+| Real 390×844 | 214.22s | 225.07s | 226.78s | Warden defeated before 309.61s, left hold and reached 5:2 at 310.21s, walked naturally ashore and to Ottoline's dialogue, final third page delivered and 6:0 at 541.34s (5HP/6 hull, 53 coins, falls 0); exit 0 PASS |
+
+Portrait's minimum sampled HP was 2.5, hull 6, Warden reached 2 HP in final combat sample before defeat; the captain healed naturally on the walk. Actual chapter 6 destination is Rainsong/Barnabas Oake; no travel to Rainsong tested. Painted's minimum sampled hull was 3 during the pursuit, recovered to 4 before boarding, and minimum sampled HP before death 2.5; Warden lowest sampled 22.5. At fatal recovery the true board step was restored and no cave remained. Both zero uncaught page errors. One layout complete, one not; no universal difficulty/bug conclusion.
+
+Reproduce with `TURNS=2800`, `CHROME`, `PW_URL`, separately earned `RESUME_SAVE=...-5-1.json`, `PORTRAIT=1` for Real. Run `node chapter5-wall-aware-touch-pilot.cjs`; optionally `SAVE_PREFIX=...` to retain future earned chapter checkpoints (the observed V5 runs did not use that option). Report the actual outcome, not guaranteed victory from a stochastic replay. No game files modified and no publication.
