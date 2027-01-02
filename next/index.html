@@ -74,6 +74,10 @@ svg{width:25px;height:25px;stroke:#fdd786;fill:none;stroke-linejoin:round;stroke
 .roam #creatures{display:none;position:absolute;right:var(--edge);top:calc(var(--top) + 200px);font-size:14px;min-height:42px;padding:0 12px}
 .roam.atlas #creatures{display:flex}
 .roam #trial{top:auto;bottom:3px;left:50%;transform:translateX(-50%);opacity:.75;z-index:1}
+
+/* Fenn’s smoke hides words without moving, disabling or renaming controls. */
+body.fenn-forgotten :is(#act,#jump,#hit,#roll,[id^="copper-action"],#chart,#logb){color:transparent!important;text-shadow:none!important}
+body.fenn-forgotten :is(#hit,#roll,[id^="copper-action"],#chart) span{visibility:hidden!important}
 </style>
 <canvas id="vista" hidden aria-label="Drag to look around the 3D world"></canvas>
 <canvas id="view" aria-label="Explore the islands with the joystick, arrow keys or WASD. Press M for the chart."></canvas>
@@ -266,6 +270,7 @@ body.sideways{position:fixed;inset:0 auto auto 0;transform-origin:0 0;transform:
 <script src="play/osric-rules.js?v=1"></script>
 <script src="play/osric-fight.js?v=1"></script>
 <script src="play/static-fight.js?v=1"></script>
+<script src="play/fenn-live.js?v=1"></script>
 <script src="play/crownback.js?v=2"></script>
 <script src="play/emberwake.js?v=1"></script>
 <script src="play/rimeward.js?v=3"></script>
@@ -291,7 +296,7 @@ body.sideways{position:fixed;inset:0 auto auto 0;transform-origin:0 0;transform:
 <script src="play/marine-hq-guards.js?v=2"></script>
 <script src="play/hq-watch.js?v=2"></script>
 <script src="play/watch.js?v=4"></script>
-<script src="play/testing.js?v=16"></script>
+<script src="play/testing.js?v=17"></script>
 <script src="play/air.js?v=9"></script>
 <script src="play/ember-performance.js?v=2"></script>
 <script src="play/driftgrain-performance.js?v=1"></script>

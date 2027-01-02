@@ -1,0 +1,34 @@
+painted paper 0 { burned: [ 'paper-a' ], progress: 0, carried: null }
+painted paper 1 { burned: [ 'paper-a', 'paper-b' ], progress: 0, carried: null }
+painted paper 2 {
+  burned: [ 'paper-a', 'paper-b', 'paper-own' ],
+  progress: 0,
+  carried: null
+}
+painted smoke words restored {
+  forgot: 3,
+  cloud: true,
+  css: true,
+  jump: 'rgba(0, 0, 0, 0)',
+  hit: 'hidden',
+  hp: 5,
+  aria: 'Jump'
+} { forgot: 0, css: false, hp: 5 }
+PASS painted own last, physical pickup, native hold and release, no damage, smoke word loss and restoration, Clear
+real paper 0 { burned: [ 'paper-a' ], progress: 0, carried: null }
+real paper 1 { burned: [ 'paper-a', 'paper-b' ], progress: 0, carried: null }
+real paper 2 {
+  burned: [ 'paper-a', 'paper-b', 'paper-own' ],
+  progress: 0,
+  carried: null
+}
+real smoke words restored {
+  forgot: 3,
+  cloud: true,
+  css: true,
+  jump: 'rgba(0, 0, 0, 0)',
+  hit: 'hidden',
+  hp: 5,
+  aria: 'Jump'
+} { forgot: 0, css: false, hp: 5 }
+PASS real own last, physical pickup, native hold and release, no damage, smoke word loss and restoration, Clear
