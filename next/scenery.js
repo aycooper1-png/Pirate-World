@@ -2183,10 +2183,12 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   // 199 · With a wall right behind him the lens would end in his coat. It climbs up the wall instead and looks down over
   // his hat, as far as the ceiling lets it. At ROOMY both places are the same, so nothing jumps.
   const ROOMY=7.2,c=boomCache;boomHigh=0;
-  if(c&&clear<ROOMY&&length<ROOMY&&desired>ROOMY){
-   if(c.lift===undefined){const X=boomDirection.x*clear,Z=boomDirection.z*clear,up=Math.sqrt(Math.max(0,ROOMY*ROOMY-X*X-Z*Z));c.lift=new T.Vector3(X,up,Z).normalize();
-    const h=firstCameraHit(byRock?[...cameraDistrictMeshes(b),rock]:cameraDistrictMeshes(b),boomOrigin.set(tx,ty,tz),c.lift,ROOMY);c.reach=h===null?ROOMY:Math.max(.35,h-1.15)}
-   if(c.reach>length){const k=Math.min(1,(ROOMY-length)/Math.max(.5,ROOMY-clear));boomResolved.lerp(boomGoal.addScaledVector(c.lift,c.reach),k);boomHigh=k*clamp((boomResolved.y-ty)/ROOMY,0,1)}
+  if(c&&length<ROOMY&&desired>ROOMY){
+   // It hangs on the length the boom really has, so it comes down gently too when he turns to open ground.
+   const base=Math.min(clear,length);
+   if(c.lift===undefined||abs(c.base-base)>.06){const X=boomDirection.x*base,Z=boomDirection.z*base,ease=clamp((ROOMY-base)/1.6,0,1),low=boomDirection.y*base,up=low+(Math.sqrt(Math.max(0,ROOMY*ROOMY-X*X-Z*Z))-low)*ease;c.base=base;c.lift=new T.Vector3(X,up,Z);const far=c.lift.length();c.lift.multiplyScalar(1/far);
+    const h=firstCameraHit(byRock?[...cameraDistrictMeshes(b),rock]:cameraDistrictMeshes(b),boomOrigin.set(tx,ty,tz),c.lift,far);c.reach=h===null?far:Math.max(.35,h-1.15)}
+   if(c.reach>length+.01){boomResolved.copy(boomGoal.set(tx,ty,tz)).addScaledVector(c.lift,c.reach);boomHigh=clamp((boomResolved.y-ty)/ROOMY,0,1)*clamp((ROOMY-length)/2,0,1)}
   }
   return boomResolved
  }
