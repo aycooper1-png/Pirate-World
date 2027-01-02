@@ -1,0 +1,7 @@
+# 201 · Palace story placement (GPT review candidate)
+
+Five capital buildings in 198 remain traversable. Do not globally change the historical `capital` story anchor: Copperlight ward and Glass Harbor Company bottles use outside sites. Marigold's explicit throne-room story should instead use a new `palace` anchor, restricted to the five built capitals. Existing King Raghav puppet (no new ruler), five authored guard posts clear of walls, goal inside the hall. Guard visibility and completion for the authored step respect walls. No recruit or new story character.
+
+- Prior staged Chromium browser simulation (Painted 844×390 and Real 390×844, drawing suppressed): physical door route and 5/5 clear guard posts, encounter advances from step 1 to the existing King Raghav talk. Historical capital anchor remains >120 units south of hall centre.
+- Revised test exit 0 in both phone layouts: physical entry and approach gap 0.2, actual Talk to King prompt, all three original lines, completed step 3 (below). Existing outside capital z+123.42 relative to the building site; five guard posts clear. Independent review pending; not shipped. This is a staged local chapter, not a completed natural voyage or native iPhone test. Drawing was suppressed for the logic/collision tests; no new visual verdict.
+- Reproduce: serve this `next/` directory; `CHROME=/path/to/chromium PW_URL=http://127.0.0.1:8960/ NODRAW=1 node palace-story-browser.cjs`. Remove NODRAW for full drawing.
