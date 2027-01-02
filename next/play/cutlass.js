@@ -99,7 +99,7 @@ P.cutlassBlock=(damage,source,air)=>{
  }
  guard.blocked=true;guard.hitAt=P.time;if(parry)guard.parryAt=P.time;guard.contacts.set(source,P.time);source.dodged=true;
  if(parry){
-  guard.parried=true;
+  guard.parried=true;P.plumbFight?.parried(source);
   source.state='rest';source.wind=0;source.open=Math.max(source.open||0,.68);
   source.t=Math.max(source.t||0,.68);freeze=.044;P.focus?.moment(source,.9)
  }

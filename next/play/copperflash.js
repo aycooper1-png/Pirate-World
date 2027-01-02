@@ -130,7 +130,7 @@ if(typeof Play!=='undefined'){
  const env={
   sharedBalance:true,tapHops:()=>state()?.rank>=2?2:1,ready,me:P.me,put:q=>P.put(q.x,q.z),
   aim:()=>q=>Math.abs(P.turn(yaw,Math.atan2(q.x-player.x,player.y-q.z))),
-  pass:(a,b)=>islandAt(a.x,a.z)===islandAt(b.x,b.z)&&!!islandAt(b.x,b.z)&&!vista.solid(b.x,b.z,1.15)&&Math.abs(P.ground(a.x,a.z)-P.ground(b.x,b.z))<.8,
+  pass:(a,b)=>(!P.plumbFight||P.plumbFight.canMove(a,b))&&islandAt(a.x,a.z)===islandAt(b.x,b.z)&&!!islandAt(b.x,b.z)&&!vista.solid(b.x,b.z,1.15)&&Math.abs(P.ground(a.x,a.z)-P.ground(b.x,b.z))<.8,
   bearing:()=>yaw,landing:q=>!!islandAt(q.x,q.z)&&!vista.solid(q.x,q.z,1.7),
   bodies:()=>P.bodies?.()||[],
   targets:()=>P.foes.filter(f=>f.hp>0&&!f.hidden&&f.state!=='under'),

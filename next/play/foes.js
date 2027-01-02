@@ -168,7 +168,7 @@ const seesMe=f=>{const m=P.me(),a=Math.atan2(f.x-m.x,-(f.z-m.z));return Math.abs
 P.shot=(x,z,tx,tz,o={})=>{const d=Math.hypot(tx-x,tz-z)||1,v=o.v||38;P.shots.push({id:'s'+(++n),x,z,vx:(tx-x)/d*v,vz:(tz-z)/d*v,t:o.t||2.2,d:o.d||1,tint:o.tint||'#ffb14a',y:o.y||3,r:o.r||2.6,kind:o.kind||'spit'})};
 // Is there a wall between this one and you? Then neither can strike the other.
 P.wallBetween=(a,b)=>{
- const d=Math.hypot(b.x-a.x,b.z-a.z);if(d<4.6)return false;const n=Math.ceil((d-3)/.6);
+ if(P.plumbFight?.between(a,b))return true;const d=Math.hypot(b.x-a.x,b.z-a.z);if(d<4.6)return false;const n=Math.ceil((d-3)/.6);
  for(let i=0;i<=n;i++){const q=(1.5+(d-3)*i/n)/d,x=a.x+(b.x-a.x)*q,z=a.z+(b.z-a.z)*q;if(P.cave?P.cave.solid(x,z):vista.walled?.(x,z,.2))return true}
  return false
 };
@@ -183,12 +183,12 @@ function land(f,d,r,minHeight=1.2){
 // Every step of an enemy goes through here: walking, charging, being pushed. In small steps, so nothing is jumped over;
 // along the wall when straight ahead is shut. Says whether the way was clear. Whoever already stands inside something may get out.
 const shut=(f,x,z,r)=>P.watch?.cur?P.watch.own(f,()=>closed(f,x,z,r)):closed(f,x,z,r);
-const closed=(f,x,z,r)=>P.cave?P.cave.solid(x,z):!P.airy.has(f.kind)&&!!P.land()&&(vista.levelBlock?.(f.x,f.z,x,z,r)??!!vista.solid?.(x,z,r));
+const closed=(f,x,z,r)=>P.plumbFight?.solid(x,z,r)|| (P.cave?P.cave.solid(x,z):!P.airy.has(f.kind)&&!!P.land()&&(vista.levelBlock?.(f.x,f.z,x,z,r)??!!vista.solid?.(x,z,r)));
 P.move=(f,dx,dz,along=true,r=.8)=>{
  if(f.engine)return false; // the visible boss, not its target proxy, owns movement
  const b=P.land(),n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.5)),off=(x,z)=>!P.cave&&b&&(along||!P.airy.has(f.kind))&&islandAt(x,z)!==b;let clear=true;dx/=n;dz/=n;
  for(let i=0;i<n;i++){
-  const no=!shut(f,f.x,f.z,r)?(x,z)=>shut(f,x,z,r)||off(x,z):off;
+  const oldNo=!shut(f,f.x,f.z,r)?(x,z)=>shut(f,x,z,r)||off(x,z):off,no=(x,z)=>oldNo(x,z)||!!P.plumbFight&&!P.plumbFight.canMove({x:f.x,z:f.z},{x,z},r);
   if(!no(f.x+dx,f.z+dz)){f.x+=dx;f.z+=dz;continue}
   clear=false;if(!along)break;
   if(Math.abs(dx)>.004&&!no(f.x+dx,f.z))f.x+=dx;else if(Math.abs(dz)>.004&&!no(f.x,f.z+dz))f.z+=dz
@@ -328,7 +328,7 @@ P.parts.push({combat:true,slow:1,tick(dt){
  P.ui.bar(boss?boss.name||'':null,boss?boss.hp/boss.max:0);
  for(const s of P.shots){if(P.staticFight?.frozen(s.x,s.z))continue;s.t-=dt;const n=Math.max(1,Math.ceil(Math.hypot(s.vx,s.vz)*dt/.5)),at=s.y<2.2?1:s.y<3.7?2:s.y<5.2?4:0;// above head height nothing is in the way
 
-  for(let i=0;i<n&&s.t>0;i++){s.x+=s.vx*dt/n;s.z+=s.vz*dt/n;const wall=!P.cave&&P.bulwark?.block(s.x,s.z,.3,s.y);if(wall)P.bulwark.absorb(wall);if(wall||(P.cave?P.cave.solid(s.x,s.z):vista.solid?.(s.x,s.z,.3,at))){s.t=0;P.sound('tap');vista.stage.burst(s.x,P.ground(s.x,s.z)+s.y,s.z,5,s.tint,5,4,.3)}}
+  for(let i=0;i<n&&s.t>0;i++){s.x+=s.vx*dt/n;s.z+=s.vz*dt/n;const wall=!P.cave&&P.bulwark?.block(s.x,s.z,.3,s.y);if(wall)P.bulwark.absorb(wall);if(wall||P.plumbFight?.solid(s.x,s.z,.3)||(P.cave?P.cave.solid(s.x,s.z):vista.solid?.(s.x,s.z,.3,at))){s.t=0;P.sound('tap');vista.stage.burst(s.x,P.ground(s.x,s.z)+s.y,s.z,5,s.tint,5,4,.3)}}
   if(P.far(s.x,s.z)<s.r&&s.t>0){
    if(!s.evaded&&P.rollEvade?.()){s.evaded=true;s.t=0}
    else if(!s.evaded&&jumpHeight()<s.y-.4){s.t=0;P.hurt(s.d,'Shot down.',{air:1,projectile:s})}
