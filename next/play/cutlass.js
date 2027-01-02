@@ -42,6 +42,8 @@ P.cutlassBalance=100;
 let guard=null,session=null,charge=null,freeze=0,wanted=null,later=null;
 const getLand=()=>P.cave||P.land();
 const allowed=()=>!!(getLand()&&!P.busy()&&!atlas&&!book.open&&!P.vault&&!P.ride&&!P.ship?.trip&&(!P.ship?.aboard||!!P.cave?.plan?.boarding));
+// What the picture needs to know: how long the blade has been up, which way, and how fresh the last blow or parry on it is (1 to 0).
+P.cutlassGuardState=()=>P.cutlassGuard()?{held:guard.blocked?Math.max(.12,guard.held):Math.max(0,guard.held-guardAt),angle:guard.angle,hit:Math.max(0,1-(P.time-(guard.hitAt??-9))/.26),parry:Math.max(0,1-(P.time-(guard.parryAt??-9))/.42)}:null;
 P.cutlassGuard=()=>guard&&!guard.tapOnly&&(guard.held>=guardAt||guard.blocked);
 P.cutlassCancel=()=>{
  wanted=null;
@@ -95,7 +97,7 @@ P.cutlassBlock=(damage,source,air)=>{
   guard=null;P.cutlassBalance=0;P.cutlassBalanceUntil=P.time+1;
   P.ui.note('Guard broken',800);return false
  }
- guard.blocked=true;guard.contacts.set(source,P.time);source.dodged=true;
+ guard.blocked=true;guard.hitAt=P.time;if(parry)guard.parryAt=P.time;guard.contacts.set(source,P.time);source.dodged=true;
  if(parry){
   guard.parried=true;
   source.state='rest';source.wind=0;source.open=Math.max(source.open||0,.68);

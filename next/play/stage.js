@@ -8,7 +8,7 @@ import {buildBluecant} from './bluecant-interior-art.mjs';
 const WALKED={patchwake:buildPatchwake,crownhold:buildCrownhold,needlefin:buildNeedlefin,hearthbell:buildHearthbell,bluecant:buildBluecant};
 import {vesselProfile} from './fleet-layout.js';
 import {fleetModel,fishingRig,fishingCuddyDetail} from './fleet-model.js';
-import {combatBlade,combatBlades,weaponHoldPose,cutlassReaction,opponentCutlassPose} from '../combat-pose.js';
+import {combatBlade,combatBlades,weaponHoldPose,guardBlade,cutlassReaction,opponentCutlassPose} from '../combat-pose.js';
 import {weaponProfile} from '../weapon-data.js';
 // The actors, props and effects of the adventure. The logic (plain scripts in
 // this folder) describes what is on stage as a list; this file draws it.
@@ -681,13 +681,21 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   if(!edges?.length)return;clearTrails();
   for(const side of ['+','-'])for(const edge of edges.filter(e=>(e.side||'+')===side).slice(-6))trails[side].entries.push({...edge,time:Play.time});writeTrail(Play.time)
  }
- function sword(show,swing,roll){
+ // The guard in the air before the captain: a thin curved shimmer, brighter when a blow lands, gold for a perfect parry.
+ const aimBlade=new T.Quaternion(),ahead=new T.Vector3(0,0,1),ward=new T.Mesh(new T.CylinderGeometry(3.0,2.7,4.5,32,1,true,-1.05,2.1),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{on:{value:0},hit:{value:0},gold:{value:0},t:{value:0}},
+  vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec2 q;uniform float on,hit,gold,t;void main(){vec2 p=q*2.-1.;float r=length(p*vec2(.96,.98)),inside=1.-smoothstep(.82,1.,r),rim=smoothstep(.62,.90,r)*inside,wave=exp(-pow((r-(1.-hit)*1.1)*7.,2.))*hit,line=.5+.5*sin(p.y*9.+p.x*5.-t*3.2);vec3 c=mix(vec3(.16,.56,1.),vec3(1.,.62,.10),gold);gl_FragColor=vec4(c*(rim*(.42+.45*hit)+inside*(.04+.06*line+.14*hit*hit)+wave*.75)*on,1.);}'}));
+ ward.visible=false;ward.frustumCulled=false;scene.add(ward);
+ function guardWard(show){const s=show&&Play.cutlassGuardState?.();ward.visible=!!s;if(!s)return;const u=ward.material.uniforms;u.on.value=Math.min(1,s.held/.10);u.hit.value=Math.max(s.hit,s.parry);u.gold.value=s.parry>0?1:0;u.t.value=Play.time;ward.position.copy(held.position);ward.position.y+=2.75;ward.rotation.y=s.angle;ward.scale.setScalar(1+.10*s.parry)}
+ function sword(show,swing,roll){guardWard(show&&!roll);
   const pose=Play.cutlassPose?.(),weapon=pose?.weapon||Play.weaponId?.()||'cutlass';arm(weapon);swordTrail(pose,weapon);
   if(Play.haganFight?.metalHot()){heroBlade.visible=twinLeft.visible=false;clearTrails();return}
   heroBlade.visible=show;twinLeft.visible=show&&weapon==='twins';if(!show)return;
   const k=max(0,min(1,swing)),up=sin(k*PI);
   if(bones?.['hand+']){
    if(roll){heroBlade.rotation.set(-Math.PI/2,0,-.15);twinLeft.rotation.set(-Math.PI/2,0,.15);return}
+   const watch=!pose&&weapon!=='greatblade'&&Play.cutlassGuardState?.();
+   if(watch){for(const [side,blade] of [['+',heroBlade],['-',twinLeft]])if(blade.visible&&bones['hand'+side]){bones['hand'+side].getWorldQuaternion(grip).invert();blade.quaternion.copy(grip).multiply(held.quaternion).multiply(aimBlade.setFromUnitVectors(ahead,guardBlade(side,watch.hit).normalize()))}return}
    if(pose||Play.cutlassGuard?.()){heroBlade.rotation.set(0,0,0);twinLeft.rotation.set(0,0,0);return}
    if(weapon==='greatblade'){heroBlade.rotation.set(0,0,0);weaponHoldPose(held,weapon);return}
    if(weapon==='twins'){heroBlade.rotation.set(.75,0,0);twinLeft.rotation.set(.75,0,0);return}

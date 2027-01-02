@@ -1921,7 +1921,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    if(movementAttackPose(hero.group,pose,lastAngle)){groundPose(hero.group,floor);return true}
    combatPose(hero.group,pose.index,pose.elapsed,{...pose,running:walking});return true
   }
-  if(Play.cutlassGuard?.()){cutlassGuardPose(hero.group);weaponHoldPose(hero.group,Play.weaponId?.());return}
+  if(Play.cutlassGuard?.()){const s=Play.cutlassGuardState?.(),weapon=Play.weaponId?.();cutlassGuardPose(hero.group,{held:s?.held,hit:s?.hit,walking,weapon});weaponHoldPose(hero.group,weapon);if(!walking){groundPose(hero.group,floor);return true}return}
   const flinch=Play.cutlassFlinch;
   if(flinch&&Play.time-flinch.at<.31)cutlassReaction(hero.group,Play.time-flinch.at,false,flinch.side)
  }

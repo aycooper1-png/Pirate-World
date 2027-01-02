@@ -1,6 +1,6 @@
 // 027 cutlass motion. Uses the CC0 move data
 // credited in 040. Existing captain models and gameplay sword are unchanged.
-import {Quaternion,Vector3} from 'three';
+import {Euler,Quaternion,Vector3} from 'three';
 import {bones,moves} from './moves-data.js';
 import {playMove} from './moves.js';
 import {weaponProfile,attackSet} from './weapon-data.js';
@@ -138,9 +138,20 @@ export function combatBlades(g,weapon='cutlass'){
 
 // Use separate fight motions for the two human opponents and the captain's guard.
 const upperJoints=[...upper];
-export function cutlassGuardPose(g){
- playMove(g,'block',.63,.83,upperJoints)
+// On guard, readable from behind: knees bent, shoulders turned, sword arm high. hit: 1 as a blow lands, fading to 0.
+const stance=new Quaternion(),angles=new Euler();
+export function cutlassGuardPose(g,{held=1,hit=0,walking=false,weapon='cutlass'}={}){
+ playMove(g,'block',.63,.83,upperJoints);
+ const B=g.userData.bones;if(!B)return;const w=smooth(held/.12),k=hit*hit,
+  turn=(name,x,y=0,z=0)=>{if(B[name])B[name].quaternion.slerp(stance.setFromEuler(angles.set(x,y,z)),w)};
+ if(!walking){turn('thigh+',-.62-.10*k,0,.16);turn('shin+',.86+.12*k);turn('thigh-',.20+.16*k,0,-.20);turn('shin-',.60)}
+ if(weapon==='greatblade')return;
+ turn('chest',.16-.24*k,-.34);turn('head',-.10+.12*k,.30);
+ turn('upper+',-1.34+.34*k,-.10,.44);turn('forearm+',-.92-.30*k,0,0);
+ if(weapon==='twins'){turn('upper-',-1.34+.34*k,.10,-.44);turn('forearm-',-.92-.30*k)}else{turn('upper-',-.50,0,-.62);turn('forearm-',-1.05)}
 }
+// Where the blade lies then: slanting up across the body, the point above the other shoulder. In the captain's own frame, +z ahead.
+export const guardBlade=(side,hit=0)=>new Vector3((side==='+'?-1:1)*.80,.66-.18*hit*hit,.20-.20*hit);
 export function cutlassReaction(g,elapsed,fall=false,direction=1){
  const length=fall?.64:.31;
  const progress=Math.max(0,Math.min(1,elapsed/length));
