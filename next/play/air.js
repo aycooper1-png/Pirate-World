@@ -48,7 +48,7 @@ A.advance=(dt,stick)=>{
  const n=Math.max(1,Math.ceil(Math.hypot(A.vx,A.vz)*dt/.8));let hit=false;
  for(let i=0;i<n;i++){
   const x=player.x+A.vx*dt/n,z=player.y+A.vz*dt/n;
-  const can=(X,Z)=>{const l=islandAt(X,Z);return (l===b||wide)&&(!A.allow||A.allow(player.x,player.y,X,Z))&&A.y>P.ground(X,Z)+(l?roof(X,Z):0)-.4};
+  const can=(X,Z)=>{const l=islandAt(X,Z);return (l===b||wide)&&(!P.plumbFight||P.plumbFight.canMove(P.me(),{x:X,z:Z}))&&(!A.allow||A.allow(player.x,player.y,X,Z))&&A.y>P.ground(X,Z)+(l?roof(X,Z):0)-.4};
   if(wide){
    const q=seaPosition(x,z);
    if(q.crossed||q.x!==x){
@@ -74,7 +74,7 @@ A.advance=(dt,stick)=>{
  if(A.h<=top+.05&&A.v<=0&&A.t>.12){
   if(top>0){// over a roof there is nowhere to stand: slide off it to the nearest free ground
    const p={x:player.x,y:player.y};vista.landAt(p);const d=Math.hypot(p.x-player.x,p.y-player.y);A.y=floor+top+.3;A.v=Math.max(A.v,-1);
-   if(d>1.2){A.vx=(p.x-player.x)/d*26;A.vz=(p.y-player.y)/d*26;const X=player.x+A.vx*dt,Z=player.y+A.vz*dt;if(islandAt(X,Z)===b&&(!A.allow||A.allow(player.x,player.y,X,Z))){player.x=X;player.y=Z}}else if(!A.allow||A.allow(player.x,player.y,p.x,p.y)){player.x=p.x;player.y=p.y}
+   if(d>1.2){A.vx=(p.x-player.x)/d*26;A.vz=(p.y-player.y)/d*26;const X=player.x+A.vx*dt,Z=player.y+A.vz*dt;if(islandAt(X,Z)===b&&(!P.plumbFight||P.plumbFight.canMove(P.me(),{x:X,z:Z}))&&(!A.allow||A.allow(player.x,player.y,X,Z))){player.x=X;player.y=Z}}else if((!P.plumbFight||P.plumbFight.canMove(P.me(),{x:p.x,z:p.y}))&&(!A.allow||A.allow(player.x,player.y,p.x,p.y))){player.x=p.x;player.y=p.y}
    A.plunge=null;return true}
   touch()
  }

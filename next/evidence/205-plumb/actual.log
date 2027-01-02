@@ -1,0 +1,60 @@
+painted wall {
+  before: 0,
+  lines: 1,
+  len: 26,
+  face: 0,
+  after: 1,
+  afterPower: 1,
+  clear: true,
+  shot: 0,
+  wall: true,
+  at: 3
+}
+painted blade weight { phase: 'open', lines: 0, hp: 21 }
+painted perfect guard {
+  phase: 'open',
+  hp: 5,
+  parry: 0.722222222222255,
+  lines: 0,
+  guard: {
+    held: 0.26666666666666666,
+    angle: -3.2247338854769807,
+    hit: 0.5512820512821042,
+    parry: 0.722222222222255
+  },
+  safe: 0,
+  d: 1.5
+}
+painted flat/Jump { hp: 4, flat: true } { hp: 5, hearts: 5, height: 3.1015089163237275, flat: true }
+painted cage { before: 3, escape: true, after: 4, closed: true }
+PASS painted signed tiers, walls, projectiles, blade, parry, flat Jump, cage and rebuild
+real wall {
+  before: 0,
+  lines: 1,
+  len: 26,
+  face: 0,
+  after: 1,
+  afterPower: 1,
+  clear: true,
+  shot: 0,
+  wall: true,
+  at: 3
+}
+real blade weight { phase: 'open', lines: 0, hp: 21 }
+real perfect guard {
+  phase: 'open',
+  hp: 5,
+  parry: 0.722222222222255,
+  lines: 0,
+  guard: {
+    held: 0.26666666666666666,
+    angle: -3.2247338854769807,
+    hit: 0.5512820512821042,
+    parry: 0.722222222222255
+  },
+  safe: 0,
+  d: 1.5
+}
+real flat/Jump { hp: 4, flat: true } { hp: 5, hearts: 5, height: 3.1015089163237275, flat: true }
+real cage { before: 3, escape: true, after: 4, closed: true }
+PASS real signed tiers, walls, projectiles, blade, parry, flat Jump, cage and rebuild

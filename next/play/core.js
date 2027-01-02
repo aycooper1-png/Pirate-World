@@ -83,7 +83,7 @@ P.shove=(dx,dz)=>{
  if(P.cave?.interior){P.put(m.x+dx,m.z+dz);return}
  if(P.cave){if(!P.cave.solid(m.x+dx,m.z))m.x+=dx;if(!P.cave.solid(m.x,m.z+dz))m.z+=dz;P.put(m.x,m.z);return}
  // In small steps, so that no thin wall is jumped over; along it when straight ahead is shut.
- const b=islandAt(m.x,m.z),n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.5)),ok=(x,z)=>islandAt(x,z)===b&&!(b&&vista?.blocked(x,z));dx/=n;dz/=n;
+ const b=islandAt(m.x,m.z),n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.5)),ok=(x,z)=>islandAt(x,z)===b&&!(b&&vista?.blocked(x,z))&&(!P.plumbFight||P.plumbFight.canMove({x:player.x,z:player.y},{x,z}));dx/=n;dz/=n;
  for(let i=0;i<n;i++){
   const x=player.x+dx,z=player.y+dz;
   if(ok(x,z))P.moveFeet(x,z);

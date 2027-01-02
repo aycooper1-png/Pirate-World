@@ -643,7 +643,7 @@ function step(dt,time){
   // level-aware walls, ramps and castle stairs use the current foot level.
   // Prefer the intended diagonal; slide along a clear axis when obstructed.
   const n=Math.max(1,Math.ceil(Math.hypot(X-ox,Y-oy)/.35)),sx=(X-ox)/n,sz=(Y-oy)/n;
-  const clear=(u,w)=>(!ship||Play.footAt(u,w)===foot)&&!vista.blocked(u,w)&&(!Play.strayFootClear||Play.strayFootClear(u,w));
+  const clear=(u,w)=>(!ship||Play.footAt(u,w)===foot)&&!vista.blocked(u,w)&&(!Play.strayFootClear||Play.strayFootClear(u,w))&&(!Play.plumbFight||Play.plumbFight.canMove(Play.me(),{x:u,z:w}));
   for(let i=0;i<n;i++){
    const px=player.x,pz=player.y;
    if(clear(px+sx,pz+sz))Play.moveFeet(px+sx,pz+sz);
