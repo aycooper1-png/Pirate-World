@@ -30,3 +30,18 @@ CHROME=/path/to/chromium PW_URL=http://127.0.0.1:8765/ PORTRAIT=1 SHOT=real-serg
 ```
 
 No runtime or production files altered; use the joined 192 runtime for reproducing the combat results.
+
+### Extended route: return to Tess and chapter transition
+Both strict runs on the exact #304 review candidate b00f0e611f26ef95716017233f099234c48ce682 (192 + awning camera fix) started at the title, rescued two sailors, posted all five posters, defeated the sergeant and his group by ordinary game inputs, walked back, and tapped through Tess's dialogue. No saves injected, no scripted damage, no teleports; synthetic clock, read-only assisted navigation, rendering suppressed except final real view.
+
+| Look | Simulated time | HP | Coins | Rescues | End |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Painted 844×390 | 165.76s | 4.5 | 81 | 2 | arc 2:0 |
+| Real 390×844 | 165.98s | 5 | 83 | 2 | arc 2:0 |
+
+Both strict tests printed PASS and zero captured page errors. The new chapter's goal is “Gather two wet slips from the roll book”; actual Coconut Cay travel/arrival was NOT tested. Separate exact test script leaves the original rescue/sergeant route pilot unchanged.
+
+```sh
+CHROME=/path/to/chromium PW_URL=http://127.0.0.1:8765/ SHOT=painted-tess.png node return-tess-pilot.cjs
+CHROME=/path/to/chromium PW_URL=http://127.0.0.1:8765/ PORTRAIT=1 SHOT=real-tess.png node return-tess-pilot.cjs
+```
