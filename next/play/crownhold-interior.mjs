@@ -33,7 +33,7 @@ const mastFoot=MASTS.map(m=>item('mastfoot',m.x,m.z,1.9,1.9,9,'#c8aa78'));
 export const fixtures=Object.freeze([
  item('shipdesk',C+4.4,19.5,2.2,1.7,2,'#95b0b9'),item('deckbarrels',C-4.9,21,2.65,2.1,2.1,'#71828d'),item('deckbarrels',C-5.6,29.6,2.65,2.1,2.1,'#71828d'),
  ...[39,46.5,54].map(z=>item('deckcannon',C-7.9,z,3.7,2.2,2.5,'#8fa5b1',-Math.PI/2)),
- ...[47,54.5].map(z=>item('deckcannon',C+8.3,z,3.4,2.2,2.5,'#8fa5b1',Math.PI/2)),
+ ...[[47,6.2],[54.5,8.3]].map(([z,o])=>item('deckcannon',C+o,z,3.4,2.2,2.5,'#8fa5b1',Math.PI/2)),
  item('crate',C+8.3,38.6,2.5,2.4,2.5,'#8d7654'),item('crate',C+8.2,41.6,2.3,2.2,2.3,'#9b8763'),
  item('shipbunk',C-6.1,65.5,2.3,5.2,1.5,'#8299a5'),item('shipbunk',C+6.1,65.5,2.3,5.2,1.5,'#8299a5'),
  item('shipdesk',C+2.9,74,2.2,1.7,2,'#a89372'),item('crate',C-2.9,75.6,2,2,2,'#8d7654'),...mastFoot
@@ -42,7 +42,7 @@ export const commandFixtures=Object.freeze([
  item('deckwheel',C,15.4,2.6,1,2,'#d7bb76'),item('shipdesk',C+5,8.6,2.2,1.7,2,'#95b0b9'),item('crate',C-5.4,7,2,2,2,'#8d7654')
 ]);
 // The wheel stands on the quarterdeck; barrels make room for the landing.
-export const deckFixtures=Object.freeze(legacy.fixtures.filter(f=>!['deckhatch','deckwheel','deckbarrels'].includes(f.kind)).concat(item('deckbarrels',C+.2,75.5,2.65,2.1,2.1,'#a78d62')));
+export const deckFixtures=Object.freeze(legacy.fixtures.filter(f=>!['deckhatch','deckwheel','deckbarrels'].includes(f.kind)).map(f=>f.kind==='deckcannon'&&f.x>C&&[40.1,60.9].some(z=>Math.abs(f.z-z)<.1)?{...f,x:f.x+.85}:f).concat(item('deckbarrels',C+.2,75.5,2.65,2.1,2.1,'#a78d62')));
 export const people=Object.freeze([
  ...legacy.people.map(q=>q.id==='gunner'?{...q,x:C-3.9,z:61}:{...q,x:C+3.4,z:29.4}),
  {id:'admiral',name:'Commodore Iven Hale',role:'Convoy commander',marine:true,seed:130,x:C+3,z:11.5,y:COMMAND_FLOOR,level:'command'}
