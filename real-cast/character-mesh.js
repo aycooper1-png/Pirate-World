@@ -1,5 +1,6 @@
 // Indexed mesh builder. Keep the paint seam separate from the smooth surface:
 // a cloth dye change should not put a crease in the underlying garment.
+import {wearFolds} from '../play/folds.mjs';
 import {Color,BufferGeometry,Float32BufferAttribute,DoubleSide,MeshLambertMaterial} from 'three';
 const finishes=['cloth','skin','metal','leather','hair','eye','ink','silk','suede','face'];
 export function atelier(){
@@ -62,7 +63,7 @@ export function enamel(map){
  const mat=new MeshLambertMaterial({side:DoubleSide,vertexColors:true});
  mat.userData.lids={value:0};mat.userData.portrait={value:map};
  mat.addEventListener('dispose',()=>map.dispose());
- mat.customProgramCacheKey=()=>'oils-2';
+ mat.customProgramCacheKey=()=>'oils-3';
  mat.onBeforeCompile=s=>{
   s.uniforms.portrait=mat.userData.portrait;
   s.uniforms.lids=mat.userData.lids;
@@ -134,7 +135,8 @@ export function enamel(map){
     outgoingLight+=(1.-ink)*mix(vec3(.18,.195,.269),vec3(.882,.857,.754),sky)*rim;
     float grey=dot(outgoingLight,vec3(.28,.60,.12));
     outgoingLight=mix(outgoingLight,vec3(grey),.105)+vec3(.005,.004,.009);
-    #include <opaque_fragment>`)
+    #include <opaque_fragment>`);
+  wearFolds(s,1.15)
  };
  return mat
 }

@@ -103,10 +103,14 @@ const industries={
  choir:['Flare Array','Pulse Arc','Harmonic Ridge','Wave Break','A pulse travels through a magnetic loop. The outpost repeats a radio song from the star.'],
  arch:['Foresight Engine','Dream Stack','Recall Court','Index Pier','The Archive runs possible futures inside computer shells. A luminous crystal carries a gift of knowledge.']
 };
+// 051 · The test island. It is on no chart: it only exists when the game is opened through the Test button.
+const testing=new URLSearchParams(globalThis.location?.search||'').has('test');
+if(testing)sea('town',[['Test Island',1330,670,3.55,3.55]]);
 const regionAt=(x,y)=>Math.abs(y/unit-520)<88?'The Gilded Run':Math.abs(y/unit-520)<110?'Stillwater Belt':(y<520*unit?(x<W/2?'Boreal Sea':'Dawn Sea'):(x<W/2?'Dusk Sea':'Marigold Sea'));
 // Each survey sets a different relief, prevailing sky and signature sights.
 // A site's position is shared by the local chart, roads and renderer.
 const surveys={
+ 'Test Island':'flat clear',
  'Petalwind':'terrace bloom lotus falls kites windmill',
  'Orchid House':'karst mist orchid harp moth',
  'Red Lantern':'crater clear kites forge lotus',
@@ -224,14 +228,14 @@ const smallKeys=new Set(['Little Pearl','Nacre Key','Prickly Key','Gold Coin','F
 const worlds=islands.map(([name,x,y,w,h,type],id)=>{
  const ring=name.endsWith(' Ring'),ridge=type==='ridge';
  const [relief,weather,...kinds]=(surveys[name]||(ridge?'alpine ember':'lagoon clear')).split(' ');
- const scale=ring?.24:smallKeys.has(name)?.38:ridge?1:kinds.length<3?.77:1;
+ const scale=ring?.24:smallKeys.has(name)?.38:ridge||name==='Test Island'?1:kinds.length<3?.77:1;
  const size=v=>ridge?v:scale*(Math.min(v,5600)+Math.max(0,v-5600)*.21);
  w=size(w);h=size(h);
  const r=rand(id*1891+91),points=[],a0=r()*TAU,ph=r()*TAU,fi=r()*TAU;
  for(let i=0;i<100;i++){
   const a=i*TAU/100, c=Math.cos(a-a0);
   const bay=(relief==='lagoon'?.56:relief==='karst'?.29:.18)*Math.max(0,c)**(relief==='lagoon'?5:14);
-  const d=id>=polarStart&&id<polarEnd
+  const d=id>=polarStart&&id<polarEnd||name==='Test Island'
    ?.98+.036*Math.sin(7*a+ph)+.025*Math.cos(11*a+fi)
    :.94-bay+.115*Math.sin((3+id%3)*a+ph)+.08*Math.sin(6*a+fi)+.04*Math.cos(13*a+ph)+r()*.036;
   points.push([w*d*Math.cos(a),h*d*Math.sin(a)])
@@ -240,12 +244,22 @@ const worlds=islands.map(([name,x,y,w,h,type],id)=>{
  const style=(id*3+Math.floor(id/5))%5;
  const b={name,x,y,w,h,type,id,path,points,style,weather,relief,sites:[],rx:w*.49,rz:h*.49};
  b.sites.push({x:0,z:0,kind:'center',name:centers[type]});
+ // The original central segment overlaps long mountain saddles. The
+ // western ledge has a dry bench and no second ridge under the keep.
+ if(ridge&&x===695*unit&&y===521*unit){
+  b.rustKeep={x:-1600,z:200,kind:'rust-keep',name:'Rust Divide Keep',radius:125};
+  b.sites.push(b.rustKeep)
+ }
  if(ring){
   const kind=['nautilus','harp','orrery','windmill','lotus','ruins','orchid','kites','moth','icegate'][id-80];
   b.sites[0]={x:0,z:0,kind,name:landmarks[kind]};
   b.weather=['clear','rain','aurora','clear','bloom','mist','rain','clear','bloom','snow'][id-80]
  }
- if(!ring&&!ridge){
+ if(name==='Test Island'){
+  // Castle in the middle, stage in the west, fortress in the east beside the dock.
+  const shore=points[25][1];b.sites=[{x:0,z:-110,kind:'castle',name:'Test Castle'},{x:-250,z:170,kind:'stage',name:'The Stage'}];
+  b.port={kind:'port',name:'Test Dock',x:0,z:shore-147,shore,sign:1};b.sites.push(b.port,{x:275,z:150,kind:'fort',radius:110,name:'Test Fortress'})
+ }else if(!ring&&!ridge){
   const ports=['Lantern Row','West Market','Upper Town','East Ward','Quayside'];
   const quarters={
    desert:['Spice Bazaar','Silk Alley','Saffron Court','Sun Gate','Copper Steps'],
@@ -317,12 +331,12 @@ function paintChannels(c,b,color){
  c.restore()
 }
 // Signed distance along a radial line to the shared 100-segment coastline.
-function coastDistance(b,x,z){
+function coastDistance(b,x,z,outerOnly=false){
  const i=Math.floor(((Math.atan2(z/b.h,x/b.w)/TAU+1)%1)*100)%100;
  const [u,v]=b.points[i],[m,n]=b.points[(i+1)%100];
  const f=(x*(n-v)-z*(m-u))/(u*n-v*m);
  let d=f>.00001?Math.hypot(x,z)*(1/f-1):Math.min(b.w,b.h);
- if(b.channels)for(const r of b.channels)d=Math.min(d,riverDistance(b,r,x,z));
+ if(!outerOnly&&b.channels)for(const r of b.channels)d=Math.min(d,riverDistance(b,r,x,z));
  return d
 }
 // Architectural influences are references for fictional societies. Individual
@@ -362,6 +376,7 @@ for(const b of worlds){
   b.biome=key;b.ecology=label;b.relief=relief
  }
  b.culture=Object.keys(islandsByStyle).find(k=>islandsByStyle[k].includes(b.id));
+ if(b.name==='Test Island')b.culture='guild';
  b.tradition=traditions[b.culture]||'Unsettled';
  const colony=colonies.find(row=>row[2]===b.name);
  if(colony){
@@ -382,6 +397,13 @@ for(const b of worlds){
 const seats=new Map([['Petalwind','Vermilion Court'],['Copperlight','Admiralty Hill'],['Glass Harbor','Tide Palace'],['Marigold Court','Saffron Citadel'],['Gale Abbey','Stormhold']]);
 for(const b of worlds){
  b.roads=[];b.wards=[];b.districts=b.sites;
+ // A natural western landing path: no new island, settlement or voyage
+ // door. Stop on dry ground; the ordinary bare-shore gangplank remains.
+ if(b.rustKeep){const q=b.rustKeep,v=q.z+104;let shore=q.x;
+  while(shore>-b.w*1.2&&coastDistance(b,shore-10,v)>22)shore-=10;
+  b.roads.push([[shore,v],[q.x-105,v],[q.x,v],[q.x,q.z+63]]);
+  b.planned=true;continue
+ }
  if(b.sites.length<2)continue;
  const towns=b.sites.filter(s=>s.kind==='town');
  const room=(s,r)=>Array.from({length:32},(_,i)=>coastDistance(b,s.x+r*Math.sin(i*TAU/32),s.z+r*Math.cos(i*TAU/32))).every(d=>d>95);
@@ -402,6 +424,7 @@ for(const b of worlds){
 
  }
  // Face the pier out to sea, leaving the opposite street for overland traffic.
+ if(b.name==='Test Island')continue;
  if(Math.min(b.w,b.h)>920)for(const sign of [1,-1]){
   const shore=b.points[sign===1?25:75][1],z=shore-sign*147;
   if(Math.abs(z)<490||b.sites.some(s=>Math.hypot(s.x,s.z-z)<400))continue;
@@ -436,7 +459,16 @@ for(const b of worlds){
  }
 }
 for(const b of worlds)if(b.alien&&b.port)b.port.name=industries[b.alien][3];
+// Separate, surveyed harbour station: preserve the town, kite field and existing port.
+{const b=worlds.find(b=>b.name==='Lark Quay');if(b?.port)b.sites.push({x:205.28,z:916.8,kind:'fort',radius:110,name:'Breakwater Station'})}
+// A second, smaller pier shares Bosun's ordinary sailing and landing rules.
+{const b=worlds.find(b=>b.name==='Bosun');
+ b.fortressPort={x:-760,z:-1649,sign:-1,kind:'fortress-port',radius:275,name:'Greyglass Roads'};
+ b.sites.push(b.fortressPort);
+}
 function quay(b,x,z){
+ const f=b.fortressPort;
+ if(f&&Math.abs(x-f.x)<=7){const v=(z-f.z)*f.sign;if(v>=124&&v<=184)return true}
  const s=b.port;
  return !!s&&Math.abs(x-s.x)<=7&&(z-s.shore)*s.sign>=-24&&(z-s.shore)*s.sign<=76
 }
@@ -497,6 +529,7 @@ function planWards(b){
    break
   }
  }
+ if(b.name==='Moondrop'){const academy=b.sites.find(s=>s.kind==='town');if(academy)academy.name='Four Seas Academy'}
  b.districts=b.sites.concat(b.wards)
 }
 function planRoads(b){
@@ -505,11 +538,12 @@ function planRoads(b){
  if(b.sites.length<2)return;
  const junctions=[];
  for(const s of b.sites){
+  if(s===b.fortressPort)continue;
   const dir=s.kind==='port'?-s.sign:1;
   if(b.name==='Pearl Bank'&&s.kind==='center'){junctions.push([120,0]);b.roads.push([[57,0],[120,0]]);continue}
-  const offset=s.kind==='capital'?237:s.kind==='center'?(b.h<900&&b.type!=='town'?135:219):s.kind==='manor'?127:107;
+  const offset=s.kind==='capital'?237:s.kind==='center'?(b.h<900&&b.type!=='town'?135:219):s.kind==='manor'?127:s.kind==='fort'?122:s.kind==='castle'?120:s.kind==='stage'?70:107;
   const z=s.z+dir*offset;
-  const start=s.kind==='port'?s.shore-s.sign*18:s.kind==='town'?s.z:s.kind==='center'?s.z+(b.type==='volcano'?87:68):s.kind==='capital'?s.z-66:s.kind==='manor'?s.z+25:s.kind==='farm'?s.z:s.z+74;
+  const start=s.kind==='port'?s.shore-s.sign*18:s.kind==='town'?s.z:s.kind==='center'?s.z+(b.type==='volcano'?87:68):s.kind==='capital'?s.z-66:s.kind==='manor'?s.z+25:s.kind==='farm'?s.z:s.kind==='fort'?s.z+85:s.kind==='castle'?s.z+98:s.kind==='stage'?s.z+30:s.z+74;
   const end=coastDistance(b,s.x,z)>12?z:s.z+dir*81;
   junctions.push([s.x,end]);
   if(s.kind==='capital')for(const v of [-24,104])b.roads.push([[s.x-98,s.z+v],[s.x+98,s.z+v]]);
@@ -528,7 +562,7 @@ function planRoads(b){
  }
  const dist=(a,c)=>Math.hypot(a[0]-c[0],a[1]-c[1]);
  function pass(x,z){
-  return coastDistance(b,x,z)>10&&!b.sites.some(s=>Math.abs(x-s.x)<districtRadius(s)&&Math.abs(z-s.z)<districtRadius(s))
+  return coastDistance(b,x,z)>10&&!b.sites.some(s=>s!==b.fortressPort&&Math.abs(x-s.x)<districtRadius(s)&&Math.abs(z-s.z)<districtRadius(s))
  }
  function clear(a,c){
   const n=Math.ceil(dist(a,c)/18);
@@ -571,7 +605,13 @@ function planRoads(b){
   else b.disconnected=true;
   connected.push(next)
  }
- planWards(b)
+ planWards(b);
+ const f=b.fortressPort;
+ if(f&&b.port){
+  const inner=f.z-f.sign*310;
+  const line=[[f.x,inner],[f.x+250,inner],[b.port.x,b.port.z-b.port.sign*112]];
+  if(line.slice(1).every((point,i)=>clear(line[i],point)))b.roads.push(line);
+ }
 }
 function drawRoutes(c,b){
  planRoads(b);c.beginPath();
@@ -667,6 +707,15 @@ function paint(b){
   let draw=rock?peak:type==='palm'||type==='desert'?palm:ice&&r()<.23?peak:tree;
   if(type==='desert'&&r()<.7)continue;
   objects.push({x,y,k:(.62+r()*.59)*(rock?1.35:1),draw});
+ }
+ for(const s of b.sites)if(s.kind==='rust-keep'){
+  objects.push({x:s.x,y:s.z,k:1.8,draw:()=>{
+   c.fillStyle='#63363a';c.fillRect(-38,-44,76,42);
+   c.fillStyle='#cb7951';c.fillRect(-36,-43,72,9);
+   for(const u of [-31,31]){c.fillStyle='#993b32';c.fillRect(u-8,-62,16,62);c.fillStyle='#37404b';c.fillRect(u-11,-67,22,8)}
+   c.fillStyle='#a95c45';c.fillRect(-13,-74,26,45);c.fillStyle='#37404b';c.fillRect(-17,-80,34,10);
+   c.fillStyle='#3d2f36';c.fillRect(-7,-20,14,18)
+  }})
  }
  for(const s of b.sites)if(['town','capital','manor','farm','port'].includes(s.kind)){
   for(const u of [-26,26])for(const v of [-25,25])objects.push({x:s.x+u,y:s.z+v,k:1,draw:house})

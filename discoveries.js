@@ -131,7 +131,7 @@ const observations=`
 0 ray ring The rays sketch a magnetic loop above the sounding strings.
 0 whale sway A single whale carries the last recorded song of a lost sea.`.trim().split('\n');
 function discovery(b){
- if(!b?.culture)return;
+ if(!b?.culture||b.name==='Test Island')return;
  if(b.discovery)return b.discovery;
  const [index,animal,formation,...note]=observations[b.alien?b.id-13:b.id].split(' ');
  const stops=b.sites.filter(s=>Object.values(landmarks).includes(s.name));

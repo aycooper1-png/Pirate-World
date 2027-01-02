@@ -42,11 +42,42 @@ export function settlement(B,b,x,z,ground,r,detail){
   }
   if(camp||b.alien)continue;
   const point=(t,h=0)=>[x-13+t*26,Y+14+lift-7*t*(1-t)-h,Z+.18*h];
+  if(gateway(B,b,point,[x,Y,Z],lift,[wall,wood,tile,accent,edge]))continue;
   for(let j=0;j<10;j++){
    B.bar(wood,point(j/10),point((j+1)/10),.1);
    B.tri(point((j+.1)/10),point((j+.9)/10),point((j+.5)/10,2.7),[accent,wall,edge][j%3])
   }
  }
+}
+
+// What hangs across the street says where you are. Flags are for places with dry, kind weather.
+function gateway(B,b,point,[x,Y,Z],lift,[wall,wood,tile,accent]){
+ const part=(kind,c,p,...size)=>B.part(kind,c,...p,...size),rope=c=>{for(let j=0;j<10;j++)B.bar(c,point(j/10),point((j+1)/10),.1)};
+ if(b.weather==='snow'){// The ribs of something that came ashore once, and fish drying between them.
+  const rib=(s,k)=>{const a=k/7*Math.PI/2;return [x+s*13.6*Math.cos(a),Y+(16.4+lift)*Math.sin(a),Z+1.1*Math.sin(a*2)]};
+  for(const s of [-1,1])for(let k=0;k<7;k++)B.bar('#e6e0cf',rib(s,k),rib(s,k+1),.72-.06*k);
+  for(let j=1;j<8;j++){const [u,v,w]=point(j/8,-.6);B.bar(wood,[u,v+1.6,w],[u,v-.3,w],.05);part('ball',j%2?'#a9c0cb':'#d8a08a',[u,v-1.4,w],.3,1.15,.5);part('cone',j%2?'#a9c0cb':'#d8a08a',[u,v-2.7,w],.16,.8,.62)}
+  return true
+ }
+ if(b.weather==='ember'){// Fire baskets on the posts, clay lamps on a chain.
+  rope('#3a2f33');for(let j=1;j<8;j++){const [u,v,w]=point(j/8,.7);part('ball',j%2?'#a8472c':'#6d2f2a',[u,v,w],.72,.6,.72);part('ball','#ffb04a',[u,v-.45,w],.42,.34,.42)}
+  for(const s of [-1,1]){part('cylinder','#3a2f33',[x+13*s,Y+18.1+lift,Z],1.5,1,1.5);part('cone','#ff8a35',[x+13*s,Y+20+lift,Z],1,2.7,1);part('cone','#ffd257',[x+13*s,Y+19.6+lift,Z],.55,1.8,.55)}
+  return true
+ }
+ if(['rain','squall','mist'].includes(b.weather)){// Ship's lamps, lit all day, each with its own small roof.
+  rope(wood);for(let j=1;j<6;j++){const [u,v,w]=point(j/6);B.bar('#4a4038',[u,v,w],[u,v-1,w],.06);part('cone',tile,[u,v-1.1,w],1.05,.8,1.05);part('cylinder',j%2?'#ffd98a':'#a9e6d8',[u,v-2.1,w],.55,1.3,.55);part('cylinder','#4a4038',[u,v-2.9,w],.7,.25,.7)}
+  return true
+ }
+ if(b.weather==='dust'){// Cloth across the street, for the shade.
+  const pale='#f1dcae';for(let j=0;j<4;j++){const p=j/4,q=(j+1)/4,[ax,ay]=point(p),[bx,by]=point(q),c=j%2?accent:pale;
+   for(const s of [-1,1]){const a=[ax,ay,Z],d=[bx,by,Z],e=[(ax+bx)/2,(ay+by)/2-1.5,Z+6.5*s];B.tri(a,d,e,c);B.tri(d,a,e,c);B.bar(wood,e,[e[0],e[1]-.01,Z+.01],.04)}}
+  return true
+ }
+ if(b.weather==='aurora'){// Glass, that rings when the lights are out.
+  rope('#8a93b5');for(let j=1;j<14;j++){const l=1+1.5*Math.abs(Math.sin(j*2.1)),[u,v,w]=point(j/14);part('box',['#9ff0d8','#c4a6ff','#8fc8ff'][j%3],[u,v-l/2-.2,w],.24,l,.24)}
+  return true
+ }
+ return false
 }
 
 // District scale is a game abstraction. Shared halls and grazing grounds

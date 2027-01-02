@@ -1,0 +1,2 @@
+# srv2.sh folder port script args: own port, so two checkouts can be tested side by side. Exit = the test's own.
+cd $1; [ -s "$3" ] || { echo "MISSING TEST $3"; exit 97; }; (python3 -m http.server $2 >/dev/null 2>&1 & echo $! >/tmp/srv$2); sleep 1; f=_t$2-$(basename $3); sed "s/localhost:8765/localhost:$2/g;s/127.0.0.1:8765/localhost:$2/g" $3 >$f; PORT=$2 timeout ${T:-280} node $f; c=$?; rm -f $f; kill $(cat /tmp/srv$2); exit $c

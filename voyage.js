@@ -1,4 +1,5 @@
 'use strict';
+// Regular game: use existing regular world saves only.
 const $=id=>document.getElementById(id),screenCanvas=$('view'),c=screenCanvas.getContext('2d',{alpha:false});
 let width,height,pixel,zoom=1,atlas=false,marks=[];
 const key='pirate-world.v3',start={x:worlds[0].x+6,y:worlds[0].y+64},player={...start},held=new Set();
@@ -12,12 +13,12 @@ try{let s=JSON.parse(localStorage.getItem(key));
    s=b?{x:b.x+(x-b.x)*b.w/islands[b.id][3],y:b.y+(y-b.y)*b.h/islands[b.id][4]}:{x,y}
   }
  }
- if(s&&Number.isFinite(s.x)&&Number.isFinite(s.y)&&s.x>=0&&s.y>=0&&s.x<=W&&s.y<=H)Object.assign(player,{x:s.x,y:s.y})}catch{}
+ if(s&&Number.isFinite(s.x)&&Number.isFinite(s.y)&&s.x>=0&&s.y>=0&&s.x<=W&&s.y<=H)Object.assign(player,{x:s.x,y:s.y,fortressDeck:s.fortressDeck===true})}catch{}
 // Shared scenic links run separately from the browser's saved voyage.
 const viewLink=new URLSearchParams(location.search);
 const visit=worlds.find(b=>b.name===viewLink.get('island'));
 const shift=visit?(viewLink.get('light')==='sunset'?83500:viewLink.get('light')==='night'?180000:0):0;
-function save(){if(visit)return;try{localStorage.setItem(key,JSON.stringify(player))}catch{}}
+function save(){if(visit||Play.on)return;try{localStorage.setItem(key,JSON.stringify(player))}catch{}}
 const ocean=document.createElement('canvas');ocean.width=ocean.height=512;
 {
  const a=ocean.getContext('2d'),r=rand(3199);a.fillStyle='#107fa0';a.fillRect(0,0,512,512);
@@ -27,19 +28,96 @@ const ocean=document.createElement('canvas');ocean.width=ocean.height=512;
  }
 }
 const water=c.createPattern(ocean,'repeat');
-let dx=0,dy=0,pointer=null,dir=0,gait=0,walking=false,last=0,dirty=true,saveAt=0,touched=false;
+let pinch=null,groundSpeed=0;
+let dx=0,dy=0,pointer=null,dir=-Math.PI/2,gait=0,walking=false,last=0,dirty=true,saveAt=0,touched=false;
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),pad=$('pad');
 const touchGame=typeof navigator!=='undefined'&&navigator.maxTouchPoints>0;
 let sideways=false,jumpTime=0,peekX=0,peekY=0;
-const airtime=.72;
-function jump(){
- if(!atlas&&!book.open&&!jumpTime&&islandAt(player.x,player.y)){
-  jumpTime=airtime;dirty=true;$('tip').hidden=true
+const airtime=.72;let airFor=airtime,airLift=3.4,bufferedMotion=null;
+Play.airMotion=()=>jumpTime>0?{remaining:jumpTime,phase:1-jumpTime/airFor}:null;
+Play.motionMark=kind=>{Play.motion={kind,at:Play.time}};
+const motionSpace=()=>!atlas&&!book.open&&!Play.busy()&&!Play.vault&&!Play.ride&&
+ !Play.knockFlight&&!Play.knockPerch&&!Play.cloudkeel?.flight&&
+ !Play.ship?.trip&&(!Play.ship?.aboard||!!Play.cave?.plan?.boarding)&&
+ !!(Play.cave?.plan?.boarding||islandAt(player.x,player.y));
+Play.rollCanTap=()=>motionSpace()&&
+ Play.rollReady?.(jumpTime>0,!!Play.cutlassActive?.(),jumpTime);
+Play.clearMotionRequest=()=>{bufferedMotion=null};
+function beginJump(spring=false){
+ const scale=Play.on?Play.jumpScale():1;
+ airFor=spring?.56:airtime*Math.sqrt(scale)*(scale>1?1.35:1);
+ airLift=(spring?2.05:3.4)*scale+(Play.bulwark?.top(player.x,player.y)||0)*.8;
+ if(Play.on||Play.roam)Play.sound('jump');
+ Play.motionMark(spring?'spring':walking?'run-jump':'jump');
+ jumpTime=airFor;dirty=true;$('tip').hidden=true;
+ return true
+}
+function swingMayEnd(){return !Play.cutlassActive?.()||Play.cutlassPastContact?.()}
+function takeMotion(kind,aim){
+ if(!motionSpace()||!swingMayEnd())return false;
+ if(kind==='cut'){
+  if(!Play.dodge||Play.dodge.t<.34||Play.cutlassBalance<Play.weaponProfile().cost[0])return false;
+  Play.rollCancel();Play.wait=0;
+  return !!Play.cutlassStrike?.(true)
  }
+ if(kind==='roll'){
+  const tumble=jumpTime>0;
+  const afterBlade=!!Play.cutlassPastContact?.();
+  if(tumble&&(jumpTime>Math.min(.14,airFor/3)))return false;
+  if(!Play.rollReady?.(tumble,afterBlade)||!Play.cutlassSpend?.(Play.rollCost()))return false;
+  return Play.rollStart(tumble?jumpTime:0,afterBlade,aim)
+ }
+ if(jumpTime||Play.cutlassGuard?.()||Play.rule?.heavy)return false;
+ if(Play.dodge){
+  if(Play.dodge.t<.30||Play.dodge.blocked||!Play.cutlassSpend?.(8))return false;
+  const source=Play.dodge;
+  Play.rollCancel();
+  Play.springPath?.(source);
+  return beginJump(true)
+ }
+ if(Play.on&&!Play.canJump())return false;
+ if(Play.cutlassActive?.())Play.cutlassCancel();
+ return beginJump()
+}
+Play.requestMotion=kind=>{
+ if(kind==='roll'&&Play.strayRoll?.())return true;
+ if(!motionSpace())return false;
+ if(kind==='jump'&&Play.highreach?.giant){
+  bufferedMotion=null;
+  return Play.highreach.leap(walking?dir+PI/2:yaw);
+ }
+ // One pending action. A later press supersedes an earlier one.
+ bufferedMotion=null;
+ const aim=kind==='roll'?Play.rollInput(jumpTime>0):null;
+ if(takeMotion(kind,aim))return true;
+ // A roll asked for anywhere in a jump waits for the ground: nobody hits a window of half a second on a phone.
+ // Whatever is asked for during a cut waits until the blade lets go, and a cut or a jump asked for during a roll until its end.
+ bufferedMotion={kind,aim,expires:Play.time+(kind==='roll'&&jumpTime>0?jumpTime:Play.cutlassActive?.()?.95:Play.dodge&&kind!=='roll'?.5:.15),land:Play.land(),cave:Play.cave};
+ return true
+};
+function advanceMotion(){
+ if(!bufferedMotion)return;
+ if(!motionSpace()||Play.time>bufferedMotion.expires||Play.land()!==bufferedMotion.land||Play.cave!==bufferedMotion.cave){bufferedMotion=null;return}
+ if(takeMotion(bufferedMotion.kind,bufferedMotion.aim))bufferedMotion=null
+}
+function jump(){
+ if(Play.knockLeaveRoof?.())return;
+ if(Play.on||Play.roam){
+  if(Play.requestMotion('jump'))return;
+  if(!atlas&&!book.open&&!jumpTime&&islandAt(player.x,player.y)&&(!Play.on||Play.canJump()))beginJump();
+  return
+ }
+ if(!atlas&&!book.open&&!jumpTime&&islandAt(player.x,player.y))beginJump()
 }
 function jumpHeight(){
- const t=jumpTime/airtime;
- return 4*3.4*t*(1-t)
+ if(Play.air?.on)return Play.air.h;
+ if(Play.highreach?.action?.mode==='leap')return Play.highreach.leapHeight();
+ if(Play.cloudkeel?.flight)return Play.cloudkeel.flight.h;
+ if(Play.knockFlight)return Play.knockFlight.h||0;
+ if(Play.knockPerch)return Play.knockPerch.y-Play.ground(player.x,player.y);
+ if(Play.vault?.wall)return Play.vault.h;
+ const t=jumpTime/airFor;
+ return (Play.ride?Play.ride.h:0)+4*airLift*t*(1-t)
 }
 function resize(){
  sideways=touchGame&&innerHeight>innerWidth;
@@ -55,8 +133,8 @@ function gamePoint(e){
 }
 let flatBearing=1,baseX=0,baseY=0,stickRadius=0,heading=0,priorInput=null,hold=0;
 const angleDelta=a=>Math.atan2(Math.sin(a),Math.cos(a));
-function releaseStick(){pointer=null;dx=dy=0;pad.hidden=!touchGame;priorInput=null;$('knob').style.transform=''}
-function stop(){flatBearing=1;jumpTime=peekX=peekY=0;held.clear();releaseStick();drag=null;walking=false;chartDrag=null;save();dirty=true}
+function releaseStick(){pointer=null;Play.stride=Play.effort=0;dx=dy=0;pad.hidden=!touchGame;priorInput=null;$('knob').style.transform=''}
+function stop(){Play.knockCancelFlight?.();Play.cutlassCancel?.();Play.rollCancel?.();Play.finishVault?.();bufferedMotion=Play.motion=null;Play.springCancel?.();flatBearing=1;jumpTime=peekX=peekY=0;held.clear();releaseStick();drag=pinch=null;walking=false;chartDrag=null;save();dirty=true}
 addEventListener('blur',stop);addEventListener('pagehide',stop);document.addEventListener('visibilitychange',stop);
 function steer(e){
  const x=e.clientX-baseX,y=e.clientY-baseY,r=stickRadius,l=Math.hypot(x,y);
@@ -85,7 +163,7 @@ const ledger='pirate-world.field.v1',seen=new Set(),book=$('book');
 if(!visit)try{for(const id of JSON.parse(localStorage.getItem(ledger)||'[]'))seen.add(id)}catch{}
 const entryKey=(b,s)=>b.name+'/'+s.kind;
 const recorded=([b,s])=>seen.has(entryKey(b,s));
-const playable=worlds.filter(b=>b.culture);
+const playable=worlds.filter(b=>b.culture&&b.name!=='Test Island');
 for(const b of playable){
  $('pages').add(new Option(b.name,b.id));
  if(b.alien)$('contact').add(new Option(b.tradition+' · '+b.name,b.id))
@@ -111,7 +189,7 @@ function colonyPage(b){
  const farm=b.sites.find(s=>s.kind==='farm');
  for(const [key,title] of [['people','Meet the '+b.tradition],['heart',b.sites[0].name],['tech',farm.name]]){
   const button=document.createElement('button');button.textContent=title;
-  button.onclick=()=>{book.close();visitColony(b,key,true)};
+  button.onclick=()=>{book.close();if(Play.on)return Play.ui.note('On the voyage you go there on your own two feet.');visitColony(b,key,true)};
   area.append(button)
  }
  const exhibit=document.createElement('p');exhibit.textContent=b.tech;area.append(exhibit)
@@ -124,7 +202,8 @@ function record(b){
   const id=entryKey(b,s);
   if(seen.has(id))return;
   seen.add(id);
-  if(!visit)try{localStorage.setItem(ledger,JSON.stringify([...seen]))}catch{}
+  if(Play.on)Play.save.spirits=[...seen];
+  else if(!visit)try{localStorage.setItem(ledger,JSON.stringify([...seen]))}catch{}
   $('guide').textContent='Field guide ✓'
  }
 }
@@ -151,6 +230,7 @@ function chapter(b){
  $('chapter').textContent=(b.alien?b.name:d.ring?'Ring passage':'Island trail')+' · '+n+'/'+d.route.length;
  $('story').textContent=d.note;
  $('entries').replaceChildren();
+ Play.wild?.entries()
  for(const [o,s] of d.route){
   const btn=document.createElement('button'),tag=document.createElement('span');
   btn.textContent=(d.ring?o.name:s.name)+(s===discovery(o).site?' ★':'');
@@ -159,8 +239,9 @@ function chapter(b){
   btn.append(tag);$('entries').append(btn);
   btn.onclick=()=>{
    book.close();
+   if(Play.on){Play.ui.note('On the voyage you go there on your own two feet.');return}
    arrive(...lookout(o,s));faceWonder(o);
-   record(o)
+   if(!Play.on)record(o)
   }
  }
 }
@@ -181,11 +262,17 @@ addEventListener('keydown',e=>{
  if(k==='m'||(k==='escape'&&atlas)){if(!e.repeat)toggle();return}
  if(atlas)return;
  if(e.code==='Space'&&!book.open){e.preventDefault();if(!e.repeat)jump();return}
- if(['w','a','s','d','q','e','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();held.add(k)}
+ if(['w','a','s','d','q','e','shift','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();held.add(k)}
  if(k==='+'||k==='=')changeZoom(1.25);if(k==='-')changeZoom(.8);
 });
 addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));
 const down=(a,b)=>Number(held.has(a)||held.has(b));
+Play.rollInput=(forward=false)=>{
+ const x=dx+down('d','arrowright')-down('a','arrowleft'),z=dy+down('s','arrowdown')-down('w','arrowup');
+ if(Math.hypot(x,z)<.1){const sign=forward?1:-1;return[sign*Math.cos(dir),sign*Math.sin(dir)]}
+ const i=Math.atan2(z,x),h=priorInput===null||Math.abs(angleDelta(i-priorInput))>(pointer!==null?.24:0)?yaw:heading;
+ return Play.steer([x*Math.cos(h)-z*Math.sin(h),x*Math.sin(h)+z*Math.cos(h)])
+};
 let yaw=0,pitch=.185,eyes=false,vista=null,drag=null;
 const canvas=$('vista');
 setTimeout(()=>{$('tip').hidden=true},6500);
@@ -275,7 +362,7 @@ $('look').onclick=changeView;
 addEventListener('keydown',e=>{if(!e.repeat&&e.key.toLowerCase()==='v')changeView()});
 pad.hidden=!touchGame;
 if(touchGame){
- $('tip').textContent='Left stick to move · Swipe elsewhere to look';
+ $('tip').textContent='Move with stick · Swipe to look · Pinch to zoom';
  pad.onpointerdown=event=>{
   if(atlas||pointer!==null)return;
   const e=gamePoint(event),box=pad.getBoundingClientRect();
@@ -297,6 +384,12 @@ for(const surface of [canvas,screenCanvas]){
   // Assign each contact once. Crossing the midpoint never changes its role.
   const look=touchGame||e.pointerType==='touch'||e.button===2||e.button===1||pointer!==null||
     (e.pointerType==='mouse'&&(e.shiftKey||held.size>0));
+  // Only contacts on the view count. A thumb steering on the pad stays independent.
+  if(drag&&e.pointerType==='touch'&&vista&&!eyes&&!pinch){
+   surface.setPointerCapture(e.pointerId);
+   pinch={id:e.pointerId,x:e.clientX,y:e.clientY,d:Math.hypot(drag.x-e.clientX,drag.y-e.clientY)};
+   return
+  }
   if(look&&(drag||(!vista&&!touchGame)))return;
   surface.setPointerCapture(e.pointerId);$('tip').hidden=true;
   if(look){drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}
@@ -307,6 +400,16 @@ for(const surface of [canvas,screenCanvas]){
   const e=gamePoint(event);
   if(atlas){moveMap(e);return}
   if(e.pointerId===pointer)steer(e);
+  if(pinch){
+   const point=e.pointerId===drag.id?drag:e.pointerId===pinch.id?pinch:null;
+   if(point){
+    point.x=e.clientX;point.y=e.clientY;
+    const d=Math.hypot(drag.x-pinch.x,drag.y-pinch.y);
+    if(d>12&&pinch.d>12)changeZoom(d/pinch.d);
+    pinch.d=d
+   }
+   return
+  }
   if(drag?.id!==e.pointerId)return;
   if(!vista){
    peekX=clamp(peekX+e.clientX-drag.x,-width*.36,width*.36);
@@ -321,18 +424,23 @@ for(const surface of [canvas,screenCanvas]){
   const e=gamePoint(event);
   if(atlas){endMap(e);return}
   if(e.pointerId===pointer){releaseStick();dirty=true}
-  if(e.pointerId===drag?.id){drag=null;hold=.45}
+  if(e.pointerId===pinch?.id){pinch=null;hold=.45}
+  else if(e.pointerId===drag?.id){drag=pinch;pinch=null;hold=.45}
  };
 }
 canvas.onwheel=e=>{e.preventDefault();changeZoom(e.deltaY<0?1.12:1/1.12)};
-let sailFast=false;
-function sail(flag){
- sailFast=flag;$('sail').setAttribute('aria-pressed',String(flag));
- $('sail').lastChild.nodeValue=flag?'Fast sail · On':'Fast sail'
+const sailControl=$('sail'),sailRange=$('sail-range');
+function paintSail(){
+ const helm=Play.helm,label=helm.label();
+ sailRange.value=String(Math.round(helm.sail*50));
+ sailRange.setAttribute('aria-valuetext',label);
+ sailControl.style.setProperty('--best',Math.round(helm.best*50)+'%');
 }
-$('sail').onclick=()=>sail(!sailFast);
-addEventListener('keydown',e=>{if(!atlas&&!e.repeat&&e.key.toLowerCase()==='f'&&!$('sail').hidden)sail(!sailFast)});
+sailRange.oninput=()=>{Play.helm.setSail(Number(sailRange.value)/50);paintSail()};
+sailRange.onpointerdown=e=>e.stopPropagation();
+sailRange.onchange=()=>Play.sound('tap');
 function travelFactor(b,x,y,dx,dy){
+ if(Play.wade?.(x,y))return .51;
  planRoads(b);
  const u=x-b.x,v=y-b.y;
  const path=quay(b,u,v)||roadDistance(b,u,v)<=6||b.sites.some(s=>Math.hypot(u-s.x,v-s.z)<45&&s.kind!=='center');
@@ -341,33 +449,77 @@ function travelFactor(b,x,y,dx,dy){
  const drag=b.biome==='marsh'?.23:b.cold?.17:b.dry?.14:b.wet?.12:b.biome==='bamboo'?.09:0;
  return Math.max(.55,1-drag-.35*slope)
 }
+// Phase follows distance actually covered, including wall slides and soft steps.
+function stride(distance,dt){
+ groundSpeed=dt?distance/dt:0;
+ const run=clamp((groundSpeed-7)/25,0,1);
+ gait+=TAU*Math.min(distance/(4.96+14.34*run),dt*2.72)
+}
 function step(dt,time){
+ groundSpeed=0;
+ Play.wallStop=false;
  if(atlas)return;
+ if(Play.air?.on){
+  // In the air the stick means what it means on the ground, and the eye comes round the same way.
+  let x=dx+down('d','arrowright')-down('a','arrowleft'),y=dy+down('s','arrowdown')-down('w','arrowup');const turn=Number(held.has('e'))-Number(held.has('q'));hold=Math.max(0,hold-dt);if(turn)yaw+=dt*1.85*turn;
+  [x,y]=[x*Math.cos(yaw)-y*Math.sin(yaw),x*Math.sin(yaw)+y*Math.cos(yaw)];const l=Play.effort=Math.min(1,Math.hypot(x,y));
+  if(l>.2&&!drag&&!hold)yaw+=clamp(angleDelta(Math.atan2(x,-y)-yaw),-1.2,1.2)*dt*1.1*l;
+  if(Play.air.advance(dt,[x,y]))return
+ }
+ if(Play.knockAdvance?.(dt)||Play.cloudAdvance?.(dt))return;
+ if(Play.strayBusy?.()||Play.lowstar?.action?.mode==='tilt'||Play.duskpool?.action||Play.eightwake?.action||Play.driftgrain?.form||Play.highreach?.action?.mode==='leap'){walking=false;dirty=true;return}
+ if((Play.on||Play.roam)&&Play.busy()){bufferedMotion=Play.motion=null;Play.rollCancel?.();Play.springCancel?.();walking=false;return}
  if(!vista&&!drag&&(peekX||peekY)){
   peekX*=Math.exp(-dt*8);peekY*=Math.exp(-dt*8);
   if(Math.hypot(peekX,peekY)<.4)peekX=peekY=0;
   dirty=true
  }
+ const ship=vista&&!visit&&!Play.cave?Play.ship:null;
+ if(ship){
+  if(ship.trip&&!ship.trip.walked){if(!Play.on){Play.near=null;$('act').hidden=true}ship.cross(dt);return}
+  ship.sync();
+  if(!Play.on){Play.near=null;ship.prompt();const act=$('act');act.hidden=!Play.near;if(Play.near)act.textContent=Play.near.label}
+ }
+ advanceMotion();
  if(jumpTime){
-  jumpTime=islandAt(player.x,player.y)?Math.max(0,jumpTime-dt):0;dirty=true
+  jumpTime=(Play.cave?.plan?.boarding||islandAt(player.x,player.y))?Math.max(0,jumpTime-dt):0;dirty=true;
+  if(!jumpTime&&!Play.dodge&&!Play.cutlassActive?.())Play.motionMark('land')
+ }
+ if((Play.on||Play.roam)&&Play.rollAdvance?.(dt))return;
+ if(Play.springAdvance?.(dt))return;
+ if(Play.on&&(Play.vault||Play.ride)){walking=false;dirty=true;return}
+ if(ship?.aboard&&!ship.deck&&!ship.trip&&pointer===null&&!dx&&!dy){
+  const trim=down('w','arrowup')-down('s','arrowdown'),rudder=down('d','arrowright')-down('a','arrowleft');
+  if(trim)Play.helm.trimBy(trim*dt*.96);
+  const course=ship.course+rudder*1.12;
+  if(rudder&&!drag&&!hold)yaw+=dt*1.65*rudder;
+  ship.sail(dt,Math.cos(course),Math.sin(course),time);
+  return
  }
  let x=dx+down('d','arrowright')-down('a','arrowleft'),y=dy+down('s','arrowdown')-down('w','arrowup');
  const length=Math.hypot(x,y),turn=Number(held.has('e'))-Number(held.has('q'));
  hold=Math.max(0,hold-dt);
  if(vista&&turn){yaw+=dt*1.85*turn;hold=.45}
- if(!length){flatBearing=1;priorInput=null;if(walking){walking=false;save();dirty=true}return}
+ if(!length&&ship?.trip){priorInput=null;ship.plankWalk(dt,0,0);return}
+ if(!length&&ship?.aboard&&ship.deck){priorInput=null;ship.deckWalk?.(dt,0,0,time);return}
+ if(!length){Play.stride=Play.effort=0;flatBearing=1;priorInput=null;if(walking){walking=false;save();dirty=true}return}
  if(vista){
   // Reorient on intentional direction changes. A steady thumb keeps
   // its world bearing while the camera catches up, even with touch noise.
   const input=Math.atan2(y,x);
   const joystick=pointer!==null;
   const change=priorInput===null?0:Math.abs(angleDelta(input-priorInput));
-  if(priorInput===null||change>(joystick?.24:0)||(!joystick&&(turn||drag))){
+  // Locked on: the stick is always meant from where the eye looks now, so sideways walks a circle round the enemy.
+  const locked=!!Play.focus?.lock;
+  if(locked){heading=Play.focus.facing();priorInput=input}
+  else if(priorInput===null||change>(joystick?.24:0)||(!joystick&&(turn||drag))){
    heading=yaw;priorInput=input;
    if(joystick&&change>.24)hold=Math.max(hold,.16)
   }
   [x,y]=[x*Math.cos(heading)-y*Math.sin(heading),x*Math.sin(heading)+y*Math.cos(heading)];
-  if(!drag&&!hold&&!turn){
+  // A deck or gangway is a small, fixed space: do not swing the view around
+  // just because the player steps sideways or backs down the plank.
+  if(!drag&&!hold&&!turn&&!locked&&!ship?.trip&&!ship?.deck){
    const delta=angleDelta(Math.atan2(x,-y)-yaw);
    const cap=dt*2.25*Math.min(1,length*2);
    yaw+=clamp(delta*(1-Math.exp(-1.85*dt)),-cap,cap)
@@ -375,21 +527,52 @@ function step(dt,time){
  }
  if(!vista){x*=flatBearing;y*=flatBearing}
  if(!touched){touched=true;$('tip').hidden=true}
- walking=true;dir=Math.atan2(y,x);gait+=dt*14*Math.min(1,length);dirty=true;
- const foot=islandAt(player.x,player.y);
- const boost=sailFast&&!foot?clamp((climateAt(player.x,player.y).offshore-180)/680,0,1):0;
- const v=dt*(foot?(vista?43:105)*travelFactor(foot,player.x,player.y,x/length,y/length):(vista?202:330)*(1+boost*4))/Math.max(1,length);
+ // On the plank the way you came aboard keeps its sense, also where the water turns left and right round.
+ if(ship?.trip){if(ship.trip.flip){x=-x;y=-y}}else if(Play.on)[x,y]=Play.steer([x,y]);
+ if(ship?.trip){ship.plankWalk(dt,x,y);return}
+ if(ship?.aboard){if(!ship.deckWalk?.(dt,x,y,time))ship.sail(dt,x,y,time);return}
+ if(ship?.stepOn?.(x,y))return;
+ walking=true;dir=Math.atan2(y,x);dirty=true;
+ const foot=ship?Play.land():islandAt(player.x,player.y),pace=Play.on?Play.pace(foot,Math.min(1,Math.hypot(x,y)),dt):1;
+ const ox=player.x,oy=player.y;
+ if(Play.knockRoofStep?.(x,y,dt/Math.max(1,length))){stride(Math.hypot(player.x-ox,player.y-oy),dt);return}
+ if(Play.on&&Play.cave){
+  const u=(Play.cave.plan?.flag==='needlefin'?(Play.cave.plan.visitorHold?11:16):Play.cave.ownShip?15:43)*pace/Math.max(1,length),m=Play.me();
+  Play.walkBelow(x*u,y*u,dt);stride(Play.far(m.x,m.z),dt);return
+ }
+ if(!vista||!foot)gait+=dt*14*Math.min(1,length);
+ const v=dt*(foot?(vista?43:105)*travelFactor(foot,player.x,player.y,x/length,y/length):(vista?202:330))*pace/Math.max(1,length);
  const next=seaPosition(player.x+x*v,player.y+y*v);
+ if(ship&&foot&&Play.footAt(next.x,next.y)!==foot){
+  ship.edge();walking=false;return
+ }
  if(next.crossed){
-  if(!vista||!vista.blocked(next.x,next.y)){
-   player.x=next.x;player.y=next.y;dir+=PI;
+  if(!vista||!vista.blocked(next.x,next.y)&&(!Play.strayFootClear||Play.strayFootClear(next.x,next.y))){
+   Play.moveFeet(next.x,next.y);dir+=PI;
    if(vista){heading+=PI;yaw+=PI}else flatBearing*=-1
   }
   save();return
  }
  const X=next.x,Y=next.y;
- if(!vista||!vista.blocked(X,player.y))player.x=X;
- if(!vista||!vista.blocked(player.x,Y))player.y=Y;
+ if(!vista||(!ship||Play.footAt(X,player.y)===foot)&&!vista.blocked(X,player.y)&&(!Play.strayFootClear||Play.strayFootClear(X,player.y)))Play.moveFeet(X,player.y);
+ if(!vista||(!ship||Play.footAt(player.x,Y)===foot)&&!vista.blocked(player.x,Y)&&(!Play.strayFootClear||Play.strayFootClear(player.x,Y)))Play.moveFeet(player.x,Y);
+ // Both axis detours can be blocked even though a narrow diagonal is open.
+ // Only when neither axis moved, try the intended diagonal in short probes.
+ // Preserve sliding, shore checks, form clearance, and the ordinary climb path.
+ if(vista&&foot&&v>0&&player.x===ox&&player.y===oy&&Math.abs(X-ox)>.001&&Math.abs(Y-oy)>.001){
+  const n=Math.max(2,Math.ceil(Math.hypot(X-ox,Y-oy)/.3));let clear=true;
+  for(let i=1;i<=n;i++){const u=ox+(X-ox)*i/n,w=oy+(Y-oy)*i/n;
+   if((ship&&Play.footAt(u,w)!==foot)||vista.blocked(u,w)||(Play.strayFootClear&&!Play.strayFootClear(u,w))){clear=false;break}}
+  if(clear)Play.moveFeet(X,Y)
+ }
+ Play.wallStop=!!(vista&&foot&&v>0&&player.x===ox&&player.y===oy);
+ if(vista&&foot){
+  const before=gait;
+  stride(Math.hypot(player.x-ox,player.y-oy),dt);
+  if(ship&&Math.floor(before/PI)!==Math.floor(gait/PI)&&Play.wade(player.x,player.y)){
+   vista.stage.burst(player.x,.2,player.y,6,'#d3f9ff',3,5,.43)
+  }
+ }
  if(time>saveAt){save();saveAt=time+2000}
 }
 function stroke(color,w,...pts){c.beginPath();for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.strokeStyle=color;c.lineWidth=w;c.stroke()}
@@ -438,14 +621,14 @@ function scene(){
 }
 $('operate').onclick=()=>{if(vista?.action)vista.operate()};
 function hud(x,y,land){
- $('sail').hidden=!!land;
- $('jump').hidden=!touchGame||!land;
+ sailControl.hidden=!!land||!Play.ship.aboard||!!Play.ship.trip||!!Play.ship.moor||!!Play.ship.deck||!!Play.cave;
+ if(!sailControl.hidden)paintSail();
+ $('jump').hidden=!touchGame||!land||!!Play.cave?.ownShip;
  if(!land)jumpTime=0;
- if(land&&sailFast)sail(false);
  const sight=land?.sites.find(s=>Math.hypot(x-land.x-s.x,y-land.y-s.z)<(s.kind==='capital'?290:s.kind==='port'?225:158));
  const belt=!land&&beltAt(y);
  $('location').classList.toggle('still',!!belt);
- const name=land?land.name:belt?belt.name:'Open water',region=belt?'Still waters · Sailing':(!atlas&&vista?.visitor)||(sight?sight.name:regionAt(x,y))+' · '+(land?'On foot':'Sailing');
+ const name=Play.cave?.plan?.visitor?Play.cave.name:Play.cave?.plan?.boarding?Play.cave.name:Play.cave?.ownShip?Play.cave.name:Play.ship?.deck||Play.ship?.trip?.walked?'Your ship':land?land.name:belt?belt.name:'Open water',region=Play.cave?.plan?.visitorHold?'Visiting ship · Below deck':Play.cave?.plan?.visitor?'Visiting ship · On deck':Play.cave?.plan?.boarding?'Enemy ship · On deck':Play.cave?.ownShip?'Your ship · Below deck':Play.ship?.trip?.walked?'On the plank':Play.ship?.deck?.climb?'Climbing the mast':Play.ship?.deck?.level==='lookout'?'At the masthead':Play.ship?.deck?'On deck':belt?'Still waters · '+Math.round(stillWaterDrive(y)*100)+'% wind drive':(!atlas&&vista?.visitor)||(sight?sight.name:regionAt(x,y))+' · '+(land?'On foot':'Sailing');
  if(vista&&!atlas){
   const button=$('operate');
   if(button.hidden===!!vista.action)button.hidden=!vista.action;
@@ -453,7 +636,9 @@ function hud(x,y,land){
    if(button.textContent!==vista.action)button.textContent=vista.action;
    $('tip').hidden=true
   }
-  const voice=$('voice'),line=vista.visitor&&vista.visitors.current?.line;
+  const voice=$('voice');let line=vista.visitor&&!Play.fighting?.()&&vista.visitors.current?.line;
+  // On a voyage nobody repeats himself all day: a line stands for as long as it takes to read, and comes again after a minute.
+  if(Play.on&&line){const now=performance.now(),h=Play.heard||={};let q=h[line];if(!q||now-q>60000)q=h[line]=now;if(now-q>3200+line.length*45||Play.foes?.some(f=>!f.asleep&&Play.far(f.x,f.z)<40))line=''}
   if(line&&voice.textContent!==line)voice.textContent=line;
   if(voice.hidden===!!line)voice.hidden=!line;
   if(line)$('tip').hidden=true
@@ -488,7 +673,9 @@ function zoomMap(m){
 $('fit').onclick=resetMap;$('more').onclick=()=>zoomMap(1.6);$('less').onclick=()=>zoomMap(1/1.6);
 screenCanvas.onwheel=e=>{e.preventDefault();if(atlas)zoomMap(e.deltaY<0?1.23:1/1.23);else changeZoom(e.deltaY<0?1.1:.91)};
 function arrive(x,y){
- player.x=x;player.y=y;
+ if(!Play.mayTravel(x,y))return;
+ if(Play.on){const b=islandAt(x,y);Play.fade(()=>{Play.ashore(b)});if(atlas)toggle();return}
+ player.x=x;player.y=y;player.fortressDeck=false;
  if(vista)vista.landAt(player);
  const b=islandAt(player.x,player.y);
  yaw=b?.port?.sign===-1&&Math.abs(y-b.y-b.port.z)<150?Math.PI:0;pitch=.185;hold=0;dir=-Math.PI/2;
@@ -673,7 +860,7 @@ function chart(){
  }
  c.textAlign='left';c.fillStyle='#ffe2a0';c.font='bold 20px Georgia';const folk=local&&vista?vista.population(local):'';
  c.fillText(local?local.name+(folk?' · '+folk:''):'The Four Seas',14,27,width-134);
- c.font='12px Arial';c.fillStyle='#ffebcb';c.fillText(local?local.tradition+' · '+local.ecology+' · '+local.road:'Tap to travel · Zoom and drag to explore',14,47,width-126);
+ c.font='12px Arial';c.fillStyle='#ffebcb';c.fillText(local?local.tradition+' · '+local.ecology+' · '+local.road:(Play.on?'Ring: settled · Dot: reached, tap to travel · ?: heard of':'Tap to travel · Zoom and drag to explore'),14,47,width-126);
 }
 if(visit){
  const stop=viewLink.get('site');
@@ -734,14 +921,17 @@ if(visit){
  $('tip').hidden=true;
 }
 if(vista)vista.landAt(player);
+Play.begin();
 function frame(time){
- step(Math.min(.05,(time-last)/1000),time);last=time;
- if(!atlas)record(islandAt(player.x,player.y));
+ if(Play.bot)return requestAnimationFrame(frame);
+ const dt=Math.min(.05,Math.max(0,(time-last)/1000));
+ step(dt,time);last=time;if(Play.on||Play.roam)Play.tick(dt,time);
+ if(!atlas&&!Play.cave)record(islandAt(player.x,player.y));
  if(vista&&!atlas){
-  const land=islandAt(player.x,player.y);
-  try{vista(time+shift,land,yaw,pitch,eyes);hud(player.x,player.y,land)}
-  catch(err){console.error(err);fallback()}
- }else if(dirty){dirty=false;c.setTransform(pixel,0,0,pixel,0,0);if(atlas)chart();else scene()}
+  const land=Play.land();
+  try{vista(Play.clock(time+shift,land),land,yaw,pitch,eyes,time+shift);hud(player.x,player.y,land);if(vista.threatProjection)Play.threatWarnings?.paint(f=>vista.threatProjection(f,yaw),width,height);else Play.threatWarnings?.hide()}
+  catch(err){Play.threatWarnings?.hide();console.error(err);fallback()}
+ }else{Play.threatWarnings?.hide();if(dirty){dirty=false;c.setTransform(pixel,0,0,pixel,0,0);if(atlas){chart();if(Play.on)Play.chartMarks()}else scene()}}
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);

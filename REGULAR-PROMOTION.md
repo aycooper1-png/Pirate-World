@@ -1,0 +1,155 @@
+# Regular game promotion · Dec 31, 2026
+
+Owner authorization relayed on issue #199: exact trial commit `1ed94748ef7d7bad5884dc3c7f2474bd07c583e0` only. #253/#254 and later trial work are explicitly excluded. Root game, source and assets copied from that exact tree; the `next/` tree is untouched by this PR. No root runtime requests point into trial. The old root commit is retained in main history and on the verified remote backup branch; see rollback below. The old files listed below are retained.
+
+Root-only differences: root-only storage namespace (`pirate-world.*`), old v2 world/roam migration, no Trial label, one-time opt-in story and appearance copy from trial (no existing root slot overwritten, no trial writes), an independent Test Island story/appearance slot. Rebuild the root with `sh build.sh`. The bundle is generated from the pinned sources. Root test procedure: serve the parent directory with `python3 -m http.server 8765`, or provide `ROOT_URL` pointing to the review copy's root; set `CHROME`, run `node regular-promotion-test.cjs` and `node load-check.cjs`. Real iPhone and actual public regular address verification are post-approval checks.
+
+## Retained old root files outside the promoted game/source manifest
+
+The following old root files are not part of the promoted gameplay manifest. Some are documentation or development/reference material, not necessarily obsolete; none were deleted. This is an inventory, not permission to remove files.
+
+- `.gitignore`
+- `AGENTS.md`
+- `ALIEN-REVIEW.md`
+- `ARCHITECTURE.md`
+- `ART-CIVIC.md`
+- `ART-DIRECTION.md`
+- `ART-REVIEW.md`
+- `ART-VERDICT.md`
+- `CHARACTER-REVIEW.md`
+- `CIVIC.md`
+- `CURATION.md`
+- `LIFE-REVIEW.md`
+- `LIVING-REVIEW.md`
+- `README.md`
+- `REALISM-REVIEW.md`
+- `VERDICT.md`
+- `capture.cjs`
+- `cast-test.cjs`
+- `civic-audit.cjs`
+- `contact-test.cjs`
+- `contact/arb-heart.jpg`
+- `contact/arb-people.jpg`
+- `contact/arb-tech.jpg`
+- `contact/arch-heart.jpg`
+- `contact/arch-people.jpg`
+- `contact/arch-tech.jpg`
+- `contact/choir-heart.jpg`
+- `contact/choir-people.jpg`
+- `contact/choir-tech.jpg`
+- `contact/index.html`
+- `contact/lumen-heart.jpg`
+- `contact/lumen-people.jpg`
+- `contact/lumen-tech.jpg`
+- `contact/myco-heart.jpg`
+- `contact/myco-people.jpg`
+- `contact/myco-tech.jpg`
+- `contact/previous-arb-people.jpg`
+- `contact/previous-arch-people.jpg`
+- `contact/previous-choir-people.jpg`
+- `contact/previous-lumen-people.jpg`
+- `contact/previous-myco-people.jpg`
+- `contact/previous-rem-people.jpg`
+- `contact/previous-skaari-people.jpg`
+- `contact/previous-stone-people.jpg`
+- `contact/previous-thal-people.jpg`
+- `contact/previous-velshari-people.jpg`
+- `contact/rem-heart.jpg`
+- `contact/rem-people.jpg`
+- `contact/rem-tech.jpg`
+- `contact/skaari-heart.jpg`
+- `contact/skaari-people.jpg`
+- `contact/skaari-tech.jpg`
+- `contact/stone-heart.jpg`
+- `contact/stone-people.jpg`
+- `contact/stone-tech.jpg`
+- `contact/thal-heart.jpg`
+- `contact/thal-people.jpg`
+- `contact/thal-tech.jpg`
+- `contact/velshari-heart.jpg`
+- `contact/velshari-people.jpg`
+- `contact/velshari-tech.jpg`
+- `fieldnotes.cjs`
+- `fieldnotes/index.html`
+- `fieldnotes/people0-180.jpg`
+- `fieldnotes/people0-2.jpg`
+- `fieldnotes/people11-6.jpg`
+- `fieldnotes/people24-4.jpg`
+- `fieldnotes/visitor37-2.jpg`
+- `fieldnotes/visitor37-42.jpg`
+- `fieldnotes/wildlife0-1.jpg`
+- `fieldnotes/wildlife10-2.jpg`
+- `fieldnotes/wildlife24-2.jpg`
+- `fieldnotes/wildlife4-2.jpg`
+- `fieldnotes/wildlife41-2.jpg`
+- `fieldnotes/wildlife54-1.jpg`
+- `gallery/bamboo-v23.jpg`
+- `gallery/bamboo-v24.jpg`
+- `gallery/captain-v24.jpg`
+- `gallery/captain-v25.jpg`
+- `gallery/cypress-before.jpg`
+- `gallery/cypress-pirate.jpg`
+- `gallery/deer-v24.jpg`
+- `gallery/deer-v25.jpg`
+- `gallery/folk-pirate.jpg`
+- `gallery/folk-v15.jpg`
+- `gallery/grove-before.jpg`
+- `gallery/grove-pirate.jpg`
+- `gallery/hero-pirate.jpg`
+- `gallery/hero-v15.jpg`
+- `gallery/index.html`
+- `gallery/ocean-pirate.jpg`
+- `gallery/ocean-v15.jpg`
+- `gallery/spring-pirate.jpg`
+- `gallery/spring-v15.jpg`
+- `gallery/street-pirate.jpg`
+- `gallery/street-v15.jpg`
+- `gallery/woodland-v23.jpg`
+- `gallery/woodland-v24.jpg`
+- `globe-test.cjs`
+- `guide-test.cjs`
+- `living.cjs`
+- `living/folk-pirate.jpg`
+- `living/folk-v16.jpg`
+- `living/forest-pirate.jpg`
+- `living/forest-v16.jpg`
+- `living/hero-pirate.jpg`
+- `living/hero-v16.jpg`
+- `living/index.html`
+- `living/local-pirate.jpg`
+- `living/local-v16.jpg`
+- `living/spring-pirate.jpg`
+- `living/spring-v16.jpg`
+- `living/unicorn-pirate.jpg`
+- `living/unicorn-v16.jpg`
+- `orchard-test.cjs`
+- `painted-people-test.cjs`
+- `players-test.cjs`
+- `portraits.cjs`
+- `portraits/folk-pirate.jpg`
+- `portraits/folk-v17.jpg`
+- `portraits/hero-pirate.jpg`
+- `portraits/hero-v17.jpg`
+- `portraits/index.html`
+- `portraits/local-pirate.jpg`
+- `portraits/local-v17.jpg`
+- `portraits/panda-pirate.jpg`
+- `portraits/panda-v17.jpg`
+- `portraits/people-pirate.jpg`
+- `portraits/people-v17.jpg`
+- `portraits/reef-pirate.jpg`
+- `portraits/reef-v17.jpg`
+- `portraits/unicorn-pirate.jpg`
+- `portraits/unicorn-v17.jpg`
+- `quality-test.cjs`
+- `sightlines.cjs`
+- `survey.cjs`
+- `test.cjs`
+- `test3d.cjs`
+- `vegetation-test.cjs`
+- `visitors-test.cjs`
+
+## Rollback
+
+The tag push was refused (403). Claude instead created the remote backup branch `claude/real-before-2026-12-31` at the exact old commit `1ed94748ef7d7bad5884dc3c7f2474bd07c583e0`. The commit is also an ancestor of main. The owner is being asked to accept this fallback; do not merge until authorized. Prefer reverting the eventual root-only **merge commit** (mainline parent 1) if rollback is needed, so added files are removed and `next/` stays intact. The companion `REGULAR-PROMOTION-ROLLBACK.tsv` inventories every changed root path, with `-` for files added by promotion; the two review documents identify their final blob in the exact commit to avoid circular self-hashes. The backup branch is not GitHub branch-protected; the SHA remains immutable and in main history. Inspect later edits before any manual rollback. Never reset or force-push main.
+

@@ -14,13 +14,14 @@ function tone(c,f=1){
 const lerp=(a,b,t)=>a+(b-a)*t;
 const mix=(a,b,t)=>a.map((x,k)=>lerp(x,b[k],t));
 const satin='#fff1d5',gold='#f5ad4d',bright='#ffea92',ox='#612d28',tan='#b35a32',night='#17152c',ruby='#d3203d';
-const ink='#121a36',ocean='#194479',sea='#188691',mint='#61e2d2';
+const ink='#121a36',mint='#61e2d2';
 const jacquard=[
  ['#ba332d','#541d3a','#ffa45a','#ffeecb'],['#216e66','#122b45','#6bc7a5','#f4d8a2'],
  ['#663750','#1f2540','#cd7182','#f3d9aa'],['#333e78','#141933','#799cc9','#f5da96'],
  ['#94411f','#492130','#ffba5d','#fcedcc'],['#375466','#25304a','#a3cbc7','#ffd297']
 ];
 export function costume(M,o){
+ const [ocean,sea]=o.uniform||['#194479','#188691'];
  const {hero,east,job,rank,female,seed=0,skin,plain}=o;
  const formal=rank>=2,apron=job==='gardener'||job==='artisan',sailor=job==='sailor';
  const robe=east||o.draped,warrior=job==='watch',fur=o.rugged;
@@ -143,7 +144,7 @@ export function costume(M,o){
  }
  // Drapery around the waist and the lower edge of the sash.
  part('silk');
- const obi=hero?ruby:robe?accent:lining;
+ const obi=hero?(o.marine?'#24384b':ruby):robe?accent:lining;
  const sash=loft([
   [3.134,.646,.469,-.006,tone(obi,.62),0,.004,-.028],[3.245,.649,.451,-.006,obi,0,.015,-.061],
   [3.346,.599,.422,-.009,tone(obi,.72),0,.013,-.027],[3.391,.59,.397,-.013,obi,0,.013,.022],
@@ -212,7 +213,7 @@ export function costume(M,o){
     M.quad(P[j-1],P[j],Q[j],Q[j-1],apron?tone(lite,.8):ox)
   }
  }
- if(hero){
+ if(hero&&!o.marine){
   part('leather');
   const baldric=(t,v,extra=0)=>fabric(lerp(-1.204,.916,t)+.18*v,4.79-1.181*t+.068*v,.114+extra);
   for(const [a,b,c] of [[-1,-.812,tan],[-.812,.81,ox],[.81,1,tan]])strip((t,v)=>baldric(t,lerp(a,b,v)),22,c);
