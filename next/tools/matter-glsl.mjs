@@ -42,7 +42,7 @@ const {installPaint}=await import(cwd+'/illustration.js');
 installPaint();
 const painted=readFileSync(cwd+'/scenery.js','utf8'),start=painted.indexOf('leaves.onBeforeCompile=shader=>{'),end=painted.indexOf('if(REAL)leaves.onBeforeCompile=',start);
 const leaves={},lighting=createLightControls('',false);
-new Function('leaves','lighting','wind','grain','watch','focus',painted.slice(start,end))(leaves,lighting,{},{},{},{});
+new Function('leaves','lighting','wind','grain','watch','focus','parting',painted.slice(start,end))(leaves,lighting,{},{},{},{},{value:0});
 for(const shadow of [0,1]){
  const shader={uniforms:{},vertexShader:ShaderLib.lambert.vertexShader,fragmentShader:ShaderLib.lambert.fragmentShader};
  leaves.onBeforeCompile(shader);let source=expand(shader.fragmentShader);

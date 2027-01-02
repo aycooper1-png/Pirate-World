@@ -11,6 +11,7 @@ import {rimewardCaptain} from './play/rimeward-performance-art.mjs';
 import {copperReformArt} from './play/copper-performance-art.mjs';
 import {elementCutout} from './play/element-cutout.mjs';
 import {sailSightline} from './play/sail-sightline.js';
+import {awningVertex,awningFragment,awningDiscard,clothRay} from './play/awning-view.mjs';
 globalThis.pirateDeckLayout=deckLayout;
 globalThis.pirateCutterInterior=cutterInterior;
 import * as fleetLayout from './play/fleet-layout.js';
@@ -85,12 +86,13 @@ const solid=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T
 const ground=solid.clone();ground.flatShading=false;
 // Fade scenery between the camera and the explorer, without moving the camera.
 const wind={value:0},watch={value:vec(0,-10000,0)};
-const scenery=solid.clone(),focus={value:vec()};
+const scenery=solid.clone(),focus={value:vec()},awningOn={value:0},awningFoeOn={value:0},awningFoe={value:vec()};
+scenery.defaultAttributeValues={awning:[0]};
 scenery.onBeforeCompile=shader=>{
  shader.uniforms.guard=watch;shader.uniforms.focus=focus;shader.uniforms.brushMap=grain;
- shader.uniforms.clock=wind;
- shader.vertexShader='varying vec3 surface;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n surface=(modelMatrix*vec4(position,1.)).xyz;');
- shader.fragmentShader='uniform sampler2D brushMap; uniform float clock; uniform vec3 guard,focus; varying vec3 surface;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.uniforms.clock=wind;shader.uniforms.awningOn=awningOn;shader.uniforms.awningFoeOn=awningFoeOn;shader.uniforms.awningFoe=awningFoe;
+ shader.vertexShader=awningVertex+'varying vec3 surface;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n surface=(modelMatrix*vec4(position,1.)).xyz; marketCloth=awning;');
+ shader.fragmentShader=awningFragment+'uniform sampler2D brushMap; uniform float clock; uniform vec3 guard,focus; varying vec3 surface;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec3 ray=focus-cameraPosition;
  float t=dot(surface-cameraPosition,ray)/max(.001,dot(ray,ray));
@@ -132,6 +134,7 @@ scenery.onBeforeCompile=shader=>{
  }
  vec3 faceNormal=normalize(cross(dFdx(surface),dFdy(surface)));
  float cover=smoothstep(.06,.16,t)*(1.-smoothstep(.80,.94,t))*(1.-smoothstep(.5,2.35,edge));
+ ${awningDiscard}
  if(t>0. && t<.94 && abs(faceNormal.y)<.72 && surface.y>focus.y-1.8 &&
     fract(dot(floor(gl_FragCoord.xy),vec2(.47,.31)))<cover)discard;
  `);
@@ -155,7 +158,7 @@ function weatherTexture(){
  return {value:texture}
 }
 const grain=weatherTexture();
-const stoneFace=solid.clone();
+const stoneFace=solid.clone();stoneFace.defaultAttributeValues={awning:[0]};
 stoneFace.onBeforeCompile=shader=>{
  scenery.onBeforeCompile(shader);
  shader.uniforms.grain=grain;
@@ -224,7 +227,7 @@ ground.onBeforeCompile=function(shader){
 };
 // The realistic look swaps the shaders and keeps every shape, place and rule.
 const lighting=createLightControls(location.search,REAL);
-const real=REAL?realSurfaces({watch,focus,wind,grain,blankRoad,lighting}):null;
+const real=REAL?realSurfaces({watch,focus,wind,grain,blankRoad,lighting,awningOn,awningFoeOn,awningFoe}):null;
 if(REAL){scenery.onBeforeCompile=real.built();stoneFace.onBeforeCompile=real.cliffs;ground.onBeforeCompile=real.land}
 const tmp=new T.Object3D(),up=vec(0,1,0),point=vec();
 const palette=new Map();
@@ -234,6 +237,7 @@ class Batch{
  constructor(){this.p=[];this.c=[];this.m=[]}
  push(x,y,z,t){this.p.push(x,y,z);this.c.push(t.r,t.g,t.b);if(REAL)this.m.push(t.mat??material(t))}
  tri(a,b,c,s){const t=tint(s);for(const v of [a,b,c])this.push(...v,t)}
+ awningTri(a,b,c,s){(this.awningTriangles??=[]).push(this.p.length/3);this.tri(a,b,c,s)}
  part(form,s,x,y,z,a,b,d,angle=0){
   const g=geometry[form],idx=g.index,attr=g.attributes.position,t=tint(s);
   tmp.position.set(x,y,z);tmp.scale.set(a,b,d);
@@ -246,7 +250,7 @@ class Batch{
   }
  }
  bar(s,a,b,r){const q=vec(...b).sub(vec(...a)),l=q.length();this.part('cylinder',s,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,l,r,new T.Quaternion().setFromUnitVectors(up,q.normalize()))}
- finish(mat=solid){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));g.setAttribute('color',new T.Float32BufferAttribute(this.c,3));if(REAL)g.setAttribute('mat',new T.Float32BufferAttribute(this.m,1));if(this.sprays){
+ finish(mat=solid){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));g.setAttribute('color',new T.Float32BufferAttribute(this.c,3));if(REAL)g.setAttribute('mat',new T.Float32BufferAttribute(this.m,1));if(this.awningTriangles){const tags=new Uint8Array(this.p.length/3);for(const i of this.awningTriangles)tags.fill(1,i,i+3);g.setAttribute('awning',new T.Uint8BufferAttribute(tags,1));}if(this.sprays){
    g.setAttribute('uv',new T.BufferAttribute(uvFor(this),2));mat=painted(mat)
   }
   g.computeVertexNormals();const mesh=new T.Mesh(g,mat);mesh.castShadow=mesh.receiveShadow=true;return mesh}
@@ -1745,7 +1749,7 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
  const plank=boards.finish(),helmPos=new T.Vector3(),pier=new T.Vector3(),deck=new T.Vector3(),plankWay=new T.Vector3(),plankSide=new T.Vector3(),plankUp=new T.Vector3(),plankTurn=new T.Matrix4(),ride0={y:0,pitch:0,roll:0};
  scene.add(plank);plank.visible=false;
  // Sailcloth and planks for the ship.
- if(REAL)boat.traverse(o=>{if(o.isMesh&&o.geometry.attributes.mat){o.material=solid.clone();o.material.onBeforeCompile=real.built(true);o.material.customProgramCacheKey=()=>'real-boat'}});
+ if(REAL)boat.traverse(o=>{if(o.isMesh&&o.geometry.attributes.mat){o.material=solid.clone();o.material.defaultAttributeValues={awning:[0]};o.material.onBeforeCompile=real.built(true);o.material.customProgramCacheKey=()=>'real-boat'}});
  // Distant, non-landable sky gardens catch the light above the cloud bank.
  const gardens=new Batch();
  for(let i=0;i<4;i++){
@@ -1988,6 +1992,14 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
   for(let i=0;i<before.length;i+=4){if(marker(before,i))intrusive++;if(marker(after,i))remaining++;if(Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+Math.abs(before[i+2]-after[i+2])>24)changed++}
   return {width,height,intrusive,remaining,changed};
  };
+ // Developer-only same-frame comparison; does not change camera, collision or save.
+ if(new URLSearchParams(location.search).has('awningtest')){
+  render.awningAudit=()=>{scene.updateMatrixWorld(true);const eye=cam.position.toArray(),heroAt=focus.value.toArray(),foeAt=awningFoeOn.value?awningFoe.value.toArray():null;let panels=0,near=0,cut=0,peak=0,untagged=0;const v=new T.Vector3();
+   scene.traverse(o=>{const a=o.geometry?.attributes.awning,p=o.geometry?.attributes.position;if(!o.visible||!a||!p)return;for(let i=0;i<a.count;i+=3){if(!a.getX(i)){untagged++;continue}panels++;if(!a.getX(i+1)||!a.getX(i+2))throw Error('mixed cloth triangle');for(const j of [0,1,2,3]){if(j===3)v.set((p.getX(i)+p.getX(i+1)+p.getX(i+2))/3,(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3,(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/3);else v.fromBufferAttribute(p,i+j);v.applyMatrix4(o.matrixWorld);if(v.distanceTo(cam.position)>70)continue;near++;const q=Math.max(clothRay(eye,v.toArray(),heroAt),foeAt?clothRay(eye,v.toArray(),foeAt):0);if(q>.05)cut++;peak=Math.max(peak,q)}}});
+   return {panels,near,cut,peak,untagged,on:awningOn.value,foe:!!foeAt,eye,heroAt};
+  };
+  render.awningPicture=(on)=>{const saved=awningOn.value;awningOn.value=on?1:0;try{illustrate()}finally{awningOn.value=saved}};
+ }
  render.deckLocal=()=>boat.worldToLocal(hero.group.getWorldPosition(new T.Vector3())).toArray();
  render.cameraProbe=()=>({eye:cam.position.toArray(),hero:hero.group.position.toArray(),direction:cam.getWorldDirection(new T.Vector3()).toArray(),landBoom:landBoomProbe,fov:cam.fov,aspect:cam.aspect,hold:Play?.ship?.deck?.level==='hold'?{eye:boat.worldToLocal(cam.position.clone()).toArray(),shell:boat.userData.cutterCutaway?.filter(p=>p.kind==='shell'||p.kind==='roof').every(p=>p.mesh.material.opacity===1)}:null});
  // A test-only camera probe: can every sampled first-person ray hit solid
@@ -2677,8 +2689,8 @@ const eightTransition={form:0,at:-Infinity},giantTransition={form:0,at:-Infinity
    boat.localToWorld(cam.position.set(q.x,q.y,q.z));
    if(!eyes){cam.lookAt(holdAim);}else{cam.lookAt(cam.position.clone().add(dir));}
   }
-  const sightTargets=[];
-  if(closeLand){sightTargets.push(vec(x,y+1.9+lift*.32,z),vec(x,y+4.6+lift*.32,z));const f=Play.focus?.lock||Play.focus?.frame?.f;if(f&&Number.isFinite(f.x)&&Number.isFinite(f.z)){const gy=Play.ground(f.x,f.z),h=Math.max(1,f.size||1)*4.8;sightTargets.push(vec(f.x,gy+h*.6,f.z),vec(f.x,gy+h,f.z))}}
+  const sightTargets=[];awningOn.value=closeLand?1:0;awningFoeOn.value=0;
+  if(closeLand){sightTargets.push(vec(x,y+1.9+lift*.32,z),vec(x,y+4.6+lift*.32,z));const f=Play.focus?.lock||Play.focus?.frame?.f;if(f&&Number.isFinite(f.x)&&Number.isFinite(f.z)){const gy=Play.ground(f.x,f.z),h=Math.max(1,f.size||1)*4.8;sightTargets.push(vec(f.x,gy+h*.6,f.z),vec(f.x,gy+h,f.z));awningFoe.value.set(f.x,gy+h*.6,f.z);awningFoeOn.value=1}}
   theater.foregroundFade?.(cam,sightTargets,since,closeLand?new Set(Play.foes.filter(f=>!f.hidden&&f.hp>0).map(f=>f.id)):null);
   if(boat.userData.sightCloth){
    const foes=play&&sailing&&!eyes&&boat.visible?Play.sea?.list?.()||[]:[];

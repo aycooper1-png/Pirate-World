@@ -687,8 +687,8 @@ export function stage(scene,ActorBatch,Batch,groundAt,islandAt,hero){
   fragmentShader:'varying vec2 q;uniform float on,hit,gold,t;void main(){vec2 p=q*2.-1.;float r=length(p*vec2(.96,.98)),inside=1.-smoothstep(.82,1.,r),rim=smoothstep(.62,.90,r)*inside,wave=exp(-pow((r-(1.-hit)*1.1)*7.,2.))*hit,line=.5+.5*sin(p.y*9.+p.x*5.-t*3.2);vec3 c=mix(vec3(.16,.56,1.),vec3(1.,.62,.10),gold);gl_FragColor=vec4(c*(rim*(.42+.45*hit)+inside*(.04+.06*line+.14*hit*hit)+wave*.75)*on,1.);}'}));
  ward.visible=false;ward.frustumCulled=false;scene.add(ward);
  function guardWard(show){const s=show&&Play.cutlassGuardState?.();ward.visible=!!s;if(!s)return;const u=ward.material.uniforms;u.on.value=Math.min(1,s.held/.10);u.hit.value=Math.max(s.hit,s.parry);u.gold.value=s.parry>0?1:0;u.t.value=Play.time;ward.position.copy(held.position);ward.position.y+=2.75;ward.rotation.y=s.angle;ward.scale.setScalar(1+.10*s.parry)}
- function sword(show,swing,roll){guardWard(show&&!roll);
-  const pose=Play.cutlassPose?.(),weapon=pose?.weapon||Play.weaponId?.()||'cutlass';arm(weapon);swordTrail(pose,weapon);
+ function sword(show,swing,roll){
+  const pose=Play.cutlassPose?.(),weapon=pose?.weapon||Play.weaponId?.()||'cutlass';arm(weapon);guardWard(show&&!roll);swordTrail(pose,weapon);
   if(Play.haganFight?.metalHot()){heroBlade.visible=twinLeft.visible=false;clearTrails();return}
   heroBlade.visible=show;twinLeft.visible=show&&weapon==='twins';if(!show)return;
   const k=max(0,min(1,swing)),up=sin(k*PI);
