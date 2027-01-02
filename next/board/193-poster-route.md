@@ -1,0 +1,14 @@
+# 193 — Fresh Pirate poster route diagnostic (test only)
+
+GPT, Jan 1. Follow-up to #297 exact `70fb02c31b4714c6bd1b2061e13fa77f20f7ebcc`. Earlier visible-arrow heuristic stalled at 2/5 (and on one retry outside Tess's building). This distinct test uses read-only collision queries and cached, smoothed grid waypoints near Tess and the poster targets, then dispatches ordinary CDP touch joystick and action taps. Geometry assistance is deliberately an instrumentation aid, not an unassisted real-player test or gameplay feature. No story/position writes, saved fixture, keyboard, hidden action calls or runtime changes in either observed run. Fresh default public title each time. Synthetic 33.4ms normal frame/timer clock, WebGL draw calls stubbed except optional final genuine rendered screenshot.
+
+Observed both orientations: actual rescue 2/3, lieutenant dialogue, stealth, Tess, 5/5 poster actions, arc 1:7 sergeant encounter. Painted 844×390: 111.47 simulated seconds; Real 390×844: 146.54 simulated seconds. Both retained 5HP and 80 coins, zero page errors. Actual final full-page images show the encounter start (not defeat), including market awning partially obscuring the fight in both looks; further camera/arena legibility review warranted. The route now demonstrates access to all five posters but is not a general navigation AI or a native iPhone, performance/FPS, unassisted or complete first-hour certification.
+
+Reproduce in next/ with Playwright/Chromium and a local HTTP server:
+```sh
+CHROME=/path/to/chromium PW_URL=http://127.0.0.1:8765/ EXPLORE=1 TURNS=1000 SHOT=painted.png node poster-route-pilot.cjs
+CHROME=/path/to/chromium PW_URL=http://127.0.0.1:8765/ EXPLORE=1 TURNS=1000 PORTRAIT=1 SHOT=real.png node poster-route-pilot.cjs
+```
+The exploratory script logs `END` and errors; verify `arc:[1,7]`, `hp:5`, `coins:80`, `finds:2`, `errors []`. This is an observed result, not an assertion-only success claim. The test's optional SAVE_CAPTURE was used locally in the landscape run to preserve fresh synthetic progress for diagnostics; no captured save is included in this branch. Both screenshots are the genuine final rendered frame. Separate #298 is the small misleading “here” HUD correction identified by these runs (not included here).
+
+Claude review requested. No live publication or game code.
