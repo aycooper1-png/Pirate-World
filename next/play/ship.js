@@ -117,11 +117,16 @@
  S.moorAt=g=>{
   if(S.trip||S.moor)return false;const base=Math.atan2(S.y-g.y,S.x-g.x);let to=null;
   const nearest=Math.ceil(sternReach()+6);
-  for(let k=0;k<13&&!to;k++){const a=base+Math.ceil(k/2)*(k%2?1:-1)*Math.PI/13;for(const d of [nearest,nearest+5,nearest+11,nearest+18]){const h=point(g,a,d),bow=point(h,a,bowReach());if(!P.footAt(h.x,h.y)&&!P.footAt(bow.x,bow.y)&&hqPass({x:S.x,y:S.y},h)&&hqPass(h,bow)&&hqPlankPass(g,h)){to={...h,course:a};break}}}
-  if(!to&&(!hqBerthClear(S)||!hqPlankPass(g,S))){P.ui.note('The breakwater blocks the gangway. Find a clear berth.',2400);return false}
-  to=to||{x:S.x,y:S.y,course:base};
-  let dry=false;for(let i=1;i<=12;i++)dry=dry||!!P.footAt(S.x+(to.x-S.x)*i/12,S.y+(to.y-S.y)*i/12);
-  S.speed=0;P.near=null;stop();S.gangway={...g};S.moor={g:{...g},...to,from:{x:S.x,y:S.y,course:S.course},t:dry?.999:0};
+  const wet=p=>!P.footAt(p.x,p.y),from={x:S.x,y:S.y,course:S.course};
+  const sweep=globalThis.pirateSailingAssist?.wetSwing;
+  for(let k=0;k<13&&!to;k++){const a=base+Math.ceil(k/2)*(k%2?1:-1)*Math.PI/13;for(const d of [nearest,nearest+5,nearest+11,nearest+18]){
+   const h=point(g,a,d),bow=point(h,a,bowReach()),candidate={...h,course:a};
+   if(wet(h)&&wet(bow)&&hqPass(from,h)&&hqPass(h,bow)&&hqPlankPass(g,h)&&
+      sweep?.(from,candidate,bowReach(),wet,hqPass)) {to=candidate;break}
+  }}
+  if(!to){P.ui.note('No clear swinging berth. Steer a little farther from the shore and try again.',2400);return false}
+  P.helm?.cancelMatch?.();
+  S.speed=0;P.near=null;stop();S.gangway={...g};S.moor={g:{...g},...to,from,t:0};
   if(P.helm){P.helm.anchor=true;P.helm.pivot=0}S.boardDeck(pirateDeckLayout.WHEEL);P.sound('splash');if(!P.tale.current?.step?.sea)P.sea?.clear?.();
   P.ui.note('She turns her stern to the shore. Walk down the plank.',3000);P.keep();return true
  };
@@ -208,10 +213,12 @@
  S.sail=(dt,x,y,time,wheel=null)=>{
   const power=Math.min(1,Math.hypot(x,y)),want=Math.atan2(y,x);
   if(!power||Math.abs(P.turn(want,S.intent))>.42)S.scrape=0;
-  const manual=Number.isFinite(wheel),turn=manual&&!S.scrape?Math.max(-1,Math.min(1,wheel))*1.12:power?P.turn(S.course,S.scrape?S.escape:want):0;
+  const manual=Number.isFinite(wheel),input=manual?wheel:power?P.turn(S.course,want):0;
+  const match=P.helm?.matchPlan?.(power,input);
+  const turn=match?P.turn(S.course,match.course):manual&&!S.scrape?Math.max(-1,Math.min(1,wheel))*1.12:power?P.turn(S.course,S.scrape?S.escape:want):0;
   const trim=P.helm?.update(dt,power,turn);
   const anchorTurn=trim?.pivot?Math.sign(P.helm.lastTurn)*2.85*dt:0;
-  const rudder=trim?.anchor?anchorTurn:manual&&!S.scrape?Math.max(-1,Math.min(1,wheel))*2.5*dt:clamp(turn,-2.5*dt,2.5*dt);
+  const rudder=trim?.anchor?anchorTurn:manual&&!S.scrape&&!match?Math.max(-1,Math.min(1,wheel))*2.5*dt:clamp(turn,-2.5*dt,2.5*dt);
   S.course+=rudder;dir=S.course;
   S.heel+=(clamp(rudder/Math.max(.001,dt),-2,2)*.095+(trim?.heel||0)-S.heel)*(1-Math.exp(-5*dt));
   const top=258*(P.on?P.pace(null,power,dt):1);
@@ -224,7 +231,8 @@
   const inStill=resistance<.88;
   if(P.on&&inStill&&!S.still&&power>.15)P.ui.note('The wind is dying. Keep sail trimmed; the Stillwater Belt is slow and dangerous.',4300);
   S.still=inStill;
-  const target=trim?.anchor?0:(drive+carry)*resistance;
+  const available=(drive+carry)*resistance;
+  const target=trim?.anchor?0:match?Math.min(available,match.speed):available;
   S.speed+=(target-S.speed)*(1-Math.exp(-dt*(trim?.anchor?5.2:power?2.8:2.35)));
   if(S.speed<.6&&(!power||trim?.anchor))S.speed=0;
   walking=S.speed>0;

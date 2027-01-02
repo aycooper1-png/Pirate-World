@@ -12,7 +12,7 @@ let cool=0,sprayAt=0,wakeAt=0;
 const wake=[];
 Hm.label=()=>Math.round(Hm.sail*50)+'% sail';
 Hm.setSail=amount=>{
- Hm.crew=false;
+ Hm.cancelMatch?.();Hm.crew=false;
  const next=Math.max(0,Math.min(2,Number(amount)));
  if(!Number.isFinite(next)||next===Hm.sail)return false;
  Hm.sail=next;
@@ -21,7 +21,7 @@ Hm.setSail=amount=>{
 Hm.trimBy=amount=>Hm.setSail(Hm.sail+amount);
 // Until you touch the sail yourself the crew trims it, well but not perfectly: your own hand on the gold mark is always faster.
 Hm.crew=true;
-Hm.release=()=>{Hm.anchor=false;Hm.pivot=0;Hm.lastTurn=0};
+Hm.release=()=>{Hm.cancelMatch?.();Hm.anchor=false;Hm.pivot=0;Hm.lastTurn=0};
 Hm.atWheel=()=>{
  Hm.crew=true;
  if(!P.on||P.save.shown.helm||P.burning?.on||P.save.side==='pirate'&&!P.save.arc?.ch)return;
@@ -32,7 +32,7 @@ Hm.anchorable=()=>!!(S.aboard&&!S.trip&&!S.moor&&!P.busy()&&!atlas&&!book.open&&
 Hm.toggleAnchor=()=>{
  if(!Hm.anchorable())return false;
  if(Hm.anchor){Hm.release();P.sound('tap');return true}
- Hm.anchor=true;
+ Hm.cancelMatch?.();Hm.anchor=true;
  Hm.pivot=S.speed>85&&Math.abs(Hm.lastTurn)>.55?.48:0;
  P.sound(Hm.pivot?'crack':'splash');
  return true
