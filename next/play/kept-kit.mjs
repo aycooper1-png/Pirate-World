@@ -5,7 +5,8 @@ export {T};
 export const PI=Math.PI,{sin,cos,abs,max,min}=Math,lerp=(a,b,t)=>a+(b-a)*t;
 export const rnd=(i,k=1)=>{const v=sin(i*127.1+k*311.7)*43758.5453;return v-Math.floor(v)};
 const cache=new Map();
-export function mat(c,r=.85,m=0,glow=0,o={}){const k=JSON.stringify([c,r,m,glow,o]);if(!cache.has(k))cache.set(k,new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:c,emissiveIntensity:glow||.05,side:T.DoubleSide,...o}));return cache.get(k)}
+// The game's two looks are both painted on Lambert, so these people wear it too: physical material came out nearly black.
+export function mat(c,r=.85,m=0,glow=0,o={}){const k=JSON.stringify([c,r,m,glow,o]);if(!cache.has(k))cache.set(k,new T.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:glow||(m>.3?.16:.05),side:T.DoubleSide,...o}));return cache.get(k)}
 export const lit=(c,o=1)=>new T.MeshBasicMaterial({color:c,transparent:o<1,opacity:o,depthWrite:o>=1,side:T.DoubleSide});
 const AN={hips:[0,3.08,0],chest:[0,3.48,0],head:[0,5.21,0]};
 for(const s of [-1,1]){const k=s<0?'-':'+';AN['thigh'+k]=[s*.335,3.08,0];AN['shin'+k]=[s*.35,1.668,.07];AN['foot'+k]=[s*.36,.296,0];AN['upper'+k]=[s*.755,4.765,0];AN['forearm'+k]=[s*.951,3.853,-.06];AN['hand'+k]=[s*1.035,3.05,.122]}

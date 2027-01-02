@@ -89,7 +89,7 @@ function courtier(kind){const A=body({quality:'lite',seed:{captain:25,cupbearer:
  for(let i=0;i<9;i++){const a=i*.7,h=.5+1.1*abs(sin(i*2.3));put(S,new T.ConeGeometry(.24,h,5),ice,sin(a)*.95,h/2,cos(a)*.75).rotation.set(cos(a)*.25,0,-sin(a)*.25)}
  const geo=still(S);free(S)();return geo}
 let frozen=null;
-export function makeCourtier(kind){const geo=court[kind]||=courtier(kind);frozen||=new T.MeshStandardMaterial({vertexColors:true,roughness:.38,metalness:.05,emissive:'#4d86a6',emissiveIntensity:.10,side:T.DoubleSide});const m=new T.Mesh(geo,frozen),g=new T.Group();m.castShadow=m.receiveShadow=true;g.add(m);return {group:g,free(){}}}
+export function makeCourtier(kind){const geo=court[kind]||=courtier(kind);frozen||=new T.MeshLambertMaterial({vertexColors:true,emissive:'#4d86a6',emissiveIntensity:.10,side:T.DoubleSide});const m=new T.Mesh(geo,frozen),g=new T.Group();m.castShadow=true;g.add(m);return {group:g,free(){}}}
 // ---- The Knot Maker: a memory made of rope light. cue: {kind, t, tied:0..3}; the three knots stand where the rules put them.
 export function makeIdris(nodes){
  const A=idris(),root=new T.Group(),move=mover(A),man=new T.Group();root.add(man);man.add(A.root);man.scale.setScalar(1.5);
