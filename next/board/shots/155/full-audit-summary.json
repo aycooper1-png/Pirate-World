@@ -1,0 +1,16 @@
+{
+  "selectable_islands": 130,
+  "berths": {
+    "painted": 130,
+    "real": 130
+  },
+  "views": 1300,
+  "hold_ray_counts": {
+    "25": 780
+  },
+  "sentinel_candidates": 2227876,
+  "sentinels_remaining": 0,
+  "changed_pixels": 3300725,
+  "deck_views_with_candidates": 174,
+  "missing_berths": []
+}
