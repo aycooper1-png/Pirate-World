@@ -176,13 +176,14 @@ S.turn=(s,c)=>{// Turn each piece until it settles; a settled piece cannot be tu
  const path=JSON.stringify([c.rec.i,...(c.stack||[]).map(f=>f.i),s.at,s.text,n,want]),saved=c.rec.turn;
  if(saved?.path===path&&Array.isArray(saved.values)&&saved.values.length===n&&saved.values.every(v=>Number.isInteger(v)&&v>=0&&v<8)&&!saved.values.every((v,i)=>v===want[i]))now.splice(0,n,...saved.values);
  let closed=false;
- return {bot:()=>ps[now.findIndex((v,i)=>v!==want[i])],goal:{text:s.text},stop(){closed=true},tick(){if(closed)return;P.settle(p,c.b);let ok=0;ps.forEach((q,i)=>{P.settle(q,c.b);if(now[i]===want[i]){ok++;return}if(near(q,8))offer(s.verb||'Turn it',()=>{
+ const unfinished=()=>ps.reduce((best,q,i)=>now[i]!==want[i]&&(!best||P.far(q.x,q.z)<P.far(best.x,best.z))?q:best,null);
+ return {bot:unfinished,goal:{text:s.text},stop(){closed=true},tick(){if(closed)return;P.settle(p,c.b);let ok=0;ps.forEach((q,i)=>{P.settle(q,c.b);if(now[i]===want[i]){ok++;return}if(near(q,8))offer(s.verb||'Turn it',()=>{
    // An old callback can survive one input/frame; it must not undo a settled piece.
    if(closed||now[i]===want[i])return;
    now[i]=(now[i]+1)%8;P.sound(now[i]===want[i]?'find':'tap');
    if(now.every((v,k)=>v===want[k])){closed=true;delete c.rec.turn;c.next()}
    else{c.rec.turn={path,values:now.slice()};P.keep()}
-  },P.far(q.x,q.z)-9)});this.goal.x=p.x;this.goal.z=p.z;this.goal.count=ok+' of '+n+(s.clue?' · '+s.clue:'')},
+  },P.far(q.x,q.z)-9)});const target=unfinished()||p;this.goal.x=target.x;this.goal.z=target.z;this.goal.count=ok+' of '+n+(s.clue?' · '+s.clue:'')},
   draw(l){ps.forEach((q,i)=>{const a=now[i]*Math.PI/4;l.push({id:'turn'+i,kind:s.prop||'mirror',tint:now[i]===want[i]?'#fff3a0':s.tint||'#7fb4c9',tint2:s.tint2,x:q.x,z:q.z,rot:a,size:s.size||1.1});const w=want[i]*Math.PI/4,k=now[i]===want[i];l.push({id:'ray'+i,kind:'line',tint:k?'#fff3a0':'#6b7f8a',x:q.x,z:q.z,x2:q.x+Math.sin(a)*(k?5:9),z2:q.z+Math.cos(a)*(k?5:9),lift:3.2,size:k?1.4:.7});if(!s.blind)l.push({id:'want'+i,kind:'post',tint:k?'#fff3a0':'#c96a4a',x:q.x+Math.sin(w)*11,z:q.z+Math.cos(w)*11,size:.8})})}}
 };
 S.listen=(s,c)=>{// Hot and cold: the closer, the quicker it beats.
