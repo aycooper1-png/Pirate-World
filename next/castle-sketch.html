@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test Island · Castle sketch</title>
+<style>
+*{box-sizing:border-box}body{background:#111f2b;color:#f8e9c8;margin:0;font:16px/1.35 Georgia,serif}
+main{width:min(1040px,100%);margin:auto;padding:12px}h1{margin:0 0 7px;font-size:clamp(24px,6vw,38px)}
+canvas{display:block;width:100%;height:min(62vh,600px);min-height:205px;background:#28424d;border:1px solid #688686;border-radius:8px}
+nav{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}button{border:1px solid #80928d;background:#233f4c;color:inherit;padding:8px 12px;min-height:44px;border-radius:5px;font:600 14px system-ui}
+button[aria-pressed=true]{background:#87582d;color:#fff3cd}button:focus-visible{outline:2px solid #f6c278;outline-offset:2px}
+output{display:block;color:#c8ddd9;max-width:65ch}
+@media(orientation:portrait){canvas{height:48vh}}
+@media(max-height:450px) and (orientation:landscape){main{padding:6px 12px}h1{font-size:22px}canvas{height:57vh}}
+</style>
+<main>
+<h1>Test Island Castle</h1>
+<canvas id="castle" aria-label="Castle design, showing its exterior, ground floor and wall walk"></canvas>
+<nav aria-label="Castle views">
+<button data-view="exterior" aria-pressed="true">Exterior</button>
+<button data-view="hall" aria-pressed="false">Hall cutaway</button>
+<button data-view="wall" aria-pressed="false">Wall walk</button>
+<button id="turn" type="button">Turn view</button>
+</nav>
+<output id="detail" aria-live="polite"></output>
+</main>
+<script src="castle-sketch.js"></script>
+</html>
